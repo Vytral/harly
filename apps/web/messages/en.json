@@ -495,7 +495,10 @@
       "needsAttention": "Needs attention",
       "reconnect": "Reconnect",
       "accessRevoked": "Access was revoked or expired. Reconnect to resume.",
-      "callsFailing": "Recent calls are failing. Check the connection."
+      "callsFailing": "Recent calls are failing. Check the connection.",
+      "providerNotOnWorkers": "The chosen AI provider does not work on Cloudflare Workers, so AI features are off.",
+      "endpointNotOnWorkers": "Custom AI endpoints do not work on Cloudflare Workers, so AI features are off.",
+      "review": "Review"
     },
     "hiringPerformance": {
       "title": "Hiring performance",
@@ -3950,7 +3953,8 @@
         "withdrawnTitle": "Withdrawn",
         "withdrawnBody": "Your consent has ended.",
         "answeredTitle": "Thank you",
-        "answeredBody": "Your answers were sent."
+        "answeredBody": "Your answers were sent.",
+        "retry": "That did not work. Try again in a few minutes."
       },
       "firstEntry": {
         "validTitle": "See your application",
@@ -5223,7 +5227,9 @@
           "noAccess": "{count, plural, one {# person could not open the record and was left out.} other {# people could not open the record and were left out.}}",
           "withheld": "{count, plural, one {# person did not get it: the text has private criteria or offer terms they may not see.} other {# people did not get it: the text has private criteria or offer terms they may not see.}}"
         },
-        "runExpired": "Not finished: this run was left waiting for more than three days, so Harly ended it without running the remaining steps. Retry it if it is still wanted."
+        "runExpired": "Not finished: this run was left waiting for more than three days, so Harly ended it without running the remaining steps. Retry it if it is still wanted.",
+        "parentMissing": "Not run: the run this came from no longer exists, so the chain cannot be checked.",
+        "chainLimit": "Not run: automations starting each other reached the limit of 50 runs in one chain."
       },
       "dryRunPanel": {
         "triggerLabel": "Trigger:",
@@ -5935,6 +5941,14 @@
           "expired": {
             "what": "The run was left unfinished for more than three days, so Harly ended it without doing the rest.",
             "fix": "Nothing more was sent. If it is still wanted, retry it."
+          },
+          "parentMissing": {
+            "what": "The run that caused this event no longer exists.",
+            "fix": "Nothing to do. Start the automation by hand if it is still needed."
+          },
+          "chainLimit": {
+            "what": "Automations kept starting each other.",
+            "fix": "Check which automations trigger each other and break the loop."
           }
         },
         "retry": {
@@ -11680,8 +11694,8 @@
       },
       "downgradeCard": {
         "title": "Going back to 0.6",
-        "description": "Prepare the data before installing a 0.6 release. Nothing is deleted except import credentials, and upgrading again puts everything back.",
-        "prepared": "Prepared for 0.6. Scheduled jobs are paused. Install the older release now, or undo the preparation to stay on this one.",
+        "description": "Prepare the data before installing 0.6.6, the 0.6 release with the security fixes. Nothing is deleted except import credentials, and upgrading again puts everything back.",
+        "prepared": "Prepared for 0.6. Scheduled jobs are paused. Install 0.6.6 now, or undo the preparation to stay on this one.",
         "nothingToChange": "Nothing would change. The data is already fine for 0.6.",
         "check": "Check what would change",
         "prepare": "Prepare for 0.6",
@@ -11812,7 +11826,9 @@
         "autoScoreRulesDescription": "Scores every new application as it arrives, with the built-in rules while no model is on.",
         "usageTitle": "Usage and limits",
         "usageDescription": "Tokens by month, job and model, the monthly limit and a model test.",
-        "usageOpen": "View usage"
+        "usageOpen": "View usage",
+        "workersNotice": "On Cloudflare Workers, Harly connects only to each provider's official endpoint. Azure OpenAI, Ollama, OpenAI-compatible servers and custom endpoints need the Docker or VPS deployment.",
+        "notOnWorkers": "(not on Workers)"
       },
       "assistantBrandingCard": {
         "saved": "Assistant saved",
@@ -13485,7 +13501,8 @@
           "not_open": "The invitation is no longer open. A booked interview is cancelled as an interview.",
           "already_open": "There is already another open invitation of this type.",
           "failed": "Something went wrong. Try again.",
-          "slot_taken": "One of the chosen times is no longer free. Check the available times again."
+          "slot_taken": "One of the chosen times is no longer free. Check the available times again.",
+          "type_in_use": "This interview type is the default on jobs you do not manage. Someone with access to every job has to change it."
         },
         "movedByCandidate": "{count, plural, one {Moved by the candidate # time} other {Moved by the candidate # times}}",
         "bookForThem": "Book for them",
@@ -16348,6 +16365,21 @@
             "label": "No time suits",
             "blurb": "A candidate says no time suits, or none is left to offer.",
             "phrase": "other interview times are needed"
+          },
+          "candidateMessageReceived": {
+            "label": "Candidate sent a message",
+            "blurb": "A message from the candidate arrives. Automatic replies do not count.",
+            "phrase": "a candidate sends a message"
+          },
+          "taskDue": {
+            "label": "Task or follow-up due",
+            "blurb": "A task or follow-up falls due.",
+            "phrase": "a task or follow-up falls due"
+          },
+          "emailDeliveryFailed": {
+            "label": "Email not delivered",
+            "blurb": "An email to them could not be delivered. Once until mail to them gets through again.",
+            "phrase": "an email cannot be delivered"
           }
         },
         "operators": {
@@ -17241,7 +17273,24 @@
         "interviewInvitationCreated": "Interview invitation sent",
         "interviewInvitationBooked": "Interview time booked",
         "interviewInvitationExpired": "Interview invitation expired",
-        "interviewInvitationTimesNeeded": "Interview times needed"
+        "interviewInvitationTimesNeeded": "Interview times needed",
+        "automationPaused": "Automation paused",
+        "automationRunFailed": "Automation run failed",
+        "candidateMerged": "Candidates merged",
+        "candidateMessageReceived": "Candidate message received",
+        "candidateRequestCreated": "Candidate request created",
+        "candidateRequestDecided": "Candidate request answered",
+        "candidateResumeUpdated": "Candidate resume updated",
+        "candidateTalentConsentChanged": "Talent pool consent changed",
+        "documentRequestCompleted": "Document request completed",
+        "emailDeliveryFailed": "Email delivery failed",
+        "feedbackRequested": "Feedback requested",
+        "importCompleted": "Import completed",
+        "importUndone": "Import undone",
+        "integrationStateChanged": "Integration state changed",
+        "jobApprovalDecided": "Job approval decided",
+        "offerApprovalDecided": "Offer approval decided",
+        "taskDue": "Task due"
       }
     },
     "esign": {
@@ -18024,7 +18073,24 @@
           "interviewInvitationCreated": "A candidate was invited to book an interview.",
           "interviewInvitationBooked": "A candidate booked a time.",
           "interviewInvitationExpired": "An invitation lapsed without a booking.",
-          "interviewInvitationTimesNeeded": "The team must offer other times."
+          "interviewInvitationTimesNeeded": "The team must offer other times.",
+          "automationPaused": "An automation was paused after repeated failures.",
+          "automationRunFailed": "A run of an automation failed.",
+          "candidateMerged": "Two candidate records became one.",
+          "candidateMessageReceived": "The candidate sent a message.",
+          "candidateRequestCreated": "The candidate asked something about an offer.",
+          "candidateRequestDecided": "The team answered a candidate's request about an offer.",
+          "candidateResumeUpdated": "The candidate replaced their resume.",
+          "candidateTalentConsentChanged": "The candidate joined or left the talent pool.",
+          "documentRequestCompleted": "Every requested document was accepted.",
+          "emailDeliveryFailed": "An email could not be delivered.",
+          "feedbackRequested": "Somebody was asked for feedback on an application.",
+          "importCompleted": "An import finished.",
+          "importUndone": "An import was undone.",
+          "integrationStateChanged": "A connected service stopped working, or works again.",
+          "jobApprovalDecided": "A job was approved or sent back.",
+          "offerApprovalDecided": "An offer was approved or sent back.",
+          "taskDue": "A task or follow-up fell due."
         }
       }
     },
@@ -18468,6 +18534,10 @@
       "hiddenName": "[name hidden]",
       "interviewerUnavailable": {
         "title": "Interviewer no longer available for {candidateName}",
+        "body": "For {job}. Someone on the panel has left or is suspended. Check the interview."
+      },
+      "interviewerUnavailableHidden": {
+        "title": "An interviewer is no longer available",
         "body": "For {job}. Someone on the panel has left or is suspended. Check the interview."
       },
       "humanReviewRequested": {
@@ -19025,7 +19095,11 @@
         "emptyResponse": "The model returned an empty response.",
         "connectionFailed": "Connection failed.",
         "connectionFailedWithReason": "Connection failed: {reason}",
-        "structuredOutputFailed": "Connected, but structured output failed, so features such as resume parsing and scoring will not work: {reason}"
+        "structuredOutputFailed": "Connected, but structured output failed, so features such as resume parsing and scoring will not work: {reason}",
+        "refusedRedirect": "The AI provider answered with a redirect, which Harly does not follow.",
+        "refusedAddress": "On Cloudflare Workers Harly only connects to the official endpoint of the chosen AI provider.",
+        "workersProviderUnavailable": "{label} can't be used on Cloudflare Workers. Choose another provider, or use the Docker or VPS deployment.",
+        "workersEndpointUnavailable": "Custom endpoints can't be used on Cloudflare Workers: Harly only connects to the official endpoint of {label}. Remove the endpoint, or use the Docker or VPS deployment."
       },
       "calSettingsActions": {
         "invalidUrl": "Enter a valid URL.",
@@ -19769,7 +19843,8 @@
         "phoneInvalid": "Enter a valid phone number.",
         "urlInvalid": "Enter a valid URL.",
         "urlProtocol": "Use an http or https URL.",
-        "textTooLong": "Use fewer characters."
+        "textTooLong": "Use fewer characters.",
+        "tooManyAttempts": "Too many changes. Wait a minute and try again."
       },
       "admin": {
         "invalidRequest": "Invalid request.",

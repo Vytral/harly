@@ -67,6 +67,14 @@ const candidateSchema = z.object({
   experienceEntries: z.array(z.any()),
   createdAt: z.string(),
   updatedAt: z.string(),
+  /** What the candidate said about when they can start and talk. */
+  availability: z.object({
+    earliestStartDate: z.string().nullable(),
+    noticePeriod: z.string().nullable(),
+    interview: z.string().nullable(),
+  }),
+  /** Until when they agreed to be kept in the talent pool; null without consent. */
+  talentConsentExpiresAt: z.string().nullable(),
 });
 
 const candidateIdPath = z.object({ id: z.string().uuid() });

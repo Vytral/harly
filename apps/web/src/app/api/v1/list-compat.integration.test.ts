@@ -157,7 +157,16 @@ describe.skipIf(!runPipelineIntegration)("v1 list responses are unchanged", () =
         params: Promise.resolve({ id: id(201) }),
       })
     ).text();
-    await expect(`${JSON.stringify(out, null, 2)}\n`).toMatchFileSnapshot(
+    // The candidate object gained two fields after 0.6.4; everything else is as it was.
+    const before = Object.fromEntries(
+      Object.entries(out).map(([path, body]) => [
+        path,
+        JSON.stringify(
+          JSON.parse(body, (key, value) => (key === "availability" || key === "talentConsentExpiresAt" ? undefined : value)),
+        ),
+      ]),
+    );
+    await expect(`${JSON.stringify(before, null, 2)}\n`).toMatchFileSnapshot(
       "./__snapshots__/list-compat.json",
     );
   });

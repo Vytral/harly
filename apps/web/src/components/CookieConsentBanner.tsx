@@ -130,6 +130,7 @@ const CookiePanel = (props: CookiePanelProps) => {
 
   const prefsRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const customizeRef = useRef<HTMLButtonElement | null>(null);
   const [prefsHeight, setPrefsHeight] = useState<number>(0);
   const [careerMode, setCareerMode] = useState<"light" | "dark" | null>(null);
 
@@ -243,15 +244,26 @@ const CookiePanel = (props: CookiePanelProps) => {
   // footer) and falls back to necessary only.
   const dismiss = () => save(readCookiePreferences()?.embeds ?? false);
 
+  // Escape steps back once: out of the preferences, then as the close button.
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key !== "Escape") return;
+    event.stopPropagation();
+    if (!showPrefs) return dismiss();
+    setShowPrefs(false);
+    customizeRef.current?.focus();
+  };
+
   if (!render) return null;
 
   const policyLinkClass =
-    "font-medium text-foreground underline decoration-border underline-offset-2 transition-colors hover:text-foreground/80";
+    "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring font-medium text-foreground underline decoration-border underline-offset-2 transition-colors hover:text-foreground/80";
 
   return (
     <div
       ref={panelRef}
       role="dialog"
+      data-page-notice
+      onKeyDown={onKeyDown}
       aria-live="polite"
       aria-label={t("dialogLabel")}
       aria-hidden={visible ? undefined : true}
@@ -271,7 +283,17 @@ const CookiePanel = (props: CookiePanelProps) => {
           className,
         )}
       >
-        {/* One line where it fits; on phones the buttons sit under the text. */}
+        {/* First in the tab order, as it is first to the eye: top right. */}
+        <button
+          type="button"
+          onClick={dismiss}
+          className="absolute right-2 top-2 inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label={t("close")}
+        >
+          <X className="size-4" strokeWidth={2} aria-hidden="true" />
+        </button>
+
+        {/* The buttons sit beside the text where it fits, else under it. */}
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-4">
           <p className="min-w-0 flex-1 pr-9 text-[12.5px] leading-snug text-muted-foreground lg:pr-0">
             {t.rich("policyLinks", {
@@ -301,6 +323,7 @@ const CookiePanel = (props: CookiePanelProps) => {
               {acceptText}
             </button>
             <button
+              ref={customizeRef}
               type="button"
               onClick={() => setShowPrefs((open) => !open)}
               className="inline-flex min-h-9 basis-full items-center justify-center gap-1 rounded-lg px-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:basis-auto"
@@ -356,15 +379,6 @@ const CookiePanel = (props: CookiePanelProps) => {
             {t("savePreferences")}
           </button>
         )}
-
-        <button
-          type="button"
-          onClick={dismiss}
-          className="absolute right-2 top-2 inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:top-3"
-          aria-label={t("close")}
-        >
-          <X className="size-4" strokeWidth={2} aria-hidden="true" />
-        </button>
       </div>
     </div>
   );

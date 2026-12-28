@@ -13,324 +13,267 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
+### Before you upgrade
+
+Back up the database and file storage first. If you come from 0.6.5 or earlier, read the notes for 0.6.6 as well. The same facts, with more detail, are in the [upgrade notes](https://docs.harly.dev/operations/upgrade-notes).
+
+#### Do this first
+
+- **Webhook delivery bodies older than 90 days are removed,** history from before the upgrade included. Set `WEBHOOK_DELIVERY_RETENTION_DAYS=0` before upgrading to keep them.
+- **If you run your own scheduler,** add `POST /api/cron/imports` every 30 seconds, `bulk-operations` every 10 seconds, `team-digests` every 5 minutes and `candidate-care` every hour, keep `candidate-deletions` running, and allow `evaluation-jobs` 8 minutes. The bundled scheduler already does this.
+- **Runs of automations from before the visual builder** that started less than three days ago finish after the upgrade and can write to candidates. To stop them, pause automations for the workspace before upgrading and cancel those runs before resuming.
+- **Candidate links in email:** turn off click tracking in your email provider, and limit who can read proxy logs that record addresses.
+
+#### What changes by itself
+
+- **Candidate portals that are on:** the confirmation email and the repeated application notice carry a sign-in button, and candidates can replace their resume, state their availability and change their email. Withdrawing stays off until you turn it on.
+- **Application form:** if your workspace can send email, candidates can save an unfinished application and get a link that works once; drafts and their files are deleted after 14 days. There is no switch.
+- **Automatic scores:** interviewers who still owe feedback no longer see the score of that application while blind feedback is on. People who can edit the job are exempt.
+- **Every score shows its evidence coverage** as a separate figure, also in the API, MCP, webhooks and automations. Below half of the criteria weight there is no score and the reason is given.
+- **Webhooks:** an endpoint with 20 deliveries given up in a row and no success for 72 hours is paused, also if it was already failing, and the people who manage integrations are told. "Pause" now keeps events for later; "Turn off" discards them.
+- **Automations:** events from before an automation was published or resumed no longer run it. Needs attention starts with the failures already in your history, which you can clear together.
+- **API keys and assistant connections** see only what their scopes cover, so a client may lose something it read before, such as a salary without `offers:read`. Keys that already have `automations:read` or `automations:write` start working on `GET /api/v1/automations` again, if their creator may manage automations.
+- **Team email:** batch and digest choices already stored are now honoured, so workspaces created with hourly batches for new applications get that email in batches.
+- **Notices you may get once:** upcoming interviews whose interviewer was removed, deactivated or suspended, and each integration that is already broken.
+- **Outlook notification emails start arriving.** They were addressed to a calendar id before.
+- **On phones,** the main sections move to a bar at the bottom of the screen.
+- The portal's "Last update" date now reflects only what the candidate can see, so it can show an older date than before; `updatedAt` in the API and webhooks is unchanged.
+
+#### What runs once after upgrading
+
+- Database indexes are built in one step; with 200,000 candidates this took about 2 seconds, during which new applications wait.
+- The scheduler links emails queued by earlier versions to their candidates, about 100 minutes for a million emails. Emails that name only an address are not linked.
+- The `candidate-deletions` job prepares skills and employers for search, about 10,000 candidates a minute.
+- Activity dates are filled in the background; lists may be slower for a few minutes.
+- Allow about 450 MB of free database space for every 200,000 candidates.
+
+#### What needs a setting or a permission
+
+- **Full export of a candidate:** the new permission `dsar:export` belongs to owners and admins. If you have edited and saved the Admin role, add it there.
+- **Off until you turn them on** in existing workspaces: candidate messages and requests about offers, withdrawal from the portal, job alerts, the job feed, the candidate survey, consent to stay in the talent pool, strict blind feedback, the stage email rule, team notices at a stage and reading interviewers' calendars. A workspace's first calendar connection turns calendar reading on and says so.
+
+#### What cannot be undone
+
+- The removal of old webhook delivery bodies.
+- The first scheduler run deletes what candidates wrote on interview invitations that expired or were withdrawn more than 90 days ago, and their time zone.
+- Deactivating a member deletes their private calendar feed, busy times and reserved times. A reactivated member adds the feed again; suspending keeps it.
+- Old-builder automation runs left unfinished for more than three days are ended without acting. You can run them again from Needs attention.
+
+#### Before going back to 0.6
+
+- **Do not only change the image.** While 0.7 is still running, use `harly downgrade check` and `harly downgrade prepare`, or **Settings → Updates → Going back to 0.6** on managed platforms. `harly downgrade restore` and `discard` are also available, and upgrading again restores what was held. [Full steps](https://docs.harly.dev/self-hosting/operations#going-back-from-0-7-to-0-6).
+- Go back to **0.6.6**, not to an earlier 0.6, which lacks its security fixes.
+- Send the rejections that are still waiting: 0.6 stops reminding those candidates of their interviews, which could give the decision away.
+- Pause integrations that send `notifyCandidate: false`: 0.6 ignores the field and could email candidates.
+- Preparing also switches off the stage emails that "Never send" was stopping.
+- Unsubscribe webhook endpoints from the new events and disable automations that use new triggers. Links sent to candidates by 0.7 stop working on 0.6.
+
 ### Added
 
-- **A notice when an interviewer can no longer attend.** The hiring team and the administrators are told about upcoming interviews whose interviewer was removed, deactivated or suspended. After upgrading, this includes interviews already scheduled.
-- A documentation page for administrators on the data that scheduling keeps, for how long and where it goes.
-- The confirmation email and the message after applying say how soon to expect an answer, where you set a response time.
-- **Withdraw from the confirmation email.** Where candidate withdrawal is on, the email that confirms an application links to a page to withdraw it, with or without the portal.
-- **Candidates can choose their language** in the portal and on the pages opened from a personal link. Emails to them follow the choice; the dashboard language is not affected.
-- **How evaluations behave,** a report under Reports: coverage, verdicts without enough evidence, agreement with interviewers and corrections by people, per job and criteria version. Figures about fewer than five people are hidden, and it is not a finding of bias or its absence.
-- MCP can compare applications by criterion and record the decision you state.
-- **The API lists candidates with the filters of the dashboard,** in its orders if you ask for one, and can search tags, notes, skills and employers with `search`. Applications and tasks have more filters.
-- The API lists outstanding interview feedback, sends its reminders and reads recorded hiring decisions. MCP has more candidate filters, a tool for outstanding feedback and an optional deeper search.
-- **Greenhouse import (beta)** with Harvest v3 OAuth credentials: profiles, work experience, education and, if you want, resumes, into one job. It has not been tried with a real account yet; stages, history and notes are not imported.
-- **Notifications in a Microsoft Teams channel,** through a Workflows webhook. A workspace keeps either Teams or Discord. Not available on Cloudflare Workers.
-- **Job feed in XML** for boards that accept one. Off until you turn it on in Settings → Hiring; it carries exactly what the career page shows.
-- **Interview invitations outside the dashboard.** The API creates, lists, extends, resends and withdraws them, and lists free times and interview types; MCP has tools to invite a candidate and follow the invitation; webhooks tell when one is created, booked, expired or none of the times suits.
-- Automations can start when a candidate books an interview, does not answer an invitation or asks for other times, and can check whether an invitation is open.
-- **Export everything held about one candidate, for a formal access request.** Somebody reviews every entry first, leaves out what concerns other people with a reason, and downloads one archive. Every reading and download is in the audit log. It does not by itself make an answer legally complete.
-- **Compare up to four candidates of a job, criterion by criterion,** with the automatic verdicts apart from the interviewers' ratings. Record a decision with its reason and what was on screen; it moves nobody and sends nothing.
-- **Candidates can see how their application is reviewed and ask for a person to review it,** in the portal of jobs that show the AI notice. The request becomes a task for the owner of the application.
-- Evaluations show when a newer resume arrived after scoring. The score stays.
-- **Keep me in mind.** Set a consent duration in **Settings → Legal** and candidates can agree to be contacted about later roles, renew or withdraw, in the portal or from an emailed link. While a consent is valid, automatic retention does not anonymize the person. Off until you set it.
-- **Candidate survey**, off by default: three questions after an application ends, answers kept apart from any person, shown in Reports and `GET /api/v1/candidate-survey/summary` only for finished months and in groups of at least five.
-- When an application ends, the portal shows other open roles, job alerts and a way to delete one's data.
-- The notice to applicants about AI can be drafted from your settings, and every version is kept with its date. Review the text before turning it on: Harly does not state that it meets any law.
-- **Guided recipes for automations.** Ten ready to use, such as offering interview times or chasing feedback: answer two to four questions, read in one sentence what it will do, test it and ask for approval in the same dialog. A recipe that needs something you have not set up says what.
-- **Automations over the API and MCP.** API keys can list and read automations, compare versions, export and import them, read runs and their steps, retry, cancel and acknowledge runs, test one without doing anything, ask why it did not run and change who it runs as. MCP gains the same tools. Creating, editing and deleting over the API stay withdrawn.
-- **Settings → Legal** lists released legal holds that still wait for a decision on retention, and the record of holds whose documents have since been erased, with who lifted them, when and why.
-- **Duplicate, export and import automations.** The file holds no record ids, addresses or secrets. Importing always creates a draft, after you choose its stages, people and templates; it cannot be published while something is missing.
-- Compare two versions of an automation, or the draft with what is published, step by step.
-- **Search finds people by more than their name.** ⌘K and the candidate list also match tags, notes, skills, employers and job titles, and ⌘K says why each person matched.
-- Act on a search result without opening it: email, note, schedule, follow-up, move, owner, talent pool or assign to a job. Saved views open from ⌘K too.
-- **Automations tell you when they need somebody.** One notice when runs keep failing, one for a run whose outcome is unknown, and notices to approvers when a step waits for them and before it expires.
-- **Approvers no longer need permission to manage automations.** Anyone listed on an approval step who can open the record decides it under `/dashboard/approvals`.
-- **Change who an automation runs as,** with a warning when that member has left, is suspended or can no longer do its steps. Also in MCP (`automations_transfer_owner`).
-- The limits of each automation can be edited in the builder under **Advanced**.
-- **Testing an automation shows what each step would do and why,** for the draft or the published version, with a past event, a candidate or sample data: conditions one by one, dates, recipients and the text. A test sends, changes and spends nothing, and never calls the AI.
-- **"Why didn't it run?"** explains, for one candidate, why an automation did not start, and says so when the reason can no longer be known. It opens from the builder, the activity and the candidate's page.
-- **A way out when a disconnected provider blocks a permanent deletion.** The trash lists the meetings and events that remain, and whoever may delete the candidate can confirm that they removed them by hand. It is recorded in the audit log. A provider that is still connected has to remove them itself.
-- The trash shows the permanent deletions that have not finished and why, with **Try again**.
-- **Job alerts.** People can leave their email on the career page, with the departments and locations they want, and get a weekly email when new roles match. They confirm the address first, and can change or stop the alerts from any email with one click. Nobody becomes a candidate by subscribing. The switch is under Settings → Hiring: off in existing workspaces, on in new ones, and the form appears only once email is configured. It uses the `candidate-care` job.
-- **A communication log on each candidate:** what was sent to them, what is waiting, and what was not sent and why, by email and in the portal, with who or what sent it. Also in the REST API and MCP, read only. The candidate's own download does not include it.
-- **Tell the team when somebody reaches a stage.** Each stage can name the application's owner, the hiring team, hiring roles or members. They get a notice in Harly and an email, following their own notification preferences, and a bulk move sends one of each per person. Only people who may see the candidate are told. Nobody is named until you choose. Emails need the `team-digests` job. Also in the REST API and MCP.
-- A switch for the email that confirms an application, under Settings → Email. On, as before, unless you turn it off. The notice for a repeated application is still sent.
-- **A preparation page for each interview in the candidate portal:** date and time in the candidate's time zone, format, link or directions, what to expect, add to calendar, confirm, and move or cancel. Interview notices in the portal open it, including those already sent.
-- **A contact for people who need an adjustment,** under Settings → Hiring: a text and one email address, phone number or web address. It appears on the preparation page and beside the accommodation notice of the application form. Empty by default. Harly takes no requests and stores nothing about who needs what.
-- **Outlook Calendar.** Interview events can be written to Outlook instead of Google, once somebody chooses it in Settings → Integrations. Beta: not checked against a real Microsoft tenant.
-- **Interviewers' own calendars when offering times.** Harly can leave out the times when an interviewer is busy in Google or Outlook. It reads only when they are busy, never titles or guests. Nothing is read after upgrading until somebody turns it on; a workspace's first calendar connection turns it on and says so. Each member can refuse on their availability page.
-- **Drafts for the career page.** Save changes without touching the live page, look at them through a private link that expires after 24 hours, then publish or discard them. Two people editing at once are warned instead of overwriting each other. Company and brand settings, such as the logo and colours, still apply at once.
-- **Candidates can ask about an offer from the portal.** They can ask a question, ask for more time and, for offers without an electronic signature, say that they want to accept. The team answers on the offer or under Offers → Candidate requests, and the candidate gets a portal notice and an email in their language. An intent to accept is not a signature: the offer is accepted, and the candidate hired, only when somebody who may record offer decisions confirms it.
-- REST endpoints and MCP tools to list and answer candidate requests about offers.
-**Candidates**
+#### Candidates, career page and portal
 
-- **REST and MCP can say whether a change emails the candidate.** `notifyCandidate` takes `true`, `false` or `"policy"`, and the answer then says what happened to the email. Without it, responses are the same as before. If you go back to 0.6, that version ignores the field, so an integration that sends `false` could email candidates again: pause it first.
-- REST and MCP can also read and set the email rules of jobs and stages, preview a move, and cancel an email that is still waiting.
-- "For you today" on Home shows what needs you: candidates to review, replies, follow-ups, interviews, feedback, stalled people, approvals and tasks. Each count opens exactly those records.
-- "To approve" views for jobs and offers, "Waiting on me" in the inbox, and a list of your interviews today.
-- Settings, Integrations shows the status of every integration, what to do when one fails, a Test button that writes to nobody, and recent activity.
-- The people who can repair an integration get one notice when it starts failing, not one per failure. An integration that is already broken when you upgrade produces one.
-- Candidates can choose their interview time in the portal, from a task on the home page or from the application, and move or cancel an interview they booked themselves within the invitation's rules.
-- Members can add their calendar's private ICS address in their account, so Harly does not offer times when they are busy, without connecting Google or Microsoft. Only the start and end of events are read, and the address is stored encrypted. Not available on Cloudflare Workers. `HARLY_ALLOW_PRIVATE_CALENDAR_FEEDS` allows calendar servers on a private network.
-- Candidates can choose their interview time from a link, in their own time zone, with no account or calendar provider needed. Invitations can be resent, changed, extended and revoked. No external calendar is read yet: only interviews in Harly and each person's availability block a time.
-- Candidates can ask the team questions from their application and read the answers in the portal, in the same conversation as email. On for new workspaces; existing ones turn it on in Settings > Candidate portal.
-- The portal can say what happens next and by when the candidate will hear. Set it per stage, with a default for the workspace. Nothing is shown until you do.
-- Candidates can withdraw an application from the portal (on for new workspaces only), replace their resume, state their availability and change their email with confirmation at the new address.
-- New applicants can open their application from the confirmation email with a single-use link, without creating a password first.
-- Someone who applies again to the same job gets an email saying that their first application is already there. It is also sent when the portal is off.
-- Automations can assign an application owner (in turns or to whoever has the fewest open applications), request feedback, notify the team and send a scheduling link. Each person is told only about records they can open, and offer terms or private criteria are kept from people who may not see them.
-- A Delay step can wait until a date from the event or a fixed date, before or after it, for up to 180 days. A date taken from the event does not move if the interview is moved later.
+- **Candidate portal messages:** candidates ask the team questions from their application and read the answers in the same conversation as email. The portal can also say what happens next and by when, per stage, once you set it.
+- **Self-service:** candidates can withdraw an application (also from a link in the confirmation email, with or without the portal), replace their resume, state their availability, change their email with confirmation, and choose their language.
+- New applicants open their application from the confirmation email with a single-use link, without a password. Someone who applies again to the same job is told their first application is already there, even with the portal off.
+- **Offer requests:** candidates can ask a question, ask for more time or say they want to accept an offer without electronic signature; the team answers on the offer or under **Offers → Candidate requests**, also through REST and MCP, and the candidate gets a portal notice and an email in their language. An offer is accepted only when somebody who may record decisions confirms it.
+- **Keep me in mind:** set a consent duration under **Settings → Privacy & legal** and candidates can agree to be contacted about later roles, renew or withdraw. A valid consent stops automatic retention from anonymizing the person.
+- **Candidate survey:** three questions after an application ends, kept apart from any person, shown in Reports and `GET /api/v1/candidate-survey/summary` only for finished months and groups of five or more.
+- **Job alerts:** people leave their email on the career page and get a weekly email about matching roles, after confirming the address, with one-click changes and unsubscribe. Subscribing makes nobody a candidate; it is on in new workspaces and the form needs email to be set up.
+- **Application form:** it keeps what was typed through a reload or a lost connection, shows upload progress and offline state, and fills in a signed-in candidate's profile and resume. Candidates review details read from a resume, can have it read without AI, and are asked to reload if the questions or privacy text change meanwhile.
+- **Accommodation contact:** a text and one email, phone or web address, shown on the application form and the interview preparation page. Harly takes no requests and stores nothing about who needs what.
+- **Career page drafts:** save changes without touching the live page, preview them through a private link that lasts 24 hours, then publish or discard. Logo, colours and other brand settings still apply at once.
+- When an application ends, the portal shows other open roles, job alerts and a way to delete one's data. The confirmation email and the success message say how soon to expect an answer, where you set a response time.
+- A switch under **Settings → Email** for the email that confirms an application, on as before; the repeated application notice is still sent.
+- Interview notices in the portal open the preparation page, including those already sent. The file a candidate downloads from the portal includes their answers about interviews.
+- **Job feed in XML** for boards that accept one, turned on under **Settings → Hiring process**; it carries exactly what the career page shows.
 
-**Reviewing and deciding**
+#### Applications, pipeline and search
 
-- Review sessions: go through a stage or a filtered list with the keyboard. Rejections wait 10 minutes by default (configurable, 0 sends at once), so they can be undone.
-- Follow-ups: set a date and a note on an application with the `f` key, and be told as soon as the candidate replies. REST and MCP support.
-- Webhooks: a catalogue of events with examples (docs, API and OpenAPI file), endpoints limited to chosen jobs or departments, secret rotation with a period in which both signatures are sent, a searchable delivery log, and replay of one or many failed deliveries.
-- Likely duplicate candidates are listed together with the reason. Before merging two records you see what stays, what moves and what is lost.
-- The talent pool has filters (consent, job, status, last contact, referrals), views to share, and actions in the background for a selection or for everyone who matches. Email skips people whose consent to stay in the pool expired or was withdrawn.
-- Bulk email from the candidates list skips people whose consent to be contacted expired or was withdrawn when they have no active application, and says how many. People who were never asked for consent are still emailed.
-- Automations show what they did: an Activity tab with every run and its steps in plain words, and a Needs attention tab with what failed. Retry a run, with the automation as it is now if you changed it, retry up to 100 at once, or mark failures as dealt with. A retry is refused when it could repeat something that already happened.
-- Signed-in candidates apply with their profile and current resume already filled in. The form says what was reused, and they can change it for that application only or update their profile too.
-- One dialog to schedule interviews: pick a time while seeing when everybody is free, let the candidate choose, or offer specific times. Offered times are held for that candidate until they book or the link ends. You can also book on a candidate's behalf from an open invitation, and schedule from the pipeline list and review sessions.
-- Interview types under Settings, Hiring: length, people and rules to reuse, with a default for each job or stage.
-- Each member decides what reaches them, in the app and by email, under Account, Notifications: by category, with digest, quiet hours and time zone. Workspaces can set defaults under Settings, Email; a member's own choice always wins.
-- Follow or mute jobs and candidates. Muting does not silence mentions, assignments, feedback requests or approvals.
-- A Notifications page with everything you were told, and filters for unread and mentions. Harly AI and MCP clients can read and change your own notification settings.
-- Feedback in Tasks: what you owe, what you asked for and what is overdue, with "Remind now" once a day per request and three times at most. Ask for feedback on up to 50 applications at once: each reviewer gets a single notice. Share a review of several people by link; everybody sees only what their role allows.
-- Booking links look after themselves: candidates who have not chosen a time are reminded on the days you set, links expire and tell whoever sent them, and links of closed applications stop working once the candidate knows. If a self-booked interview is left without its video link or emails, Harly completes it, and tells the team if it cannot. The team gets an email when a candidate needs other times and nobody has read the notice. No new scheduled job is needed.
-- AI usage and limits, under Settings, AI: tokens by month, feature, model and job, a test of the model with made-up data, and a monthly token limit for every AI feature. Owners and admins are told at 80% and at the limit. At the limit, evaluations use the rules and say so, and drafts, summaries and chat explain why they stopped. Without a limit nothing changes.
-- The application form no longer loses what a candidate typed: it stays in their browser through a reload or a lost connection, and they can turn that off. If your workspace can send email, candidates can also save an unfinished application and get a link that works once. Those drafts and their files are deleted after 14 days. This needs the `candidate-care` scheduled job.
-- The application form shows upload progress, says when the connection is gone and, on phones, counts what is still missing.
-- Candidates can move or cancel an interview they booked themselves, from the same link, within the rules you set: whether they may, how many times and until when. The team is told, and sees who changed what and why. Outside those rules, the page lets them write to the team instead.
-- Automations can start on time: after some days in a stage or since applying, before or after an interview, when feedback, a task or a document request is overdue, and before an offer expires. You choose whether an automation may run again for the same application, and can preview what is due without running it. No new scheduled job is needed.
-- Interview kits: for each job, and for a stage if you want, choose which criteria each interview covers, with questions and minutes. A coverage view shows the criteria nobody will ask about, and interviewers get a page with the kit beside the resume. Harly points out questions that may touch age, family, health or origin; that is a word list, not a legal check.
-- Team email can go out at once, in hourly batches, or as a daily or weekly digest, with quiet hours and working days in each member's own time zone. Members can also get email for mentions, sent five minutes later and only if they have not read it yet.
-- Actions on many people: move, reject, set the owner, tag, add to the talent pool or email up to 10,000 people, including everyone who matches a filter. You review it first, see its progress, can stop it, get the reason for each person left out, and can undo moves and rejections until an email has gone out. Owners and admins can also see, stop and undo what somebody else started; the author is told and the audit log records it.
-- Saved views can be shared with the team, duplicated and set as your default, and now cover Tasks and Talent pool. A shared view never shows more than its reader could already see.
-- Per-job scoring criteria, with drafts, versions, private criteria, suggestions and a preview on past or made-up applications.
-- Evaluations show the evidence behind each criterion. A person can confirm or change a verdict with a note, and the reviewed score appears next to the automatic one.
-- Scorecards can rate each of the job's published criteria, with evidence and "did not assess". Existing scorecards stay as they are.
-- Strict blind feedback, in Settings > Hiring process: people who can edit the job do not see others' feedback nor the automatic score either while they owe theirs. Off until you choose it.
-- Re-evaluate a job's applications after publishing criteria, with an estimate, progress, pause, resume and cancel. Publishing never starts it.
-- Warnings when a resume or an answer contains instructions to an AI, hidden characters or keyword stuffing. They do not change the score.
+- **Review sessions** go through a stage or a filtered list with the keyboard. Rejections wait 10 minutes by default (configurable, 0 sends at once), so they can be undone.
+- **Follow-ups:** a date and a note on an application, with a reminder as soon as the candidate replies. Also in REST and MCP.
+- **Actions on many people:** move, reject, set the owner, tag, add to the talent pool or email up to 10,000, including everyone who matches a filter. You review first, see progress, can stop, see why each person was left out, and can undo moves and rejections until an email has gone out; owners and admins can do this for others' actions, which is audited.
+- **Search** also matches tags, notes, skills, employers and job titles and says why, lets you act on a result and opens saved views. **Saved views** can be shared, duplicated and set as default, now also for Tasks and Talent pool, and never show more than the reader may see.
+- **Talent pool** filters by consent, job, status, last contact and referrals, with background actions; likely duplicate candidates are listed with the reason, and a merge shows what stays, moves and is lost first.
+- **Home** has "For you today", "To approve" views for jobs and offers, "Waiting on me" in the inbox and your interviews today.
+- After a job is published without scoring criteria, its page asks what will be scored.
 
-**Communications**
+#### Interviews and scheduling
 
-- Settings > Email > Candidate emails decides whether stage updates are asked about, sent automatically or never sent, with a wait, a sender name and a preview. Jobs and stages can have their own rule.
-- Before a move, the confirmation shows who will be told and the email itself. "Don't send" stops one that is still waiting.
-- Interview availability: weekly hours, time zone, time off and daily or weekly limits for each person, with default interview hours for the workspace.
+- **One scheduling dialog:** book a time while seeing who is free, offer specific held times, or let the candidate choose; also from the pipeline list and review sessions.
+- **Self-scheduling by link or portal,** in the candidate's time zone, without an account or calendar provider. Candidates can move or cancel within your rules (otherwise they can write to the team), and the team sees who changed what and why; invitations can be resent, changed, extended and revoked.
+- Booking links remind candidates, expire and tell the sender, and finish video links or emails left undone. The team is told when a candidate needs other times, and invitations show when the person changed stage or the job closed.
+- **A preparation page** in the portal for each interview: time, format, link or directions, add to calendar, confirm, move or cancel.
+- **Interview types** (length, people, rules, with a default per job or stage) and **availability** per person (weekly hours, time off, daily and weekly limits, with workspace defaults).
+- **Interview kits:** which criteria each interview covers, with questions and minutes, a coverage view and a page beside the resume. A word list points out questions that may touch age, family, health or origin; it is not a legal check.
+- **Calendars:** Harly can leave out times when interviewers are busy in Google or Outlook (only busy times are read, and each member can refuse) or in a private ICS address they add (only start and end times are read), stored encrypted and not available on Cloudflare Workers (`HARLY_ALLOW_PRIVATE_CALENDAR_FEEDS` allows private networks).
+- **Outlook Calendar** can receive interview events instead of Google (beta, not checked against a real Microsoft tenant).
 
-**Automations**
+#### Scoring and evaluation
 
-- Automations can start on 14 more events, including offers, no-shows, tasks, job changes, referrals, owner, tag and note changes.
-- Conditions on owner, application date, days in stage, upcoming interview, email language, score status and evidence coverage, and a warning when a condition can never match.
-- Secrets for automations are stored encrypted in Settings > Developers and never shown again.
+- **Scoring criteria per job,** with drafts, versions, private criteria, suggestions and previews. Text that could repeat a private criterion is withheld from emails, automations, exports and members without access to the job, and Harly AI and MCP refuse to send it.
+- Each verdict shows its evidence; a person can confirm or change it with a note, and the reviewed score appears beside the automatic one. With published criteria a verdict is kept only if its quote supports it, usually one more AI request per evaluation (`HARLY_AI_SUPPORT_CHECK=off` skips it). Missing information is never counted against a candidate.
+- Scorecards can rate each published criterion, including "did not assess"; existing scorecards stay as they are. **Strict blind feedback** (under **Settings → Hiring process**) also hides the automatic score from people who can edit the job while they owe feedback.
+- **Re-evaluate** a job after publishing criteria, with estimate, progress, pause and cancel; publishing never starts it. Scores show when a newer resume arrived.
+- **Compare up to four candidates** criterion by criterion and record a decision with its reason, also when rejecting or drafting an offer, and through MCP; it moves nobody.
+- **How evaluations behave,** a report on coverage, weak verdicts, agreement with interviewers and corrections. Figures about fewer than five people are hidden, and it is no finding of bias or its absence.
+- Candidates can see how their application is reviewed and ask for a person to review it, in the portal of jobs that show the AI notice. The notice can be drafted from your settings, with every version kept; review it, Harly does not state that it meets any law.
+- Warnings when a resume or answer holds instructions to an AI, hidden or lookalike characters or keyword stuffing. The warning alone changes nothing, but such a passage does not count as evidence for a published criterion.
+- **AI usage and limits** under **Settings → AI:** tokens by month, feature, model and job, a test with made-up data and a monthly limit, with notices at 80% and 100%. At the limit evaluations use the rules and say so, and other AI features explain why they stopped. Without a limit nothing changes.
 
-**Imports and integrations**
+#### Automations
 
-- Candidate imports run in the background, survive restarts and can be paused, resumed, cancelled and retried without duplicating anyone. Imports from an ATS take up to 50,000 people, and resumes from Ashby, Lever and Workable are optional.
-- An Imports page under Candidates shows every row before anything is created, progress you can come back to, results with reasons and a CSV download, and the history.
-- An import can be undone for 30 days. Anyone your team has touched since stays.
-- New webhook events: `application.owner_changed`, `candidate.tag_added`, `candidate.tag_removed`, `criteria.published`, `evaluation.reviewed` and `evaluation_run.completed`.
-- REST and MCP: scoring criteria, follow-ups, and `candidateNextStep` and `candidateResponseDays` on job stages.
+- **Guided recipes,** ten ready to use, replace the starter templates; automations you already have are not changed.
+- **New starts:** 14 more events (offers, no-shows, tasks, job changes and others), a candidate's message, a due task or follow-up, undelivered email, interview bookings and invitations, and time triggers such as days in a stage or an overdue task, with a preview of what is due and a choice of whether to run again; they need no new scheduled job.
+- **New steps and conditions:** assign an owner, request feedback, notify the team, send a scheduling link, wait until a date (up to 180 days), choose whether a move emails the candidate, and conditions on owner, dates, upcoming interview, language, score status and coverage, with a warning when one can never match. People are told only about records they can open, without offer terms or private criteria they may not see.
+- **See what happened:** an Activity tab with every run and step, a Needs attention tab, retry (up to 100 at once, with the current version if you changed it) refused when it could repeat something done, a failed run retried only once, mark failures as dealt with, and "Why didn't it run?" for one candidate.
+- **Test without doing anything:** what each step would do and why, on a past event, a candidate or sample data. A test never calls the AI and hides what you may not see.
+- **Alerts and approvals:** one notice when runs keep failing or an outcome is unknown, and notices to approvers, who no longer need permission to manage automations and decide under `/dashboard/approvals`.
+- Change who an automation runs as (with a warning when that member has left, is suspended or can no longer do its steps), edit its limits, compare versions, duplicate, export and import (imports arrive as drafts without record ids, addresses or secrets, and cannot be published while something is missing), and keep secrets for steps encrypted under **Settings → API & webhooks**.
 
-**Operating Harly**
+#### Email, notifications and the team
 
-- Going back to 0.6 without losing data: `harly downgrade check`, `prepare`, `restore` and `discard`, or Settings > Updates on managed platforms.
-- Setting up a workspace asks whether to turn on the candidate portal. Existing workspaces with the portal off see a notice that can be dismissed. Nothing is turned on by itself.
-- Settings search finds every setting by the words people use, in all six languages, also from the command menu.
-- `HARLY_AI_SUPPORT_CHECK=off` skips the second AI request that checks evaluation quotes.
-- The communications log on a candidate can cancel a stage email that has not left, and says who cancelled it and when.
-- After a job is published without scoring criteria, its page asks what will be scored, and the job editor links to the criteria.
-- Rejecting one person or drafting an offer can record the decision and why, as from Compare. It is optional.
-- Interview invitations say when the person changed stage since they were invited, or the job closed.
-- Harly now sends the notices for a finished re-evaluation, for all requested feedback being in, and for an import from another system that is ready to review.
-- The "Move to stage" automation step can send or skip the stage email. Existing automations keep following the stage rule.
+- **A communication log** on each candidate: what was sent, what is waiting (which you can cancel) and what was not sent and why, also read-only in REST and MCP. The candidate's own download does not include it.
+- **Candidate emails** under **Settings → Email:** ask, send automatically or never send stage updates, per workspace, job or stage, with a wait, sender name and preview. New workspaces start with "Ask", which sends none for API, MCP and automation moves that do not request it.
+- **Notification preferences** under **Account**, by category, with batches, digests, quiet hours and time zone, workspace defaults, follow and mute (muting does not silence mentions, assignments, feedback requests or approvals), optional email for mentions not read within five minutes, and a Notifications page. Harly AI and MCP can read and change your own settings.
+- **Tell the team when somebody reaches a stage:** name the owner, hiring team, roles or members; each gets a notice and an email by their preferences (one per person for a bulk move), only if they may see the candidate; emails need the `team-digests` job. Also in REST and MCP.
+- Notices for a finished re-evaluation, all requested feedback being in, and an import that is ready to review.
+- **Feedback** in Tasks: what you owe and asked for, reminders, requests for up to 50 applications at once and shared reviews.
+- **Teams channel notifications** through a Workflows webhook; a workspace keeps Teams or Discord. Not available on Cloudflare Workers.
+
+#### Imports
+
+- **Background imports** that survive restarts, with pause, resume, cancel and retry without duplicates, a preview of every row, results as CSV, history and undo for 30 days of records nobody touched. CSV files hold up to 50,000 rows (20 MB) and ATS imports 50,000 people, with optional resumes; broken or repeating source data stops or is skipped.
+- **Greenhouse (beta)** with Harvest v3 credentials: profiles, experience, education and optional resumes into one job. Not tried with a real account; stages, history and notes are not imported.
+- Source credentials are stored encrypted for 72 hours at most, requests go only to each provider's addresses and answer sizes are limited.
+
+#### API, MCP and webhooks
+
+- **More webhook events,** chosen per endpoint; existing endpoints get none of them until selected. Endpoints can be limited to jobs or departments, rotate secrets with both signatures for a while, and have a searchable delivery log with replay and a catalogue of events.
+- **REST and MCP:** candidates with the dashboard's filters and `search`, more filters on applications and tasks, outstanding feedback and reminders, hiring decisions, imports, an application's evaluation (private criteria only for keys with `jobs:read` whose creator may see them), availability and talent pool consent, scoring criteria, job stage `candidateNextStep` and `candidateResponseDays`, and interview invitations with free times and types.
+- **Email control over the API:** `notifyCandidate` (`true`, `false` or `"policy"`) says whether a change emails the candidate, and jobs' and stages' email rules, move previews and cancelling a waiting email are available. Without `notifyCandidate`, responses are as before.
+- **Automations over the API and MCP:** read, compare, export, import, test, explain, retry, cancel and acknowledge runs and change the run-as member. Creating, editing and deleting over the API stay withdrawn.
+- Three n8n example workflows, and an OpenAPI file with named objects and every webhook event and scope.
+
+#### Cloudflare Workers
+
+- **AI works on Workers** with the official endpoint of OpenAI, Anthropic, Google, xAI, OpenRouter, Groq, DeepSeek, Mistral, Together AI, Fireworks and Cerebras, and "Connect with OpenRouter" and imports from other systems no longer fail there. Azure OpenAI, Ollama, OpenAI-compatible servers and custom endpoints still need Docker or a VPS; a workspace set up with one shows why AI is unavailable.
+
+#### Privacy, data and operations
+
+- **Full export of one candidate** for a formal access request: somebody reviews every entry, leaves out what concerns others with a reason and downloads one archive, all audited. It does not by itself make an answer legally complete.
+- **Legal holds:** **Settings → Privacy & legal** lists released holds awaiting a decision and holds whose documents were since erased.
+- **Unfinished permanent deletions** show in the trash with the reason and **Try again**; for a disconnected provider, whoever may delete can confirm they removed the entries by hand, which is audited. Roles limited to some jobs see these for their own people.
+- A documentation page on what scheduling keeps, for how long and where it goes.
+- Settings, Integrations shows each integration's status, what to do, a Test that writes to nobody and recent activity; whoever can repair one is told once when it starts failing.
+- Setup asks whether to turn on the candidate portal; existing workspaces with it off see a notice they can dismiss.
+- A way back to 0.6 without losing data (`harly downgrade`).
 
 ### Changed
 
-- **Settings are regrouped** into Workspace, Hiring, Communication, Candidates, Connections and System. "Company & brand" is now **General**, "Harly Signature" is **Signatures**, "Developers & API" is **API & webhooks** and "Legal & Compliance" is **Privacy & legal**. The careers site and templates are listed too. Page addresses are unchanged.
-- **The delivery log and the suppression list have their own page**, `/settings/email/log`, and the team notification defaults are under **Settings → Notifications**. Hiring notices and self-identification moved to **Privacy & legal**. Old links to these cards are forwarded.
-- **People who manage interviews can set up interview types** without permission to edit settings. They now see **Settings** in the sidebar, which includes the built-in coordinator role.
-- **Deactivating a member deletes their private calendar feed, busy times and reserved times;** a reactivated member adds the feed again. Suspending a member keeps the feed.
-- **What candidates wrote on expired or withdrawn interview invitations, and their time zone, is deleted after 90 days.** The first run after upgrading deletes the older ones.
-- The file a candidate downloads from the portal includes their answers about interviews: confirmations and requests for another time.
-- Two candidates with interviews at the same time cannot be merged until one of the interviews is moved or cancelled.
-- **Cloudflare Workers:** the Worker is about 53 MiB, well under Cloudflare's 64 MiB upload limit. Nothing is removed: code that Next.js builds several times over is stored once.
-- **Automation runs of the old builder left unfinished for more than three days end without acting,** and are listed in Needs attention, where you can run them again. Earlier versions could leave such runs behind for months; upgrading does not send their old messages.
-- The report-only Content-Security-Policy lists where pictures may come from, according to your storage settings. It blocks nothing.
-- Withdrawing an application, by the candidate or by your team, now closes the document requests still waiting on the candidate.
-- The cookie notice is compact: one line on wide screens and two on phones, with the same choices. Its heading and icon are gone.
-- **API keys and assistant connections see only what their scopes cover.** Some answers about automations, generated documents, the dashboard summary and the candidate timeline now need the scope of the data inside them, such as `offers:read` for a salary. If a client loses something it needs, create a key or reconnect it with that scope.
-- The assistant explains a score by its criteria and compares candidates without ranking them or advising whom to reject. `candidates_compare` in MCP returns applications in the order asked.
-- The OpenAPI document names its shared objects and describes every webhook event and scope. The documentation has three example workflows for n8n.
-- The starting text for a rejection email no longer promises to keep the candidate's profile on file. Templates you saved are unchanged.
-- Merging two candidates retires the scores that no longer match the combined profile or resume. The earlier score stays in the history, and "Rate missing or outdated" includes them.
-- Recipes replace the starter templates of automations. Automations you already created are not changed.
-- The import preview of an automation shows its run limits, and conditions read by the name of their field.
-- `GET /api/v1/automations` and its sub-paths answer again instead of `410 Gone`, for secret keys with `automations:read` or `automations:write` whose creator may manage automations. A key created with those scopes before now can use them.
-- **Lifting a legal hold lets the retention policy apply again.** Before confirming, Harly shows what would be erased or anonymized and when, and nothing happens during the next 24 hours, so it can be undone. Holds released before this version keep protecting the person until somebody confirms them in Settings → Legal.
-- **New database indexes** speed up boards, moves, the applications API, automation activity, notifications and search by location, phone or headline. The upgrade builds them in one step: with 200,000 candidates it took about 2 seconds, during which new applications wait.
-- The `candidate-deletions` job also prepares skills and employers for search, about 10,000 candidates a minute after upgrading. If you call the jobs with your own scheduler, keep it running.
-- Publishing a change to an automation that runs as another member is refused unless the author, the approver or the publisher can do what its steps do. Before, the change took that member's permissions whoever wrote it.
-- A suspended member, or one whose role cannot open the record, can no longer decide an approval.
-- **On phones, the main sections are in a bar at the bottom of the screen.** More holds Reports, the career page, templates, automations, documents and Settings, by permission. On tablets, Settings is in the header.
-- The dashboard appears without waiting for counts and notifications, and they never hold up a page.
-- Events skipped because automations were paused or had not started listening are recorded with their reason.
-- After upgrading, emails queued by earlier versions are linked to their candidates in the background, for the new log. It needs the scheduler and takes about 100 minutes for a million emails. Emails that name only an address are not linked.
-- People left out of a bulk email from the composer appear as cancelled in the delivery log.
-- With review without names on, notices about moves into a stage that names team members do not say who the candidate is.
-- **"Never send" for stage emails is an upper limit.** When the workspace never sends, no job or stage can, from the dashboard, the API, MCP or automations; a job that never sends limits its stages in the same way. Looser rules already saved have no effect while the limit is there, and settings and the stage editor say so. A stage email that is still waiting is not sent if the rule has become "Never send". Rejections, messages your team writes, and interview, offer and sign-in emails have their own controls and are not affected.
-- The REST API and MCP refuse a job or stage rule looser than the limit above it, with the code `stage_email_rule_not_allowed`.
-- Preparing a downgrade to 0.6 also switches off the stage emails that "Never send" was stopping.
-- In the career page builder, Cmd/Ctrl+S saves a draft. **Publish** is a separate button.
-- The jobs list keeps its search, filters and sort in the address, so a filtered list can be shared, and loads 50 jobs at a time. It stays fast with thousands of jobs.
-- People, team members and the email delivery log use the same table as candidates, with a layout for phones.
-- Each integration page has a single **Test** under its title. Test messages and emails are labelled as such and limited to five per ten minutes. The Microsoft Teams test no longer sends an email.
-- The "Candidate messages" setting also turns on requests about offers. It stays off in existing workspaces until you turn it on.
-- Extending an offer is refused if the application stops being active while the date is being moved.
-- With "Ask each time" or "Never send", moves through the API or MCP that do not ask for an email send none.
-- The pipeline list uses the same table and selection bar as the candidates list, with `j`, `k`, `o`, `x` and `Escape`. `Space` no longer opens a row. Changing the stage tab clears the selection, so an action never covers people you cannot see.
-- "Today" on Home and in Tasks follows your own time zone.
+#### Interface and settings
+
+- Automations that start each other stop after 50 runs in one chain, and the run says so.
+- **Large workspaces are much faster.** Measured with 200,000 candidates: the pipeline of a job with 20,000 people opens in 0.2 seconds instead of 2.5, Documents in 0.1 instead of 3.8, and a candidate in 0.2 instead of 0.5. Calendar, dashboard and candidate lists are faster too. Pages carry about 80 KB more compressed data than in 0.6.
+- **Settings are regrouped** into Workspace, Hiring, Communication, Candidates, Connections and System, with new names (General, Signatures, API & webhooks, Privacy & legal) and old links forwarded. The delivery log has its own page, team defaults are under **Settings → Notifications**, and hiring notices and self-identification moved to Privacy & legal.
+- People who manage interviews can set up interview types without permission to edit settings, so coordinators now see **Settings**.
+- Settings search finds every setting in all six languages, also from the command menu.
+- **On phones** More holds Reports, the career page, templates, automations, documents and Settings, by permission; on tablets Settings is in the header. The dashboard no longer waits for counts and notifications.
+- Candidate lists, pipeline, Tasks, Talent pool and jobs are filtered and paged on the server, take several values per filter and keep old links and saved views; the jobs list keeps its filters in the address.
+- The pipeline list, people, members and delivery log use the candidates table; in the pipeline list `Space` no longer opens a row and changing the stage tab clears the selection.
+- Side panels behave the same everywhere and ask before discarding changes. Deleting a role, a sign-in provider or a saved signature, turning off a portal sign-in method and disconnecting an integration now ask first.
+- Darker secondary text, error red and avatar colours (lighter in dark mode) for readability; a compact cookie notice that Escape closes; German uses "du" and Dutch "je" everywhere.
+- "Add evaluation" opens your saved scorecard, dragging a card moves only that card, "Mark all as read" leaves newer items unread, and "Today" follows your time zone. In the career page builder Cmd/Ctrl+S saves a draft; **Publish** is separate.
+
+#### Behaviour
+
+- **"Never send" is an upper limit:** no job or stage can be looser than the level above it, from any surface (`stage_email_rule_not_allowed`), and waiting stage emails it covers are not sent. Looser rules already saved have no effect, which settings and the stage editor say; with "Ask" or "Never send", API and MCP moves that do not ask for an email send none. Rejections, written messages and interview, offer and sign-in emails are not affected.
+- **Legal holds:** lifting one lets retention apply again, after showing what would happen and waiting 24 hours. Holds released by earlier versions keep protecting until confirmed under **Settings → Privacy & legal**.
+- **Permissions in automations:** publishing a change to an automation that runs as another member needs the author, approver or publisher to be able to do its steps, and a suspended member or one who cannot open the record cannot decide an approval.
+- **Pausing automations** returns at once; no new action starts, but one already started can still send its email. Events skipped while paused are recorded with the reason.
+- **Duplicating a job** copies stages and rules, questions, document requirements, kits and criteria (as a draft) and says what it leaves out.
+- **Merging** retires scores that no longer match the combined profile, keeping them in history. Merging is refused during a legal hold, a bulk action, a waiting rejection email or two interviews at the same time.
+- **Withdrawing an application** closes the document requests waiting on the candidate, and feedback reminders stop when an application is hired, rejected or withdrawn. Email and digest users now also get reminders for feedback asked from a profile.
+- **Team messages** about a candidate only reach people who can see that candidate, checked again when sent; bulk actions notify once (webhooks and automations still get every change), and bulk email skips anyone whose rejection has not reached them yet.
+- **Bulk email from the candidates list and the talent pool** skips people whose consent expired or was withdrawn when they have no active application; those never asked are still emailed. Left-out recipients appear as cancelled in the delivery log.
+- **Imports** start no automations or webhooks unless you turn that on, and imported people are not counted as new applicants until moved, though Reports include them. **Import candidates** is now a page.
+- Extending an offer is refused if the application stops being active; scheduling by hand warns when an interviewer is busy; times held for candidates count toward interview limits.
+- The portal's application form is the public one, so sections a job requires are required there too. Password-only portal sign-in is refused without outgoing email, and only one workspace per installation can have the portal.
+- Automatic evaluation can be on without an AI provider and then uses the rules. The assistant explains scores by criteria and never ranks candidates or advises whom to reject (`candidates_compare` in MCP keeps your order). The starting rejection email no longer promises to keep the profile.
 - Anonymized people no longer appear in the review queue, stalled lists or offer approvals.
-- Email sending, mailbox and Discord problems now appear with the other integration problems on the dashboard, in the health API and in MCP.
-- Connecting, changing, testing and disconnecting integrations are recorded in the audit log.
-- The portal's "Last update" date reflects only what the candidate can see, so assigning an owner or other internal work no longer moves it. It can show an older date than before. `updatedAt` in the API and webhooks is unchanged.
-- Scheduling an interview by hand warns when an interviewer's calendar address shows them busy or cannot be read.
-- **Schedulers of your own need changes.** Add `POST /api/cron/imports` every 30 seconds, `bulk-operations` every 10 seconds, `team-digests` every 5 minutes and `candidate-care`, and allow `evaluation-jobs` 8 minutes. The bundled scheduler already does this.
-- **Existing candidate portals change after the upgrade:** the confirmation email has a sign-in button, and candidates can replace their resume, state their availability and change their email. Withdrawing stays off until you turn it on.
-- Interviewers who still owe feedback no longer see the automatic score of that application while blind feedback is on. People who can edit the job are exempt.
-- Every score is shown with its evidence coverage as a separate figure, also in the API, MCP, webhooks and automations. Below half of the criteria weight there is no score, and the reason is given. Missing information is never counted against a candidate.
-- With published criteria, a verdict is kept only if its quote supports it. This usually adds one AI request per evaluation.
-- Candidate lists, the pipeline, Tasks and Talent pool are filtered and paged on the server and take several values per filter. Old links and saved views keep working. After upgrading, activity dates are filled in the background and lists may be slower for a few minutes.
-- "Add evaluation" opens your own saved scorecard for editing instead of an empty one, and edits are marked.
-- Dragging a card moves only that card, and it lands where the preview shows.
-- **Webhook delivery bodies older than 90 days are removed**, history from before the upgrade included. Set `WEBHOOK_DELIVERY_RETENTION_DAYS=0` before upgrading to keep them.
-- A webhook endpoint that keeps failing (20 deliveries given up in a row and no success for 72 hours) is paused, and the people who manage integrations are told. "Pause" now keeps events for later; use "Turn off" to discard them.
-- Duplicating a job copies its stages and their rules, questions, document requirements, interview kits and scoring criteria (as a draft), and says what it leaves behind.
-- Two candidate records cannot be merged during a legal hold, while a bulk action includes them, or while a rejection email is waiting to be sent.
-- Automations: Needs attention also lists failures from before the upgrade; you can clear them together. A failed run can be retried once; after that, retry the new one.
-- The candidate portal uses the same application form as the public page. Phone, education, experience and any other section the job requires are now required there too.
-- Times held for a candidate count toward the daily and weekly interview limits of the people involved.
-- "Mark all as read" leaves anything newer than what you were looking at unread.
-- Feedback reminders stop when an application is hired, rejected or withdrawn. If you get feedback notices by email or digest, you now also get the reminders for feedback asked from a profile.
-- Automatic evaluation can be switched on without an AI provider; it uses the rules.
-- German addresses people as "du" and Dutch as "je" everywhere.
-- Settings no longer accepts password as the only way into the portal when outgoing email is not set up: new candidates could not have entered.
-- Details read from a resume are shown to the candidate for review before they fill the form. When AI reads the resume, the form says so and offers to read it without AI.
-- If the job's questions or the privacy text change while somebody has the form open, it asks them to reload instead of accepting outdated answers.
-- Emails about an interview the candidate booked include a link to change or cancel it, and show the time in the zone the candidate last chose.
-- The scorecard shows its rating anchors only to members who can view jobs.
-- Batch and digest choices that members had already stored are now honoured. In workspaces created with hourly batches for new applications, that email now arrives in batches instead of at once. Queued team email is checked again before it is sent, and dropped for people who lost access or candidates who were erased.
-- An action on many people notifies the team once instead of once per person. Webhooks and automations still get every change. Bulk email leaves out anyone whose rejection has not reached them yet.
-- Imports no longer start automations or webhooks unless you turn that on for the import.
-- **Import candidates** opens a page instead of a side panel, and CSV files can hold up to 50,000 rows (20 MB). Imported people do not count as new applicants until someone moves them. Reports still include them.
-- A talent pool consent that is still valid postpones automatic anonymization.
-- Team notifications about a candidate only reach people who can see that candidate, checked again when the message is sent.
-- Pausing automations returns without waiting for actions already running. No new action starts after it, but one already started can still send its email.
-- Turning on the candidate portal in a second workspace of the same installation is refused. It used to keep signed-out candidates from either sign-in page.
-- Updated dependencies to current patch and minor releases, including Next.js 16.5, AI SDK 7.1, Better Auth 1.7.31, nodemailer 10.6.11, sanitize-html 2.19 and SimpleWebAuthn 14.2.
-- Side panels work the same way everywhere (tasks, team invitations, pipeline
-  stages, inbox, offers, roles, sign-in providers, candidates): a panel with
-  unsaved changes asks before it closes, focus returns to what opened it, and
-  phones get a bottom sheet.
-- Deleting a custom role, removing a sign-in or single sign-on provider,
-  disconnecting a candidate portal sign-in, deleting a saved signature and
-  turning off a portal sign-in method now ask first, in Harly's own dialog
-  instead of the browser's.
-- Secondary grey text, the error red and avatar colours are darker (lighter in
-  dark mode) so they are readable against every background.
-- Disconnecting an integration now asks first and says what stops working.
-- With review without names on, email sent to the team at once no longer names the candidate: new applications, interview notices and their calendar file, requests for other times and automation emails to a teammate.
-- Refusing that Harly reads your Google or Outlook calendar no longer stops your private calendar feed from being used when times are offered.
-- A role limited to some jobs that may delete candidates now sees, in the trash, the permanent deletions of its own people that could not finish.
+- Integrations: each has one **Test**, limited to five per ten minutes; the Microsoft Teams test sends no email; email, mailbox and Discord problems appear with the others, and connection changes are audited. Scorecard rating anchors show only to members who can view jobs.
+- Emails about a self-booked interview link to change or cancel it, in the candidate's last chosen time zone.
+- **Cloudflare Workers:** the Worker is about 53 MiB, below the 64 MiB upload limit, with nothing removed.
+- The report-only Content-Security-Policy lists where pictures may come from, per your storage settings; it blocks nothing.
+- Dependencies updated, including Next.js 16.5, AI SDK 7.1, Better Auth 1.7.31, nodemailer 10.6.11, sanitize-html 2.19 and SimpleWebAuthn 14.2.
 
 ### Removed
 
-- The Greenhouse import with a Harvest v1 API key, which no longer worked. Use the new Harvest v3 import.
+- The Greenhouse import with a Harvest v1 API key, which no longer worked. Use the Harvest v3 import.
 
 ### Fixed
 
-- Building Harly yourself needs about half the memory it did: a production build peaks at about 4.3 GB, and fits in the image's build limit.
-- Merging or restoring a candidate no longer leaves interview links or reserved times that conflict with their other interviews.
-- The Documents page loads 50 documents at a time and filters on the server. With very large libraries it could exhaust the memory of the app.
-- Signing in with a password opens the page once. It could start opening before your workspace was chosen, and then load again.
-- An import source that sends broken or repeating data stops, or skips those records, instead of trying for ever.
-- The structured data of public jobs includes the whole text and marks direct application, and remote countries and logos are valid.
-- Saving Discord or Telegram notifications with more than 20 events selected no longer fails.
-- An event that happened while all automations were paused could still run if somebody resumed them at the very moment it was being delivered.
-- Slow or unresponsive file storage can no longer keep a deletion or an anonymization waiting indefinitely.
-- The version history of an automation can be reached again, in the Versions tab of the builder.
-- Pressing Enter after changing a search opens the first result, not an item of the previous search.
-- Two people approving the same step at once no longer lose one of the votes, and the first of several required approvals is no longer answered with an error.
-- **Cloudflare Workers:** in-app notices and their emails, chat and calendar posts and automation triggers are no longer lost when they are still running as the page or API answer is sent.
-- Printing a page, such as an interview kit, leaves out the menus, and pages in dark mode print light.
-- Messages, save bars and bulk action bars no longer cover the navigation on phones.
-- **Members with an authenticator app can sign in with their password.** The sign-in page now asks for the code, or one of the backup codes. Earlier versions did not, so the sign-in could not be finished.
-- **Restoring a candidate cancels a permanent deletion that had not finished.** Before, moving the same person to the trash again could erase them without anybody asking.
-- Calls to Microsoft Teams, Google and Cal.com end after 10 seconds, and a meeting or booking that no longer exists does not block a deletion or mark the connection as failing.
-- Removing every guest of an interview clears the guest list in Google Calendar.
-- Outlook notification emails are sent to the connected account. They were addressed to a calendar id and never arrived, so workspaces that already have them set up start receiving them.
-- Cancelling "Assign to job" in the talent pool keeps the selection.
-- Role selectors on the members page have accessible names, and long lists fit narrow screens.
-- New automation runs no longer wait for the next scheduler tick when the database clock is ahead of Harly's.
-- Archiving a stage that holds a rejection not yet sent no longer counts as a move in the funnel and time in stage reports.
-- The description that MCP gives of `applications_move_stage` states the real email rules, and rejections made through MCP are recorded as such.
-- The candidates and pipeline lists no longer scroll sideways on tablets, long names wrap, and the row menu stays on screen. Keyboard focus stays in the list after loading more, clearing a selection or closing a dialog.
-- Export shows how many people it takes when everyone who matches is selected.
-- The "Jobs to approve" count no longer includes offers, and Home loads faster in large workspaces.
-- Internal changes no longer reopen messaging in the portal on a closed application.
-- Booking an interview from a second open page at a different time now says that it was already booked.
-- Moving an interview no longer leaves a second Zoom meeting behind when Zoom made it but its answer was lost.
-- Links into editors no longer download the editor before it is opened.
-- Email and calendar dates, and onboarding with reduced motion, no longer cause a flash when the page loads.
-- Editing an interview no longer turns observers into interviewers.
-- When a video meeting had to be replaced and the new link arrived later, the candidate now receives it.
-- Editing an interview no longer overwrites a change somebody else made at the same moment.
-- An event delivered twice no longer uses up an automation's runs per minute.
-- Harly could stop responding until restarted when many automation runs started at once, for example after a bulk stage change. This affected installations from 0.2.0 on that use automations.
-- A rejection the candidate has not been told about can no longer be worked out from missing reminders, cancelled interviews, dates in the portal or an archived stage.
-- The pinned header of a candidate no longer shows the name, photo and phone while identities are hidden.
-- A failed save in Settings or Account no longer discards what you typed, and leaving with unsaved changes asks first.
-- An automation this version cannot read no longer blocks other automations on the same event.
-- `task.created` from the dashboard includes the linked candidate, application and job.
-- Deleting a candidate also removes the copies in automations, AI chats, the API and queued email.
-- Duplicating a job keeps its stage email rule and copies its scoring criteria as a draft.
-- An evaluation that finishes after two candidate records were merged stays with the person who was kept.
-- An automation run is counted once against its per-minute limit. A run that did not start at once was counted twice.
-- On phones, closing a side panel returns focus to the button that opened it.
-- The legal hold notice on a document says that it also prevents deletion and
-  anonymization, not only archiving.
-- The candidate survey card on Reports lines up with the other cards.
-- On phones, "applications" and "hired" no longer run together under Source effectiveness in Reports.
-- `harly init` no longer accepts an address the app refuses to start with (CLI changelog has the details).
-- A removed member no longer loops between two pages: they are told they need an invitation. Removing a member signs them out of the workspace and offers to replace the shared invite link.
-- People imported from Ashby, Greenhouse, JOIN, Lever or Workable say so on their profile, in filters, the pipeline and Reports instead of "CSV import", past imports included.
+#### Candidates and applications
+
+- **One event that cannot be processed no longer holds up the automations and live updates of the others.** It is tried again less and less often, and an automation it should have started shows a failed run with the reason.
+- **Webhook endpoints limited to some jobs or departments** no longer receive offer, task and import events of other jobs.
+- A candidate who edits their profile in the portal now notifies integrations and automations.
+- A rejection the candidate has not been told about can no longer be inferred from missing reminders, cancelled interviews, portal dates or an archived stage, and archiving that stage no longer counts as a move in reports.
+- An evaluation that finishes after two records were merged stays with the person kept. Deleting a candidate also removes their copies in automations, AI chats, the API and queued email.
+- Removed members no longer loop between two pages; removing one signs them out and offers to replace the shared invite link.
+- People imported from Ashby, Greenhouse, JOIN, Lever or Workable are labelled so, past imports included, instead of "CSV import".
+- The pinned candidate header hides name, photo and phone while identities are hidden.
+- Structured data of public jobs holds the whole text, marks direct application, and has valid remote countries and logos.
+
+#### Interviews and integrations
+
+- Editing an interview no longer turns observers into interviewers or overwrites a simultaneous change, a late replacement video link reaches the candidate, and moving an interview no longer leaves a second Zoom meeting behind.
+- Removing every guest clears the Google Calendar guest list, and calls to Teams, Google and Cal.com end after 10 seconds without a missing meeting blocking a deletion.
+- Saving Discord or Telegram notifications with more than 20 events no longer fails. The MCP description of `applications_move_stage` states the real email rules.
+
+#### Automations
+
+- A large burst of runs can no longer make Harly stop responding (installations using automations since 0.2.0).
+- An event delivered while all automations were being resumed no longer runs, an event delivered twice or a delayed run counts once against the per-minute limit, and runs no longer wait when the database clock is ahead.
+- Two simultaneous approvals both count and the first of several no longer errors; the version history opens again in the Versions tab; an automation that cannot be read no longer blocks others; `task.created` from the dashboard includes the candidate, application and job.
+
+#### Interface
+
+- Failed saves in Settings and Account keep what you typed and leaving with unsaved changes asks first.
+- The Documents page loads 50 at a time, so very large libraries no longer exhaust memory; slow file storage can no longer stall a deletion or anonymization.
+- ⌘K opens the first result of the new search; lists no longer scroll sideways on tablets and keep keyboard focus; on phones, closing a panel returns focus; printing and dark-mode pages drop menus and print light.
+- "Jobs to approve" no longer counts offers, "Assign to job" keeps the selection when cancelled, role selectors have accessible names, editors are not downloaded until opened, dates and reduced-motion onboarding no longer flash, the legal hold notice says it also prevents deletion and anonymization, and source figures on Reports are spaced on phones.
+- **Cloudflare Workers:** notices, emails, chat and calendar posts and automation triggers are no longer lost after a response is sent, and a scheduled job that fails silently is recorded.
+- `harly init` no longer accepts an address the app refuses to start with; see the CLI changelog.
 
 ### Security
 
-- Anonymizing or deleting a person removes their full name and email address from the names of saved views.
-- With review without names on, messages posted to Slack, Discord, Teams, Telegram, Outlook and Zoom leave out candidates' names and contact details.
-- Import requests go only to the addresses of each provider, and the size of an answer is limited.
-- The new permission `dsar:export` belongs to owners and admins only until you grant it. If you edited the Admin role, add it there.
-- With review without names on, the notification bell, the Notifications page, the API and MCP no longer show candidates' names or contact details, in old notices too. Emails sent to the team at once can still name them.
-- Automation tests hide automatic scores while you are still to give your own feedback, and offer terms unless you manage offers.
-- **Candidates who booked through Cal.com are no longer added to Harly's calendar event** when the interview is edited or its sync is retried. They received a second invitation with the interviewers' addresses. Events that already have them drop them at their next edit, and the calendar tells them so.
-- Automation runs and approvals no longer name candidates outside your role's reach, or erased or anonymized. Step errors are cleaned before they are shown.
-- Notifications no longer show names or text about records you can no longer open, or that were deleted or anonymized. Anonymizing or erasing somebody also removes delivery notices that quote their address.
-- Text that could repeat a private scoring criterion is withheld from emails, automations, exports and members without access to the job. Harly AI and MCP refuse to send it.
-- Changing a candidate's email asks for the password or a recent sign-in, signs them out everywhere and revokes pending links.
-- Candidate links are single-use, expire and are stored hashed. Turn off click tracking in your email provider, and limit who can read proxy logs that record addresses.
-- Import credentials are stored encrypted for at most 72 hours and erased as soon as they are not needed.
-- Failed automation steps no longer store query values or email addresses in their error text.
+- **Review without names:** new team notices and queued team emails are stored without the candidate's name, instead of only hiding it when shown. Those stored earlier are still hidden when shown. Emails that an automation sends to a teammate are hidden when sent, as before.
+- **Cal.com candidates are no longer added to Harly's calendar event** on edit or retry, which sent them a second invitation with the interviewers' addresses. Events that already include them drop them at the next edit.
+- **Review without names** now covers the bell, the Notifications page (old notices too), the API, MCP, email to the team, and Slack, Discord, Teams, Telegram, Outlook and Zoom posts.
+- Automation runs, approvals and notifications no longer show names or text about people or records you cannot open, or that were deleted or anonymized; failed steps store no query values or addresses.
+- Anonymizing or deleting a person removes their name and address from saved view names and from delivery notices that quote their address.
+- Changing a candidate's email asks for the password or a recent sign-in, signs them out everywhere and revokes pending links. Candidate links are single-use, expire and are stored hashed.
+
+## [0.6.6] - 2026-12-28
+
+A security release. Please update as soon as you can, and read the first point under Changed before upgrading. It has no database migrations.
+
+### Security
+
 - Workspace security settings are enforced more consistently for signed-in members, including on downloads, data requests and workspace administration. Update as soon as possible.
 - The AI assistant handles the content of messages more strictly. Its answers show images as text, and the tasks it lists link only to pages of Harly.
 - A resume or an email can no longer stall or stop the server. PDF and Word files are opened in a separate process that is stopped when it needs too much memory or time, and text from outside is processed within fixed limits. This limits resources only: it is not a protection against the content of a file.
-- What you may notice: a file that exceeds the limits is kept and can be downloaded, and its candidate page says it could not be read. This also happens to Word files with an unusually large amount of text or formatting. Resumes in the old `.doc` format are accepted but their text is not read, as in earlier versions: ask for PDF or `.docx` if you need it. Resumes left unread by a restart or a burst of uploads are read later by the scheduler, five a minute, at most twice each, for up to seven days.
+
+### Changed
+
 - **Before upgrading, if you use an IP allowlist behind a reverse proxy,** check that `TRUSTED_PROXY_IPS` is right: the rules under Settings → Security now apply to every request of a signed-in member. The access control page of the documentation explains how an owner gets back in.
-- The scheduler must be running, as before; it now also reads the resumes that were left waiting. If you run Harly from source, build it with `pnpm build`.
 - **On upgrading**, the scheduler reads once every resume stored in the last seven days that has no extracted details (sample data left out). If AI is configured, that is one call to your provider for each of them.
+- The scheduler must be running, as before; it now also reads the resumes that were left waiting. If you run Harly from source, build it with `pnpm build`.
+- A resume or document that exceeds the new limits is kept and can be downloaded, and its candidate page says it could not be read. This also happens to Word files with an unusually large amount of text or formatting. Resumes in the old `.doc` format are accepted but their text is not read, as in earlier versions: ask for PDF or `.docx` if you need it. Resumes left unread by a restart or a burst of uploads are read later by the scheduler, five a minute, at most twice each, for up to seven days.
+
+### Fixed
+
+- **Members with an authenticator app can sign in with their password.** The sign-in page now asks for the code, or one of the backup codes. Earlier versions did not, so the sign-in could not be finished.
 
 ## [0.6.5] - 2026-12-28
 
@@ -1611,7 +1554,8 @@ upgrade holds locks until it commits. On managed Postgres, check that
 `statement_timeout` and `idle_in_transaction_session_timeout` are high enough to
 let it finish.
 
-[Unreleased]: https://github.com/Vytral/harly/compare/v0.6.5...HEAD
+[Unreleased]: https://github.com/Vytral/harly/compare/v0.6.6...HEAD
+[0.6.6]: https://github.com/Vytral/harly/releases/tag/v0.6.6
 [0.6.5]: https://github.com/Vytral/harly/releases/tag/v0.6.5
 [0.6.4]: https://github.com/Vytral/harly/releases/tag/v0.6.4
 [0.6.3]: https://github.com/Vytral/harly/releases/tag/v0.6.3

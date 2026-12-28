@@ -198,10 +198,10 @@ test("shortDigest leaves a reference without a digest untouched", () => {
 });
 
 test("going from 0.7 to 0.6 needs prepare; nothing else does", () => {
-  assert.equal(crossesDowngradeBoundary("0.7.0", "0.6.4"), true);
-  assert.equal(crossesDowngradeBoundary("0.7.0-beta.1", "0.6.5"), true);
-  assert.equal(crossesDowngradeBoundary("0.8.0", "0.6.5"), true);
+  assert.equal(crossesDowngradeBoundary("0.7.0", "0.6.6"), true);
+  assert.equal(crossesDowngradeBoundary("0.7.0-beta.1", "0.6.6"), true);
+  assert.equal(crossesDowngradeBoundary("0.8.0", "0.6.6"), true);
   assert.equal(crossesDowngradeBoundary("0.7.1", "0.7.0"), false);
-  assert.equal(crossesDowngradeBoundary("0.6.5", "0.6.4"), false);
-  assert.equal(crossesDowngradeBoundary("0.6.5", "0.7.0"), false);
+  assert.equal(crossesDowngradeBoundary("0.6.6", "0.6.5"), false);
+  assert.equal(crossesDowngradeBoundary("0.6.6", "0.7.0"), false);
 });

@@ -98,6 +98,13 @@ export async function recordIntegrationSuccess(
       })
       .returning({ remindedCount: integrationHealth.remindedCount, stateChangedAt: integrationHealth.stateChangedAt });
     if (row?.remindedCount === NOTICE.recovered && row.stateChangedAt?.getTime() === now.getTime()) {
+      const { announceIntegrationState } = await import("@/server/events/product-events");
+      await announceIntegrationState(workspaceId, {
+        integration,
+        from: "failing",
+        to: "connected",
+        reason: "recovered",
+      });
       await logAuditEvent({
         workspaceId,
         action: `integration.${integration}.recovered`,

@@ -49,7 +49,9 @@ export async function teamEmailMask(input: {
         .where(and(eq(candidates.workspaceId, input.workspaceId), eq(candidates.id, input.candidateId)))
         .limit(1)
     : [];
-  const [first, ...rest] = (input.name ?? "").trim().split(/\s+/);
+  // A row queued while names were hidden holds the word for that, not a name.
+  const queued = input.name === translatorFor("en", "labels.notifications")("hiddenName") ? "" : (input.name ?? "");
+  const [first, ...rest] = queued.trim().split(/\s+/);
   if (first) people.push({ firstName: first, lastName: rest.join(" "), email: null, phone: null });
 
   // In HTML an apostrophe is written &#39;.

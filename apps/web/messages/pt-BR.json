@@ -495,7 +495,10 @@
       "needsAttention": "Precisa de atenção",
       "reconnect": "Reconectar",
       "accessRevoked": "O acesso foi revogado ou expirou. Reconecte para retomar.",
-      "callsFailing": "As chamadas recentes estão falhando. Verifique a conexão."
+      "callsFailing": "As chamadas recentes estão falhando. Verifique a conexão.",
+      "providerNotOnWorkers": "O provedor de IA escolhido não funciona no Cloudflare Workers, portanto os recursos de IA estão desativados.",
+      "endpointNotOnWorkers": "Endpoints de IA personalizados não funcionam no Cloudflare Workers, portanto os recursos de IA estão desativados.",
+      "review": "Revisar"
     },
     "hiringPerformance": {
       "title": "Desempenho das contratações",
@@ -3950,7 +3953,8 @@
         "withdrawnTitle": "Retirado",
         "withdrawnBody": "Seu consentimento foi encerrado.",
         "answeredTitle": "Obrigado",
-        "answeredBody": "Suas respostas foram enviadas."
+        "answeredBody": "Suas respostas foram enviadas.",
+        "retry": "Não deu certo. Tente de novo em alguns minutos."
       },
       "firstEntry": {
         "validTitle": "Ver sua candidatura",
@@ -5223,7 +5227,9 @@
           "noAccess": "{count, plural, one {# pessoa não podia abrir o registro e ficou de fora.} other {# pessoas não podiam abrir o registro e ficaram de fora.}}",
           "withheld": "{count, plural, one {# pessoa não recebeu: o texto tem critérios privados ou condições de uma oferta que ela não pode ver.} other {# pessoas não receberam: o texto tem critérios privados ou condições de uma oferta que elas não podem ver.}}"
         },
-        "runExpired": "Não concluída: esta execução ficou aguardando por mais de três dias, então o Harly a encerrou sem executar as etapas restantes. Tente novamente se você ainda precisar."
+        "runExpired": "Não concluída: esta execução ficou aguardando por mais de três dias, então o Harly a encerrou sem executar as etapas restantes. Tente novamente se você ainda precisar.",
+        "parentMissing": "Não executada: a execução que originou o evento não existe mais, então a cadeia não pode ser verificada.",
+        "chainLimit": "Não executada: automações que iniciam umas às outras chegaram ao limite de 50 execuções em uma cadeia."
       },
       "dryRunPanel": {
         "triggerLabel": "Gatilho:",
@@ -5935,6 +5941,14 @@
           "expired": {
             "what": "A execução ficou inacabada por mais de três dias, então o Harly a encerrou sem fazer o restante.",
             "fix": "Nada mais foi enviado. Se você ainda precisar, tente novamente."
+          },
+          "parentMissing": {
+            "what": "A execução que causou este evento não existe mais.",
+            "fix": "Não é preciso fazer nada. Inicie a automação manualmente se ainda for necessária."
+          },
+          "chainLimit": {
+            "what": "As automações continuavam iniciando umas às outras.",
+            "fix": "Veja quais automações disparam umas às outras e interrompa o ciclo."
           }
         },
         "retry": {
@@ -11515,8 +11529,8 @@
       },
       "downgradeCard": {
         "title": "Voltar para a 0.6",
-        "description": "Prepare os dados antes de instalar uma versão 0.6. Apenas as credenciais de importação são apagadas, e atualizar de novo restaura tudo.",
-        "prepared": "Preparado para a 0.6. As tarefas agendadas estão pausadas. Instale agora a versão anterior ou desfaça a preparação para continuar nesta.",
+        "description": "Prepare os dados antes de instalar a 0.6.6, a versão 0.6 com as correções de segurança. Apenas as credenciais de importação são apagadas, e atualizar de novo restaura tudo.",
+        "prepared": "Preparado para a 0.6. As tarefas agendadas estão pausadas. Instale agora a 0.6.6 ou desfaça a preparação para continuar nesta.",
         "nothingToChange": "Nada mudaria. Os dados já servem para a 0.6.",
         "check": "Ver o que mudaria",
         "prepare": "Preparar para a 0.6",
@@ -11647,7 +11661,9 @@
         "autoScoreRulesDescription": "Pontua cada candidatura ao chegar, com as regras integradas enquanto nenhum modelo estiver ativo.",
         "usageTitle": "Uso e limites",
         "usageDescription": "Tokens por mês, vaga e modelo, o limite mensal e um teste do modelo.",
-        "usageOpen": "Ver uso"
+        "usageOpen": "Ver uso",
+        "workersNotice": "No Cloudflare Workers, o Harly só se conecta ao endereço oficial de cada provedor. Azure OpenAI, Ollama, servidores compatíveis com OpenAI e endereços próprios precisam da instalação com Docker ou em um VPS.",
+        "notOnWorkers": "(não no Workers)"
       },
       "assistantBrandingCard": {
         "saved": "Assistente salvo",
@@ -13485,7 +13501,8 @@
           "not_open": "O convite não está mais aberto. Uma entrevista marcada é cancelada como entrevista.",
           "already_open": "Já existe outro convite aberto deste tipo.",
           "failed": "Algo deu errado. Tente novamente.",
-          "slot_taken": "Um dos horários escolhidos não está mais livre. Verifique novamente os horários."
+          "slot_taken": "Um dos horários escolhidos não está mais livre. Verifique novamente os horários.",
+          "type_in_use": "Este tipo de entrevista é o padrão em vagas que você não gerencia. Alguém com acesso a todas as vagas precisa alterá-lo."
         },
         "movedByCandidate": "{count, plural, one {Remarcada # vez pela pessoa candidata} other {Remarcada # vezes pela pessoa candidata}}",
         "bookForThem": "Reservar pelo candidato",
@@ -16348,6 +16365,21 @@
             "label": "Nenhum horário serve",
             "blurb": "Um candidato diz que nenhum horário serve, ou não resta nenhum.",
             "phrase": "são necessários outros horários de entrevista"
+          },
+          "candidateMessageReceived": {
+            "label": "Candidato enviou uma mensagem",
+            "blurb": "Chega uma mensagem do candidato. Respostas automáticas não contam.",
+            "phrase": "um candidato envia uma mensagem"
+          },
+          "taskDue": {
+            "label": "Tarefa ou acompanhamento vencendo",
+            "blurb": "Uma tarefa ou acompanhamento vence.",
+            "phrase": "uma tarefa ou acompanhamento vence"
+          },
+          "emailDeliveryFailed": {
+            "label": "E-mail não entregue",
+            "blurb": "Um e-mail para a pessoa não pôde ser entregue. Uma vez, até que um e-mail volte a chegar.",
+            "phrase": "um e-mail não pode ser entregue"
           }
         },
         "operators": {
@@ -17241,7 +17273,24 @@
         "interviewInvitationCreated": "Convite para entrevista enviado",
         "interviewInvitationBooked": "Horário de entrevista reservado",
         "interviewInvitationExpired": "Convite para entrevista expirado",
-        "interviewInvitationTimesNeeded": "Novos horários necessários"
+        "interviewInvitationTimesNeeded": "Novos horários necessários",
+        "automationPaused": "Automação pausada",
+        "automationRunFailed": "Execução de automação falhou",
+        "candidateMerged": "Candidatos mesclados",
+        "candidateMessageReceived": "Mensagem de candidato recebida",
+        "candidateRequestCreated": "Solicitação de candidato criada",
+        "candidateRequestDecided": "Solicitação de candidato respondida",
+        "candidateResumeUpdated": "Currículo do candidato atualizado",
+        "candidateTalentConsentChanged": "Consentimento do banco de talentos alterado",
+        "documentRequestCompleted": "Solicitação de documentos concluída",
+        "emailDeliveryFailed": "Falha na entrega de e-mail",
+        "feedbackRequested": "Feedback solicitado",
+        "importCompleted": "Importação concluída",
+        "importUndone": "Importação desfeita",
+        "integrationStateChanged": "Estado da integração alterado",
+        "jobApprovalDecided": "Aprovação de vaga decidida",
+        "offerApprovalDecided": "Aprovação de proposta decidida",
+        "taskDue": "Tarefa vencendo"
       }
     },
     "esign": {
@@ -18024,7 +18073,24 @@
           "interviewInvitationCreated": "Um candidato foi convidado a agendar uma entrevista.",
           "interviewInvitationBooked": "Um candidato reservou um horário.",
           "interviewInvitationExpired": "Um convite expirou sem reserva.",
-          "interviewInvitationTimesNeeded": "A equipe precisa oferecer outros horários."
+          "interviewInvitationTimesNeeded": "A equipe precisa oferecer outros horários.",
+          "automationPaused": "Uma automação foi pausada após falhas repetidas.",
+          "automationRunFailed": "Uma execução de automação falhou.",
+          "candidateMerged": "Dois registros de candidato viraram um.",
+          "candidateMessageReceived": "O candidato enviou uma mensagem.",
+          "candidateRequestCreated": "O candidato perguntou algo sobre uma proposta.",
+          "candidateRequestDecided": "A equipe respondeu à solicitação de um candidato sobre uma proposta.",
+          "candidateResumeUpdated": "O candidato substituiu o currículo.",
+          "candidateTalentConsentChanged": "O candidato entrou ou saiu do banco de talentos.",
+          "documentRequestCompleted": "Todos os documentos solicitados foram aceitos.",
+          "emailDeliveryFailed": "Um e-mail não pôde ser entregue.",
+          "feedbackRequested": "Pediram feedback a alguém sobre uma candidatura.",
+          "importCompleted": "Uma importação terminou.",
+          "importUndone": "Uma importação foi desfeita.",
+          "integrationStateChanged": "Um serviço conectado parou de funcionar ou voltou a funcionar.",
+          "jobApprovalDecided": "Uma vaga foi aprovada ou devolvida.",
+          "offerApprovalDecided": "Uma proposta foi aprovada ou devolvida.",
+          "taskDue": "Uma tarefa ou acompanhamento venceu."
         }
       }
     },
@@ -18468,6 +18534,10 @@
       "hiddenName": "[nome oculto]",
       "interviewerUnavailable": {
         "title": "Entrevistador não está mais disponível para {candidateName}",
+        "body": "Para {job}. Alguém da banca saiu ou está suspenso. Confira a entrevista."
+      },
+      "interviewerUnavailableHidden": {
+        "title": "Um entrevistador não está mais disponível",
         "body": "Para {job}. Alguém da banca saiu ou está suspenso. Confira a entrevista."
       },
       "humanReviewRequested": {
@@ -19025,7 +19095,11 @@
         "emptyResponse": "O modelo retornou uma resposta vazia.",
         "connectionFailed": "Falha na conexão.",
         "connectionFailedWithReason": "Falha na conexão: {reason}",
-        "structuredOutputFailed": "Conectado, mas a saída estruturada falhou, então recursos como análise de currículo e pontuação não funcionarão: {reason}"
+        "structuredOutputFailed": "Conectado, mas a saída estruturada falhou, então recursos como análise de currículo e pontuação não funcionarão: {reason}",
+        "refusedRedirect": "O provedor de IA respondeu com um redirecionamento, que o Harly não segue.",
+        "refusedAddress": "No Cloudflare Workers, o Harly só se conecta ao endpoint oficial do provedor de IA escolhido.",
+        "workersProviderUnavailable": "Não é possível usar {label} no Cloudflare Workers. Escolha outro provedor ou use a instalação com Docker ou em um VPS.",
+        "workersEndpointUnavailable": "Não é possível usar endereços próprios no Cloudflare Workers: o Harly só se conecta ao endereço oficial de {label}. Remova o endereço ou use a instalação com Docker ou em um VPS."
       },
       "calSettingsActions": {
         "invalidUrl": "Informe uma URL válida.",
@@ -19769,7 +19843,8 @@
         "phoneInvalid": "Informe um telefone válido.",
         "urlInvalid": "Informe uma URL válida.",
         "urlProtocol": "Use uma URL http ou https.",
-        "textTooLong": "Use menos caracteres."
+        "textTooLong": "Use menos caracteres.",
+        "tooManyAttempts": "Muitas alterações. Espere um minuto e tente novamente."
       },
       "admin": {
         "invalidRequest": "Solicitação inválida.",

@@ -1,3 +1,4 @@
+import { persistDomainEvent, publishPersistedDomainEvents, type PersistedDomainEvent } from "@/server/events/emit";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { workflowRuns, workflowDefinitionVersions, workflowNodeExecutions, type db } from "@harly/db";
 import { compileGraph } from "../definition/compile";
@@ -6,10 +7,31 @@ import { advance, type AdvanceDecision, type ExecutionSnapshot, type NodeOutcome
 import { graphRunLeases, type RunLease } from "./leases";
 
 /** Reconstruct from persisted evidence, then commit one graph transition. */
+/** `automation.run_failed`, with the change that ended the run. Publish after the commit. */
+async function recordFailedRun(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  lease: RunLease,
+): Promise<PersistedDomainEvent[]> {
+  const [run] = await tx
+    .select({ workflowId: workflowRuns.workflowId })
+    .from(workflowRuns)
+    .where(and(eq(workflowRuns.workspaceId, lease.workspaceId), eq(workflowRuns.id, lease.runId)));
+  if (!run) return [];
+  return [await persistDomainEvent(tx, {
+    name: "automation.run_failed",
+    workspaceId: lease.workspaceId,
+    aggregateType: "workflow_run",
+    aggregateId: lease.runId,
+    automationParentRunId: lease.runId,
+    payload: { workflowId: run.workflowId, runId: lease.runId, errorCode: "failed" },
+  })];
+}
+
 export function graphRunStore(database: Pick<typeof db, "transaction">) {
   return {
     async advance(lease: RunLease): Promise<AdvanceDecision | null> {
-      return database.transaction(async (tx) => {
+      const failed: PersistedDomainEvent[] = [];
+      const advanced = await database.transaction(async (tx) => {
         if (!await graphRunLeases(tx).renew(lease)) return null;
         const [row] = await tx.select({ run: workflowRuns, version: workflowDefinitionVersions })
           .from(workflowRuns).innerJoin(workflowDefinitionVersions, and(
@@ -35,6 +57,7 @@ export function graphRunStore(database: Pick<typeof db, "transaction">) {
             eq(workflowRuns.fenceToken, lease.fenceToken),
             gt(workflowRuns.leaseUntil, sql`clock_timestamp()`),
           )).returning({ id: workflowRuns.id });
+          if (updated && legacyStatus === "failed") failed.push(...(await recordFailedRun(tx, lease)));
           return updated ? decision : null;
         };
         const compiled = compileGraph(row.version.graph);
@@ -88,6 +111,8 @@ export function graphRunStore(database: Pick<typeof db, "transaction">) {
         // Effects/waits/conditions are requests, not completed work.
         return decision;
       });
+      await publishPersistedDomainEvents(failed);
+      return advanced;
     },
     /** Move failed retryable node back to queue without deleting attempts. */
     async scheduleRetry(lease: RunLease, delayMs: number, code: string): Promise<boolean> {
@@ -144,7 +169,8 @@ export function graphRunStore(database: Pick<typeof db, "transaction">) {
     },
     /** Persist an operational failure instead of leaving an exhausted run leased. */
     async fail(lease: RunLease, code: string): Promise<boolean> {
-      return database.transaction(async (tx) => {
+      const failed: PersistedDomainEvent[] = [];
+      const ended = await database.transaction(async (tx) => {
         if (!await graphRunLeases(tx).renew(lease)) return false;
         const [updated] = await tx.update(workflowRuns).set({
           logicalStatus: "failed",
@@ -164,8 +190,11 @@ export function graphRunStore(database: Pick<typeof db, "transaction">) {
           eq(workflowRuns.lockedBy, lease.workerId),
           eq(workflowRuns.fenceToken, lease.fenceToken),
         )).returning({ id: workflowRuns.id });
+        if (updated) failed.push(...(await recordFailedRun(tx, lease)));
         return Boolean(updated);
       });
+      await publishPersistedDomainEvents(failed);
+      return ended;
     },
   };
 }

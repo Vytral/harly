@@ -61,11 +61,13 @@ export const TRIGGER_IDS = [
   "application.age_reached",
   "application.owner_changed",
   "application.stage_idle",
+  "candidate.message_received",
   "candidate.note_added",
   "candidate.referred",
   "candidate.tag_added",
   "candidate.tag_removed",
   "document_request.overdue",
+  "email.delivery_failed",
   "interview.feedback_overdue",
   "interview.no_show",
   "interview.starting_soon",
@@ -81,6 +83,7 @@ export const TRIGGER_IDS = [
   "offer.sent",
   "offer.withdrawn",
   "task.created",
+  "task.due",
   "task.overdue",
   "task.updated"
 ] as const;

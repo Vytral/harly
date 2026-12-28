@@ -15,6 +15,7 @@ import {
 import { notify } from "@/features/comms/notify";
 
 import { createLocalizedPortalNotification } from "@/features/portal/notify";
+import { persistDomainEvent } from "@/server/events/emit";
 import {
   REQUEST_REMINDER_INTERVAL_HOURS,
   REQUEST_REMINDER_LEAD_HOURS,
@@ -285,7 +286,12 @@ export async function reconcileDocumentRequestPackage(
   // second transaction recalculates against the first transaction's commit
   // instead of overwriting a completed package with a stale `pending` state.
   const [packageRow] = await tx
-    .select({ id: documentRequestPackages.id })
+    .select({
+      id: documentRequestPackages.id,
+      status: documentRequestPackages.status,
+      candidateId: documentRequestPackages.candidateId,
+      applicationId: documentRequestPackages.applicationId,
+    })
     .from(documentRequestPackages)
     .where(and(
       eq(documentRequestPackages.workspaceId, input.workspaceId),
@@ -323,6 +329,20 @@ export async function reconcileDocumentRequestPackage(
       eq(documentRequestPackages.workspaceId, input.workspaceId),
       eq(documentRequestPackages.id, input.packageId),
     ));
+  // Recorded with the change; the recovery and automation jobs carry it on.
+  if (status === "completed" && packageRow.status !== "completed" && packageRow.applicationId) {
+    await persistDomainEvent(tx, {
+      name: "document_request.completed",
+      workspaceId: input.workspaceId,
+      aggregateType: "application",
+      aggregateId: packageRow.applicationId,
+      payload: {
+        application: { id: packageRow.applicationId },
+        candidate: { id: packageRow.candidateId },
+        packageId: input.packageId,
+      },
+    });
+  }
   return status;
 }
 

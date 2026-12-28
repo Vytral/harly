@@ -52,5 +52,11 @@ export type CandidateLinkPurposeHandler<Prepared = unknown> = {
   renew?(link: CandidateLink): Promise<void>;
 };
 
+/**
+ * Thrown by `prepare` or `redeem` when something outside did not answer: the
+ * link stays unspent and its page asks to try again.
+ */
+export class CandidateLinkBusy extends Error {}
+
 export const defineLinkPurpose = <Prepared>(handler: CandidateLinkPurposeHandler<Prepared>) =>
   handler as CandidateLinkPurposeHandler;

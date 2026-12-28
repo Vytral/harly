@@ -6,6 +6,7 @@ import { apiKeysContracts } from "./api-keys";
 import { webhooksContracts } from "./webhooks";
 import { interviewsContracts } from "./interviews";
 import { offersContracts } from "./offers";
+import { integratorContracts } from "./integrator";
 import { recruiterContracts } from "./recruiter";
 import { interviewSchedulingContracts } from "./interview-scheduling";
 import { candidateRequestsContracts } from "./candidate-requests";
@@ -33,6 +34,7 @@ export const apiContracts: RouteDefinition[] = [
   ...interviewsContracts,
   ...interviewSchedulingContracts,
   ...recruiterContracts,
+  ...integratorContracts,
   ...offersContracts,
   ...candidateRequestsContracts,
   ...scorecardsContracts,

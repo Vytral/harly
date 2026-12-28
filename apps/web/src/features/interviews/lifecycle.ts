@@ -19,7 +19,6 @@ import {
   publishPersistedDomainEvents,
   type PersistedDomainEvent,
 } from "@/server/events/emit";
-import { forwardInvitationEvents } from "@/features/scheduling/announce";
 import { emitWebhookEvent } from "@/server/webhooks/emit";
 import { lockInterviewerSchedule } from "./booking-lock";
 import {
@@ -538,8 +537,6 @@ export async function createInterview(
       database,
     },
   );
-  // A candidate's booking records its own event beside the interview's.
-  await forwardInvitationEvents(pending.events, database);
   return { interview: refreshed, delivery, candidateOverlap, applied: true };
 }
 

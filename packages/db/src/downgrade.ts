@@ -64,6 +64,9 @@ export const OLD_EMAIL_KINDS = [
 /** Health keys 0.6 can name; its dashboard breaks on any other that needs attention. */
 const OLD_HEALTH_KEYS = set("zoom gcal outlook slack telegram jitsi docuseal ai");
 
+/** How many reminders 0.6 sends for one feedback request before it stops. */
+const OLD_FEEDBACK_REMINDERS = 3;
+
 const OLD_SYNC_PROVIDERS = ["google_calendar", "zoom", "microsoft_teams", "jitsi"];
 
 /** For the harness, which checks it against the old release itself. */
@@ -565,6 +568,18 @@ async function applyRules(tx: Tx, out: DowngradeReport) {
   //     it copies would stay. Derived: this release writes it again.
   const searchable = await tx`update candidates set search_text = null where search_text is not null returning id`;
   count(out, "search_text_erased", searchable.length);
+
+  // 11. 0.7 stops reminding about feedback once an application is closed; 0.6
+  //     would email the reviewers again. A spent reminder count stops it.
+  const closed = await tx`select r.id from interview_feedback_requests r
+    left join interviews i on i.id = r.interview_id
+    join applications app on app.id = coalesce(r.application_id, i.application_id)
+    where r.status = 'pending' and r.reminder_count < ${OLD_FEEDBACK_REMINDERS} and app.status <> 'active'`;
+  for (const request of closed) {
+    await change(tx, out, "feedback_reminders_off", "interview_feedback_requests", "id", request.id, {
+      reminder_count: OLD_FEEDBACK_REMINDERS,
+    });
+  }
 
   // What has no 0.6 equivalent.
   const [gaps] = await tx`select

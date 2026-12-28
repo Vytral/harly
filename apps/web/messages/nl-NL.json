@@ -495,7 +495,10 @@
       "needsAttention": "Aandacht nodig",
       "reconnect": "Opnieuw verbinden",
       "accessRevoked": "De toegang is ingetrokken of verlopen. Maak opnieuw verbinding om verder te gaan.",
-      "callsFailing": "Recente verbindingen mislukken. Controleer de verbinding."
+      "callsFailing": "Recente verbindingen mislukken. Controleer de verbinding.",
+      "providerNotOnWorkers": "De gekozen AI-aanbieder werkt niet op Cloudflare Workers, dus de AI-functies staan uit.",
+      "endpointNotOnWorkers": "Eigen AI-endpoints werken niet op Cloudflare Workers, dus de AI-functies staan uit.",
+      "review": "Bekijken"
     },
     "hiringPerformance": {
       "title": "Wervingsresultaten",
@@ -3950,7 +3953,8 @@
         "withdrawnTitle": "Ingetrokken",
         "withdrawnBody": "Je toestemming is beëindigd.",
         "answeredTitle": "Bedankt",
-        "answeredBody": "Je antwoorden zijn verstuurd."
+        "answeredBody": "Je antwoorden zijn verstuurd.",
+        "retry": "Dat is niet gelukt. Probeer het over een paar minuten opnieuw."
       },
       "firstEntry": {
         "validTitle": "Je sollicitatie bekijken",
@@ -5223,7 +5227,9 @@
           "noAccess": "{count, plural, one {# persoon kon het record niet openen en is overgeslagen.} other {# personen konden het record niet openen en zijn overgeslagen.}}",
           "withheld": "{count, plural, one {# persoon heeft het niet ontvangen: de tekst bevat privécriteria of aanbodvoorwaarden die diegene niet mag zien.} other {# mensen hebben het niet ontvangen: de tekst bevat privécriteria of aanbodvoorwaarden die ze niet mogen zien.}}"
         },
-        "runExpired": "Niet afgerond: deze uitvoering wachtte langer dan drie dagen, dus Harly heeft haar beëindigd zonder de resterende stappen uit te voeren. Probeer haar opnieuw als je haar nog nodig hebt."
+        "runExpired": "Niet afgerond: deze uitvoering wachtte langer dan drie dagen, dus Harly heeft haar beëindigd zonder de resterende stappen uit te voeren. Probeer haar opnieuw als je haar nog nodig hebt.",
+        "parentMissing": "Niet uitgevoerd: de run waar dit vandaan kwam bestaat niet meer, dus de keten kan niet worden gecontroleerd.",
+        "chainLimit": "Niet uitgevoerd: automatiseringen die elkaar starten hebben de grens van 50 runs in één keten bereikt."
       },
       "dryRunPanel": {
         "triggerLabel": "Trigger:",
@@ -5935,6 +5941,14 @@
           "expired": {
             "what": "De uitvoering bleef langer dan drie dagen onafgerond, dus Harly heeft haar beëindigd zonder de rest te doen.",
             "fix": "Er is verder niets verzonden. Als je haar nog nodig hebt, probeer haar opnieuw."
+          },
+          "parentMissing": {
+            "what": "De run die deze gebeurtenis veroorzaakte bestaat niet meer.",
+            "fix": "Je hoeft niets te doen. Start de automatisering handmatig als dat nog nodig is."
+          },
+          "chainLimit": {
+            "what": "Automatiseringen bleven elkaar starten.",
+            "fix": "Controleer welke automatiseringen elkaar activeren en doorbreek de lus."
           }
         },
         "retry": {
@@ -11515,8 +11529,8 @@
       },
       "downgradeCard": {
         "title": "Terug naar 0.6",
-        "description": "Maak de gegevens klaar voordat je een 0.6-versie installeert. Alleen de inloggegevens voor import worden gewist; na opnieuw bijwerken wordt alles hersteld.",
-        "prepared": "Klaargemaakt voor 0.6. Geplande taken zijn gepauzeerd. Installeer nu de oudere versie of maak de voorbereiding ongedaan om op deze versie te blijven.",
+        "description": "Maak de gegevens klaar voordat je 0.6.6 installeert, de 0.6-versie met de beveiligingsoplossingen. Alleen de inloggegevens voor import worden gewist; na opnieuw bijwerken wordt alles hersteld.",
+        "prepared": "Klaargemaakt voor 0.6. Geplande taken zijn gepauzeerd. Installeer nu 0.6.6 of maak de voorbereiding ongedaan om op deze versie te blijven.",
         "nothingToChange": "Er zou niets veranderen. De gegevens zijn al geschikt voor 0.6.",
         "check": "Bekijk wat er verandert",
         "prepare": "Klaarmaken voor 0.6",
@@ -11647,7 +11661,9 @@
         "autoScoreRulesDescription": "Beoordeelt elke nieuwe sollicitatie bij binnenkomst, met de ingebouwde regels zolang er geen model aanstaat.",
         "usageTitle": "Verbruik en limieten",
         "usageDescription": "Tokens per maand, vacature en model, de maandlimiet en een modeltest.",
-        "usageOpen": "Verbruik bekijken"
+        "usageOpen": "Verbruik bekijken",
+        "workersNotice": "Op Cloudflare Workers maakt Harly alleen verbinding met het officiële eindpunt van elke provider. Azure OpenAI, Ollama, OpenAI-compatibele servers en eigen eindpunten vereisen de installatie met Docker of op een VPS.",
+        "notOnWorkers": "(niet op Workers)"
       },
       "assistantBrandingCard": {
         "saved": "Assistent opgeslagen",
@@ -13485,7 +13501,8 @@
           "not_open": "De uitnodiging is niet meer open. Een geboekt gesprek annuleer je als gesprek.",
           "already_open": "Er staat al een andere open uitnodiging van dit type.",
           "failed": "Er ging iets mis. Probeer het opnieuw.",
-          "slot_taken": "Een van de gekozen tijden is niet meer vrij. Bekijk de beschikbare tijden opnieuw."
+          "slot_taken": "Een van de gekozen tijden is niet meer vrij. Bekijk de beschikbare tijden opnieuw.",
+          "type_in_use": "Dit gesprekstype is de standaard bij vacatures die je niet beheert. Iemand met toegang tot alle vacatures moet het wijzigen."
         },
         "movedByCandidate": "{count, plural, one {# keer verplaatst door de kandidaat} other {# keer verplaatst door de kandidaat}}",
         "bookForThem": "Namens kandidaat boeken",
@@ -16348,6 +16365,21 @@
             "label": "Geen tijd past",
             "blurb": "Een kandidaat meldt dat geen tijd past, of er is geen tijd meer vrij.",
             "phrase": "er andere gesprekstijden nodig zijn"
+          },
+          "candidateMessageReceived": {
+            "label": "Kandidaat stuurde een bericht",
+            "blurb": "Er komt een bericht van de kandidaat binnen. Automatische antwoorden tellen niet.",
+            "phrase": "een kandidaat een bericht stuurt"
+          },
+          "taskDue": {
+            "label": "Taak of opvolging verlopen",
+            "blurb": "Een taak of opvolging verloopt.",
+            "phrase": "een taak of opvolging verloopt"
+          },
+          "emailDeliveryFailed": {
+            "label": "E-mail niet afgeleverd",
+            "blurb": "Een e-mail aan de persoon kon niet worden afgeleverd. Eenmaal, tot er weer e-mail aankomt.",
+            "phrase": "een e-mail niet kan worden afgeleverd"
           }
         },
         "operators": {
@@ -17241,7 +17273,24 @@
         "interviewInvitationCreated": "Uitnodiging voor gesprek verstuurd",
         "interviewInvitationBooked": "Gesprekstijd geboekt",
         "interviewInvitationExpired": "Uitnodiging voor gesprek verlopen",
-        "interviewInvitationTimesNeeded": "Nieuwe tijden nodig"
+        "interviewInvitationTimesNeeded": "Nieuwe tijden nodig",
+        "automationPaused": "Automatisering gepauzeerd",
+        "automationRunFailed": "Automatiseringsrun mislukt",
+        "candidateMerged": "Kandidaten samengevoegd",
+        "candidateMessageReceived": "Bericht van kandidaat ontvangen",
+        "candidateRequestCreated": "Verzoek van kandidaat aangemaakt",
+        "candidateRequestDecided": "Verzoek van kandidaat beantwoord",
+        "candidateResumeUpdated": "Cv van kandidaat bijgewerkt",
+        "candidateTalentConsentChanged": "Toestemming talentpool gewijzigd",
+        "documentRequestCompleted": "Documentverzoek voltooid",
+        "emailDeliveryFailed": "E-mail niet afgeleverd",
+        "feedbackRequested": "Feedback gevraagd",
+        "importCompleted": "Import voltooid",
+        "importUndone": "Import ongedaan gemaakt",
+        "integrationStateChanged": "Status van integratie gewijzigd",
+        "jobApprovalDecided": "Vacaturegoedkeuring beslist",
+        "offerApprovalDecided": "Aanbodgoedkeuring beslist",
+        "taskDue": "Taak verloopt"
       }
     },
     "esign": {
@@ -18024,7 +18073,24 @@
           "interviewInvitationCreated": "Een kandidaat is uitgenodigd om een gesprek te boeken.",
           "interviewInvitationBooked": "Een kandidaat heeft een tijd geboekt.",
           "interviewInvitationExpired": "Een uitnodiging is zonder boeking verlopen.",
-          "interviewInvitationTimesNeeded": "Het team moet andere tijden aanbieden."
+          "interviewInvitationTimesNeeded": "Het team moet andere tijden aanbieden.",
+          "automationPaused": "Een automatisering is gepauzeerd na herhaalde fouten.",
+          "automationRunFailed": "Een run van een automatisering is mislukt.",
+          "candidateMerged": "Twee kandidaatrecords zijn er nu één.",
+          "candidateMessageReceived": "De kandidaat heeft een bericht gestuurd.",
+          "candidateRequestCreated": "De kandidaat vroeg iets over een aanbod.",
+          "candidateRequestDecided": "Het team beantwoordde een verzoek over een aanbod.",
+          "candidateResumeUpdated": "De kandidaat heeft het cv vervangen.",
+          "candidateTalentConsentChanged": "De kandidaat ging in of uit de talentpool.",
+          "documentRequestCompleted": "Alle gevraagde documenten zijn geaccepteerd.",
+          "emailDeliveryFailed": "Een e-mail kon niet worden afgeleverd.",
+          "feedbackRequested": "Iemand is om feedback op een sollicitatie gevraagd.",
+          "importCompleted": "Een import is klaar.",
+          "importUndone": "Een import is ongedaan gemaakt.",
+          "integrationStateChanged": "Een gekoppelde dienst werkt niet meer, of weer wel.",
+          "jobApprovalDecided": "Een vacature is goedgekeurd of teruggestuurd.",
+          "offerApprovalDecided": "Een aanbod is goedgekeurd of teruggestuurd.",
+          "taskDue": "Een taak of opvolging is verlopen."
         }
       }
     },
@@ -18468,6 +18534,10 @@
       "hiddenName": "[naam verborgen]",
       "interviewerUnavailable": {
         "title": "Gesprekspartner niet meer beschikbaar voor {candidateName}",
+        "body": "Voor {job}. Iemand uit het panel is vertrokken of geschorst. Controleer het gesprek."
+      },
+      "interviewerUnavailableHidden": {
+        "title": "Een gesprekspartner is niet meer beschikbaar",
         "body": "Voor {job}. Iemand uit het panel is vertrokken of geschorst. Controleer het gesprek."
       },
       "humanReviewRequested": {
@@ -19025,7 +19095,11 @@
         "emptyResponse": "Het model gaf een leeg antwoord.",
         "connectionFailed": "Verbinding mislukt.",
         "connectionFailedWithReason": "Verbinding mislukt: {reason}",
-        "structuredOutputFailed": "Verbonden, maar gestructureerde uitvoer is mislukt, dus functies zoals cv-analyse en scoren werken niet: {reason}"
+        "structuredOutputFailed": "Verbonden, maar gestructureerde uitvoer is mislukt, dus functies zoals cv-analyse en scoren werken niet: {reason}",
+        "refusedRedirect": "De AI-aanbieder antwoordde met een doorverwijzing, die Harly niet volgt.",
+        "refusedAddress": "Op Cloudflare Workers maakt Harly alleen verbinding met het officiële endpoint van de gekozen AI-aanbieder.",
+        "workersProviderUnavailable": "{label} kan niet worden gebruikt op Cloudflare Workers. Kies een andere provider of gebruik de installatie met Docker of op een VPS.",
+        "workersEndpointUnavailable": "Eigen eindpunten kunnen niet worden gebruikt op Cloudflare Workers: Harly maakt alleen verbinding met het officiële eindpunt van {label}. Verwijder het eindpunt of gebruik de installatie met Docker of op een VPS."
       },
       "calSettingsActions": {
         "invalidUrl": "Voer een geldige URL in.",
@@ -19769,7 +19843,8 @@
         "phoneInvalid": "Voer een geldig telefoonnummer in.",
         "urlInvalid": "Voer een geldige URL in.",
         "urlProtocol": "Gebruik een http- of https-URL.",
-        "textTooLong": "Gebruik minder tekens."
+        "textTooLong": "Gebruik minder tekens.",
+        "tooManyAttempts": "Te veel wijzigingen. Wacht een minuut en probeer het opnieuw."
       },
       "admin": {
         "invalidRequest": "Ongeldig verzoek.",

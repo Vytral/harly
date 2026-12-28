@@ -495,7 +495,10 @@
       "needsAttention": "À vérifier",
       "reconnect": "Reconnecter",
       "accessRevoked": "L’accès a été révoqué ou a expiré. Reconnectez-vous pour reprendre.",
-      "callsFailing": "Les appels récents échouent. Vérifiez la connexion."
+      "callsFailing": "Les appels récents échouent. Vérifiez la connexion.",
+      "providerNotOnWorkers": "Le fournisseur d’IA choisi ne fonctionne pas sur Cloudflare Workers : les fonctions d’IA sont désactivées.",
+      "endpointNotOnWorkers": "Les points de terminaison d’IA personnalisés ne fonctionnent pas sur Cloudflare Workers : les fonctions d’IA sont désactivées.",
+      "review": "Vérifier"
     },
     "hiringPerformance": {
       "title": "Performance du recrutement",
@@ -3950,7 +3953,8 @@
         "withdrawnTitle": "Accord retiré",
         "withdrawnBody": "Votre accord a pris fin.",
         "answeredTitle": "Merci",
-        "answeredBody": "Vos réponses ont été envoyées."
+        "answeredBody": "Vos réponses ont été envoyées.",
+        "retry": "Cela n’a pas fonctionné. Réessaie dans quelques minutes."
       },
       "firstEntry": {
         "validTitle": "Voir votre candidature",
@@ -5223,7 +5227,9 @@
           "noAccess": "{count, plural, one {# personne ne pouvait pas ouvrir le dossier et a été écartée.} other {# personnes ne pouvaient pas ouvrir le dossier et ont été écartées.}}",
           "withheld": "{count, plural, one {# personne ne l’a pas reçu : le texte contient des critères privés ou les conditions d’une offre qu’elle ne peut pas voir.} other {# personnes ne l’ont pas reçu : le texte contient des critères privés ou les conditions d’une offre qu’elles ne peuvent pas voir.}}"
         },
-        "runExpired": "Inachevée : cette exécution est restée en attente plus de trois jours ; Harly y a mis fin sans exécuter les étapes restantes. Relancez-la si vous en avez encore besoin."
+        "runExpired": "Inachevée : cette exécution est restée en attente plus de trois jours ; Harly y a mis fin sans exécuter les étapes restantes. Relancez-la si vous en avez encore besoin.",
+        "parentMissing": "Non exécutée : l’exécution à l’origine de l’événement n’existe plus, la chaîne ne peut donc pas être vérifiée.",
+        "chainLimit": "Non exécutée : des automatisations qui se déclenchent entre elles ont atteint la limite de 50 exécutions dans une même chaîne."
       },
       "dryRunPanel": {
         "triggerLabel": "Déclencheur :",
@@ -5935,6 +5941,14 @@
           "expired": {
             "what": "L’exécution est restée inachevée plus de trois jours ; Harly y a mis fin sans faire le reste.",
             "fix": "Rien d’autre n’a été envoyé. Si vous en avez encore besoin, relancez-la."
+          },
+          "parentMissing": {
+            "what": "L’exécution à l’origine de cet événement n’existe plus.",
+            "fix": "Rien à faire. Lancez l’automatisation à la main si elle est encore nécessaire."
+          },
+          "chainLimit": {
+            "what": "Des automatisations se déclenchaient sans cesse entre elles.",
+            "fix": "Vérifiez quelles automatisations se déclenchent mutuellement et cassez la boucle."
           }
         },
         "retry": {
@@ -11515,8 +11529,8 @@
       },
       "downgradeCard": {
         "title": "Revenir à 0.6",
-        "description": "Préparez les données avant d'installer une version 0.6. Seuls les identifiants d'importation sont supprimés ; une nouvelle mise à jour rétablit tout.",
-        "prepared": "Préparé pour 0.6. Les tâches planifiées sont suspendues. Installez maintenant l'ancienne version ou annulez la préparation pour rester sur celle-ci.",
+        "description": "Préparez les données avant d'installer la 0.6.6, la version 0.6 avec les correctifs de sécurité. Seuls les identifiants d'importation sont supprimés ; une nouvelle mise à jour rétablit tout.",
+        "prepared": "Préparé pour 0.6. Les tâches planifiées sont suspendues. Installez maintenant la 0.6.6 ou annulez la préparation pour rester sur celle-ci.",
         "nothingToChange": "Rien ne changerait. Les données conviennent déjà à la version 0.6.",
         "check": "Voir ce qui changerait",
         "prepare": "Préparer pour 0.6",
@@ -11647,7 +11661,9 @@
         "autoScoreRulesDescription": "Note chaque candidature à son arrivée, avec les règles intégrées tant qu’aucun modèle n’est actif.",
         "usageTitle": "Utilisation et limites",
         "usageDescription": "Jetons par mois, offre et modèle, limite mensuelle et test du modèle.",
-        "usageOpen": "Voir l’utilisation"
+        "usageOpen": "Voir l’utilisation",
+        "workersNotice": "Sur Cloudflare Workers, Harly se connecte uniquement à l'adresse officielle de chaque fournisseur. Azure OpenAI, Ollama, les serveurs compatibles OpenAI et les adresses personnalisées nécessitent l'installation Docker ou sur un VPS.",
+        "notOnWorkers": "(pas sur Workers)"
       },
       "assistantBrandingCard": {
         "saved": "Assistant enregistré",
@@ -13485,7 +13501,8 @@
           "not_open": "L’invitation n’est plus ouverte. Un entretien réservé s’annule comme un entretien.",
           "already_open": "Une autre invitation de ce type est déjà ouverte.",
           "failed": "Une erreur s’est produite. Réessayez.",
-          "slot_taken": "L’un des créneaux choisis n’est plus libre. Vérifiez à nouveau les disponibilités."
+          "slot_taken": "L’un des créneaux choisis n’est plus libre. Vérifiez à nouveau les disponibilités.",
+          "type_in_use": "Ce type d'entretien est celui par défaut sur des postes que vous ne gérez pas. Une personne ayant accès à tous les postes doit le modifier."
         },
         "movedByCandidate": "{count, plural, one {Déplacé # fois par la personne candidate} other {Déplacé # fois par la personne candidate}}",
         "bookForThem": "Réserver à sa place",
@@ -16348,6 +16365,21 @@
             "label": "Aucun créneau ne convient",
             "blurb": "Un candidat indique qu’aucun créneau ne convient, ou il n’en reste plus.",
             "phrase": "d’autres créneaux d’entretien sont nécessaires"
+          },
+          "candidateMessageReceived": {
+            "label": "Le candidat a envoyé un message",
+            "blurb": "Un message du candidat arrive. Les réponses automatiques ne comptent pas.",
+            "phrase": "un candidat envoie un message"
+          },
+          "taskDue": {
+            "label": "Tâche ou relance à échéance",
+            "blurb": "Une tâche ou une relance arrive à échéance.",
+            "phrase": "une tâche ou une relance arrive à échéance"
+          },
+          "emailDeliveryFailed": {
+            "label": "E-mail non remis",
+            "blurb": "Un e-mail à la personne n’a pas pu être remis. Une seule fois jusqu’à ce qu’un e-mail lui parvienne à nouveau.",
+            "phrase": "un e-mail ne peut pas être remis"
           }
         },
         "operators": {
@@ -17241,7 +17273,24 @@
         "interviewInvitationCreated": "Invitation à un entretien envoyée",
         "interviewInvitationBooked": "Créneau d’entretien réservé",
         "interviewInvitationExpired": "Invitation à un entretien expirée",
-        "interviewInvitationTimesNeeded": "Nouveaux créneaux nécessaires"
+        "interviewInvitationTimesNeeded": "Nouveaux créneaux nécessaires",
+        "automationPaused": "Automatisation en pause",
+        "automationRunFailed": "Exécution d’automatisation échouée",
+        "candidateMerged": "Candidats fusionnés",
+        "candidateMessageReceived": "Message de candidat reçu",
+        "candidateRequestCreated": "Demande de candidat créée",
+        "candidateRequestDecided": "Demande de candidat traitée",
+        "candidateResumeUpdated": "CV du candidat mis à jour",
+        "candidateTalentConsentChanged": "Consentement au vivier modifié",
+        "documentRequestCompleted": "Demande de documents terminée",
+        "emailDeliveryFailed": "Échec de remise d’un e-mail",
+        "feedbackRequested": "Avis demandé",
+        "importCompleted": "Import terminé",
+        "importUndone": "Import annulé",
+        "integrationStateChanged": "État d’une intégration modifié",
+        "jobApprovalDecided": "Validation d’un poste décidée",
+        "offerApprovalDecided": "Validation d’une offre décidée",
+        "taskDue": "Tâche à échéance"
       }
     },
     "esign": {
@@ -18024,7 +18073,24 @@
           "interviewInvitationCreated": "Un candidat a été invité à réserver un entretien.",
           "interviewInvitationBooked": "Un candidat a réservé un créneau.",
           "interviewInvitationExpired": "Une invitation a expiré sans réservation.",
-          "interviewInvitationTimesNeeded": "L’équipe doit proposer d’autres créneaux."
+          "interviewInvitationTimesNeeded": "L’équipe doit proposer d’autres créneaux.",
+          "automationPaused": "Une automatisation a été mise en pause après des échecs répétés.",
+          "automationRunFailed": "Une exécution d’automatisation a échoué.",
+          "candidateMerged": "Deux fiches candidat n’en font plus qu’une.",
+          "candidateMessageReceived": "Le candidat a envoyé un message.",
+          "candidateRequestCreated": "Le candidat a posé une question sur une offre.",
+          "candidateRequestDecided": "L’équipe a répondu à la demande d’un candidat sur une offre.",
+          "candidateResumeUpdated": "Le candidat a remplacé son CV.",
+          "candidateTalentConsentChanged": "Le candidat a rejoint ou quitté le vivier.",
+          "documentRequestCompleted": "Tous les documents demandés ont été acceptés.",
+          "emailDeliveryFailed": "Un e-mail n’a pas pu être remis.",
+          "feedbackRequested": "Un avis a été demandé sur une candidature.",
+          "importCompleted": "Un import est terminé.",
+          "importUndone": "Un import a été annulé.",
+          "integrationStateChanged": "Un service connecté ne fonctionne plus, ou fonctionne à nouveau.",
+          "jobApprovalDecided": "Un poste a été validé ou renvoyé.",
+          "offerApprovalDecided": "Une offre a été validée ou renvoyée.",
+          "taskDue": "Une tâche ou une relance est arrivée à échéance."
         }
       }
     },
@@ -18468,6 +18534,10 @@
       "hiddenName": "[nom masqué]",
       "interviewerUnavailable": {
         "title": "Un intervieweur n'est plus disponible pour {candidateName}",
+        "body": "Pour {job}. Un membre du jury est parti ou suspendu. Vérifiez l'entretien."
+      },
+      "interviewerUnavailableHidden": {
+        "title": "Un intervieweur n'est plus disponible",
         "body": "Pour {job}. Un membre du jury est parti ou suspendu. Vérifiez l'entretien."
       },
       "humanReviewRequested": {
@@ -19025,7 +19095,11 @@
         "emptyResponse": "Le modèle a renvoyé une réponse vide.",
         "connectionFailed": "Échec de la connexion.",
         "connectionFailedWithReason": "Échec de la connexion : {reason}",
-        "structuredOutputFailed": "Connecté, mais la sortie structurée a échoué : des fonctions comme l’analyse de CV et la notation ne fonctionneront pas : {reason}"
+        "structuredOutputFailed": "Connecté, mais la sortie structurée a échoué : des fonctions comme l’analyse de CV et la notation ne fonctionneront pas : {reason}",
+        "refusedRedirect": "Le fournisseur d’IA a répondu par une redirection, que Harly ne suit pas.",
+        "refusedAddress": "Sur Cloudflare Workers, Harly ne se connecte qu’au point de terminaison officiel du fournisseur d’IA choisi.",
+        "workersProviderUnavailable": "{label} ne peut pas être utilisé sur Cloudflare Workers. Choisissez un autre fournisseur ou utilisez l'installation Docker ou sur un VPS.",
+        "workersEndpointUnavailable": "Les adresses personnalisées ne peuvent pas être utilisées sur Cloudflare Workers : Harly se connecte uniquement à l'adresse officielle de {label}. Supprimez l'adresse ou utilisez l'installation Docker ou sur un VPS."
       },
       "calSettingsActions": {
         "invalidUrl": "Saisissez une URL valide.",
@@ -19769,7 +19843,8 @@
         "phoneInvalid": "Saisissez un numéro de téléphone valide.",
         "urlInvalid": "Saisissez une URL valide.",
         "urlProtocol": "Utilisez une URL http ou https.",
-        "textTooLong": "Utilisez moins de caractères."
+        "textTooLong": "Utilisez moins de caractères.",
+        "tooManyAttempts": "Trop de modifications. Attendez une minute puis réessayez."
       },
       "admin": {
         "invalidRequest": "Demande non valide.",

@@ -1,7 +1,7 @@
+import { presentCandidate } from "@/features/candidates/api-view";
 import {
   deleteCandidateForApi,
   getCandidateForApi,
-  serializeCandidate,
   updateCandidateForApi,
 } from "@/features/candidates/service";
 import { buildRouteHandler } from "@/server/api/contracts";
@@ -21,7 +21,7 @@ export const GET = withApi(
       workspaceId: auth.workspaceId,
       candidateId: params.id,
     });
-    return apiOk(serializeCandidate(candidate));
+    return apiOk(await presentCandidate(auth.workspaceId, candidate));
   }),
 );
 
@@ -34,7 +34,7 @@ export const PATCH = withApi(
       candidateId: params.id,
       values,
     });
-    return apiOk(serializeCandidate(candidate));
+    return apiOk(await presentCandidate(auth.workspaceId, candidate));
   }),
 );
 

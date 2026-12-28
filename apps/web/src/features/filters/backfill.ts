@@ -7,6 +7,13 @@ import { db } from "@harly/db";
 const BATCH = 500;
 const MAX_BATCHES = 20;
 
+/** What `last_activity_at` says of a row written before it existed; refers to `candidates`. */
+export const RECORDED_ACTIVITY = sql.raw(`greatest(
+  candidates.updated_at,
+  (select max(a.applied_at) from applications a
+    where a.candidate_id = candidates.id and a.workspace_id = candidates.workspace_id)
+)`);
+
 /**
  * Fills `candidates.last_activity_at` for rows written before it existed, in
  * short statements a cron can stop anywhere and resume. Already-filled rows are
@@ -28,11 +35,7 @@ export async function backfillCandidateActivity(
         ) c
         limit ${batch}
       )
-      update candidates set last_activity_at = greatest(
-        candidates.updated_at,
-        (select max(a.applied_at) from applications a
-          where a.candidate_id = candidates.id and a.workspace_id = candidates.workspace_id)
-      )
+      update candidates set last_activity_at = ${RECORDED_ACTIVITY}
       from pending
       where candidates.id = pending.id and candidates.last_activity_at is null
       returning candidates.id

@@ -2,9 +2,10 @@ import "server-only";
 
 import { and, eq, inArray } from "drizzle-orm";
 
-import { applications, candidates, db, user } from "@harly/db";
+import { applications, candidates, db, user, workspaceSettings } from "@harly/db";
 
 import { withNotificationCopy, type NotificationCopy } from "@/features/notifications/copy";
+import { maskNotice } from "@/features/notifications/mask";
 import { messagesFor } from "@/i18n/catalogs";
 import { translatorFor } from "@/i18n/translator";
 import { enqueueEmailOutbox } from "@/lib/email/outbox-processor";
@@ -82,6 +83,7 @@ export async function notifyMany(
   database: CommsDatabase = db,
 ): Promise<{ decisions: Decision[]; created: number }> {
   const decisions = await decideMany(inputs, database);
+  const masked = await withoutNames(inputs, database);
   const notices: NoticeRow[] = [];
   inputs.forEach((input, index) => {
     const type = input.notificationType ?? defaultType(input.event);
@@ -89,9 +91,11 @@ export async function notifyMany(
       throw new Error(`Unregistered notification type: ${type}`);
     }
     const text = input.title === undefined ? englishCopy(type, input.copy) : null;
-    const metadata = input.copy
-      ? withNotificationCopy(input.metadata, input.copy)
-      : input.metadata;
+    const stored = masked(input, {
+      title: input.title ?? text!.title,
+      body: input.body ?? text?.body ?? null,
+      metadata: input.copy ? withNotificationCopy(input.metadata, input.copy) : input.metadata,
+    });
     for (const row of decisions[index]!.team) {
       if (!row.inApp) continue;
       notices.push({
@@ -99,10 +103,10 @@ export async function notifyMany(
         userId: row.userId,
         actorId: input.actorId ?? input.actorUserId,
         type,
-        title: input.title ?? text!.title,
-        body: input.body ?? text?.body ?? null,
+        title: stored.title,
+        body: stored.body,
         href: input.href ?? null,
-        metadata: metadata ?? null,
+        metadata: stored.metadata ?? null,
         dedupeKey: input.dedupeKey,
       });
     }
@@ -113,6 +117,63 @@ export async function notifyMany(
   }
   await queueChosenEmails(inputs, decisions, database);
   return { decisions, created };
+}
+
+type Stored = { title: string; body: string | null; metadata: Record<string, unknown> | undefined };
+
+/**
+ * "Review without names": what is stored never holds a candidate's name,
+ * whoever writes the notice. Same rule as reading one (`maskNotice`), for the
+ * workspaces that have it on.
+ */
+async function withoutNames(inputs: readonly NotifyInput[], database: CommsDatabase) {
+  const reader = database as typeof db;
+  const workspaceIds = [...new Set(inputs.map((input) => input.workspaceId))];
+  const settings = workspaceIds.length
+    ? await reader
+        .select({ workspaceId: workspaceSettings.organizationId })
+        .from(workspaceSettings)
+        .where(
+          and(
+            inArray(workspaceSettings.organizationId, workspaceIds),
+            eq(workspaceSettings.aiResumeAnonymization, true),
+          ),
+        )
+    : [];
+  const on = new Set(settings.map((row) => row.workspaceId));
+  const about = inputs.filter((input) => on.has(input.workspaceId));
+  const ids = about.flatMap((input) => ("applicationId" in input.event && input.event.applicationId) || []);
+  const candidateIds = about.flatMap((input) => ("candidateId" in input.event && input.event.candidateId) || []);
+  const person = {
+    workspaceId: candidates.workspaceId,
+    candidateId: candidates.id,
+    firstName: candidates.firstName,
+    lastName: candidates.lastName,
+    email: candidates.email,
+    phone: candidates.phone,
+  };
+  const byApplication = ids.length
+    ? await reader
+        .select({ ...person, applicationId: applications.id })
+        .from(applications)
+        .innerJoin(candidates, eq(candidates.id, applications.candidateId))
+        .where(inArray(applications.id, ids))
+    : [];
+  const byId = candidateIds.length
+    ? await reader.select(person).from(candidates).where(inArray(candidates.id, candidateIds))
+    : [];
+
+  return (input: NotifyInput, stored: Stored): Stored => {
+    if (!on.has(input.workspaceId)) return stored;
+    const { event } = input;
+    const people = [
+      ...byApplication.filter((row) => "applicationId" in event && row.applicationId === event.applicationId),
+      ...byId.filter((row) => "candidateId" in event && row.candidateId === event.candidateId),
+    ].filter((row) => row.workspaceId === input.workspaceId);
+    const aboutCandidate = people.length > 0;
+    const hidden = translatorFor("en", "labels.notifications")("hiddenName");
+    return maskNotice(stored, people, hidden, aboutCandidate);
+  };
 }
 
 async function queueEmails(input: NotifyInput, decision: Decision, database: CommsDatabase) {

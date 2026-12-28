@@ -172,6 +172,8 @@ export const settingsTools: McpToolDefinition[] = [
         modelId: status.modelId,
         baseUrl: stripUrlCredentials(status.baseUrl),
         hasApiKey: status.hasApiKey,
+        // Set when this deployment cannot reach the stored provider or endpoint.
+        unavailableHere: status.unavailableHere,
         autoScore: status.autoScore,
         duplicateCheck: status.duplicateCheck,
         resumeAnonymization: status.resumeAnonymization,

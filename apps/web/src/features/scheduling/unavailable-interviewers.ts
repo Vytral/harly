@@ -24,6 +24,7 @@ type Row = {
   candidate_id: string;
   candidate_name: string;
   job_title: string;
+  masked: boolean;
   user_id: string;
   starts: number;
 };
@@ -35,11 +36,13 @@ export async function notifyUnavailableInterviewers(options: TickOptions = {}): 
     select * from (
       select i."id" as "interview_id", i."workspace_id", i."application_id", i."candidate_id",
         trim(c."first_name" || ' ' || c."last_name") as "candidate_name", j."title" as "job_title",
+        coalesce(ws."ai_resume_anonymization", false) as "masked",
         people."user_id", floor(extract(epoch from i."scheduled_at"))::bigint as "starts",
         row_number() over (partition by i."workspace_id" order by i."scheduled_at") as "turn"
       from "interviews" i
       join "candidates" c on c."id" = i."candidate_id" and c."deleted_at" is null
       join "jobs" j on j."id" = i."job_id" and j."deleted_at" is null
+      left join "workspace_settings" ws on ws."organization_id" = i."workspace_id"
       join lateral (
         select i."interviewer_id" as "user_id" where i."interviewer_id" is not null
         union
@@ -83,7 +86,10 @@ export async function notifyUnavailableInterviewers(options: TickOptions = {}): 
             surface: "dashboard",
             dedupeKey: key,
             notificationType: "interview.interviewer_unavailable",
-            copy: { key: "interviewerUnavailable", values: { candidateName: row.candidate_name, job: row.job_title } },
+            // Review without names: the stored text never holds one.
+            copy: row.masked
+              ? { key: "interviewerUnavailableHidden", values: { job: row.job_title } }
+              : { key: "interviewerUnavailable", values: { candidateName: row.candidate_name, job: row.job_title } },
             href: `/dashboard/candidates/${row.candidate_id}?tab=interviews`,
             metadata: { interviewId: row.interview_id, applicationId: row.application_id },
           },

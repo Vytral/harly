@@ -1,6 +1,6 @@
 ---
 title: "Upgrade notes"
-description: "Per-release upgrade notes for self-hosted Harly 0.2.4 to 0.6.4: migrations, breaking changes, new environment variables, and checks to run after upgrading."
+description: "Per-release upgrade notes for self-hosted Harly 0.2.4 to 0.7.0: migrations, breaking changes, new environment variables, and checks to run after upgrading."
 ---
 
 Existing installations upgrade in place. Read the notes for every release you
@@ -8,6 +8,82 @@ skip, and take a [backup](/operations/backups) first. `harly update`
 does this for you.
 
 ## Upgrading to 0.7.0
+
+Back up the database and file storage first. The upgrade applies its database
+migrations (`0172` to `0186`) on start; they only add to the schema. If you come
+from 0.6.5 or earlier, read the [release notes of the 0.6 releases you
+skip](https://github.com/Vytral/harly/blob/main/CHANGELOG.md) as well: 0.6.5 and
+0.6.6 change what data retention removes and how security settings apply.
+
+### Before you upgrade
+
+- **Webhook delivery history.** Delivery bodies older than 90 days are removed,
+  history from before the upgrade included. Set
+  `WEBHOOK_DELIVERY_RETENTION_DAYS=0` before upgrading to keep them.
+- **Your own scheduler.** The bundled scheduler needs no change. If you call the
+  jobs yourself, add `POST /api/cron/imports` every 30 seconds, `bulk-operations`
+  every 10 seconds, `team-digests` every 5 minutes and `candidate-care` every
+  hour, keep `candidate-deletions` running, and allow `evaluation-jobs` 8 minutes.
+  See [the scheduler](/self-hosting/operations).
+- **Old automation runs.** See [Automation failures and
+  retries](#automation-failures-and-retries) if runs of the old builder from the
+  last three days must not finish.
+- **Candidate links.** Turn off click tracking in your email provider, and limit
+  who can read proxy logs that record addresses.
+
+### What changes by itself
+
+- **Candidate portals that are on:** the confirmation email and the repeated
+  application notice carry a sign-in button, and candidates can replace their
+  resume, state their availability and change their email. Withdrawing stays off
+  until you turn it on.
+- **Unfinished applications:** where the workspace can send email, candidates can
+  save one and get a link that works once. Drafts and their files are deleted
+  after 14 days. There is no switch.
+- **Scores:** interviewers who still owe feedback no longer see the automatic
+  score while blind feedback is on (people who can edit the job do). Every score
+  shows its evidence coverage, and below half of the criteria weight there is no
+  score.
+- **API keys and assistant connections** see only what their scopes cover. A key
+  that already has `automations:read` or `automations:write` starts working on
+  `GET /api/v1/automations` again, if its creator may manage automations.
+- **Team email:** stored batch and digest choices are honoured.
+- **Notices:** you may get one for each upcoming interview whose interviewer can
+  no longer attend, and one for each integration that is already broken. Outlook
+  notification emails, which never arrived, start arriving.
+- **Interface:** on phones the main sections are in a bar at the bottom, settings
+  are regrouped, and the portal's "Last update" can show an older date than before.
+
+### What runs once
+
+| What | How long | Needs |
+| --- | --- | --- |
+| New database indexes, built in one step | About 2 seconds with 200,000 candidates; new applications wait meanwhile | Nothing |
+| Emails queued by earlier versions are linked to their candidates (not those that name only an address) | About 100 minutes for a million emails | Scheduler |
+| Skills and employers are prepared for search | About 10,000 candidates a minute | `candidate-deletions` job |
+| Activity dates are filled for candidate lists | A few minutes; lists may be slower | Scheduler |
+
+The durations are measurements on test installations; yours will differ.
+
+### What needs a setting or a permission
+
+- **Full export of a candidate** (`dsar:export`) belongs to owners and admins. An
+  Admin role you have edited and saved needs it added.
+- **Off until you turn them on** in existing workspaces: candidate messages and
+  requests about offers, withdrawal from the portal, job alerts, the job feed,
+  the candidate survey, talent pool consent, strict blind feedback, the stage
+  email rule, team notices at a stage, and reading interviewers' calendars (a
+  workspace's first calendar connection turns it on and says so).
+
+### What cannot be undone
+
+- The removal of old webhook delivery bodies.
+- The first scheduler run deletes what candidates wrote on interview invitations
+  that expired or were withdrawn more than 90 days ago, and their time zone.
+- Deactivating a member deletes their private calendar feed, busy times and
+  reserved times. Suspending keeps the feed.
+- Old automation runs that are ended without acting. You can run them again from
+  **Needs attention**.
 
 ### Automations start counting at publication
 
@@ -72,6 +148,26 @@ workspaces set to **Ask** or **Never**, and emails that were waiting under
 **Automatic** are still sent when due unless the application moved. Before you
 roll back, turn off **Suggest emailing candidates** on the stages that must stay
 quiet.
+
+### Before going back to 0.6
+
+Do not only change the image. Prepare the data while 0.7 is still running, with
+`harly downgrade check` and `harly downgrade prepare`, or with **Settings →
+Updates → Going back to 0.6** on a managed platform. See [Going back from 0.7 to
+0.6](/self-hosting/operations#going-back-from-0-7-to-0-6) for what is set aside and
+restored.
+
+Go back to **0.6.6**. Earlier 0.6 releases lack its security fixes, and 0.6.6 is
+the version the way back is tested with.
+
+- Pause integrations that send `notifyCandidate: false`: 0.6 ignores the field.
+- Remove the new events from your webhook endpoints and disable automations that
+  use new triggers.
+- Do not publish an imported automation on 0.6 while something in it is missing:
+  0.6 does not block it.
+- 0.6 ignores filter parameters it does not know, so filtered API lists come back
+  unfiltered.
+- Links that 0.7 sent to candidates stop working until you upgrade again.
 
 ## Upgrading to 0.6.4
 

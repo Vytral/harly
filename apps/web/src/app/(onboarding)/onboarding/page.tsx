@@ -16,6 +16,7 @@ import { organizationExists } from "@/lib/self-host";
 import { OwnerOnboarding } from "@/features/onboarding/OwnerOnboarding";
 import { RecruiterOnboarding } from "@/features/onboarding/RecruiterOnboarding";
 import { createdWorkspace } from "@/features/portal-setup/creator";
+import { isAiUsable } from "@/lib/ai/availability-shared";
 
 const BUILTIN_ROLE_KEYS = [
   "owner",
@@ -121,7 +122,7 @@ export default async function OnboardingPage() {
       <OwnerOnboarding
         userName={firstName}
         initialAvatar={userRow?.image ?? null}
-        aiConfigured={ai.enabled && ai.hasApiKey && ai.encryptionReady}
+        aiConfigured={isAiUsable(ai)}
         askPortal={!isDemoMode() && context.roleKey === "owner" && (await createdWorkspace(context.organization.id, session.user.id))}
         initialOrg={{
           id: context.organization.id,

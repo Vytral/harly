@@ -601,7 +601,7 @@ export async function deleteTaskForApi(input: {
           isNull(tasks.deletedAt),
         ),
       )
-      .returning({ id: tasks.id });
+      .returning({ id: tasks.id, jobId: tasks.jobId, applicationId: tasks.applicationId, candidateId: tasks.candidateId });
 
     if (!deleted) throw ApiError.notFound("Task not found.");
     await tx.insert(activityEvents).values({
@@ -618,7 +618,8 @@ export async function deleteTaskForApi(input: {
       actorId: input.actorId,
       aggregateType: "task",
       aggregateId: deleted.id,
-      payload: { task: { id: deleted.id } },
+      // The job, so an endpoint limited to some jobs gets only its own.
+      payload: { task: deleted },
     });
   });
   if (domainEvent) await publishPersistedDomainEvents([domainEvent]);

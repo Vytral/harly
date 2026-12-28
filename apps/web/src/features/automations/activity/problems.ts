@@ -17,6 +17,8 @@ export type RunProblem =
   | "unknownOutcome"
   | "unreadable"
   | "expired"
+  | "parentMissing"
+  | "chainLimit"
   | "other";
 
 const BY_CODE: Record<string, RunProblem> = {
@@ -30,6 +32,8 @@ const BY_CODE: Record<string, RunProblem> = {
   UNKNOWN_ACTION_TOOL_VERSION: "unknownStep",
   WORKFLOW_DEFINITION_UNREADABLE: "unreadable",
   RUN_EXPIRED: "expired",
+  PARENT_RUN_MISSING: "parentMissing",
+  CHAIN_RUN_LIMIT: "chainLimit",
   RECIPIENT_NOT_ALLOWED: "recipient",
   RECIPIENT_REQUIRED: "recipient",
   ALERT_RECIPIENT_NOT_FOUND: "recipient",

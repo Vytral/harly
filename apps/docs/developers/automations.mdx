@@ -96,6 +96,9 @@ Automations already created from them are not changed.
     | `interview.canceled` | Interview canceled | interview, application, candidate, job |
     | `interview.completed` | Interview marked complete | interview, application, candidate, job |
     | `interview.no_show` | Interview marked as a no-show | interview, application, candidate, job |
+    | `candidate.message_received` | The candidate sent a message (automatic replies do not count) | candidate |
+    | `task.due` | A task or follow-up fell due | candidate, application |
+    | `email.delivery_failed` | An email could not be delivered; once until mail to them gets through again | candidate, application |
     | `interview_invitation.booked` | A candidate booked the time they were invited to choose | interview, application, candidate, job |
     | `interview_invitation.expired` | An invitation to book lapsed | application, candidate, job |
     | `interview_invitation.times_needed` | No time suits the candidate, or none is left | application, candidate, job |
@@ -362,7 +365,16 @@ task created and updated, job updated and closed, referral, and the owner, tag
 and note events) never starts a workflow again from an event that its own chain
 of runs caused. A workflow that adds a tag when a tag is added runs once. The
 other limits still apply to every trigger: a chain stops after 12 runs, and one
-workflow is started once by each run.
+workflow is started once by each run. Everything that started from one first run
+counts as one chain, and a chain has at most 50 runs: after that, an automation
+that would have started shows one failed run that says so.
+
+If the run that caused an event no longer exists, no automation starts from that
+event. Harly waits ten minutes for the run to appear, and then each automation
+that would have started shows a failed run that says why.
+
+A candidate's reply to an email that an automation sent does not start that same
+automation again, even when a person wrote it. Other automations do start.
 
 ## A version that cannot be read
 

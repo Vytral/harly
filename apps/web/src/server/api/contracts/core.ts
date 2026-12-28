@@ -70,6 +70,7 @@ const RESOURCE_LABEL: Record<ScopedResource, string> = {
   poolEntry: "Pool entry",
   interviewInvitation: "Invitation",
   feedbackRequest: "Feedback request",
+  importRun: "Import",
 };
 
 export type ContractDefinition = {

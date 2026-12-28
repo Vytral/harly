@@ -495,7 +495,10 @@
       "needsAttention": "Überprüfung erforderlich",
       "reconnect": "Erneut verbinden",
       "accessRevoked": "Der Zugriff wurde widerrufen oder ist abgelaufen. Stelle die Verbindung wieder her.",
-      "callsFailing": "Letzte Anfragen schlagen fehl. Prüfe die Verbindung."
+      "callsFailing": "Letzte Anfragen schlagen fehl. Prüfe die Verbindung.",
+      "providerNotOnWorkers": "Der gewählte KI-Anbieter funktioniert nicht auf Cloudflare Workers, daher sind die KI-Funktionen ausgeschaltet.",
+      "endpointNotOnWorkers": "Eigene KI-Endpunkte funktionieren nicht auf Cloudflare Workers, daher sind die KI-Funktionen ausgeschaltet.",
+      "review": "Prüfen"
     },
     "hiringPerformance": {
       "title": "Einstellungsergebnisse",
@@ -3950,7 +3953,8 @@
         "withdrawnTitle": "Widerrufen",
         "withdrawnBody": "Deine Einwilligung ist beendet.",
         "answeredTitle": "Danke",
-        "answeredBody": "Deine Antworten wurden gesendet."
+        "answeredBody": "Deine Antworten wurden gesendet.",
+        "retry": "Das hat nicht geklappt. Versuche es in ein paar Minuten erneut."
       },
       "firstEntry": {
         "validTitle": "Bewerbung ansehen",
@@ -5223,7 +5227,9 @@
           "noAccess": "{count, plural, one {# Person durfte den Datensatz nicht öffnen und wurde ausgelassen.} other {# Personen durften den Datensatz nicht öffnen und wurden ausgelassen.}}",
           "withheld": "{count, plural, one {# Person hat ihn nicht erhalten: Der Text enthält private Kriterien oder Angebotskonditionen, die sie nicht sehen darf.} other {# Personen haben ihn nicht erhalten: Der Text enthält private Kriterien oder Angebotskonditionen, die sie nicht sehen dürfen.}}"
         },
-        "runExpired": "Nicht abgeschlossen: Dieser Lauf wartete länger als drei Tage, daher hat Harly ihn beendet, ohne die restlichen Schritte auszuführen. Starte ihn erneut, wenn du ihn noch brauchst."
+        "runExpired": "Nicht abgeschlossen: Dieser Lauf wartete länger als drei Tage, daher hat Harly ihn beendet, ohne die restlichen Schritte auszuführen. Starte ihn erneut, wenn du ihn noch brauchst.",
+        "parentMissing": "Nicht ausgeführt: Der Lauf, aus dem das Ereignis stammt, existiert nicht mehr, daher lässt sich die Kette nicht prüfen.",
+        "chainLimit": "Nicht ausgeführt: Sich gegenseitig startende Automatisierungen haben die Grenze von 50 Läufen in einer Kette erreicht."
       },
       "dryRunPanel": {
         "triggerLabel": "Auslöser:",
@@ -5935,6 +5941,14 @@
           "expired": {
             "what": "Der Lauf blieb länger als drei Tage unvollendet, daher hat Harly ihn beendet, ohne den Rest auszuführen.",
             "fix": "Es wurde nichts weiter gesendet. Wenn du ihn noch brauchst, starte ihn erneut."
+          },
+          "parentMissing": {
+            "what": "Der Lauf, der dieses Ereignis ausgelöst hat, existiert nicht mehr.",
+            "fix": "Du musst nichts tun. Starte die Automatisierung von Hand, falls sie noch gebraucht wird."
+          },
+          "chainLimit": {
+            "what": "Automatisierungen haben sich immer wieder gegenseitig gestartet.",
+            "fix": "Prüfe, welche Automatisierungen sich gegenseitig auslösen, und unterbrich die Schleife."
           }
         },
         "retry": {
@@ -11515,8 +11529,8 @@
       },
       "downgradeCard": {
         "title": "Zurück zu 0.6",
-        "description": "Bereite die Daten vor, bevor du eine 0.6-Version installierst. Gelöscht werden nur Import-Zugangsdaten; beim erneuten Aktualisieren wird alles wiederhergestellt.",
-        "prepared": "Für 0.6 vorbereitet. Geplante Aufgaben sind angehalten. Installiere jetzt die ältere Version oder mach die Vorbereitung rückgängig, um bei dieser zu bleiben.",
+        "description": "Bereite die Daten vor, bevor du 0.6.6 installierst, die 0.6-Version mit den Sicherheitskorrekturen. Gelöscht werden nur Import-Zugangsdaten; beim erneuten Aktualisieren wird alles wiederhergestellt.",
+        "prepared": "Für 0.6 vorbereitet. Geplante Aufgaben sind angehalten. Installiere jetzt 0.6.6 oder mach die Vorbereitung rückgängig, um bei dieser Version zu bleiben.",
         "nothingToChange": "Es würde sich nichts ändern. Die Daten passen bereits zu 0.6.",
         "check": "Änderungen prüfen",
         "prepare": "Für 0.6 vorbereiten",
@@ -11647,7 +11661,9 @@
         "autoScoreRulesDescription": "Bewertet jede neue Bewerbung beim Eingang, mit den eingebauten Regeln, solange kein Modell aktiv ist.",
         "usageTitle": "Verbrauch und Limits",
         "usageDescription": "Tokens nach Monat, Stelle und Modell, das Monatslimit und ein Modelltest.",
-        "usageOpen": "Verbrauch ansehen"
+        "usageOpen": "Verbrauch ansehen",
+        "workersNotice": "Auf Cloudflare Workers verbindet sich Harly nur mit dem offiziellen Endpunkt des jeweiligen Anbieters. Azure OpenAI, Ollama, OpenAI-kompatible Server und eigene Endpunkte brauchen die Installation mit Docker oder auf einem VPS.",
+        "notOnWorkers": "(nicht auf Workers)"
       },
       "assistantBrandingCard": {
         "saved": "Assistent gespeichert",
@@ -13485,7 +13501,8 @@
           "not_open": "Die Einladung ist nicht mehr offen. Ein gebuchtes Interview wird als Interview abgesagt.",
           "already_open": "Es gibt bereits eine andere offene Einladung dieses Typs.",
           "failed": "Etwas ist schiefgelaufen. Versuche es erneut.",
-          "slot_taken": "Eine der gewählten Zeiten ist nicht mehr frei. Prüfe die freien Zeiten erneut."
+          "slot_taken": "Eine der gewählten Zeiten ist nicht mehr frei. Prüfe die freien Zeiten erneut.",
+          "type_in_use": "Diese Interviewart ist der Standard bei Stellen, die du nicht betreust. Das muss jemand mit Zugriff auf alle Stellen ändern."
         },
         "movedByCandidate": "{count, plural, one {# Mal selbst verschoben} other {# Mal selbst verschoben}}",
         "bookForThem": "Für die Person buchen",
@@ -16348,6 +16365,21 @@
             "label": "Kein Termin passt",
             "blurb": "Eine Person sagt, dass keine Zeit passt, oder es ist keine mehr frei.",
             "phrase": "andere Interviewzeiten nötig sind"
+          },
+          "candidateMessageReceived": {
+            "label": "Nachricht von Kandidat",
+            "blurb": "Eine Nachricht der Person geht ein. Automatische Antworten zählen nicht.",
+            "phrase": "eine Person eine Nachricht sendet"
+          },
+          "taskDue": {
+            "label": "Aufgabe oder Wiedervorlage fällig",
+            "blurb": "Eine Aufgabe oder Wiedervorlage wird fällig.",
+            "phrase": "eine Aufgabe oder Wiedervorlage fällig wird"
+          },
+          "emailDeliveryFailed": {
+            "label": "E-Mail nicht zugestellt",
+            "blurb": "Eine E-Mail an die Person konnte nicht zugestellt werden. Nur einmal, bis wieder eine E-Mail ankommt.",
+            "phrase": "eine E-Mail nicht zugestellt werden kann"
           }
         },
         "operators": {
@@ -17241,7 +17273,24 @@
         "interviewInvitationCreated": "Interview-Einladung versendet",
         "interviewInvitationBooked": "Interviewtermin gebucht",
         "interviewInvitationExpired": "Interview-Einladung abgelaufen",
-        "interviewInvitationTimesNeeded": "Neue Terminvorschläge nötig"
+        "interviewInvitationTimesNeeded": "Neue Terminvorschläge nötig",
+        "automationPaused": "Automatisierung pausiert",
+        "automationRunFailed": "Automatisierungslauf fehlgeschlagen",
+        "candidateMerged": "Kandidaten zusammengeführt",
+        "candidateMessageReceived": "Nachricht von Kandidat erhalten",
+        "candidateRequestCreated": "Anfrage eines Kandidaten erstellt",
+        "candidateRequestDecided": "Anfrage eines Kandidaten beantwortet",
+        "candidateResumeUpdated": "Lebenslauf aktualisiert",
+        "candidateTalentConsentChanged": "Talentpool-Einwilligung geändert",
+        "documentRequestCompleted": "Dokumentenanfrage abgeschlossen",
+        "emailDeliveryFailed": "E-Mail-Zustellung fehlgeschlagen",
+        "feedbackRequested": "Feedback angefragt",
+        "importCompleted": "Import abgeschlossen",
+        "importUndone": "Import rückgängig gemacht",
+        "integrationStateChanged": "Integrationsstatus geändert",
+        "jobApprovalDecided": "Stellenfreigabe entschieden",
+        "offerApprovalDecided": "Angebotsfreigabe entschieden",
+        "taskDue": "Aufgabe fällig"
       }
     },
     "esign": {
@@ -18024,7 +18073,24 @@
           "interviewInvitationCreated": "Eine Person wurde eingeladen, ein Interview zu buchen.",
           "interviewInvitationBooked": "Eine Person hat einen Termin gebucht.",
           "interviewInvitationExpired": "Eine Einladung ist ohne Buchung abgelaufen.",
-          "interviewInvitationTimesNeeded": "Das Team muss andere Zeiten anbieten."
+          "interviewInvitationTimesNeeded": "Das Team muss andere Zeiten anbieten.",
+          "automationPaused": "Eine Automatisierung wurde nach wiederholten Fehlern pausiert.",
+          "automationRunFailed": "Ein Lauf einer Automatisierung ist fehlgeschlagen.",
+          "candidateMerged": "Zwei Kandidatendatensätze wurden zu einem.",
+          "candidateMessageReceived": "Die Person hat eine Nachricht gesendet.",
+          "candidateRequestCreated": "Die Person hat etwas zu einem Angebot gefragt.",
+          "candidateRequestDecided": "Das Team hat eine Anfrage zu einem Angebot beantwortet.",
+          "candidateResumeUpdated": "Die Person hat ihren Lebenslauf ersetzt.",
+          "candidateTalentConsentChanged": "Die Person ist dem Talentpool beigetreten oder hat ihn verlassen.",
+          "documentRequestCompleted": "Alle angeforderten Dokumente wurden angenommen.",
+          "emailDeliveryFailed": "Eine E-Mail konnte nicht zugestellt werden.",
+          "feedbackRequested": "Jemand wurde um Feedback zu einer Bewerbung gebeten.",
+          "importCompleted": "Ein Import ist abgeschlossen.",
+          "importUndone": "Ein Import wurde rückgängig gemacht.",
+          "integrationStateChanged": "Ein verbundener Dienst funktioniert nicht mehr oder wieder.",
+          "jobApprovalDecided": "Eine Stelle wurde freigegeben oder zurückgegeben.",
+          "offerApprovalDecided": "Ein Angebot wurde freigegeben oder zurückgegeben.",
+          "taskDue": "Eine Aufgabe oder Wiedervorlage ist fällig."
         }
       }
     },
@@ -18468,6 +18534,10 @@
       "hiddenName": "[Name ausgeblendet]",
       "interviewerUnavailable": {
         "title": "Interviewer nicht mehr verfügbar für {candidateName}",
+        "body": "Für {job}. Jemand aus der Interviewrunde ist nicht mehr dabei oder gesperrt. Prüfe das Interview."
+      },
+      "interviewerUnavailableHidden": {
+        "title": "Ein Interviewer ist nicht mehr verfügbar",
         "body": "Für {job}. Jemand aus der Interviewrunde ist nicht mehr dabei oder gesperrt. Prüfe das Interview."
       },
       "humanReviewRequested": {
@@ -19025,7 +19095,11 @@
         "emptyResponse": "Das Modell hat eine leere Antwort zurückgegeben.",
         "connectionFailed": "Verbindung fehlgeschlagen.",
         "connectionFailedWithReason": "Verbindung fehlgeschlagen: {reason}",
-        "structuredOutputFailed": "Verbunden, aber die strukturierte Ausgabe ist fehlgeschlagen, daher funktionieren Funktionen wie Lebenslauf-Analyse und Bewertung nicht: {reason}"
+        "structuredOutputFailed": "Verbunden, aber die strukturierte Ausgabe ist fehlgeschlagen, daher funktionieren Funktionen wie Lebenslauf-Analyse und Bewertung nicht: {reason}",
+        "refusedRedirect": "Der KI-Anbieter hat mit einer Weiterleitung geantwortet, der Harly nicht folgt.",
+        "refusedAddress": "Auf Cloudflare Workers verbindet sich Harly nur mit dem offiziellen Endpunkt des gewählten KI-Anbieters.",
+        "workersProviderUnavailable": "{label} kann auf Cloudflare Workers nicht verwendet werden. Wähle einen anderen Anbieter oder nutze die Installation mit Docker oder auf einem VPS.",
+        "workersEndpointUnavailable": "Eigene Endpunkte können auf Cloudflare Workers nicht verwendet werden: Harly verbindet sich nur mit dem offiziellen Endpunkt von {label}. Entferne den Endpunkt oder nutze die Installation mit Docker oder auf einem VPS."
       },
       "calSettingsActions": {
         "invalidUrl": "Gib eine gültige URL ein.",
@@ -19769,7 +19843,8 @@
         "phoneInvalid": "Gib eine gültige Telefonnummer ein.",
         "urlInvalid": "Gib eine gültige URL ein.",
         "urlProtocol": "Verwende eine http- oder https-URL.",
-        "textTooLong": "Verwende weniger Zeichen."
+        "textTooLong": "Verwende weniger Zeichen.",
+        "tooManyAttempts": "Zu viele Änderungen. Warte eine Minute und versuche es erneut."
       },
       "admin": {
         "invalidRequest": "Ungültige Anfrage.",

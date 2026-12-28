@@ -2,7 +2,7 @@ import "server-only";
 
 import { htmlToPlainText } from "@/lib/mail/html-text";
 
-import { ProviderError, readJson, type ProviderHttp } from "./http";
+import { ProviderError, readJson, type ProviderHttp, WORKABLE_OWN_NAMES } from "./http";
 import type { ImportRow, SourceAdapter, SourcePerson } from "./types";
 import { id as recordId, records, text } from "./values";
 
@@ -85,7 +85,8 @@ export function workableCandidateToImportRow(candidate: WorkableCandidate, rowNu
 }
 
 function baseUrl(subdomain: string): string {
-  if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(subdomain)) throw new ProviderError("Enter the Workable subdomain from your account URL.", "auth");
+  // Workable's own sites are not accounts, and the token must not reach them.
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(subdomain) || WORKABLE_OWN_NAMES.has(subdomain.toLowerCase())) throw new ProviderError("Enter the Workable subdomain from your account URL.", "auth");
   return `https://${subdomain}.workable.com/spi/v3`;
 }
 

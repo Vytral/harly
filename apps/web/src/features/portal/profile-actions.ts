@@ -6,6 +6,9 @@ import { getTranslations } from "@/i18n/server";
 
 import { candidates, db, dsarRequests } from "@harly/db";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
+import { passesPortalRateLimit } from "@/lib/portal-rate-limit";
+import { persistDomainEvent, publishPersistedDomainEvents } from "@/server/events/emit";
+import { emitWebhookEvent, webhookOptionsAfterPersist } from "@/server/webhooks/emit";
 import { createLogger } from "@/lib/logger";
 import { withDeliveryBudget } from "@/lib/email/delivery-budget";
 import { enqueueEmailOutbox, processEmailOutbox } from "@/lib/email/outbox-processor";
@@ -51,29 +54,59 @@ export async function updatePortalProfileAction(
     const session = await resolvePortalSession(token);
     if (!session) return { ok: false, error: t("unauthorized") };
 
-    const [candidate] = await db
-      .update(candidates)
-      .set({
-        firstName: parsedProfile.data.firstName,
-        lastName: parsedProfile.data.lastName ?? "",
-        phone: parsedProfile.data.phone,
-        location: parsedProfile.data.location,
-        linkedinUrl: parsedProfile.data.linkedinUrl,
-        githubUrl: parsedProfile.data.githubUrl,
-        websiteUrl: parsedProfile.data.websiteUrl,
-        headline: parsedProfile.data.headline,
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(candidates.id, session.candidateId),
-          eq(candidates.workspaceId, session.workspaceId),
-        ),
-      )
-      .returning({ id: candidates.id });
+    const withinLimit = await passesPortalRateLimit(`portal-profile:${session.candidateId}`, [
+      { limit: 10, windowMs: 60_000 },
+    ]);
+    if (!withinLimit) return { ok: false, error: t("tooManyAttempts") };
 
-    if (!candidate) {
+    const values = {
+      firstName: parsedProfile.data.firstName,
+      lastName: parsedProfile.data.lastName ?? "",
+      phone: parsedProfile.data.phone,
+      location: parsedProfile.data.location,
+      linkedinUrl: parsedProfile.data.linkedinUrl,
+      githubUrl: parsedProfile.data.githubUrl,
+      websiteUrl: parsedProfile.data.websiteUrl,
+      headline: parsedProfile.data.headline,
+    };
+    const own = and(
+      eq(candidates.id, session.candidateId),
+      eq(candidates.workspaceId, session.workspaceId),
+    );
+    const saved = await db.transaction(async (tx) => {
+      const [current] = await tx.select().from(candidates).where(own).for("update");
+      if (!current) return null;
+      // Saving what is already there is not news to anyone.
+      const changed = Object.entries(values).some(
+        ([field, value]) => (value ?? "") !== (current[field as keyof typeof values] ?? ""),
+      );
+      if (!changed) return { event: null };
+      await tx
+        .update(candidates)
+        .set({ ...values, updatedAt: new Date() })
+        .where(own);
+      return {
+        event: await persistDomainEvent(tx, {
+          name: "candidate.updated",
+          workspaceId: session.workspaceId,
+          aggregateType: "candidate",
+          aggregateId: current.id,
+          payload: { candidate: { id: current.id } },
+        }),
+      };
+    });
+
+    if (!saved) {
       return { ok: false, error: t("candidateNotFound") };
+    }
+    const { event } = saved;
+    if (event) {
+      // Integrations and automations hear of it; the team is not notified of a profile edit.
+      await publishPersistedDomainEvents([event]);
+      await emitWebhookEvent(session.workspaceId, "candidate.updated", event.payload, {
+        ...webhookOptionsAfterPersist(event),
+        quiet: true,
+      });
     }
 
     return { ok: true };

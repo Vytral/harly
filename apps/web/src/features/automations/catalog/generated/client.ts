@@ -1590,6 +1590,14 @@ export const CATALOG: CatalogDto = {
       }
     },
     {
+      "id": "candidate.message_received",
+      "tone": "candidate",
+      "provides": [
+        "candidate"
+      ],
+      "noSelfTrigger": true
+    },
+    {
       "id": "candidate.note_added",
       "tone": "candidate",
       "provides": [
@@ -1646,6 +1654,15 @@ export const CATALOG: CatalogDto = {
         "defaultThreshold": "1d",
         "allowZero": true
       }
+    },
+    {
+      "id": "email.delivery_failed",
+      "tone": "candidate",
+      "provides": [
+        "candidate",
+        "application"
+      ],
+      "noSelfTrigger": true
     },
     {
       "id": "interview.feedback_overdue",
@@ -1828,6 +1845,15 @@ export const CATALOG: CatalogDto = {
         "application",
         "candidate",
         "job"
+      ],
+      "noSelfTrigger": true
+    },
+    {
+      "id": "task.due",
+      "tone": "candidate",
+      "provides": [
+        "candidate",
+        "application"
       ],
       "noSelfTrigger": true
     },

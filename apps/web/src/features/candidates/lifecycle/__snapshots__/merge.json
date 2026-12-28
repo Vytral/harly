@@ -232,6 +232,7 @@
   ],
   "domain_event_outbox": [
    "gone: kept",
+   "keep+gone: inserted actor_id=\"USER\" aggregate_id=\"keep.candidate\" aggregate_type=\"candidate\" attempts=0 automation_attempts=0 event_id=\"<uuid>\" event_name=\"candidate.merged\" event_version=1 payload={\"candidate\":{\"id\":\"keep.candidate\"},\"mergedCandidateId\":\"gone.candidate\"} published_at=\"<time>\" schema_version=1 workspace_id=\"WS\"",
    "keep: inserted actor_id=\"USER\" aggregate_id=\"keep.candidate\" aggregate_type=\"candidate\" attempts=0 automation_attempts=0 event_id=\"<uuid>\" event_name=\"candidate.tag_added\" event_version=1 payload={\"tagId\":\"<uuid>\",\"candidate\":{\"id\":\"keep.candidate\"}} published_at=\"<time>\" schema_version=1 workspace_id=\"WS\"",
    "keep: kept",
    "other: kept"

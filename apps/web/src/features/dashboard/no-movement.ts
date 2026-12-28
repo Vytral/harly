@@ -4,6 +4,8 @@ import { and, count, desc, eq, isNull, sql, not } from "drizzle-orm";
 
 import { applications, candidates, db, jobs, jobStages } from "@harly/db";
 
+import { withoutJit } from "@/lib/db-jit";
+
 import { myApplicationSql } from "@/features/applications/mine";
 import { candidateAvatarFallbackSrcs } from "@/lib/candidate-avatar";
 import { getWorkspaceGravatarEnabled } from "@/lib/gravatar";
@@ -81,7 +83,7 @@ export async function getNoMovement(
 
   const [totalRow, rows, gravatarEnabled] = await Promise.all([
     countQuery(),
-    db
+    withoutJit((database) => database
       .select({
         applicationId: applications.id,
         candidateId: candidates.id,
@@ -128,7 +130,7 @@ export async function getNoMovement(
         ),
         applications.id,
       )
-      .limit(limit ?? 50),
+      .limit(limit ?? 50)),
     getWorkspaceGravatarEnabled(actor.workspaceId),
   ]);
 

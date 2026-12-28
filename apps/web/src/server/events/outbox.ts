@@ -1,7 +1,7 @@
 import "server-only";
 
 import { db, domainEventOutbox } from "@harly/db";
-import { and, asc, eq, isNotNull, isNull, lt, notInArray, or } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, lt, notInArray, or } from "drizzle-orm";
 
 import {
   EVENT_REGISTRY,
@@ -9,6 +9,7 @@ import {
   type DomainEventName,
 } from "./registry";
 import { WORKFLOW_EVENTS } from "@/features/automations/schema";
+import { dueEvents, failureNote } from "./queue";
 import { publishRealtimeEvent } from "./realtime";
 
 /** Keep the durable domain log bounded. Realtime delivery is ephemeral and
@@ -53,12 +54,12 @@ export async function dispatchDomainEventOutbox(batchSize = 100): Promise<{
   published: number;
   failed: number;
 }> {
-  const pending = await db
-    .select()
-    .from(domainEventOutbox)
-    .where(isNull(domainEventOutbox.publishedAt))
-    .orderBy(asc(domainEventOutbox.createdAt))
-    .limit(batchSize);
+  const pending = await dueEvents(db, {
+    where: isNull(domainEventOutbox.publishedAt),
+    attempts: domainEventOutbox.attempts,
+    error: domainEventOutbox.lastError,
+    batchSize,
+  });
 
   let published = 0;
   let failed = 0;
@@ -99,7 +100,7 @@ export async function dispatchDomainEventOutbox(batchSize = 100): Promise<{
         .update(domainEventOutbox)
         .set({
           attempts: row.attempts + 1,
-          lastError: error instanceof Error ? error.message : String(error),
+          lastError: failureNote(error instanceof Error ? error.message : String(error), row.attempts + 1),
         })
         .where(eq(domainEventOutbox.id, row.id));
     }
