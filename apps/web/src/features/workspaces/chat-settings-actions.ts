@@ -67,7 +67,8 @@ const saveSchema = z.object({
   enabled: z.boolean(),
   provider: z.enum(["slack", "discord", "teams"]),
   webhookUrl: z.string().trim().max(2000).optional(),
-  events: z.array(z.string()).max(20),
+  // The form ticks every event by default, and there are more than 20.
+  events: z.array(z.string()).max(200),
   /** Agreement to drop another provider's saved webhook. */
   replace: z.boolean().optional(),
 });

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 // The shared chat webhook on a real database: a Teams address is stored
 // encrypted, stays out of status, audit and health, and never silently takes
-// another channel's place. Teams itself is the only fake besides the context.
+// another channel's place. Teams and Telegram are the only fakes besides the context.
 
 const context = vi.hoisted(() => ({
   organization: { id: "", slug: "" },
@@ -19,6 +19,7 @@ vi.mock("@/features/workspaces/context", () => ({
   getWorkspaceContext: vi.fn(async () => structuredClone(context)),
   getWorkspaceContextOrNull: vi.fn(async () => structuredClone(context)),
 }));
+vi.mock("@/lib/telegram/client", () => ({ getTelegramBotInfo: async () => ({ username: "synthetic_bot" }), sendTelegramMessage: vi.fn() }));
 vi.mock("@/lib/ssrf", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/ssrf")>()),
   safeFetchHttp: teams.post,
@@ -29,10 +30,12 @@ import { auditLogs, db, integrationHealth, workspaceSettings } from "@harly/db";
 import { testIntegration } from "@/features/integrations/test-connection";
 import { getWorkspaceChatConfig, getWorkspaceChatStatus } from "@/lib/notify/config";
 import { sendWorkflowChatMessage } from "@/server/notify/dispatch";
+import { WEBHOOK_EVENTS } from "@/server/webhooks/events";
 import { addMember, removeUsers } from "@/test-support/member-fixture";
 import { createPipelineFixture, runPipelineIntegration, type PipelineFixture } from "@/test-support/pipeline-fixture";
 
 import { disableChatAction, saveChatSettingsAction } from "./chat-settings-actions";
+import { saveTelegramSettingsAction } from "./telegram-settings-actions";
 
 const DISCORD = "https://discord.com/api/webhooks/1/discord-secret-zz";
 const TEAMS = "https://env.00.environment.api.powerplatform.com/powerautomate/invoke?sig=teams-secret-zz";
@@ -84,6 +87,14 @@ describe.skipIf(!runPipelineIntegration)("Teams channel settings", () => {
     // The Discord switch must not turn Teams off.
     await disableChatAction("discord");
     expect((await getWorkspaceChatStatus(fx.workspaceId)).enabled).toBe(true);
+  });
+
+  it("saves every event, which is how the form starts", async () => {
+    actAs(owner, "owner");
+    const all = [...WEBHOOK_EVENTS];
+    expect(await saveChatSettingsAction({ enabled: true, provider: "teams", events: all })).toEqual({ ok: true });
+    expect((await getWorkspaceChatStatus(fx.workspaceId)).events).toEqual(all);
+    expect(await saveTelegramSettingsAction({ enabled: true, botToken: "1:synthetic", chatId: "-1", events: all })).toEqual({ ok: true });
   });
 
   it("refuses a host that is not Teams", async () => {
