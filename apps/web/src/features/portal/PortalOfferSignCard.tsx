@@ -12,7 +12,9 @@ import {
 } from "@/features/portal/actions";
 import { pollOfferSignature, type SignatureCheck } from "@/features/portal/offer-signature-poll";
 import { PortalOfferDeclineDialog } from "@/features/portal/PortalOfferDeclineDialog";
+import { PortalOfferRequests } from "@/features/portal/PortalOfferRequests";
 import { PortalOfferSignDialog } from "@/features/portal/PortalOfferSignDialog";
+import type { PortalOfferRequests as OfferRequestsView } from "@/features/portal/requests";
 import { formatOfferComp } from "@/features/offers/shared";
 import {
   CheckCircleIcon,
@@ -46,6 +48,8 @@ type Props = {
    * signing nor declining is offered until that is settled.
    */
   signedPending: boolean;
+  /** Questions, more time and intent to accept; null when the workspace takes none. */
+  requests?: OfferRequestsView | null;
 };
 
 async function checkSignature(applicationId: string): Promise<SignatureCheck> {
@@ -58,8 +62,10 @@ export function PortalOfferSignCard({
   offer,
   isExpired,
   signedPending,
+  requests = null,
 }: Props) {
   const t = useTranslations("portal.offer");
+  const tRequests = useTranslations("portal.offerRequests");
   const locale = useLocale();
   const [isPending, start] = useTransition();
   const [nativeSignOpen, setNativeSignOpen] = useState(false);
@@ -102,6 +108,15 @@ export function PortalOfferSignCard({
       </a>
     </div>
   );
+
+  const requestsBlock = requests ? (
+    <PortalOfferRequests
+      applicationId={applicationId}
+      view={requests}
+      expiresAt={offer.expiresAt}
+      busy={awaitingProvider}
+    />
+  ) : null;
 
   function startSigning() {
     if (isNative) {
@@ -160,6 +175,7 @@ export function PortalOfferSignCard({
               {t.rich("acceptedBody", { title: offer.title, strong: (chunks) => <strong>{chunks}</strong> })}
             </p>
             {termsBlock}
+            {requestsBlock}
             {canSign ? (
               <a
                 href={`/api/portal/offers/${offer.id}/evidence`}
@@ -184,6 +200,7 @@ export function PortalOfferSignCard({
             <p className="mt-1 text-sm text-muted-foreground">
               {t.rich("declinedBody", { title: offer.title, strong: (chunks) => <strong>{chunks}</strong> })}
             </p>
+            {requestsBlock}
           </div>
         </div>
       </div>
@@ -199,8 +216,9 @@ export function PortalOfferSignCard({
           <div>
             <h2 className="text-lg font-semibold text-foreground">{t("expired")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              {t("expiredBody")}
+              {requests?.ask.extension ? tRequests("expiredAskBody") : t("expiredBody")}
             </p>
+            {requestsBlock}
           </div>
         </div>
       </div>
@@ -222,7 +240,10 @@ export function PortalOfferSignCard({
             <p className="mt-1 text-sm text-muted-foreground">
               {t.rich(canSign ? "body" : "reviewBody", { title: offer.title, strong: (chunks) => <strong>{chunks}</strong> })}
             </p>
-            {!canSign ? <p className="mt-1 text-sm text-muted-foreground">{t("acceptByContact")}</p> : null}
+            {!canSign && !requests ? <p className="mt-1 text-sm text-muted-foreground">{t("acceptByContact")}</p> : null}
+            {!canSign && requests?.ask.accept ? (
+              <p className="mt-1 text-sm text-muted-foreground">{tRequests("acceptHint")}</p>
+            ) : null}
           </div>
         </div>
 
@@ -256,6 +277,8 @@ export function PortalOfferSignCard({
       </div>
 
       {termsBlock}
+
+      {requestsBlock}
 
       {awaitingProvider && (
         <div

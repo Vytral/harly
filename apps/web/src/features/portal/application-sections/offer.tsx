@@ -1,4 +1,5 @@
 import { PortalOfferSignCard } from "@/features/portal/PortalOfferSignCard";
+import { loadPortalOfferRequests } from "@/features/portal/requests";
 import { hasRecordedSignature } from "@/lib/esign/offer-signature-state";
 
 import { definePortalSection } from "./slot";
@@ -11,7 +12,7 @@ export const offerSection = definePortalSection({
   // Our own records cover a candidate who comes back without `?signed=pending`,
   // the completed_redirect_url of the DocuSeal signing ceremony (the webhook
   // flips the offer status async).
-  load: async ({ offer, searchParams, session }) => {
+  load: async ({ application, offer, searchParams, session, now }) => {
     const signedParam = searchParams["signed"];
     const signedPending =
       offer?.status === "sent" &&
@@ -19,9 +20,10 @@ export const offerSection = definePortalSection({
       ((Array.isArray(signedParam) ? signedParam[0] : signedParam) === "pending" ||
         (offer.signatureEnvelopeRefId !== null &&
           (await hasRecordedSignature(session.workspaceId, offer.signatureEnvelopeRefId))));
-    return { signedPending };
+    const requests = offer ? await loadPortalOfferRequests(session, application.id, now) : null;
+    return { signedPending, requests };
   },
-  Component: ({ context: { application, offer }, data: { signedPending } }) =>
+  Component: ({ context: { application, offer }, data: { signedPending, requests } }) =>
     offer ? (
       <PortalOfferSignCard
         applicationId={application.id}
@@ -43,6 +45,7 @@ export const offerSection = definePortalSection({
         }}
         isExpired={Boolean(offer.expiresAt && offer.expiresAt <= new Date())}
         signedPending={signedPending}
+        requests={requests}
       />
     ) : null,
 });

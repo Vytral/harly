@@ -1798,6 +1798,8 @@ export async function getCandidateProfile(candidateId: string) {
         "offer.withdrawn": tl("offerWithdrawn"),
         "offer.expired": tl("offerExpired"),
         "offer.deadline_extended": tl("offerDeadlineExtended"),
+        "offer.request_created": tl("offerRequestCreated"),
+        "offer.request_answered": tl("offerRequestAnswered"),
         "offer.approval_requested": tl("offerApprovalRequested"),
         "offer.approval_approved": tl("offerApprovalApproved"),
         "offer.approval_rejected": tl("offerApprovalRejected"),
@@ -2549,10 +2551,10 @@ export async function permanentlyDeleteCandidate(
     ];
     const results = await Promise.all(cancellations);
     if (results.some((result) => !result)) {
+      const [, , zoomCancelled] = results;
       return {
         ok: false,
-        error:
-          t("cancelInterviewFailed"),
+        error: zoomCancelled ? t("cancelInterviewFailed") : t("cancelZoomFailed"),
       } as const;
     }
   }
