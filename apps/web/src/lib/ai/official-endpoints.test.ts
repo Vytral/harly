@@ -163,7 +163,7 @@ describe("every AI client", () => {
   });
 
   it("does not reach for the Node transport directly", () => {
-    const users = files.filter(([, code]) => /\bsafeAiFetch\b/.test(withoutComments(code)).map(([file]) => file.replaceAll(path.sep, "/")));
+    const users = files.filter(([, code]) => /\bsafeAiFetch\b/.test(withoutComments(code))).map(([file]) => file.replaceAll(path.sep, "/"));
     expect(users).toEqual(["lib/ai/safe-fetch.ts"]);
   });
 });
