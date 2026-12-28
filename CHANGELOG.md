@@ -240,6 +240,7 @@ Back up the database and file storage first. If you come from 0.6.5 or earlier, 
 
 ### Security
 
+- **Review without names:** new team notices and queued team emails are stored without the candidate's name, instead of only hiding it when shown. Those stored earlier are still hidden when shown. Emails that an automation sends to a teammate are hidden when sent, as before.
 - **Cal.com candidates are no longer added to Harly's calendar event** on edit or retry, which sent them a second invitation with the interviewers' addresses. Events that already include them drop them at the next edit.
 - **Review without names** now covers the bell, the Notifications page (old notices too), the API, MCP, email to the team, and Slack, Discord, Teams, Telegram, Outlook and Zoom posts.
 - Automation runs, approvals and notifications no longer show names or text about people or records you cannot open, or that were deleted or anonymized; failed steps store no query values or addresses.
