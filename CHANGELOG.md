@@ -168,6 +168,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- **Members with an authenticator app can sign in with their password.** The sign-in page now asks for the code, or one of the backup codes. Earlier versions did not, so the sign-in could not be finished.
 - **Restoring a candidate cancels a permanent deletion that had not finished.** Before, moving the same person to the trash again could erase them without anybody asking.
 - Calls to Microsoft Teams, Google and Cal.com end after 10 seconds, and a meeting or booking that no longer exists does not block a deletion or mark the connection as failing.
 - Removing every guest of an interview clears the guest list in Google Calendar.
@@ -211,6 +212,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Candidate links are single-use, expire and are stored hashed. Turn off click tracking in your email provider, and limit who can read proxy logs that record addresses.
 - Import credentials are stored encrypted for at most 72 hours and erased as soon as they are not needed.
 - Failed automation steps no longer store query values or email addresses in their error text.
+- Workspace security settings are enforced more consistently for signed-in members, including on downloads, data requests and workspace administration. Update as soon as possible.
+- The AI assistant handles the content of messages more strictly.
 
 ## [0.6.5] - 2026-12-28
 

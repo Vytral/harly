@@ -328,6 +328,7 @@ export function AccountSettingsPanel({
   notificationsSlot,
   sessions,
   demoLocked = false,
+  defaultTab = "profile",
 }: {
   user: AccountUser;
   securitySlot?: React.ReactNode;
@@ -339,9 +340,10 @@ export function AccountSettingsPanel({
   notificationsSlot?: React.ReactNode;
   sessions: SessionDevice[];
   demoLocked?: boolean;
+  defaultTab?: "profile" | "security";
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState("profile");
+  const [tab, setTab] = useState<string>(defaultTab);
   useEffect(() => {
     const followHash = () => {
       if (window.location.hash === "#notifications") setTab("notifications");
