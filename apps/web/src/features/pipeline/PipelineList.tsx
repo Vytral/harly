@@ -10,6 +10,7 @@ import { useEnumLabels } from "@/lib/enum-labels";
 import { stageLabel } from "@/features/pipeline/stage-label";
 import {
   Archive,
+  Columns3,
   ArrowRightLeft,
   CalendarClock,
   CheckCircle2,
@@ -26,6 +27,7 @@ import {
   XCircle,
   ClipboardPlus,
 } from "lucide-react";
+import { MAX_COMPARED } from "@/features/evaluations/compare/shared";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -401,6 +403,7 @@ export function PipelineList({
 
   const [asking, setAsking] = useState<string[] | null>(null);
   const tFeedback = useTranslations("features.feedback.selection");
+  const tCompare = useTranslations("features.evaluationCompare");
   const copyReviewLink = useCopyReviewLink();
 
   function openBulk(action: BulkActionKind) {
@@ -615,6 +618,14 @@ export function PipelineList({
               <BulkAction disabled={isPending} onClick={() => setAsking(selectedIds)}>
                 <MessageSquare aria-hidden />
                 {tFeedback("ask")}
+              </BulkAction>
+            ) : null}
+            {jobId && selectedIds.length >= 2 && selectedIds.length <= MAX_COMPARED ? (
+              <BulkAction
+                onClick={() => router.push(`/dashboard/jobs/${jobId}/compare?applications=${selectedIds.join(",")}` as Route)}
+              >
+                <Columns3 aria-hidden />
+                {tCompare("compare")}
               </BulkAction>
             ) : null}
             <BulkAction disabled={isPending} onClick={() => void copyReviewLink(selectedIds)}>

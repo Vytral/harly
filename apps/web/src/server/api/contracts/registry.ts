@@ -6,6 +6,7 @@ import { apiKeysContracts } from "./api-keys";
 import { webhooksContracts } from "./webhooks";
 import { interviewsContracts } from "./interviews";
 import { offersContracts } from "./offers";
+import { interviewSchedulingContracts } from "./interview-scheduling";
 import { candidateRequestsContracts } from "./candidate-requests";
 import { scorecardsContracts } from "./scorecards";
 import { tasksContracts } from "./tasks";
@@ -13,10 +14,12 @@ import { activityEventsContracts } from "./activity-events";
 import { poolEntriesContracts } from "./pool-entries";
 import { meContracts } from "./me";
 import { membersContracts } from "./members";
+import { automationsContracts } from "./automations";
 import { hiringTeamContracts } from "./hiring-team";
 import { rejectionReasonsContracts } from "./rejection-reasons";
 import { candidateEmailContracts } from "./candidate-email";
 import { teamNoticeContracts } from "./team-notice";
+import { candidateSurveyContracts } from "./candidate-survey";
 import type { RouteDefinition } from "./types";
 
 export const apiContracts: RouteDefinition[] = [
@@ -27,6 +30,7 @@ export const apiContracts: RouteDefinition[] = [
   ...apiKeysContracts,
   ...webhooksContracts,
   ...interviewsContracts,
+  ...interviewSchedulingContracts,
   ...offersContracts,
   ...candidateRequestsContracts,
   ...scorecardsContracts,
@@ -35,8 +39,10 @@ export const apiContracts: RouteDefinition[] = [
   ...poolEntriesContracts,
   ...meContracts,
   ...membersContracts,
+  ...automationsContracts,
   ...hiringTeamContracts,
   ...rejectionReasonsContracts,
   ...candidateEmailContracts,
   ...teamNoticeContracts,
+  ...candidateSurveyContracts,
 ];

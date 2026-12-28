@@ -238,6 +238,7 @@ function syntheticContext(workspaceId: string, payload: Record<string, unknown>)
       ownerId: null,
       daysInStage: 3,
       hasUpcomingInterview: false,
+      hasOpenInvitation: false,
       appliedAt: new Date(Date.now() - 5 * 86_400_000),
     },
     job: { id: NOBODY, title: "Product Designer", department: "Design", location: "Remote" },

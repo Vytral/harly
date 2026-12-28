@@ -9,6 +9,7 @@ import {
   candidates,
   candidateTags,
   effectiveStageKind,
+  interviewInvitations,
   interviews,
   jobs,
   jobStages,
@@ -94,6 +95,7 @@ export async function loadConditionContext(input: {
         // `name` first: Drizzle drops a joined object whose first column is null.
         stage: { name: jobStages.name, kind: jobStages.kind },
         stageEnteredAt: stageEnteredAtSql(),
+        hasOpenInvitation: sql<boolean>`exists (select 1 from ${interviewInvitations} where ${interviewInvitations.workspaceId} = ${input.workspaceId} and ${interviewInvitations.applicationId} = ${applications.id} and ${interviewInvitations.status} = 'open' and ${interviewInvitations.expiresAt} > ${now.toISOString()})`,
         hasUpcomingInterview: sql<boolean>`exists (select 1 from ${interviews} where ${interviews.workspaceId} = ${input.workspaceId} and ${interviews.applicationId} = ${applications.id} and ${interviews.status} = 'scheduled' and ${interviews.scheduledAt} > ${now.toISOString()})`,
       })
       .from(applications)
@@ -134,6 +136,7 @@ export async function loadConditionContext(input: {
         stageKind: row.stage ? effectiveStageKind(row.stage) : null,
         daysInStage: daysInStage(row.stageEnteredAt, now),
         hasUpcomingInterview: row.hasUpcomingInterview,
+        hasOpenInvitation: row.hasOpenInvitation,
       };
       candidate = row.candidate as unknown as Record<string, unknown>;
       job = row.job as unknown as Record<string, unknown>;

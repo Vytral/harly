@@ -117,6 +117,8 @@ export const NOTIFICATION_KINDS = {
     category: "interviews",
     audience: "explicit",
     types: ["interview.booked", "interview.candidate_moved", "interview.candidate_canceled"],
+    // The webhook event of a booking; the team hears of it as `interview.booked`.
+    planned: ["interview_invitation.booked"],
     emailModes: ["now"],
     defaultEmail: "now",
     emailLocked: true,
@@ -142,6 +144,7 @@ export const NOTIFICATION_KINDS = {
       "interview.effects_failed",
       "interview.calendar_unreadable",
     ],
+    planned: ["interview_invitation.created", "interview_invitation.expired"],
   }),
   /** The candidate is waiting for other times: emailed unless turned off. */
   "interview.times_needed": kind({
@@ -149,6 +152,7 @@ export const NOTIFICATION_KINDS = {
     audience: "job",
     admins: true,
     types: ["interview.times_needed"],
+    planned: ["interview_invitation.times_needed"],
     defaultEmail: "now",
   }),
   "feedback.due": kind({

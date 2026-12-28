@@ -18,7 +18,7 @@ import { CATALOG } from "./catalog/generated/client";
 import type { WorkflowGraphV2 } from "./definition/schema-v2";
 import { validateConditionFields } from "./publish-validation";
 import { OPERATORS, type ConditionNode, type LeafCondition, type Operator } from "./schema";
-import { WORKFLOW_TEMPLATES } from "./builder/templates";
+import { WORKFLOW_TEMPLATES } from "./__fixtures__/starter-templates";
 
 const leaf = (id: string, op: Operator, value: LeafCondition["value"]): LeafCondition => {
   const dot = id.indexOf(".");

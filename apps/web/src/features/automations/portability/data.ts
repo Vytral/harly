@@ -25,7 +25,7 @@ import type { Directory, Entry } from "./directory";
 import { FORMAT, FORMAT_VERSION, ImportError, MAX_FILE_BYTES, parseAutomationFile } from "./format";
 import { isUnmatched, unmatched, UNMATCHED } from "./incomplete";
 import { loadDirectory } from "./load";
-import { cleanName, scrubText } from "./scrub";
+import { cleanName, scrubBody, scrubHeaders, scrubText, scrubUrl } from "./scrub";
 import { ForeignReferenceError, fromPortable, previewRefs, resolveChoices, toPortable, UnsafeUrlError } from "./transform";
 import type {
   AutomationFile,
@@ -371,6 +371,34 @@ export async function listVersionSummaries(
     createdAt: row.createdAt.toISOString(),
     live: row.id === definition.publishedVersionId,
   }));
+}
+
+/**
+ * A graph as the API may hand it out: offer terms and private criteria only for
+ * who may read them, and no credential typed into a request.
+ */
+export async function viewGraph(
+  actor: WorkspaceSearchActor,
+  graph: WorkflowGraphV2,
+): Promise<{ graph: WorkflowGraphV2; withheld: boolean }> {
+  const hidden = await hiddenText(actor);
+  const offers = actorHasPermission(actor, "offers:manage");
+  let withheld = false;
+  const seen = walkGraph(graph, (value, { rule }) => {
+    if (rule === "offerTerm" && !offers) {
+      withheld = true;
+      return undefined;
+    }
+    if (hidden && typeof value === "string" && hidden(value)) {
+      withheld = true;
+      return unmatched("privateText");
+    }
+    if (rule === "url" && typeof value === "string") return scrubUrl(value);
+    if (rule === "headers") return scrubHeaders(value);
+    if (rule === "body" && typeof value === "string") return scrubBody(value);
+    return value;
+  });
+  return { graph: seen, withheld };
 }
 
 /** What changed from `before` to `after`, leaving out what the actor may not see. */

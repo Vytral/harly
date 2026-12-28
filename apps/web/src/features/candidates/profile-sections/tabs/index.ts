@@ -1,4 +1,5 @@
 import { aiEvaluationSection } from "./ai-evaluation";
+import { compareLinkSection } from "./compare-link";
 import { criteriaLinkSection } from "./criteria-link";
 import { aiSummarySection } from "./ai-summary";
 import { communicationSection } from "./communication";
@@ -36,6 +37,7 @@ export const candidateProfileSections: ProfileTabSection[] = [
   scorecardsSection,
   aiEvaluationSection,
   criteriaLinkSection,
+  compareLinkSection,
   offersSection,
   notesSection,
   portalAccessSection,

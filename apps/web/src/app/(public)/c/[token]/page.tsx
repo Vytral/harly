@@ -5,12 +5,15 @@ import type { Route } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { linkPurposeHandler } from "@/features/candidate-links/purposes";
+import { SurveyFields } from "@/features/survey/SurveyFields";
 import { maskEmail } from "@/features/candidate-links/purposes/first-entry";
 import { readCandidateLink } from "@/features/candidate-links/service";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { currentOriginHash, passesPortalRateLimit } from "@/lib/portal-rate-limit";
 
 export const dynamic = "force-dynamic";
+
+const THANKS = ["renewed", "withdrawn", "answered"] as const;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("pages.candidateLinks.page");
@@ -36,15 +39,17 @@ export default async function CandidateLinkPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ sent?: string | string[] }>;
+  searchParams: Promise<{ sent?: string | string[]; thanks?: string | string[] }>;
 }) {
-  const [{ token }, { sent }] = await Promise.all([params, searchParams]);
+  const [{ token }, { sent, thanks }] = await Promise.all([params, searchParams]);
   const t = await getTranslations("pages.candidateLinks.page");
 
   const origin = await currentOriginHash();
   const allowed = await passesPortalRateLimit(`link-open:${origin}`, [{ limit: 60, windowMs: 60_000 }]);
   // Said without looking the link up, so it is the same for every token.
-  const fixed = !allowed ? "busy" : sent ? "sent" : null;
+  // After something that leaves no link to come back to.
+  const thanked = THANKS.find((value) => value === thanks);
+  const fixed = !allowed ? "busy" : sent ? "sent" : (thanked ?? null);
 
   const found = fixed ? null : await readCandidateLink(token);
   const view = found
@@ -68,12 +73,12 @@ export default async function CandidateLinkPage({
   const body = fixed ? t(`${fixed}Body`) : done ? t("doneBody") : (view?.body ?? t("invalidBody"));
   const action = done
     ? { href: "/portal/dashboard", label: t("open") }
-    : (view?.action ?? (view ? undefined : { href: "/portal/login", label: t("signIn") }));
+    : (view?.action ?? (view || thanked ? undefined : { href: "/portal/login", label: t("signIn") }));
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-5 py-12">
       <div className="w-full max-w-sm space-y-5">
-        <div role={sent ? "status" : undefined} className="space-y-2">
+        <div role={sent || thanked ? "status" : undefined} className="space-y-2">
           <h1 className="text-2xl font-bold tracking-tight text-foreground text-balance">{title}</h1>
           <p className="text-sm leading-6 text-muted-foreground break-words">{body}</p>
         </div>
@@ -86,6 +91,10 @@ export default async function CandidateLinkPage({
           <form method="post" action="/api/portal/auth/link">
             <input type="hidden" name="token" value={token} />
             {found?.state === "valid" ? null : <input type="hidden" name="intent" value="renew" />}
+            {Object.entries(view.hidden ?? {}).map(([name, value]) => (
+              <input key={name} type="hidden" name={name} value={value} />
+            ))}
+            {view.form === "survey" ? <SurveyFields /> : null}
             <button type="submit" className={primaryClass}>
               {view.submit}
             </button>

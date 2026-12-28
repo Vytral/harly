@@ -15,6 +15,7 @@ const ADDED_QUERY_PARAMETERS: Record<string, string[]> = {
 };
 
 const ADDED_OPERATIONS = new Set<string>([
+  "getCandidateSurveySummary",
   "getCandidateFileContent",
   "uploadCandidateFile",
   "getApplicationAnswers",
@@ -37,6 +38,23 @@ const ADDED_OPERATIONS = new Set<string>([
   "getJobTeamNotices",
   "updateStageTeamNotice",
   "listCandidateCommunications",
+  "listAutomations",
+  "listAllAutomationRuns",
+  "bulkRetryAutomationRuns",
+  "acknowledgeAutomationRuns",
+  "importAutomation",
+  "getAutomation",
+  "listAutomationVersions",
+  "compareAutomationVersions",
+  "exportAutomation",
+  "duplicateAutomation",
+  "transferAutomation",
+  "explainAutomationNotRun",
+  "dryRunAutomation",
+  "listAutomationRuns",
+  "getAutomationRun",
+  "retryAutomationRun",
+  "cancelAutomationRun",
 ]);
 
 /** The optional candidate email choice and its answer, on operations that already existed. */

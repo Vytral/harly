@@ -165,6 +165,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   card("/settings/legal", "data-retention", "legal.retention", editsSettings),
   card("/settings/legal", "legal-consent", "legal.consent", editsSettings),
   card("/settings/legal", "legal-pages", "legal.pages", editsSettings),
+  card("/settings/legal", "candidate-follow-up", "legal.followUp", editsSettings),
   card("/settings/legal", "dsar-requests", "legal.dsar", { permission: "dsar:manage" }),
 
   card("/settings/updates", "harly-version", "updates.version", owner),

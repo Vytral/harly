@@ -1,3 +1,4 @@
+import { accessExportSection } from "./access-export";
 import { activityRailSection } from "./activity-rail";
 import { availabilitySection } from "./availability";
 import { demoPortalSection } from "./demo-portal";
@@ -32,4 +33,5 @@ export const candidateProfilePageSections = [
   availabilitySection,
   whyAutomationSection,
   activityRailSection,
+  accessExportSection,
 ];

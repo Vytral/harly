@@ -18,21 +18,23 @@ import {
 
 const MERGE = excluded("delivery history; it names the merged record, which redirects");
 const EXPORT = excluded("copies sent to the workspace's own systems");
+const ACCESS = excluded("derived copies for delivery, of records that are exported");
 
 /** Operational copies: webhooks, Slack, domain events and stored API responses. */
 export const integrationsLifecycle: CandidateLifecycle = {
   domain: "integrations",
   tables: {
-    webhook_deliveries: { merge: MERGE, anonymize: byRetention, erase: handled, export: EXPORT },
+    webhook_deliveries: { merge: MERGE, anonymize: byRetention, erase: handled, export: EXPORT, accessExport: ACCESS },
     webhook_delivery_attempts: {
       merge: MERGE,
       anonymize: cascade("webhook_delivery_attempts_delivery_id_webhook_deliveries_id_fk"),
       erase: cascade("webhook_delivery_attempts_delivery_id_webhook_deliveries_id_fk"),
       export: EXPORT,
+      accessExport: ACCESS,
     },
-    slack_deliveries: { merge: MERGE, anonymize: byRetention, erase: handled, export: EXPORT },
-    domain_event_outbox: { merge: MERGE, anonymize: byRetention, erase: handled, export: EXPORT },
-    api_idempotency_keys: { merge: MERGE, anonymize: byRetention, erase: handled, export: EXPORT },
+    slack_deliveries: { merge: MERGE, anonymize: byRetention, erase: handled, export: EXPORT, accessExport: ACCESS },
+    domain_event_outbox: { merge: MERGE, anonymize: byRetention, erase: handled, export: EXPORT, accessExport: ACCESS },
+    api_idempotency_keys: { merge: MERGE, anonymize: byRetention, erase: handled, export: EXPORT, accessExport: ACCESS },
   },
   // Stored API responses are cleared with the retention copies.
   async erase({ tx, workspaceId, addresses, relatedIds }) {

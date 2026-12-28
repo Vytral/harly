@@ -1,5 +1,6 @@
 import "server-only";
 
+import { tableSection } from "./access-section";
 import { and, eq, inArray, like, or, sql } from "drizzle-orm";
 
 import { emailOutbox, notifications, subscriptions, teamEmailQueue } from "@harly/db";
@@ -50,25 +51,44 @@ export const commsLifecycle: CandidateLifecycle = {
       anonymize: handled,
       erase: handled,
       export: excluded("delivery queue; correspondence is exported as messages"),
+      accessExport: handled,
     },
     notifications: {
       merge: excluded("staff notices; a link to the merged record redirects"),
       anonymize: handled,
       erase: handled,
       export: excluded("staff notices"),
+      accessExport: excluded("derived: notices to teammates about records that are exported"),
     },
     team_email_queue: {
       merge: handled,
       anonymize: handled,
       erase: cascade("team_email_queue_candidate_id_candidates_id_fk"),
       export: excluded("staff email waiting to be batched: ids only"),
+      accessExport: excluded("work queue of ids"),
     },
     subscriptions: {
       merge: handled,
       anonymize: excluded("which teammate follows the record: ids only"),
       erase: cascade("subscriptions_candidate_id_candidates_id_fk"),
       export: excluded("teammates' follow settings"),
+      accessExport: excluded("which teammate follows the record: not data about the candidate"),
     },
+  },
+  // Automatic emails are not filed as messages: the queue is their only record.
+  // The stored payload can hold sign-in links, so only its subject is read.
+  accessExport(context) {
+    const { workspaceId, candidateId, applicationIds } = context;
+    return [
+      tableSection(context, "emails", {
+        table: emailOutbox,
+        where: and(
+          eq(emailOutbox.workspaceId, workspaceId),
+          or(eq(emailOutbox.candidateId, candidateId), inArray(emailOutbox.applicationId, applicationIds)),
+        ),
+        computed: { subject: sql`${emailOutbox.payload}->>'subject'` },
+      }),
+    ];
   },
   async merge({ tx, workspaceId, survivorId, duplicateId }) {
     await tx

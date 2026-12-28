@@ -456,5 +456,29 @@
       "manage": "Voorkeuren wijzigen of afmelden",
       "more": "{count, plural, one {En nog # nieuwe vacature} other {En nog # nieuwe vacatures}}"
     }
+  },
+  "candidateCare": {
+    "consentConfirmed": {
+      "subject": "{company} houdt je in beeld",
+      "heading": "We houden je in beeld",
+      "body": "Je hebt ermee ingestemd dat {company} je profiel tot {date} bewaart en je benadert over andere functies.",
+      "button": "Mijn toestemming intrekken",
+      "note": "Je hoeft verder niets te doen. De knop staat er als je van gedachten verandert."
+    },
+    "consentReminder": {
+      "subject": "Mag {company} je profiel bewaren?",
+      "heading": "Je toestemming loopt bijna af",
+      "body": "Ze eindigt op {date}. Verleng als {company} je mag blijven benaderen over andere functies.",
+      "button": "Verlengen",
+      "withdraw": "Liever nu intrekken",
+      "note": "Doe je niets, dan eindigt ze op die datum."
+    },
+    "survey": {
+      "subject": "Hoe verliep je sollicitatie bij {company}?",
+      "heading": "Drie korte vragen",
+      "body": "{company} wil graag weten hoe je het proces hebt ervaren. Je antwoorden worden niet aan je naam gekoppeld.",
+      "button": "Beantwoorden",
+      "note": "Antwoorden is optioneel. Dit is de enige e-mail hierover."
+    }
   }
 }
