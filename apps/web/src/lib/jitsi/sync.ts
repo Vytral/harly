@@ -6,6 +6,9 @@ import { db, interviews } from "@harly/db";
 
 import { getWorkspaceJitsiConfig } from "./config";
 import { safeErrorFields } from "@/features/integrations/health/model";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("jitsi");
 
 /**
  * Jitsi has no meetings API , the URL is the meeting. We mint a random,
@@ -73,7 +76,7 @@ export async function syncInterviewToJitsi(params: SyncInterviewToJitsiParams) {
 
     return { joinUrl, room };
   } catch (error) {
-    console.error("[jitsi] Failed to compose meeting link", safeErrorFields(error));
+    log.error(safeErrorFields(error), "Failed to compose meeting link");
     return null;
   }
 }
@@ -99,7 +102,7 @@ export async function cancelInterviewJitsiMeeting(
       );
     return true;
   } catch (error) {
-    console.error("[jitsi] Failed to clear meeting", safeErrorFields(error));
+    log.error(safeErrorFields(error), "Failed to clear meeting");
     return false;
   }
 }

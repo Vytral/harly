@@ -20,6 +20,8 @@ import { alias } from "drizzle-orm/pg-core";
 
 import { getTranslations } from "@/i18n/server";
 import { db, effectiveStageKind } from "@harly/db";
+import { candidateOwnedIds } from "./retention-copies";
+import { candidateDocumentIds } from "./retention-documents";
 import {
   activityEvents,
   aiEvaluations,
@@ -33,7 +35,6 @@ import {
   candidateTags,
   candidateMessages,
   candidatePortalMagicLinks,
-  documentAssociations,
   documentLegalHolds,
   documentRequests,
   documentVersions,
@@ -2234,26 +2235,9 @@ export async function permanentlyDeleteCandidate(
     candidateFileRows,
     candidateSignatureRows,
   ] = await Promise.all([
-    db
-      .select({ documentId: documentAssociations.documentId })
-      .from(documentAssociations)
-      .where(
-        and(
-          eq(documentAssociations.workspaceId, workspace.id),
-          or(
-            and(
-              eq(documentAssociations.targetType, "candidate"),
-              eq(documentAssociations.targetId, candidateId),
-            ),
-            applicationIds.length > 0
-              ? and(
-                  eq(documentAssociations.targetType, "application"),
-                  inArray(documentAssociations.targetId, applicationIds),
-                )
-              : undefined,
-          ),
-        ),
-      ),
+    candidateOwnedIds(db, { workspaceId: workspace.id, candidateId }).then((owned) =>
+      candidateDocumentIds(db, { workspaceId: workspace.id, candidateId }, owned),
+    ),
     db
       .select({ documentId: documentRequests.documentId })
       .from(documentRequests)
@@ -2354,7 +2338,7 @@ export async function permanentlyDeleteCandidate(
   ]);
 
   const documentIds = [
-    ...associatedDocuments.map((row) => row.documentId),
+    ...associatedDocuments,
     ...requestedDocuments.map((row) => row.documentId),
   ].filter((id): id is string => Boolean(id));
   const legacyCandidateFileIds = candidateFileRows.map((row) => row.id);
@@ -2486,7 +2470,8 @@ export async function permanentlyDeleteCandidate(
   }
 
   // Candidate rows cascade-delete, but object storage does not. Remove every
-  // workspace-owned resume, hub document, mail attachment, and avatar first;
+  // workspace-owned resume, hub document, mail attachment, and avatar before
+  // the rows;
   // fail closed if any object cannot be erased so the request can be retried.
   const storageKeys = new Set(
     [
@@ -2510,18 +2495,11 @@ export async function permanentlyDeleteCandidate(
       )
       .filter((key): key is string => Boolean(key)),
   );
-  const storageResults = await Promise.allSettled(
-    [...storageKeys].map((key) => storage.delete(key)),
-  );
-  if (storageResults.some((result) => result.status === "rejected")) {
-    return {
-      ok: false,
-      error: t("eraseStorageFailed"),
-    } as const;
-  }
-
+  // Only DocuSeal holds a request of its own; one signed in Harly goes with the rows.
   const activeExternalSignatures = signatureEnvelopeRows.filter(
-    (row) => !["voided", "archived"].includes(row.status.toLowerCase()),
+    (row) =>
+      row.provider.toLowerCase() === "docuseal" &&
+      !["voided", "archived"].includes(row.status.toLowerCase()),
   );
   if (activeExternalSignatures.length > 0) {
     const esignConfig = await getWorkspaceEsignConfig(workspace.id);
@@ -2533,9 +2511,7 @@ export async function permanentlyDeleteCandidate(
     }
     const signatureResults = await Promise.all(
       activeExternalSignatures.map((row) =>
-        row.provider.toLowerCase() === "docuseal"
-          ? archiveSubmissionIdempotent(esignConfig, row.providerEnvelopeId)
-          : Promise.resolve(false),
+        archiveSubmissionIdempotent(esignConfig, row.providerEnvelopeId),
       ),
     );
     if (signatureResults.some((result) => !result)) {
@@ -2610,12 +2586,24 @@ export async function permanentlyDeleteCandidate(
     ];
     const results = await Promise.all(cancellations);
     if (results.some((result) => !result)) {
+      const [, , zoomCancelled] = results;
       return {
         ok: false,
-        error:
-          t("cancelInterviewFailed"),
+        error: zoomCancelled ? t("cancelInterviewFailed") : t("cancelZoomFailed"),
       } as const;
     }
+  }
+
+  // Files last of what cannot be undone: everything that can still refuse the
+  // deletion has been asked, so a refusal never leaves a person without them.
+  const storageResults = await Promise.allSettled(
+    [...storageKeys].map((key) => storage.delete(key)),
+  );
+  if (storageResults.some((result) => result.status === "rejected")) {
+    return {
+      ok: false,
+      error: t("eraseStorageFailed"),
+    } as const;
   }
 
   // Erase the candidate's AI chat history (IA-02 / GDPR Art. 17). Conversations

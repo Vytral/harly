@@ -1,15 +1,15 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import {
+  activityEvents,
   aiEvaluations,
   aiEvaluationRevisions,
   applicationAnswers,
   applicationQuestions,
   applications,
   candidateFiles,
-  candidateTags,
   candidates,
   consentRecords,
   db,
@@ -17,8 +17,11 @@ import {
   evaluationCriterionResults,
   jobs,
   mailMessages,
+  signatureRecipients,
 } from "@harly/db";
 import { neutralizeSpreadsheetFormula } from "@/lib/csv";
+import { isMailOfCandidate } from "@/features/portal/mail-visibility";
+import { candidateMailAddresses } from "@/features/portal/own-addresses";
 import { asCandidateSees } from "@/features/portal/rejection-visibility";
 
 export type CandidateExportFormat = "json" | "csv";
@@ -29,10 +32,65 @@ function valueOrNull(value: unknown) {
   return value === undefined ? null : value;
 }
 
+/** Columns read to decide what is theirs, which are not part of the copy. */
+const without = (row: JsonRecord, keys: string[]) =>
+  Object.fromEntries(Object.entries(row).filter(([key]) => !keys.includes(key)));
+
+/**
+ * Addresses they used besides the profile and application ones: those their
+ * offers were sent to for signature, and those they signed in to the portal with
+ * to download their data.
+ */
+async function earlierAddresses(input: { candidateId: string; workspaceId: string }) {
+  const [signers, downloads] = await Promise.all([
+    db
+      .select({ email: signatureRecipients.email })
+      .from(signatureRecipients)
+      .where(
+        and(
+          eq(signatureRecipients.workspaceId, input.workspaceId),
+          eq(signatureRecipients.clientUserId, input.candidateId),
+        ),
+      ),
+    db
+      .select({ email: dsarRequests.requestedBy })
+      .from(dsarRequests)
+      .where(
+        and(
+          eq(dsarRequests.workspaceId, input.workspaceId),
+          eq(dsarRequests.candidateId, input.candidateId),
+          eq(dsarRequests.processedBy, "candidate-self-service"),
+        ),
+      ),
+  ]);
+  return [...signers, ...downloads].map((row) => row.email);
+}
+
+/**
+ * Files a member attached, from the activity it leaves. The file itself loses
+ * its uploader when that account is deleted, and then looks like the candidate's.
+ */
+async function teamUploads(input: { workspaceId: string; candidateId: string }): Promise<Set<unknown>> {
+  const rows = await db
+    .select({ fileUrl: sql<string | null>`${activityEvents.metadata}->>'fileUrl'` })
+    .from(activityEvents)
+    .where(
+      and(
+        eq(activityEvents.workspaceId, input.workspaceId),
+        eq(activityEvents.entityType, "candidate"),
+        eq(activityEvents.entityId, input.candidateId),
+        eq(activityEvents.type, "file.uploaded"),
+      ),
+    );
+  return new Set(rows.map((row) => row.fileUrl));
+}
+
 /**
  * Builds a portable, machine-readable copy of data relating to one candidate.
- * This deliberately excludes internal notes and staff identifiers: those can
- * contain third-party personal data and are not needed for data portability.
+ * It is the self-service download of the portal, handed over with nobody looking:
+ * internal notes, tags, mail between teammates and staff identifiers stay out.
+ * A formal access request is answered by a person, from the dashboard and its
+ * authorized exports, which keep all of that. Do not reuse this for it.
  */
 export async function buildCandidateDataExport(input: {
   candidateId: string;
@@ -115,7 +173,7 @@ export async function buildCandidateDataExport(input: {
     answersByApplication.set(answer.applicationId, list);
   }
 
-  const [files, tags, consents, evaluations, evaluationRevisions, evaluationEvidence, messages] = await Promise.all([
+  const [files, consents, evaluations, evaluationRevisions, evaluationEvidence, messages] = await Promise.all([
     db
       .select({
         fileName: candidateFiles.fileName,
@@ -128,6 +186,8 @@ export async function buildCandidateDataExport(input: {
         parsedExperience: candidateFiles.parsedExperience,
         parsedEducationItems: candidateFiles.parsedEducationItems,
         createdAt: candidateFiles.createdAt,
+        fileUrl: candidateFiles.fileUrl,
+        uploadedById: candidateFiles.uploadedById,
       })
       .from(candidateFiles)
       .where(
@@ -137,16 +197,6 @@ export async function buildCandidateDataExport(input: {
         ),
       )
       .orderBy(asc(candidateFiles.createdAt)),
-    db
-      .select({ label: candidateTags.label, createdAt: candidateTags.createdAt })
-      .from(candidateTags)
-      .where(
-        and(
-          eq(candidateTags.workspaceId, input.workspaceId),
-          eq(candidateTags.candidateId, input.candidateId),
-        ),
-      )
-      .orderBy(asc(candidateTags.label)),
     db
       .select({
         type: consentRecords.consentType,
@@ -242,6 +292,7 @@ export async function buildCandidateDataExport(input: {
     db
       .select({
         direction: mailMessages.direction,
+        messageId: mailMessages.messageId,
         fromEmail: mailMessages.fromEmail,
         toEmails: mailMessages.toEmails,
         subject: mailMessages.subject,
@@ -255,8 +306,26 @@ export async function buildCandidateDataExport(input: {
           eq(mailMessages.candidateId, input.candidateId),
         ),
       )
-      .orderBy(asc(mailMessages.receivedAt)),
+      .orderBy(asc(mailMessages.receivedAt), asc(mailMessages.createdAt), asc(mailMessages.id)),
   ]);
+
+  // Only what the person wrote, sent or received. What teammates wrote to each
+  // other or attached is left out and counted, so its existence is not hidden.
+  const snapshots = storedApplications.map((row) => (row.snapshot ?? {}) as Record<string, unknown>);
+  const { mail: addresses } = await candidateMailAddresses({
+    workspaceId: input.workspaceId,
+    profile: candidate.email,
+    others: [
+      ...snapshots.map((snapshot) => (typeof snapshot.email === "string" ? snapshot.email : null)),
+      ...(await earlierAddresses(input)),
+    ],
+  });
+  const ownMessages = messages.filter((message) => isMailOfCandidate(message, addresses));
+  const resumeUrls = new Set(snapshots.map((snapshot) => snapshot.resumeUrl));
+  const ofTeam = await teamUploads(input);
+  const ownFiles = files.filter(
+    (file) => resumeUrls.has(file.fileUrl) || (file.uploadedById === null && !ofTeam.has(file.fileUrl)),
+  );
 
   return {
     schemaVersion: "1.0",
@@ -286,13 +355,14 @@ export async function buildCandidateDataExport(input: {
       currentStageId: undefined,
       answers: answersByApplication.get(application.id) ?? [],
     })),
-    files,
-    tags,
+    files: ownFiles.map((file) => without(file, ["fileUrl", "uploadedById"])),
+    filesNotIncluded: files.length - ownFiles.length,
     consents,
     aiEvaluations: evaluations,
     aiEvaluationRevisions: evaluationRevisions,
     evaluationEvidence,
-    messages,
+    messages: ownMessages.map((message) => without(message, ["messageId"])),
+    messagesNotIncluded: messages.length - ownMessages.length,
   };
 }
 

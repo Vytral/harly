@@ -1,12 +1,46 @@
 "use client";
 
-import { useCallback, useId } from "react";
+import { createContext, useCallback, useContext, useId } from "react";
 import { useTranslations } from "next-intl";
 import { Plus, RefreshCw, X } from "lucide-react";
 import type { ConditionNode, FieldRef, LeafCondition, Operator } from "../schema";
 import { fieldKindCatalog, fieldKindMeta, operatorMeta, RECRUITER_OPERATORS } from "./catalog";
 import { BuilderSelect } from "./inspector/BuilderSelect";
 import { builderFieldClass } from "./field-styles";
+import {
+  deadFieldReplacement,
+  deadLeafOutcome,
+  fieldId,
+  isDeadField,
+  operatorsForField,
+  replaceDeadLeaf,
+} from "../condition-fields";
+
+/** Every stage kind, in pipeline order. Kept here: `@harly/db` is server-only. */
+const STAGE_KINDS = [
+  "applied",
+  "screening",
+  "interview",
+  "offer",
+  "hired",
+  "rejected",
+  "withdrawn",
+  "custom",
+] as const;
+
+export type ConditionStage = { id: string; name: string; jobId: string; jobTitle: string };
+
+type PickerData = {
+  stages: ConditionStage[];
+  sources: string[];
+  experienceLevels: string[];
+};
+
+const PickerDataContext = createContext<PickerData>({
+  stages: [],
+  sources: [],
+  experienceLevels: [],
+});
 
 /**
  * The IF panel: Recruiter-friendly condition builder.
@@ -16,13 +50,17 @@ import { builderFieldClass } from "./field-styles";
 export function ConditionPanel({
   value,
   onChange,
-  stageNames = [],
+  stages = [],
+  sources = [],
+  experienceLevels = [],
   jobs = [],
   tags = [],
 }: {
   value: ConditionNode[];
   onChange: (nodes: ConditionNode[]) => void;
-  stageNames?: string[];
+  stages?: ConditionStage[];
+  sources?: string[];
+  experienceLevels?: string[];
   jobs?: { id: string; title: string }[];
   tags?: string[];
 }) {
@@ -47,7 +85,7 @@ export function ConditionPanel({
         ...value,
         {
           type: "leaf",
-          field: { kind: "candidate", path: "source" },
+          field: { kind: "application", path: "source" },
           op: "eq",
           value: "",
         },
@@ -56,6 +94,7 @@ export function ConditionPanel({
   );
 
   return (
+    <PickerDataContext.Provider value={{ stages, sources, experienceLevels }}>
     <div className="space-y-3">
       {value.length === 0 ? (
         <EmptyConditions onAdd={addRoot} />
@@ -69,7 +108,6 @@ export function ConditionPanel({
               onRemove={() => remove(i)}
               depth={0}
               joiner={i < value.length - 1 ? "and" : undefined}
-              stageNames={stageNames}
               jobs={jobs}
               tags={tags}
             />
@@ -88,6 +126,7 @@ export function ConditionPanel({
         </button>
       )}
     </div>
+    </PickerDataContext.Provider>
   );
 }
 
@@ -138,7 +177,6 @@ function NodeEditor({
   onRemove,
   depth,
   joiner,
-  stageNames,
   jobs,
   tags,
 }: {
@@ -147,7 +185,6 @@ function NodeEditor({
   onRemove: () => void;
   depth: number;
   joiner?: "and" | "or";
-  stageNames: string[];
   jobs: { id: string; title: string }[];
   tags: string[];
 }) {
@@ -162,7 +199,6 @@ function NodeEditor({
           node={node}
           onChange={onChange}
           onRemove={onRemove}
-          stageNames={stageNames}
           jobs={jobs}
           tags={tags}
         />
@@ -172,7 +208,6 @@ function NodeEditor({
           onChange={onChange}
           onRemove={onRemove}
           depth={depth}
-          stageNames={stageNames}
           jobs={jobs}
           tags={tags}
         />
@@ -187,7 +222,6 @@ function GroupEditor({
   onChange,
   onRemove,
   depth,
-  stageNames,
   jobs,
   tags,
 }: {
@@ -195,7 +229,6 @@ function GroupEditor({
   onChange: (n: ConditionNode) => void;
   onRemove: () => void;
   depth: number;
-  stageNames: string[];
   jobs: { id: string; title: string }[];
   tags: string[];
 }) {
@@ -218,7 +251,7 @@ function GroupEditor({
                       ...node.children,
                       {
                         type: "leaf",
-                        field: { kind: "candidate", path: "source" },
+                        field: { kind: "application", path: "source" },
                         op: "eq",
                         value: "",
                       },
@@ -264,7 +297,6 @@ function GroupEditor({
             onChange={(child) => onChange({ ...node, child })}
             onRemove={onRemove}
             depth={depth + 1}
-            stageNames={stageNames}
             jobs={jobs}
             tags={tags}
           />
@@ -296,7 +328,6 @@ function GroupEditor({
                     : "or"
                   : undefined
               }
-              stageNames={stageNames}
               jobs={jobs}
               tags={tags}
             />
@@ -319,9 +350,9 @@ type PresetKey =
 
 function getPresetKey(field: FieldRef): PresetKey {
   if (field.kind === "job" && (field.path === "id" || field.path === "title")) return "job";
-  if (field.kind === "candidate" && field.path === "source") return "source";
-  if (field.kind === "application" && (field.path === "stage" || field.path === "stageId")) return "stage";
-  if (field.kind === "candidate" && field.path === "tags") return "tag";
+  if (field.kind === "application" && field.path === "source") return "source";
+  if (field.kind === "application" && (field.path === "stageKind" || field.path === "currentStageId")) return "stage";
+  if (field.kind === "candidate" && field.path === "tagLabels") return "tag";
   if (field.kind === "ai" && field.path === "score") return "ai_score";
   if (field.kind === "candidate" && field.path === "location") return "location";
   return "custom";
@@ -331,20 +362,22 @@ function LeafEditor({
   node,
   onChange,
   onRemove,
-  stageNames,
   jobs,
   tags,
 }: {
   node: Extract<ConditionNode, { type: "leaf" }>;
   onChange: (n: ConditionNode) => void;
   onRemove: () => void;
-  stageNames: string[];
   jobs: { id: string; title: string }[];
   tags: string[];
 }) {
   const t = useTranslations("features.automations.ConditionPanel");
   const tl = useTranslations("labels.automations");
   const preset = getPresetKey(node.field);
+  const pickers = useContext(PickerDataContext);
+  // A dead field keeps every operator so the stored clause reads as it is.
+  const operators = operatorsForField(node.field) ?? RECRUITER_OPERATORS;
+  const visibleOperators = operators.includes(node.op) ? operators : [node.op, ...operators];
 
   function setPreset(p: PresetKey) {
     switch (p) {
@@ -359,23 +392,23 @@ function LeafEditor({
       case "source":
         onChange({
           type: "leaf",
-          field: { kind: "candidate", path: "source" },
+          field: { kind: "application", path: "source" },
           op: "eq",
-          value: "LinkedIn",
+          value: pickers.sources[0] ?? "",
         });
         break;
       case "stage":
         onChange({
           type: "leaf",
-          field: { kind: "application", path: "stage" },
+          field: { kind: "application", path: "stageKind" },
           op: "eq",
-          value: stageNames[0] ?? "",
+          value: "interview",
         });
         break;
       case "tag":
         onChange({
           type: "leaf",
-          field: { kind: "candidate", path: "tags" },
+          field: { kind: "candidate", path: "tagLabels" },
           op: "includes",
           value: tags[0] ?? "",
         });
@@ -412,6 +445,7 @@ function LeafEditor({
     if (op === "is_set" || op === "is_empty") value = null;
     else if (operatorMeta(op, tl).valueKind === "number" && typeof value !== "number") value = 0;
     else if (operatorMeta(op, tl).valueKind === "list" && !Array.isArray(value)) value = [];
+    else if (operatorMeta(op, tl).valueKind === "text" && Array.isArray(value)) value = "";
     onChange({ ...node, op, value });
   }
 
@@ -456,7 +490,7 @@ function LeafEditor({
           aria-label={t("conditionOperator")}
           className={builderFieldClass({ className: "w-full" })}
         >
-          {RECRUITER_OPERATORS.map((op) => (
+          {visibleOperators.map((op) => (
             <option key={op} value={op}>
               {operatorMeta(op, tl).label}
             </option>
@@ -471,10 +505,13 @@ function LeafEditor({
             <div className="min-w-0 w-full">
               <SmartValueInput
                 preset={preset}
+                field={node.field}
                 op={node.op}
                 value={node.value}
                 onChange={(v) => onChange({ ...node, value: v })}
-                stageNames={stageNames}
+                onPickStage={(path, v) =>
+                  onChange({ ...node, field: { kind: "application", path }, value: v })
+                }
                 jobs={jobs}
                 tags={tags}
               />
@@ -482,6 +519,10 @@ function LeafEditor({
           </>
         )}
       </div>
+
+      {isDeadField(node.field) && (
+        <DeadFieldNotice node={node} onReplace={onChange} />
+      )}
 
       {/* Fallback Custom Field Details (only if 'custom' is selected) */}
       {preset === "custom" && (
@@ -528,20 +569,167 @@ function LeafEditor({
   );
 }
 
+function DeadFieldNotice({
+  node,
+  onReplace,
+}: {
+  node: LeafCondition;
+  onReplace: (n: ConditionNode) => void;
+}) {
+  const t = useTranslations("features.automations.ConditionPanel");
+  const { sources, experienceLevels } = useContext(PickerDataContext);
+  const replacement = replaceDeadLeaf(node, { sources, experienceLevels });
+  const target = deadFieldReplacement(node.field);
+  const values = { field: fieldId(node.field) };
+  return (
+    <div
+      role="status"
+      className="mt-2.5 space-y-2 rounded-lg border border-danger-rust/25 bg-danger-rust/5 p-2.5 text-xs text-foreground"
+    >
+      <p>
+        {deadLeafOutcome(node) === "always"
+          ? t("deadField.always", values)
+          : t("deadField.never", values)}
+      </p>
+      {replacement && target ? (
+        <>
+          <p className="text-soft-ink">{t("deadField.draftOnly")}</p>
+          <button
+            type="button"
+            onClick={() => onReplace(replacement)}
+            className="rounded-full bg-foreground px-3 py-1 text-xs font-medium text-background hover:opacity-90"
+          >
+            {t("deadField.replace", { field: target })}
+          </button>
+        </>
+      ) : (
+        <p className="text-soft-ink">{t("deadField.remove")}</p>
+      )}
+    </div>
+  );
+}
+
+/** One checkbox per option, for operators that take a list. */
+function ChoiceList({
+  options,
+  selected,
+  label,
+  onChange,
+}: {
+  options: Array<{ value: string; label: string }>;
+  selected: string[];
+  label: string;
+  onChange: (values: string[]) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="max-h-48 space-y-1 overflow-y-auto">
+      {options.map((option) => (
+        <label key={option.value} className="flex items-center gap-2 text-xs text-foreground">
+          <input
+            type="checkbox"
+            checked={selected.includes(option.value)}
+            onChange={(e) =>
+              onChange(
+                e.target.checked
+                  ? [...selected, option.value]
+                  : selected.filter((item) => item !== option.value),
+              )
+            }
+          />
+          {option.label}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/** Stage kinds apply to every job; a specific stage belongs to one. */
+function StageValueInput({
+  field,
+  multiple,
+  value,
+  onPick,
+}: {
+  field: FieldRef;
+  multiple: boolean;
+  value: unknown;
+  onPick: (path: "stageKind" | "currentStageId", value: string | string[]) => void;
+}) {
+  const t = useTranslations("features.automations.ConditionPanel");
+  const { stages } = useContext(PickerDataContext);
+  const byId = fieldId(field) === "application.currentStageId";
+  const kinds = STAGE_KINDS.map((kind) => ({ value: kind, label: t(`stageKinds.${kind}`) }));
+  const specific = stages.map((stage) => ({
+    value: stage.id,
+    label: t("jobStage", { job: stage.jobTitle, stage: stage.name }),
+  }));
+
+  if (multiple) {
+    const selected = Array.isArray(value) ? value.map(String) : [];
+    return (
+      <div className="space-y-2">
+        <ChoiceList
+          label={t("anyStageOfKind")}
+          options={kinds}
+          selected={byId ? [] : selected}
+          onChange={(next) => onPick("stageKind", next)}
+        />
+        <ChoiceList
+          label={t("specificStage")}
+          options={specific}
+          selected={byId ? selected : []}
+          onChange={(next) => onPick("currentStageId", next)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <BuilderSelect
+      value={String(value ?? "")}
+      onChange={(e) => {
+        const next = e.target.value;
+        const isKind = (STAGE_KINDS as readonly string[]).includes(next);
+        onPick(isKind || !next ? "stageKind" : "currentStageId", next);
+      }}
+      aria-label={t("stageValue")}
+      className={builderFieldClass()}
+    >
+      <option value="">{t("selectStage")}</option>
+      <optgroup label={t("anyStageOfKind")}>
+        {kinds.map((kind) => (
+          <option key={kind.value} value={kind.value}>
+            {kind.label}
+          </option>
+        ))}
+      </optgroup>
+      <optgroup label={t("specificStage")}>
+        {specific.map((stage) => (
+          <option key={stage.value} value={stage.value}>
+            {stage.label}
+          </option>
+        ))}
+      </optgroup>
+    </BuilderSelect>
+  );
+}
+
 function SmartValueInput({
   preset,
+  field,
+  onPickStage,
   op,
   value,
   onChange,
-  stageNames,
   jobs,
   tags,
 }: {
   preset: PresetKey;
+  field: FieldRef;
+  onPickStage: (path: "stageKind" | "currentStageId", value: string | string[]) => void;
   op: Operator;
   value: unknown;
   onChange: (v: string | number | boolean | null | Array<string | number | boolean>) => void;
-  stageNames: string[];
   jobs: { id: string; title: string }[];
   tags: string[];
 }) {
@@ -549,6 +737,7 @@ function SmartValueInput({
   const t = useTranslations("features.automations.ConditionPanel");
   const tl = useTranslations("labels.automations");
   const meta = operatorMeta(op, tl);
+  const { sources, experienceLevels } = useContext(PickerDataContext);
   if (!meta.wantsValue) {
     return (
       <div className="flex h-9 items-center px-2 text-xs italic text-soft-ink">
@@ -577,26 +766,29 @@ function SmartValueInput({
   }
 
   // Stage picker preset
-  if (preset === "stage" && stageNames.length > 0) {
+  if (preset === "stage") {
     return (
-      <BuilderSelect
-        value={String(value ?? "")}
-        onChange={(e) => onChange(e.target.value)}
-        aria-label={t("stageValue")}
-        className={builderFieldClass()}
-      >
-        <option value="">{t("selectStage")}</option>
-        {stageNames.map((s) => (
-          <option key={s} value={s}>
-            {s}
-          </option>
-        ))}
-      </BuilderSelect>
+      <StageValueInput
+        field={field}
+        multiple={meta.valueKind === "list"}
+        value={value}
+        onPick={onPickStage}
+      />
     );
   }
 
   // Tag picker preset
   if (preset === "tag") {
+    if (meta.valueKind === "list") {
+      return (
+        <ChoiceList
+          label={t("candidateTag")}
+          options={tags.map((tag) => ({ value: tag, label: tag }))}
+          selected={Array.isArray(value) ? value.map(String) : []}
+          onChange={onChange}
+        />
+      );
+    }
     const listId = `preset-tags-${uniqueId}`;
     return (
       <div className="relative">
@@ -609,33 +801,37 @@ function SmartValueInput({
           className={builderFieldClass()}
         />
         <datalist id={listId}>
-          {tags.map((t) => (
-            <option key={t} value={t} />
+          {tags.map((tag) => (
+            <option key={tag} value={tag} />
           ))}
         </datalist>
       </div>
     );
   }
 
-  // Candidate source quick suggestions
-  if (preset === "source") {
-    const listId = `preset-sources-${uniqueId}`;
+  // Real values from the workspace, free text still allowed
+  const suggestions =
+    preset === "source"
+      ? { options: sources, placeholder: t("sourcePlaceholder"), label: t("candidateSource") }
+      : fieldId(field) === "job.experienceLevel"
+        ? { options: experienceLevels, placeholder: t("valuePlaceholder"), label: t("value") }
+        : null;
+  if (suggestions && meta.valueKind !== "list") {
+    const listId = `preset-values-${uniqueId}`;
     return (
       <div className="relative">
         <input
           list={listId}
           value={String(value ?? "")}
           onChange={(e) => onChange(e.target.value)}
-          placeholder={t("sourcePlaceholder")}
-          aria-label={t("candidateSource")}
+          placeholder={suggestions.placeholder}
+          aria-label={suggestions.label}
           className={builderFieldClass()}
         />
         <datalist id={listId}>
-          {["LinkedIn", "Referral", "Indeed", "Career page", "Inbound", "Agency"].map(
-            (s) => (
-              <option key={s} value={s} />
-            ),
-          )}
+          {suggestions.options.map((option) => (
+            <option key={option} value={option} />
+          ))}
         </datalist>
       </div>
     );

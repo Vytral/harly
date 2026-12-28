@@ -1,6 +1,6 @@
 import "server-only";
 
-import { generateText } from "ai";
+import { generateText } from "@/lib/ai/generate";
 
 import { outputLanguageRule } from "@/lib/ai/prompts/guardrails";
 

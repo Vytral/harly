@@ -1,5 +1,6 @@
 "use server";
 
+import { createLogger } from "@/lib/logger";
 import { revalidatePath } from "next/cache";
 import { and, eq, notInArray } from "drizzle-orm";
 import { z } from "zod";
@@ -42,6 +43,8 @@ import {
   detectCandidateDuplicatesForWorkspace,
   type DuplicateMatch,
 } from "@/features/candidates/duplicate-detection";
+
+const log = createLogger("candidate-ai");
 
 const generateSchema = z.object({
   applicationId: z.uuid(),
@@ -234,10 +237,7 @@ export async function generateAiEvaluationAction(input: {
         });
         source = "ai";
       } catch (aiError) {
-        console.warn(
-          "AI evaluation unavailable; falling back to deterministic rules",
-          aiError,
-        );
+        log.warn({ err: aiError }, "AI evaluation unavailable; falling back to deterministic rules");
         source = "rules";
         result = rulesEvaluation.result;
       }
@@ -305,7 +305,7 @@ export async function generateAiEvaluationAction(input: {
       unchanged: !persisted.changed,
     };
   } catch (error) {
-    console.error("Automatic evaluation failed", error);
+    log.error({ err: error }, "Automatic evaluation failed");
     return {
       success: false,
       error:
@@ -518,7 +518,7 @@ export async function detectCandidateDuplicatesAction(input: {
     });
     return { ok: true, matches };
   } catch (error) {
-    console.error("Duplicate detection AI call failed", error);
+    log.error({ err: error }, "Duplicate detection AI call failed");
     return {
       ok: false,
       error: t("duplicateDetectionFailed"),

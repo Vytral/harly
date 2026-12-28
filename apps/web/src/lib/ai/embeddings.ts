@@ -1,6 +1,7 @@
 import "server-only";
 
-import { embed, cosineSimilarity as aiCosineSimilarity } from "ai";
+import { cosineSimilarity as aiCosineSimilarity } from "ai";
+import { embed } from "@/lib/ai/generate";
 import { createOpenAI } from "@ai-sdk/openai";
 
 import { assertSafeAiBaseUrl } from "@/lib/ai/base-url";
@@ -22,7 +23,11 @@ export function supportsEmbeddings(
   return Boolean(config && getProvider(config.provider)?.supportsEmbeddings);
 }
 
-/** Embed a single piece of text. Caps input to keep cost and latency bounded. */
+/**
+ * Embed a single piece of text. Caps input to keep cost and latency bounded.
+ * Not reported to the workspace's AI health, which is about the model it chose:
+ * a key may allow one and not the other.
+ */
 export async function embedText(config: AiModelConfig, text: string): Promise<number[]> {
   assertSafeAiBaseUrl(config.provider, config.baseUrl);
   const openai = createOpenAI({ apiKey: config.apiKey, baseURL: config.baseUrl, fetch: safeAiFetch });

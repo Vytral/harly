@@ -715,6 +715,8 @@ async function resolveCandidate(
     )
     // A live profile wins over a trashed one with the same email.
     .orderBy(sql`${candidates.deletedAt} is not null`, asc(candidates.createdAt))
+    // Waits for a retention run on this profile and then no longer matches it.
+    .for("key share")
     .limit(1);
 
   if (found?.deletedAt && policy.trashedProfile === "refuse") {

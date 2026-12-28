@@ -7,7 +7,7 @@ import {
   recordIntegrationSuccess,
 } from "@/features/integrations/health/repository";
 
-import { aiFailureForceState, isCallerAbort } from "./health-model";
+import { aiFailureForceState, aiFailureMessage, isCallerAbort } from "./health-model";
 
 type HealthRecorder = {
   success: (workspaceId: string, startedAt: Date) => Promise<void>;
@@ -20,6 +20,7 @@ const defaultRecorder: HealthRecorder = {
   failure: (workspaceId, error) =>
     recordIntegrationFailure(workspaceId, "ai", error, {
       forceState: aiFailureForceState(error),
+      message: aiFailureMessage(error),
     }),
 };
 
@@ -43,7 +44,7 @@ export function aiHealthMiddleware(
   };
 
   return {
-    specificationVersion: "v3",
+    specificationVersion: "v4",
     wrapGenerate: async ({ doGenerate }) => {
       const startedAt = new Date();
       try {
@@ -86,7 +87,7 @@ export function aiHealthMiddleware(
 
 /** Wrap a model so its calls report to the workspace's AI health. */
 export function withAiHealth(model: LanguageModel, workspaceId: string | undefined): LanguageModel {
-  if (!workspaceId || typeof model === "string" || model.specificationVersion !== "v3") {
+  if (!workspaceId || typeof model === "string") {
     return model;
   }
   return wrapLanguageModel({ model, middleware: aiHealthMiddleware(workspaceId) });

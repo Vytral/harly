@@ -200,10 +200,13 @@ export function graphRunLeases(database: Pick<typeof db, "transaction" | "update
     async deferPaused(
       lease: RunLease,
       deferUntil = new Date(Date.now() + 60_000),
+      /** Shown on the run while it waits. */
+      reason?: string,
     ): Promise<boolean> {
       const rows = await database.update(workflowRuns).set({
         logicalStatus: "queued",
         nextAttemptAt: deferUntil,
+        ...(reason ? { error: reason } : {}),
         lockedBy: null,
         lockedAt: null,
         leaseUntil: null,

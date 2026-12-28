@@ -764,6 +764,7 @@
       "periodYear": "/ año",
       "periodMonth": "/ mes",
       "contextChanged": "Ahora sobre {name}",
+      "removedByRetention": "Este mensaje se eliminó por la conservación de datos.",
       "mentionCandidate": "Mencionar candidato",
       "moreToolStatusesWithIssues": "{label} · {count} más ({issues} con problemas)",
       "stepLine": "{step}: {title}",
@@ -3869,7 +3870,8 @@
         "close": "Cerrar",
         "recipeCount": "{count, plural, one {# receta} other {# recetas}}",
         "noRecipesTitle": "Aún no hay automatizaciones",
-        "browseTemplates": "Explorar plantillas"
+        "browseTemplates": "Explorar plantillas",
+        "deadCondition": "Tiene una condición que no puede funcionar tal como está. Ábrela para corregirla."
       },
       "PendingApprovalsPanel": {
         "needsApproval": "Necesita tu aprobación",
@@ -4013,7 +4015,29 @@
         "candidateSource": "Origen del candidato",
         "scorePlaceholder": "Puntuación (0-100)",
         "listPlaceholder": "uno, dos, tres",
-        "valuePlaceholder": "Valor"
+        "valuePlaceholder": "Valor",
+        "stageKinds": {
+          "applied": "Postulado",
+          "screening": "Preselección",
+          "interview": "Entrevista",
+          "offer": "Oferta",
+          "hired": "Contratado",
+          "rejected": "Rechazado",
+          "withdrawn": "Retirado",
+          "custom": "Personalizada"
+        },
+        "anyStageOfKind": "Cualquier etapa de este tipo",
+        "specificStage": "Etapa de una vacante concreta",
+        "jobStage": "{job}: {stage}",
+        "deadField": {
+          "never": "{field} no existe, así que esta condición nunca puede cumplirse.",
+          "always": "{field} no existe, así que siempre está vacío y esta condición se cumple siempre.",
+          "draftOnly": "El reemplazo solo cambia el borrador. Revisa el valor y después publica.",
+          "replace": "Usar {field}",
+          "remove": "Ningún campo guarda esta información. Quita la condición o elige otro campo.",
+          "banner": "Algunas condiciones usan campos que no existen: {fields}.",
+          "review": "Revisar"
+        }
       },
       "documentItemsEditor": {
         "hint": "Cada elemento se convierte en una solicitud al portal.",
@@ -4058,6 +4082,11 @@
         "cancelRun": "Cancelar ejecución",
         "noStepsRecorded": "No hay pasos registrados.",
         "attempts": "{count, plural, one {# intento registrado} other {# intentos registrados}}",
+        "rejectionHold": {
+          "waiting": "En espera hasta que se comunique el rechazo al candidato.",
+          "cancelled": "No se ejecutó: se canceló el correo de rechazo, así que el candidato no lo sabe.",
+          "withdrawn": "No se ejecutó: el rechazo se anuló antes de comunicárselo al candidato."
+        },
         "statusNames": {
           "running": "en curso",
           "succeeded": "completado",
@@ -9804,7 +9833,8 @@
         "enabled": "Fotos del currículum activadas",
         "disabled": "Fotos del currículum desactivadas",
         "title": "Usar la foto del currículum",
-        "description": "Cuando un candidato no ha subido una foto, usa el retrato que aparece en su propio currículum (PDF o Word) como su imagen. La imagen se lee en tu servidor y no se envía nada a terceros. Los reclutadores pueden quitar o reemplazar la foto en cualquier momento."
+        "description": "Cuando un candidato no ha subido una foto, usa el retrato que aparece en su propio currículum (PDF o Word) como su imagen. La imagen se lee en tu servidor y no se envía nada a terceros. Los reclutadores pueden quitar o reemplazar la foto en cualquier momento.",
+        "unavailable": "No está disponible en Cloudflare Workers, que no puede procesar estas imágenes: los candidatos conservan sus iniciales o la foto que subas."
       },
       "harlySignConnectPanel": {
         "updateFailed": "No se pudo actualizar la configuración de firma de ofertas.",
@@ -9980,14 +10010,14 @@
         "dataRetention": "Retención de datos",
         "dataRetentionDescription": "Tiempo que se conservan los datos de los candidatos una vez terminado el proceso de selección.",
         "enforceTitle": "Aplicar automáticamente",
-        "enforceDescription": "Si está activado, una tarea nocturna anonimiza a los candidatos que superan su periodo de retención. Borra su nombre, sus datos de contacto y los datos de su currículum, y elimina sus documentos. Los candidatos contratados y los que estén bajo retención legal siempre se omiten. El historial del proceso se conserva para las métricas. Esta opción viene desactivada por defecto, así que los meses indicados son orientativos hasta que la actives.",
+        "enforceDescription": "Si está activado, una tarea en segundo plano anonimiza a los candidatos que superan su periodo de retención. Borra su perfil, los datos de su currículum y los documentos sin firmar; los documentos que alguien firmó y los de ofertas aceptadas se conservan. Se omiten los candidatos con una candidatura abierta o contratada y quienes tengan un documento que haya estado bajo retención legal. El historial del proceso se conserva para las métricas. Esta opción viene desactivada por defecto, así que los meses indicados son orientativos hasta que la actives.",
         "applicantsMonths": "Candidatos (meses)",
         "applicantsHelpEnforced": "Los candidatos no seleccionados se anonimizan al terminar este periodo.",
         "applicantsHelpPending": "Los candidatos no seleccionados se anonimizarán al terminar este periodo, cuando la aplicación automática esté activada.",
         "talentPoolMonths": "Banco de talento (meses)",
         "talentPoolHelp": "Candidatos que aceptan entrar en tu banco de talento. Requiere un nuevo consentimiento.",
         "auditRetentionMonths": "Retención del registro de auditoría (meses)",
-        "auditRetentionHelp": "La tarea nocturna protegida elimina las evidencias de auditoría. Mínimo 12 meses.",
+        "auditRetentionHelp": "La tarea de retención protegida elimina las evidencias de auditoría. Mínimo 12 meses.",
         "consent": "Consentimiento",
         "consentDescription": "Texto que aparece junto a la casilla de consentimiento del formulario de postulación.",
         "consentCheckboxText": "Texto de la casilla de consentimiento",
@@ -11483,7 +11513,7 @@
           },
           "screeningTaskOnStage": {
             "name": "Crear tarea de preselección al cambiar de etapa",
-            "description": "Cuando una postulación pasa a Preselección telefónica, asigna una tarea de preselección a su responsable."
+            "description": "Cuando una postulación pasa a una etapa de preselección, crea una tarea de preselección."
           },
           "tagVipCandidates": {
             "name": "Etiquetar candidatos con buen encaje",
@@ -11547,7 +11577,11 @@
         "scoreRejectionApprovalRequired": "Una automatización no puede rechazar a un candidato ni borrar sus datos por una puntuación o recomendación de evaluación sin la aprobación de una persona. Añade un paso de aprobación entre la puntuación y esta acción.",
         "actionUnavailable": "{action} no está disponible para ejecutarse.",
         "actionIssue": "Acción {index}: {message}",
-        "graphInvalid": "El grafo del flujo no es válido: {detail}"
+        "graphInvalid": "El grafo del flujo no es válido: {detail}",
+        "conditionFieldReplaced": "El campo de condición {field} no existe. Usa {replacement}.",
+        "conditionFieldUnknown": "El campo de condición {field} no existe. Quita la condición.",
+        "conditionValueMissing": "Elige un valor para la condición sobre {field}.",
+        "conditionOperatorUnsupported": "{field} es una lista. Usa un operador como «incluye» o «tiene valor»."
       },
       "lifecycle": {
         "stages": {
@@ -12927,7 +12961,9 @@
           "wouldRunClock": "Se ejecutaría aquí. El reloj virtual avanzó {minutes} min. No se realizó ningún efecto externo.",
           "wouldRun": "Se ejecutaría aquí. No se realizó ningún efecto externo.",
           "actionUnavailable": "El grafo contiene una acción que no está disponible en este entorno de ejecución.",
-          "sampleFilterMismatch": "El evento de muestra no pasó el filtro del disparador."
+          "sampleFilterMismatch": "El evento de muestra no pasó el filtro del disparador.",
+          "deadFieldNever": "{field} no existe, así que esa condición nunca se cumple.",
+          "deadFieldAlways": "{field} no existe, así que esa condición siempre se cumple."
         },
         "noCandidateToPreview": "No se encontró ningún candidato para previsualizar.",
         "candidateNotFound": "No se encontró el candidato.",
@@ -13618,6 +13654,7 @@
         "eraseStorageFailed": "No se pudieron borrar todos los archivos almacenados del candidato. Inténtalo de nuevo.",
         "signatureProviderUnreachable": "No se pudo conectar con el proveedor de firma externo. Inténtalo de nuevo.",
         "cancelSignatureFailed": "No se pudieron cancelar todas las solicitudes de firma externas. Inténtalo de nuevo.",
+        "cancelZoomFailed": "Zoom no canceló la reunión de la entrevista, así que no se eliminó al candidato. Revisa la conexión con Zoom en Ajustes, Integraciones, y vuelve a intentarlo.",
         "cancelInterviewFailed": "No se pudieron cancelar todos los recursos de entrevista externos. Inténtalo de nuevo.",
         "candidateHired": "Un candidato contratado no se puede mover a la papelera."
       },

@@ -54,6 +54,7 @@ import { graphRunLeases, type RunLease } from "./leases";
 import { graphRunStore } from "./run-store";
 import { actorCanActOnRecords, actorHasPermission } from "./workflow-permissions";
 import { effectiveApprovalPolicy } from "./approval-policy";
+import { rejectionHold } from "../rejection-hold";
 import { actionRejects, startedByScore } from "../score-rejection-guard";
 import {
   literalInput,
@@ -698,6 +699,26 @@ export async function runWorkflowV2(
             : { status: "lost", code: "CONDITION_RETRY_COMMIT_REJECTED" };
         }
         continue;
+      }
+
+      // Before reserving: a held step costs no attempt and no quota.
+      const hold = await rejectionHold({
+        database,
+        workspaceId: lease.workspaceId,
+        run: context.run,
+        actionType: decision.node.actionType,
+        input: decision.input,
+        targetFields:
+          getAutomationTool(decision.node.actionType, decision.node.toolVersion)?.targetFields ?? [],
+      });
+      if (hold?.kind === "wait") {
+        await leases.deferPaused(lease, hold.until, hold.code);
+        return { status: "waiting", code: hold.code };
+      }
+      if (hold) {
+        return (await runStore.stop(lease, hold.code))
+          ? { status: "stopped", code: hold.code }
+          : { status: "lost", code: "STOP_COMMIT_REJECTED" };
       }
 
       const retryingNode = context.run.retryNodeId === decision.node.id;

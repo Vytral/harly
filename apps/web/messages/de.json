@@ -764,6 +764,7 @@
       "periodYear": "/ Jahr",
       "periodMonth": "/ Monat",
       "contextChanged": "Jetzt zu {name}",
+      "removedByRetention": "Diese Nachricht wurde im Rahmen der Datenaufbewahrung entfernt.",
       "mentionCandidate": "Kandidat erwähnen",
       "moreToolStatusesWithIssues": "{label} · {count} weitere ({issues} mit Problemen)",
       "stepLine": "{step}: {title}",
@@ -3869,7 +3870,8 @@
         "close": "Schließen",
         "recipeCount": "{count, plural, one {# Rezept} other {# Rezepte}}",
         "noRecipesTitle": "Noch keine Automatisierungen",
-        "browseTemplates": "Vorlagen durchsuchen"
+        "browseTemplates": "Vorlagen durchsuchen",
+        "deadCondition": "Enthält eine Bedingung, die so nie funktionieren kann. Zum Beheben öffnen."
       },
       "PendingApprovalsPanel": {
         "needsApproval": "Braucht deine Freigabe",
@@ -4013,7 +4015,29 @@
         "candidateSource": "Kandidatenquelle",
         "scorePlaceholder": "Score (0–100)",
         "listPlaceholder": "eins, zwei, drei",
-        "valuePlaceholder": "Wert"
+        "valuePlaceholder": "Wert",
+        "stageKinds": {
+          "applied": "Beworben",
+          "screening": "Vorauswahl",
+          "interview": "Vorstellungsgespräch",
+          "offer": "Angebot",
+          "hired": "Eingestellt",
+          "rejected": "Abgelehnt",
+          "withdrawn": "Zurückgezogen",
+          "custom": "Benutzerdefiniert"
+        },
+        "anyStageOfKind": "Jede Phase dieser Art",
+        "specificStage": "Phase einer bestimmten Stelle",
+        "jobStage": "{job}: {stage}",
+        "deadField": {
+          "never": "{field} gibt es nicht, daher kann diese Bedingung nie zutreffen.",
+          "always": "{field} gibt es nicht, ist also immer leer, und diese Bedingung trifft immer zu.",
+          "draftOnly": "Das Ersetzen ändert nur den Entwurf. Prüfe den Wert und veröffentliche dann.",
+          "replace": "Stattdessen {field} verwenden",
+          "remove": "Kein Feld enthält diese Information. Entferne die Bedingung oder wähle ein anderes Feld.",
+          "banner": "Einige Bedingungen verwenden Felder, die es nicht gibt: {fields}.",
+          "review": "Prüfen"
+        }
       },
       "documentItemsEditor": {
         "hint": "Jeder Eintrag wird zu einer Portal-Anfrage.",
@@ -4058,6 +4082,11 @@
         "cancelRun": "Ausführung abbrechen",
         "noStepsRecorded": "Keine Schritte aufgezeichnet.",
         "attempts": "{count, plural, one {# Versuch erfasst} other {# Versuche erfasst}}",
+        "rejectionHold": {
+          "waiting": "Wartet, bis die Absage der Bewerbung mitgeteilt wurde.",
+          "cancelled": "Nicht ausgeführt: Die Absage-E-Mail wurde abgebrochen, die Absage wurde also nicht mitgeteilt.",
+          "withdrawn": "Nicht ausgeführt: Die Absage wurde zurückgenommen, bevor sie mitgeteilt wurde."
+        },
         "statusNames": {
           "running": "läuft",
           "succeeded": "erfolgreich",
@@ -9804,7 +9833,8 @@
         "enabled": "Foto aus dem Lebenslauf aktiviert",
         "disabled": "Foto aus dem Lebenslauf deaktiviert",
         "title": "Foto aus dem Lebenslauf verwenden",
-        "description": "Hat ein Kandidat kein Foto hochgeladen, wird das Porträt aus seinem eigenen Lebenslauf (PDF oder Word) als Bild verwendet. Das Bild wird auf Ihrem Server gelesen, es wird nichts an Dritte gesendet. Recruiter können das Foto jederzeit entfernen oder ersetzen."
+        "description": "Hat ein Kandidat kein Foto hochgeladen, wird das Porträt aus seinem eigenen Lebenslauf (PDF oder Word) als Bild verwendet. Das Bild wird auf Ihrem Server gelesen, es wird nichts an Dritte gesendet. Recruiter können das Foto jederzeit entfernen oder ersetzen.",
+        "unavailable": "Auf Cloudflare Workers nicht verfügbar, da diese Bilder dort nicht verarbeitet werden können: Kandidaten behalten ihre Initialen oder das Foto, das Sie hochladen."
       },
       "harlySignConnectPanel": {
         "updateFailed": "Einstellungen zur Angebotssignatur konnten nicht aktualisiert werden.",
@@ -9980,14 +10010,14 @@
         "dataRetention": "Datenaufbewahrung",
         "dataRetentionDescription": "Wie lange Kandidatendaten nach Abschluss des Einstellungsprozesses gespeichert bleiben.",
         "enforceTitle": "Automatisch durchsetzen",
-        "enforceDescription": "Wenn aktiviert, anonymisiert ein nächtlicher Hintergrundjob Kandidaten, deren Aufbewahrungsfrist abgelaufen ist. Dabei werden Name, Kontaktdaten und Lebenslaufdaten geschwärzt und Dokumente gelöscht. Eingestellte Kandidaten und Daten unter rechtlicher Sperre werden immer übersprungen. Der Pipeline-Verlauf bleibt für Kennzahlen erhalten. Die Funktion ist standardmäßig deaktiviert. Bis du sie einschaltest, sind die Monatsangaben unten nur Richtwerte.",
+        "enforceDescription": "Wenn aktiviert, anonymisiert ein Hintergrundjob Kandidaten, deren Aufbewahrungsfrist abgelaufen ist. Er löscht Profil, Lebenslaufdaten und nicht unterschriebene Dokumente. Dokumente, die jemand unterschrieben hat, und die angenommener Angebote bleiben erhalten. Kandidaten mit einer offenen oder eingestellten Bewerbung und alle, von denen ein Dokument je unter rechtlicher Sperre stand, werden übersprungen. Der Pipeline-Verlauf bleibt für Kennzahlen erhalten. Die Funktion ist standardmäßig deaktiviert. Bis du sie einschaltest, sind die Monatsangaben unten nur Richtwerte.",
         "applicantsMonths": "Bewerber (Monate)",
         "applicantsHelpEnforced": "Abgelehnte Kandidaten werden nach diesem Zeitraum anonymisiert.",
         "applicantsHelpPending": "Abgelehnte Kandidaten werden nach diesem Zeitraum anonymisiert, sobald die automatische Durchsetzung aktiviert ist.",
         "talentPoolMonths": "Talentpool (Monate)",
         "talentPoolHelp": "Kandidaten, die dem Talentpool zugestimmt haben. Erfordert eine erneute Zustimmung.",
         "auditRetentionMonths": "Aufbewahrung des Audit-Logs (Monate)",
-        "auditRetentionHelp": "Audit-Nachweise werden durch den geschützten nächtlichen Aufbewahrungsjob bereinigt. Mindestens 12 Monate.",
+        "auditRetentionHelp": "Audit-Nachweise werden durch den geschützten Aufbewahrungsjob bereinigt. Mindestens 12 Monate.",
         "consent": "Einwilligung",
         "consentDescription": "Text neben dem Einwilligungs-Kästchen im Bewerbungsformular.",
         "consentCheckboxText": "Text des Einwilligungs-Kästchens",
@@ -11483,7 +11513,7 @@
           },
           "screeningTaskOnStage": {
             "name": "Screening-Aufgabe bei Phasenwechsel erstellen",
-            "description": "Wenn eine Bewerbung in die Phase Telefon-Screening verschoben wird, weise dem Verantwortlichen eine Screening-Aufgabe zu."
+            "description": "Wenn eine Bewerbung in eine Screening-Phase verschoben wird, erstelle eine Screening-Aufgabe."
           },
           "tagVipCandidates": {
             "name": "Passende Kandidaten taggen",
@@ -11547,7 +11577,11 @@
         "scoreRejectionApprovalRequired": "Eine Automatisierung darf Bewerbende nicht ohne Freigabe durch eine Person aufgrund einer Bewertung oder Empfehlung ablehnen oder ihre Daten löschen. Füge zwischen der Bewertung und dieser Aktion einen Freigabeschritt hinzu.",
         "actionUnavailable": "{action} ist zum Ausführen nicht verfügbar.",
         "actionIssue": "Aktion {index}: {message}",
-        "graphInvalid": "Der Workflow-Graph ist ungültig: {detail}"
+        "graphInvalid": "Der Workflow-Graph ist ungültig: {detail}",
+        "conditionFieldReplaced": "Das Bedingungsfeld {field} gibt es nicht. Verwende {replacement}.",
+        "conditionFieldUnknown": "Das Bedingungsfeld {field} gibt es nicht. Entferne die Bedingung.",
+        "conditionValueMissing": "Wähle einen Wert für die Bedingung zu {field}.",
+        "conditionOperatorUnsupported": "{field} ist eine Liste. Verwende einen Operator wie „enthält“ oder „ist gesetzt“."
       },
       "lifecycle": {
         "stages": {
@@ -12927,7 +12961,9 @@
           "wouldRunClock": "Würde hier ausgeführt. Die virtuelle Uhr ist um {minutes} Min. vorgerückt. Es wurden keine externen Aktionen ausgeführt.",
           "wouldRun": "Würde hier ausgeführt. Es wurden keine externen Aktionen ausgeführt.",
           "actionUnavailable": "Der Graph enthält eine Aktion, die in dieser Laufzeit nicht verfügbar ist.",
-          "sampleFilterMismatch": "Das Beispielereignis hat den Filter des Auslösers nicht bestanden."
+          "sampleFilterMismatch": "Das Beispielereignis hat den Filter des Auslösers nicht bestanden.",
+          "deadFieldNever": "{field} gibt es nicht, daher trifft diese Bedingung nie zu.",
+          "deadFieldAlways": "{field} gibt es nicht, daher trifft diese Bedingung immer zu."
         },
         "noCandidateToPreview": "Kein Kandidat für die Vorschau gefunden.",
         "candidateNotFound": "Kandidat nicht gefunden.",
@@ -13618,6 +13654,7 @@
         "eraseStorageFailed": "Nicht alle gespeicherten Dateien des Kandidaten konnten gelöscht werden. Bitte versuche es erneut.",
         "signatureProviderUnreachable": "Der externe Signaturdienst ist nicht erreichbar. Bitte versuche es erneut.",
         "cancelSignatureFailed": "Nicht alle externen Signaturanfragen konnten abgebrochen werden. Bitte versuche es erneut.",
+        "cancelZoomFailed": "Zoom hat das Meeting des Interviews nicht abgesagt, daher wurde der Kandidat nicht gelöscht. Zoom-Verbindung unter Einstellungen, Integrationen prüfen und erneut versuchen.",
         "cancelInterviewFailed": "Nicht alle externen Ressourcen für das Vorstellungsgespräch konnten abgebrochen werden. Bitte versuche es erneut.",
         "candidateHired": "Ein eingestellter Kandidat kann nicht in den Papierkorb verschoben werden."
       },

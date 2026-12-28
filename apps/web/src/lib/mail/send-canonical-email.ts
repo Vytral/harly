@@ -26,6 +26,7 @@ import {
   SuppressedRecipientError,
   type MailDeliveryConflictCode,
 } from "./delivery-state";
+import { bareAddress } from "@/lib/mail/address";
 import { generateMessageId } from "@/lib/email/message-id";
 import { resolveCandidateReplyTo } from "@/lib/email/reply-to";
 import { findBlockingSuppression } from "@/lib/email/suppression";
@@ -53,12 +54,6 @@ export type SendCanonicalEmailInput = {
 };
 
 export { SampleRecipientError, SuppressedRecipientError };
-
-/** The bare address of a `Name <address>` From value. */
-export function bareAddress(from: string): string {
-  const match = from.match(/<([^<>\s]+)>/);
-  return (match ? match[1]! : from).trim();
-}
 
 /** The `In-Reply-To` and `References` headers of a reply, when it answers a stored message. */
 export function replyThreadingHeaders(

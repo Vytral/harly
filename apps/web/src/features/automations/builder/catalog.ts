@@ -151,10 +151,10 @@ export type FieldKindMeta = {
 };
 
 const FIELD_KIND_ROWS: Array<{ kind: FieldKindMeta["kind"]; paths: string[] }> = [
-  { kind: "candidate", paths: ["firstName", "lastName", "email", "location", "source", "headline"] },
-  { kind: "application", paths: ["status", "stage", "jobId", "source"] },
-  { kind: "job", paths: ["title", "department", "location", "employmentType", "workplaceType", "seniority"] },
-  { kind: "ai", paths: ["score", "recommendation", "summary", "tags"] },
+  { kind: "candidate", paths: ["firstName", "lastName", "email", "location", "headline"] },
+  { kind: "application", paths: ["status", "currentStageId", "jobId", "source"] },
+  { kind: "job", paths: ["title", "department", "location", "employmentType", "workplaceType"] },
+  { kind: "ai", paths: ["score", "recommendation", "summary"] },
   { kind: "trigger", paths: ["jobId", "toStageId", "toStageName", "candidateId", "applicationId", "interview.id"] },
   { kind: "literal", paths: [] },
 ];

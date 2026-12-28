@@ -14,6 +14,7 @@ import {
   documents,
   offers,
 } from "@harly/db";
+import { OFFER_LETTER_TARGET_TYPE } from "@harly/db/document-targets";
 
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { hashOfferTerms } from "@/features/offers/core";
@@ -134,7 +135,7 @@ export async function signOfferNatively(input: unknown): Promise<PortalNativeSig
     .where(
       and(
         eq(documentAssociations.workspaceId, session.workspaceId),
-        eq(documentAssociations.targetType, "offer_letter"),
+        eq(documentAssociations.targetType, OFFER_LETTER_TARGET_TYPE),
         eq(documentAssociations.targetId, offer.id),
       ),
     )

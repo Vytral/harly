@@ -1,13 +1,14 @@
+import { createLogger } from "@/lib/logger";
 import {
   convertToModelMessages,
   createUIMessageStreamResponse,
   isStepCount,
-  streamText,
   toUIMessageStream,
   validateUIMessages,
   type InferUITools,
   type UIMessage,
 } from "ai";
+import { streamText } from "@/lib/ai/generate";
 import { AI_NOT_CONFIGURED_CODE } from "@/lib/ai/availability-shared";
 import { z } from "zod";
 
@@ -69,6 +70,8 @@ import { consumeDemoAiDailyBudget, enforceDemoChatIpLimits } from "@/lib/ai/demo
 import { clientIp, enforceRateLimit } from "@/server/api/ratelimit";
 import { isDemoMode } from "@harly/config";
 import { withoutReplayedReasoning } from "@/lib/ai/replay-history";
+
+const log = createLogger("ai-chat");
 
 export const runtime = "nodejs";
 // Self-hosted (no serverless wall): automation builds chain discovery →
@@ -704,12 +707,10 @@ export async function POST(req: Request) {
               isAborted: req.signal.aborted,
             }
           : { message: String(raw), isAborted: req.signal.aborted };
-      console.error("Harly AI chat stream error", {
-        workspaceId,
-        provider: config.provider,
-        modelId: config.modelId,
-        ...details,
-      });
+      log.error(
+        { workspaceId, provider: config.provider, modelId: config.modelId, ...details },
+        "Harly AI chat stream error",
+      );
     },
   });
 
@@ -764,13 +765,14 @@ export async function POST(req: Request) {
           userId,
           candidateId,
           mentionedCandidateIds,
+          newQuestion: messages.at(-1)?.role === "user",
           messages: finalMessages.map((m) => ({
             role: m.role,
             parts: m.parts as unknown[],
           })),
         });
       } catch (error) {
-        console.error("Failed to persist Harly AI conversation", error);
+        log.error({ err: error }, "Failed to persist Harly AI conversation");
       }
     },
   });
@@ -779,7 +781,7 @@ export async function POST(req: Request) {
     stream: uiStream,
     consumeSseStream: ({ stream }) => {
       void consumeSseStream(stream).catch((error) => {
-        console.error("Failed to consume Harly AI SSE stream", error);
+        log.error({ err: error }, "Failed to consume Harly AI SSE stream");
       });
     },
   });

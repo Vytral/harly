@@ -4,7 +4,15 @@ import { and, eq, inArray, isNull, lt, lte, or } from "drizzle-orm";
 
 import { db, offers, signatureEnvelopes, signatureEvents } from "@harly/db";
 
-import { freshEsignContext, getSubmission } from "@/lib/esign/client";
+import {
+  answersForSubmissions,
+  archiveSubmission,
+  DocusealNotFoundError,
+  freshEsignContext,
+  getSubmission,
+  type DocusealSubmission,
+  type EsignConfigLike,
+} from "@/lib/esign/client";
 import {
   canAdvanceSignatureEnvelope,
   signatureEnvelopeStatusForEvent,
@@ -13,7 +21,7 @@ import {
 } from "@/lib/esign/signature-state";
 import { syncDocumentsForEnvelope } from "@/lib/esign/webhook-sync";
 import { applyOfferSignatureOutcome } from "@/features/offers/signature-decision";
-import { revokeProviderSubmission } from "@/lib/esign/offer-cycle";
+import { persistSignedDocumentForEnvelope } from "@/lib/esign/signed-artifact";
 import { failureRetryDelayMs } from "@/lib/esign/reconcile-backoff";
 import { createLogger } from "@/lib/logger";
 
@@ -88,17 +96,161 @@ async function finishEnvelope(input: {
     .where(eq(signatureEnvelopes.id, input.envelopeId));
 }
 
+type Envelope = typeof signatureEnvelopes.$inferSelect;
+
+/** Nobody can sign it any more at the provider. */
+function isClosedAtProvider(remote: DocusealSubmission) {
+  return Boolean(remote.archived_at) || ["archived", "expired", "voided"].includes(remote.status ?? "");
+}
+
+function isSignedAtProvider(remote: DocusealSubmission) {
+  return remote.status === "completed" || Boolean(remote.completed_at);
+}
+
+/** A request DocuSeal no longer has cannot come back: look again rarely. */
+const GONE_RECHECK_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * The provider's view of the request. For one voided in Harly, a submission
+ * deleted there counts as closed there.
+ */
+async function providerState(ctx: EsignConfigLike, envelope: Envelope) {
+  try {
+    return { remote: await getSubmission(ctx, envelope.providerEnvelopeId), gone: false };
+  } catch (error) {
+    if (!(error instanceof DocusealNotFoundError)) throw error;
+    const [local] = await db
+      .select({ status: signatureEnvelopes.status })
+      .from(signatureEnvelopes)
+      .where(eq(signatureEnvelopes.id, envelope.id));
+    if (local?.status !== "voided" || !(await answersForSubmissions(ctx))) throw error;
+    const remote: DocusealSubmission = { id: Number(envelope.providerEnvelopeId), status: "archived", submitters: [] };
+    return { remote, gone: true };
+  }
+}
+
+/** The offer outcome of a finished signature, when an offer is still waiting. */
+async function applyToOffer(
+  envelope: Envelope,
+  remote: DocusealSubmission,
+  decision: "accepted" | "declined",
+  eventId: string | null,
+) {
+  const [offer] = await db
+    .select({ id: offers.id, status: offers.status })
+    .from(offers)
+    .where(
+      and(
+        eq(offers.workspaceId, envelope.workspaceId),
+        or(
+          eq(offers.signatureEnvelopeRefId, envelope.id),
+          eq(offers.esignSubmissionId, envelope.providerEnvelopeId),
+        ),
+      ),
+    )
+    .limit(1);
+  if (offer?.status !== "sent") return;
+  const submitterDeclineReason = remote.submitters.find((s) => s.decline_reason)?.decline_reason ?? null;
+  // The signing moment decides expiry; a signature the offer cannot
+  // take is recorded and the recruiter notified, not retried forever.
+  const outcome = await applyOfferSignatureOutcome({
+    workspaceId: envelope.workspaceId,
+    offerId: offer.id,
+    decision,
+    source: "reconciliation",
+    signedAt: decision === "accepted" ? toDateOrNull(remote.completed_at) : toDateOrNull(remote.submitters.find((s) => s.declined_at)?.declined_at),
+    declineReason: submitterDeclineReason,
+  });
+  if (!outcome.applied && eventId) {
+    await db
+      .update(signatureEvents)
+      .set({ processingError: `Not applied: ${outcome.reason}` })
+      .where(eq(signatureEvents.id, eventId));
+  }
+}
+
+/**
+ * Save the signed copy of a voided request, once: a copy an admin deletes later
+ * stays deleted.
+ */
+async function saveLateSignature(envelope: Envelope) {
+  const eventKey = `late-signature:${envelope.id}`;
+  const [done] = await db
+    .select({ id: signatureEvents.id })
+    .from(signatureEvents)
+    .where(and(eq(signatureEvents.workspaceId, envelope.workspaceId), eq(signatureEvents.eventKey, eventKey)));
+  if (done) return;
+  const saved = await persistSignedDocumentForEnvelope(envelope.workspaceId, envelope.providerEnvelopeId, envelope.id, "reconciliation");
+  if (!saved) {
+    log.warn({ submissionId: envelope.providerEnvelopeId }, "a voided request was signed; the signed copy is only at DocuSeal");
+    return;
+  }
+  const now = new Date();
+  await db
+    .insert(signatureEvents)
+    .values({
+      workspaceId: envelope.workspaceId,
+      envelopeId: envelope.id,
+      eventKey,
+      eventType: "late_signature_saved",
+      generatedAt: now,
+      payload: { documentId: saved },
+      processedAt: now,
+    })
+    .onConflictDoNothing();
+}
+
+/**
+ * A request voided in Harly (or already known as withdrawn). The provider's
+ * status never flows back into the documents: an open request is archived
+ * there, and a signature that got in first is saved, because a signed document
+ * is evidence of an agreement. Throws to be retried.
+ */
+async function settleVoidedEnvelope(
+  ctx: EsignConfigLike,
+  envelope: Envelope,
+  remote: DocusealSubmission,
+  eventId: string | null,
+) {
+  const submissionId = envelope.providerEnvelopeId;
+  let state = remote;
+  if (!isSignedAtProvider(state) && !isClosedAtProvider(state) && state.status !== "declined") {
+    try {
+      await archiveSubmission(ctx, submissionId);
+    } catch (error) {
+      state = await getSubmission(ctx, submissionId);
+      if (!isClosedAtProvider(state) && !isSignedAtProvider(state)) throw error;
+    }
+    // It may have been signed while the archive was on its way.
+    state = await getSubmission(ctx, submissionId);
+  }
+  if (isSignedAtProvider(state)) {
+    await saveLateSignature(envelope);
+    await applyToOffer(envelope, state, "accepted", eventId);
+  } else if (isClosedAtProvider(state)) {
+    // Releases what waited for the request; documents of a voided one stay as they are.
+    await syncDocumentsForEnvelope({
+      workspaceId: envelope.workspaceId,
+      envelopeId: submissionId,
+      signatureEnvelopeId: envelope.id,
+      signatureStatus: "declined",
+      actorId: null,
+      source: "reconciliation",
+    });
+  }
+}
+
 export async function reconcileEnvelope(
-  envelope: typeof signatureEnvelopes.$inferSelect,
+  envelope: Envelope,
   options: { onDemand?: boolean } = {},
 ) {
   const now = new Date();
   // A candidate waiting on the page must not push the cron's backoff out.
-  const attempts = envelope.reconcileAttempts + (options.onDemand ? 0 : 1);
+  let attempts = envelope.reconcileAttempts + (options.onDemand ? 0 : 1);
   try {
     const ctx = await freshEsignContext(envelope.workspaceId);
     if (!ctx) throw new Error("DocuSeal connection is unavailable.");
-    const remote = await getSubmission(ctx, envelope.providerEnvelopeId);
+    const { remote, gone } = await providerState(ctx, envelope);
 
     const eventName = signatureEventForProviderStatus(remote.status);
     const nextStatus = signatureEnvelopeStatusForEvent(eventName ?? "");
@@ -134,12 +286,27 @@ export async function reconcileEnvelope(
       reconciliationEventId = existingEvent?.id ?? null;
     }
 
-    if (nextStatus) {
+    // Read again: it may have been voided since it was claimed.
+    const [local] = await db
+      .select({ status: signatureEnvelopes.status })
+      .from(signatureEnvelopes)
+      .where(eq(signatureEnvelopes.id, envelope.id))
+      .limit(1);
+    if (!local) throw new Error("Signature envelope disappeared during reconciliation.");
+    let nextCheck = signatureReconcileDelayMs(remote.status);
+
+    if (local.status === "voided") {
+      await settleVoidedEnvelope(ctx, envelope, remote, reconciliationEventId);
+      // Nothing left to chase; the count is of consecutive failures.
+      attempts = 0;
+      nextCheck = gone ? GONE_RECHECK_MS : signatureReconcileDelayMs("archived");
+    } else if (nextStatus) {
       await db.transaction(async (tx) => {
         const [current] = await tx
           .select({ status: signatureEnvelopes.status })
           .from(signatureEnvelopes)
           .where(eq(signatureEnvelopes.id, envelope.id))
+          .for("update")
           .limit(1);
         if (!current) throw new Error("Signature envelope disappeared during reconciliation.");
         const values: Partial<typeof signatureEnvelopes.$inferInsert> = {
@@ -174,47 +341,8 @@ export async function reconcileEnvelope(
       });
 
       if (nextStatus === "completed" || nextStatus === "declined") {
-        const [offer] = await db
-          .select({ id: offers.id, status: offers.status })
-          .from(offers)
-          .where(
-            and(
-              eq(offers.workspaceId, envelope.workspaceId),
-              or(
-                eq(offers.signatureEnvelopeRefId, envelope.id),
-                eq(offers.esignSubmissionId, envelope.providerEnvelopeId),
-              ),
-            ),
-          )
-          .limit(1);
-        if (offer?.status === "sent") {
-          const submitterDeclineReason = remote.submitters.find((s) => s.decline_reason)?.decline_reason ?? null;
-          // The signing moment decides expiry; a signature the offer cannot
-          // take is recorded and the recruiter notified, not retried forever.
-          const outcome = await applyOfferSignatureOutcome({
-            workspaceId: envelope.workspaceId,
-            offerId: offer.id,
-            decision: nextStatus === "completed" ? "accepted" : "declined",
-            source: "reconciliation",
-            signedAt: nextStatus === "completed" ? toDateOrNull(remote.completed_at) : toDateOrNull(remote.submitters.find((s) => s.declined_at)?.declined_at),
-            declineReason: submitterDeclineReason,
-          });
-          if (!outcome.applied && reconciliationEventId) {
-            await db
-              .update(signatureEvents)
-              .set({ processingError: `Not applied: ${outcome.reason}` })
-              .where(eq(signatureEvents.id, reconciliationEventId));
-          }
-        }
+        await applyToOffer(envelope, remote, nextStatus === "completed" ? "accepted" : "declined", reconciliationEventId);
       }
-    } else if (envelope.status === "voided" && !["archived", "expired"].includes(remote.status ?? "") && !remote.archived_at) {
-      // Withdrawn or expired locally but the provider request is still open:
-      // finish the revocation the withdraw/expiry step could not complete.
-      await revokeProviderSubmission({
-        workspaceId: envelope.workspaceId,
-        submissionId: envelope.providerEnvelopeId,
-        envelopeId: envelope.id,
-      });
     }
 
     if (reconciliationEventId) {
@@ -227,7 +355,7 @@ export async function reconcileEnvelope(
       envelopeId: envelope.id,
       attempts,
       now,
-      nextAt: new Date(now.getTime() + signatureReconcileDelayMs(remote.status)),
+      nextAt: new Date(now.getTime() + nextCheck),
     });
     return "succeeded" as const;
   } catch (error) {

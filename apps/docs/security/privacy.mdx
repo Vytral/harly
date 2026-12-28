@@ -9,60 +9,221 @@ steps, not legal advice.
 
 ## Retention settings
 
-Set retention periods before you start collecting candidate data. Once a
-retention period expires, the scheduler's `retention-enforcement` job marks the
-affected records for deletion.
+Set retention periods before you start collecting candidate data. With
+automatic enforcement on, the scheduler's `retention-enforcement` job
+anonymizes candidates past their period. With it off, which is the default,
+the periods are only a record of your policy.
 
 <Steps>
   <Step title="Open retention settings">
-    Go to **Settings → Legal → Retention**.
+    Go to **Settings → Legal** and find **Data Retention**.
   </Step>
-  <Step title="Set periods for each purpose">
-    Configure a retention period for each data category:
-
-    | Category | Recommended starting point |
-    | --- | --- |
-    | Active candidates (hired) | Duration of employment + local legal minimum |
-    | Active candidates (rejected) | 6–12 months (check local law) |
-    | Talent pool entries | 12–24 months with renewal consent |
-    | Application files (CVs, cover letters) | Match the application period |
-
-    These are starting points. Your legal or HR team must confirm the correct
-    periods for your jurisdiction and sector.
+  <Step title="Set the periods">
+    Set one period in months for applicants and one for people in the talent
+    pool. The period counts from the last change to the candidate or their
+    applications. Your legal or HR team must confirm the correct periods for
+    your jurisdiction and sector.
   </Step>
-  <Step title="Test with a sample record">
-    After setting periods, find an old test candidate, manually set their record
-    to expired, and confirm the retention job removes it in the next scheduler
-    cycle (runs every minute).
+  <Step title="Back up, then turn enforcement on">
+    The job runs every minute and cannot be undone. To try it first, restore a
+    backup on a separate installation.
   </Step>
 </Steps>
 
 ### What anonymization removes
 
-Automatic enforcement anonymizes the candidate instead of deleting the record:
+Automatic enforcement anonymizes the candidate instead of deleting the record.
+It removes information about the person and keeps what happened. It cannot be
+undone, so back up your database and file storage before you turn it on, and
+before an upgrade that widens what it removes.
 
-- **Removed:** the profile, documents and resume files, the cover letter,
-  application answers and the profile snapshot stored with each application, the
-  rejection note, messages and synced mail filed under the candidate, portal
-  access and portal notifications, evaluations, and the copies held in the email
-  queue, notifications, webhook deliveries and activity details.
-- **Kept for metrics:** the application's job, source, dates, outcome and
-  rejection reason code, and its stage history.
-- **Not covered:** text your team wrote, such as candidate notes, scorecard
-  comments, interview notes, tasks and offers, plus consent records, automation
-  run history and the audit log. Delete the candidate to remove what is linked to
-  the record.
+- **Removed:** the profile, resume files and unsigned documents, the cover
+  letter, application answers and the profile snapshot stored with each
+  application, the rejection note, messages and synced mail filed under the
+  candidate, portal access and portal notifications, saved signature images,
+  their tags, evaluations, and the copies held in the email queue,
+  notifications, webhook deliveries, inbound webhooks, stored API results and
+  activity details. Copies made before two records were merged, which carry the
+  id of the duplicate, are included.
+- **Removed, the record stays:** what your team wrote. Candidate notes, task
+  titles and document request titles read "Redacted". Scorecard comments and any
+  notes inside a criterion are removed. Interview titles, locations, notes,
+  messages and briefs, feedback request notes, offer notes, decline reasons and
+  approval comments, referral notes and talent pool reasons are emptied.
+- **Kept for metrics:** authors, dates, scores, ratings, criterion names,
+  statuses, outcomes and the number of records. The application's job, source,
+  dates, outcome and rejection reason code, its stage history, and the offered
+  title, salary and equity. Criterion names and equity are free text, so they
+  keep whatever was typed into them.
 
-Candidates anonymized by an earlier version are cleaned up by later runs, in
-batches. When another candidate record or a teammate uses the same email address,
-copies that can only be matched by that address are kept, because they could
-belong to the other person.
+### Signed documents
+
+Retention does not delete a document, its versions, files or certificate when:
+
+| Situation | Kept |
+| --- | --- |
+| Draft, or sent and not signed by anyone (opened or not) | No |
+| Signed by at least one person, not completed | Yes |
+| Completed | Yes |
+| Declined, voided or expired with no signature | No |
+| Declined, voided or expired after someone signed | Yes |
+| Marked signed by hand | Yes |
+| Document of an accepted offer | Yes |
+
+Offer letters that Harly generates for native signing are documents of the
+candidate, the ones a newer letter replaced included: an unsigned one is deleted
+with its file, a signed or partly signed one is kept, and so is the current
+letter of an accepted offer. A legal hold on a letter protects the candidate
+like any other hold.
+
+A signature request still open for the candidate, for a document or an offer,
+is closed, so nobody is reminded or asked to sign. Signatures already given stay
+as they are. A request sent through DocuSeal is closed in Harly at once, and the
+reconciliation job then archives it on DocuSeal. While DocuSeal cannot be
+reached or the connection is turned off, the job retries, and the signing link
+keeps working there. If the person signed on DocuSeal before the archive got
+there, the signed copy is saved in Harly as a retained document: a signature
+given is kept like any other. A request that DocuSeal no longer has counts as
+closed.
+
+A kept document is renamed to "Retained document" and stays attached to the
+anonymized candidate. **It still identifies the person:** the file's content, the
+signature request with the signers' names, email addresses, subject and original
+file name, the certificate, the signature events and any hand-signing note are
+unchanged. The candidate's activity entry records how many documents were kept
+and why.
+
+How long you must or may keep a signed agreement depends on your country and on
+the agreement. Check this yourself. To delete a kept document, an owner or admin
+removes it from **Documents**. The signature request record and its signer
+details remain.
+
+Version 0.6.4 and earlier deleted a document without closing its DocuSeal
+request. Offer requests are closed after the upgrade. A request for another
+document can no longer be traced to a person, so find and archive those in
+DocuSeal yourself. This lists the open requests whose document is gone:
+
+```bash
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+select e.provider_envelope_id as docuseal_submission, e.sent_at from signature_envelopes e
+where e.provider = 'docuseal' and e.kind = 'document' and e.status in ('sent', 'delivered')
+  and not exists (select 1 from documents d
+    where d.signature_envelope_ref_id = e.id or d.signature_envelope_id = e.provider_envelope_id);
+SQL
+```
+
+Before 0.6.5, permanently deleting a candidate left their offer letters and the
+files behind, and deleting a job still leaves the letters of its offers. They
+belong to no record any more. This lists them; delete those nobody signed from
+**Documents**:
+
+```bash
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+select d.id, d.name, d.signature_status, d.created_at from documents d
+inner join document_associations a on a.document_id = d.id
+where a.target_type in ('offer', 'offer_letter', 'offer_letter_superseded')
+  and not exists (select 1 from offers o where o.id = a.target_id)
+  and not exists (select 1 from document_associations other
+    where other.document_id = d.id and other.id <> a.id);
+SQL
+```
+
+### Harly AI chats
+
+A chat only about the candidate is deleted. In a chat that is also about other
+people, a message is replaced with "This message was removed under data
+retention." unless it is clear that it does not concern the candidate. That can
+remove more than strictly needed. The chat still opens and you can continue it.
+A browser tab left open does not bring removed messages back when you continue
+the chat in it. What you then send or retry is stored as a new message.
+
+### Automations
+
+Payloads, context, step results and errors of runs about the candidate are
+emptied, and unfinished runs and queued AI jobs are cancelled. A run that also
+covers other candidates loses only this candidate's data and continues. While a
+run about the candidate is executing, retention waits for the next pass.
+
+### What is not removed
+
+- Consent records, the audit log, signature records, the notes on data-subject
+  requests and the email suppression list. These can name the candidate. Delete
+  them by your own policy if you have no reason to keep them.
+- Text that is not linked to the candidate, such as a job's closing reason or a
+  chat that mentions them only by name and was never linked to them.
+- Documents attached to an offer and also to a job, the workspace or another
+  record.
+- Events already created in external calendars and other connected tools.
+
+A candidate with an open or hired application is not anonymized. Neither is one
+with a document that has ever been under a legal hold, released or not.
+
+### How runs work
+
+A run works through the candidates in groups of ten and stops starting work
+after about 20 seconds, leaving the rest for the next one, so a large backlog
+takes several runs. Finding the copies of a group reads whole tables; on a very
+large installation a run takes one group, or longer than 20 seconds, and the
+scheduler waits up to two minutes for it. About ten minutes after
+anonymizing a candidate, a later run goes over them once more to catch anything
+that was still being written. By then their address is erased, so that pass, and
+the clean-up of earlier versions below, finds copies by record ids only.
+
+Candidates anonymized by an earlier version are cleaned up the same way, once,
+also where retention has since been turned off, except those who now have an
+open or hired application or a legal hold. Their names were already erased,
+so in shared chats every message that does not clearly concern someone else is
+removed. Documents that an earlier version deleted, signed ones included, cannot
+be recovered. When another candidate record or a teammate uses the same email
+address, copies that can only be matched by that address are kept, because they
+could belong to the other person.
 
 ## Data-subject requests (DSARs)
 
 Candidates have the right to request a copy of their data or request deletion.
 The [candidate portal](/product/candidate-portal) surfaces both controls to
 candidates directly.
+
+### The portal download is not a full access response
+
+Candidates download their data from the portal by themselves, at once, and
+nobody reviews it first. It therefore holds what they gave you and what they
+sent or received: profile, applications, answers, evaluations, their files, the
+resume of each application, consents, and mail to or from them.
+
+It leaves out what your team wrote for itself: notes, tags, mail between
+teammates with its attachments, and other files your team uploaded. The download
+says how many messages and files were left out.
+
+Mail counts as theirs when it was written in Harly by or to them, or was sent
+from or to an address Harly has on record for them: the one on their profile,
+the one on each application, those their offers were sent to for signature, and
+those they signed in with to download their data.
+
+An address of your team never counts, so that nothing written inside your team
+can leave this way. That means an address of a user (former members included) or
+of somebody invited, one the workspace sends or receives with (sender, SMTP and
+IMAP accounts, mailbox, connected calendar and meeting accounts), and any
+address at the domain of your sender address, mailbox or reply addresses, unless
+that is a public mail provider.
+
+This applies to the profile address too. For an internal applicant, or a profile
+where a colleague's address was typed by mistake, mail to or from that address
+cannot be told apart from the team's own, so none of it is included: only what
+was written in Harly and their other, outside addresses. Send the rest by hand
+after reading it.
+
+The download also leaves out:
+
+- mail from or to another address of theirs;
+- mail that only had them in copy, because Harly does not store who was copied;
+- a resume your team uploaded for a person who has no application.
+
+A **formal access request** can cover more. Depending on the law that applies to
+you, internal opinions such as tags, notes and mail about the person may have to
+be disclosed, in whole or in part. Do not answer one with the portal download
+alone: a person with the right permission has to collect the rest, review it for
+other people's data, and send it.
 
 When a request comes in:
 
@@ -77,8 +238,13 @@ When a request comes in:
     delay to the requester with a reason.
   </Step>
   <Step title="Export or delete">
-    **Export:** From the candidate record, use **Export data**. Send the export
-    to the requester through a secure channel, not unencrypted email.
+    **Export:** Harly has no single button that builds a complete file for a
+    formal request. Collect it from the dashboard: the candidate's record
+    (profile, notes, tags, evaluations, documents and activity), their
+    conversations in the inbox, the candidates CSV (needs `candidates:export`,
+    and includes tags), and the consent report (needs `dsar:manage`). Remove
+    what concerns other people, note what you withheld and why, and send it
+    through a secure channel, not unencrypted email.
 
     **Delete:** From the candidate record, use **Delete candidate**. This
     removes the record, applications, files, and personal data. It cannot be

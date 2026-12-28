@@ -1,3 +1,4 @@
+import { createLogger } from "@/lib/logger";
 import "server-only";
 
 import { createHash } from "node:crypto";
@@ -18,6 +19,8 @@ import { buildCandidateAiContext, type AnonymizationSettings } from "@/lib/ai/ca
 import { cosineSimilarity, embedText, EMBEDDING_MODEL_ID } from "@/lib/ai/embeddings";
 import { loadResumeText } from "@/lib/resume/load-resume-text";
 import { enforceRateLimit } from "@/server/api/ratelimit";
+
+const log = createLogger("candidate-matching");
 
 function hashText(text: string): string {
   return createHash("sha256").update(text).digest("hex");
@@ -309,7 +312,7 @@ export async function indexCandidateBatch(
       await ensureCandidateEmbedding(config, workspaceId, candidateId);
       succeeded++;
     } catch (error) {
-      console.error("Could not embed candidate", candidateId, error);
+      log.error({ err: error, candidateId }, "Could not embed candidate");
       failed++;
     }
   }

@@ -6,12 +6,15 @@ import { and, eq, isNull, or } from "drizzle-orm";
 
 import {
   activityEvents,
+  candidates,
   db,
   documentAssociations,
   documentVersions,
   documents,
   offers,
   signatureArtifacts,
+  signatureEnvelopes,
+  signatureEvents,
 } from "@harly/db";
 
 import {
@@ -23,10 +26,48 @@ import {
   type EsignConfigLike,
 } from "@/lib/esign/client";
 import { createLogger } from "@/lib/logger";
+import { RETAINED_NAME } from "@/features/candidates/retention-documents";
 import { createDocumentStorageKey } from "@/lib/storage-validation";
 import { storage } from "@/lib/storage";
 
 const log = createLogger("esign-signed-artifact");
+
+async function savedDocumentOf(workspaceId: string, signatureEnvelopeId: string) {
+  const [artifact] = await db
+    .select({ documentId: signatureArtifacts.documentId })
+    .from(signatureArtifacts)
+    .where(
+      and(
+        eq(signatureArtifacts.workspaceId, workspaceId),
+        eq(signatureArtifacts.envelopeId, signatureEnvelopeId),
+        eq(signatureArtifacts.kind, "signed_document"),
+      ),
+    )
+    .limit(1);
+  return artifact?.documentId ?? null;
+}
+
+async function isAnonymized(candidateId: string) {
+  const [candidate] = await db
+    .select({ anonymizedAt: candidates.anonymizedAt })
+    .from(candidates)
+    .where(eq(candidates.id, candidateId));
+  return Boolean(candidate?.anonymizedAt);
+}
+
+/** Whose request this was, when retention voided it (`closeOpenSignatures`). */
+async function retainedCandidateId(workspaceId: string, signatureEnvelopeId: string) {
+  const [event] = await db
+    .select({ payload: signatureEvents.payload })
+    .from(signatureEvents)
+    .where(
+      and(
+        eq(signatureEvents.workspaceId, workspaceId),
+        eq(signatureEvents.eventKey, `retention:${signatureEnvelopeId}:voided`),
+      ),
+    );
+  return (event?.payload as { candidateId?: string } | undefined)?.candidateId ?? null;
+}
 
 async function removeGeneratedArtifacts(keys: Array<string | null>) {
   await Promise.all(
@@ -56,18 +97,8 @@ async function signedDocumentSavedConcurrently(
     constraint_name?: string;
   };
   if (code === "23505" && constraint === "signature_artifacts_envelope_kind_idx") {
-    const [winner] = await db
-      .select({ documentId: signatureArtifacts.documentId })
-      .from(signatureArtifacts)
-      .where(
-        and(
-          eq(signatureArtifacts.workspaceId, workspaceId),
-          eq(signatureArtifacts.envelopeId, signatureEnvelopeId),
-          eq(signatureArtifacts.kind, "signed_document"),
-        ),
-      )
-      .limit(1);
-    if (winner?.documentId) return winner.documentId;
+    const winner = await savedDocumentOf(workspaceId, signatureEnvelopeId);
+    if (winner) return winner;
   }
   throw error;
 }
@@ -124,6 +155,8 @@ export async function persistSignedDocumentForEnvelope(
     )
     .limit(1);
   if (existing) return existing.id;
+  const saved = await savedDocumentOf(workspaceId, signatureEnvelopeId);
+  if (saved) return saved;
 
   let [offer] = await db
     .select({
@@ -155,6 +188,20 @@ export async function persistSignedDocumentForEnvelope(
           eq(offers.esignSubmissionId, submissionId),
         ),
       )
+      .limit(1);
+  }
+  if (!offer) {
+    // A replaced or closed request: the offer no longer points at it.
+    [offer] = await db
+      .select({
+        id: offers.id,
+        candidateId: offers.candidateId,
+        createdById: offers.createdById,
+        title: offers.title,
+      })
+      .from(signatureEnvelopes)
+      .innerJoin(offers, eq(offers.id, signatureEnvelopes.offerId))
+      .where(and(eq(signatureEnvelopes.workspaceId, workspaceId), eq(signatureEnvelopes.id, signatureEnvelopeId)))
       .limit(1);
   }
   if (!offer) {
@@ -197,14 +244,16 @@ export async function persistSignedDocumentForEnvelope(
     }
   }
 
+  const retained = await isAnonymized(offer.candidateId);
+
   try {
     return await db.transaction(async (tx) => {
     const [created] = await tx
       .insert(documents)
       .values({
         workspaceId,
-        name: "Offer signed — " + offer.title,
-        originalName: "Offer signed.pdf",
+        name: retained ? RETAINED_NAME : "Offer signed — " + offer.title,
+        originalName: retained ? "retained-document.pdf" : "Offer signed.pdf",
         mimeType: "application/pdf",
         sizeBytes: bytes.byteLength,
         checksum,
@@ -214,7 +263,7 @@ export async function persistSignedDocumentForEnvelope(
         signatureProvider: "docuseal",
         signatureEnvelopeId: submissionId,
         signatureEnvelopeRefId: signatureEnvelopeId,
-        signatureUrl: getDocusealSubmissionUrl(ctx.baseUrl, submissionId),
+        signatureUrl: retained ? null : getDocusealSubmissionUrl(ctx.baseUrl, submissionId),
         ownerId: offer.createdById,
         createdById: offer.createdById,
       })
@@ -308,19 +357,6 @@ async function persistSignedDocumentForDocumentEnvelope(
   signatureEnvelopeId: string,
   source: "webhook" | "reconciliation" = "webhook",
 ): Promise<string | null> {
-  const [existingArtifact] = await db
-    .select({ documentId: signatureArtifacts.documentId })
-    .from(signatureArtifacts)
-    .where(
-      and(
-        eq(signatureArtifacts.workspaceId, workspaceId),
-        eq(signatureArtifacts.envelopeId, signatureEnvelopeId),
-        eq(signatureArtifacts.kind, "signed_document"),
-      ),
-    )
-    .limit(1);
-  if (existingArtifact?.documentId) return existingArtifact.documentId;
-
   const [sourceDoc] = await db
     .select({
       id: documents.id,
@@ -358,7 +394,18 @@ async function persistSignedDocumentForDocumentEnvelope(
       .limit(1);
     sourceDocument = byEnvelopeId;
   }
-  if (!sourceDocument) return null;
+  const candidateId = await retainedCandidateId(workspaceId, signatureEnvelopeId);
+  // Retention erases what was not known to be signed. The signed copy is filed
+  // under the person it was about.
+  if (!sourceDocument && !candidateId) return null;
+  const retained = Boolean(candidateId) || sourceDocument?.name === RETAINED_NAME;
+  const original = sourceDocument ?? {
+    id: null,
+    name: RETAINED_NAME,
+    originalName: "retained-document.pdf",
+    ownerId: null,
+    createdById: null,
+  };
 
   const ctx = await freshEsignContext(workspaceId);
   if (!ctx) throw new Error("DocuSeal connection is unavailable.");
@@ -366,8 +413,8 @@ async function persistSignedDocumentForDocumentEnvelope(
   const bytes = await downloadDocusealFile(ctx, combinedUrl);
   const checksum = createHash("sha256").update(bytes).digest("hex");
 
-  const baseName = (sourceDocument.originalName.replace(/\.[^.]+$/, "") || sourceDocument.name).slice(0, 180);
-  const signedOriginalName = `${baseName} — signed.pdf`;
+  const baseName = (original.originalName.replace(/\.[^.]+$/, "") || original.name).slice(0, 180);
+  const signedOriginalName = retained ? "retained-document.pdf" : `${baseName} — signed.pdf`;
   const storageKey = createDocumentStorageKey(workspaceId, signedOriginalName);
   await storage.put(storageKey, bytes, "application/pdf");
 
@@ -394,15 +441,17 @@ async function persistSignedDocumentForDocumentEnvelope(
     }
   }
 
-  const sourceAssociationRows = await db
-    .select({ targetType: documentAssociations.targetType, targetId: documentAssociations.targetId })
-    .from(documentAssociations)
-    .where(
-      and(
-        eq(documentAssociations.workspaceId, workspaceId),
-        eq(documentAssociations.documentId, sourceDocument.id),
-      ),
-    );
+  const sourceAssociationRows = original.id
+    ? await db
+        .select({ targetType: documentAssociations.targetType, targetId: documentAssociations.targetId })
+        .from(documentAssociations)
+        .where(
+          and(
+            eq(documentAssociations.workspaceId, workspaceId),
+            eq(documentAssociations.documentId, original.id),
+          ),
+        )
+    : [{ targetType: "candidate" as const, targetId: candidateId }];
 
   try {
     return await db.transaction(async (tx) => {
@@ -410,7 +459,7 @@ async function persistSignedDocumentForDocumentEnvelope(
       .insert(documents)
       .values({
         workspaceId,
-        name: `${sourceDocument.name} — signed`.slice(0, 255),
+        name: retained ? RETAINED_NAME : `${original.name} — signed`.slice(0, 255),
         originalName: signedOriginalName,
         mimeType: "application/pdf",
         sizeBytes: bytes.byteLength,
@@ -421,9 +470,9 @@ async function persistSignedDocumentForDocumentEnvelope(
         signatureProvider: "docuseal",
         signatureEnvelopeId: submissionId,
         signatureEnvelopeRefId: signatureEnvelopeId,
-        signatureUrl: getDocusealSubmissionUrl(ctx.baseUrl, submissionId),
-        ownerId: sourceDocument.ownerId,
-        createdById: sourceDocument.createdById,
+        signatureUrl: retained ? null : getDocusealSubmissionUrl(ctx.baseUrl, submissionId),
+        ownerId: original.ownerId,
+        createdById: original.createdById,
       })
       .returning({ id: documents.id });
     if (!created) throw new Error("Signed document could not be saved.");
@@ -437,7 +486,7 @@ async function persistSignedDocumentForDocumentEnvelope(
         storageKey,
         sizeBytes: bytes.byteLength,
         checksum,
-        uploadedById: sourceDocument.createdById,
+        uploadedById: original.createdById,
       })
       .returning({ id: documentVersions.id });
     await tx.insert(signatureArtifacts).values({
@@ -467,19 +516,19 @@ async function persistSignedDocumentForDocumentEnvelope(
 
     const associations = (sourceAssociationRows.length > 0
       ? sourceAssociationRows
-      : [{ targetType: "workspace", targetId: null }]
+      : [{ targetType: "workspace" as const, targetId: null }]
     ).map((row) => ({
       workspaceId,
       documentId: created.id,
       targetType: row.targetType,
       targetId: row.targetId,
-      createdById: sourceDocument.createdById,
+      createdById: original.createdById,
     }));
     await tx.insert(documentAssociations).values(associations);
 
     await tx.insert(activityEvents).values({
       workspaceId,
-      actorId: sourceDocument.createdById,
+      actorId: original.createdById,
       entityType: "document",
       entityId: created.id,
       type: "document.uploaded",
@@ -489,7 +538,7 @@ async function persistSignedDocumentForDocumentEnvelope(
         signatureEnvelopeId,
         signatureStatus: "signed",
         source,
-        sourceDocumentId: sourceDocument.id,
+        sourceDocumentId: original.id,
         hasCompletionCertificate: Boolean(certificateBytes),
       },
     });
