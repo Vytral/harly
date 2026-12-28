@@ -52,7 +52,8 @@ export type InterviewSyncProvider =
   | "google_calendar"
   | "zoom"
   | "microsoft_teams"
-  | "jitsi";
+  | "jitsi"
+  | "outlook_calendar";
 export type InterviewSyncOperation = "upsert" | "cancel";
 export type InterviewSyncStatus =
   | "pending"
@@ -92,6 +93,7 @@ export type CandidateInterviewItem = {
   participants: InterviewParticipantItem[];
   jobTitle: string;
   gcalEventId: string | null;
+  outlookEventId: string | null;
   meetLink: string | null;
   teamsMeetingId: string | null;
   zoomMeetingId: string | null;

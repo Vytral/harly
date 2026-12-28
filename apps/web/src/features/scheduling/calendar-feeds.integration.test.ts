@@ -318,7 +318,9 @@ describe.skipIf(!runPipelineIntegration)("calendar feeds (database)", () => {
       expect(told.map((row) => row.userId)).toEqual([ana]);
       expect(JSON.stringify([told, await feedRow(), logged])).not.toContain(SECRET);
       expect((await feedRow())!.lastError).toBe("unreachable");
-      expect((await getAvailability(ctx(), ana)).calendar).toBe("feed_unreadable");
+      expect((await getAvailability(ctx(), ana)).calendars).toEqual([
+        { source: "ics_feed", status: "unreadable" },
+      ]);
 
       // It works again, and a later outage is news again.
       status = 200;

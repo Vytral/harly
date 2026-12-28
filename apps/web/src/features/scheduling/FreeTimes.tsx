@@ -100,7 +100,7 @@ export function FreeTimes({
   return (
     <div className="space-y-3 rounded-[var(--radius-inner)] bg-card-inset p-3">
       <h4 className="text-sm font-medium text-near-ink">{t("freeTimes")}</h4>
-      <p className="text-caption text-soft-ink">{invitations("calendarUnknown")}</p>
+      <p className="text-caption text-soft-ink">{invitations("calendarNote")}</p>
       {!key ? <p className="text-sm text-soft-ink">{t("choosePeople")}</p> : null}
       <p role="status" className="text-sm text-soft-ink">
         {!key ? "" : !current ? t("loading") : data ? t("freeCount", { count: data.count }) : ""}
@@ -121,6 +121,11 @@ export function FreeTimes({
             {data.people.map((person) => {
               const notes = [
                 person.reason ? reasons(person.reason) : null,
+                person.notShared
+                  ? invitations("calendarNotShared")
+                  : person.calendar
+                    ? invitations(`calendarUse.${person.calendar}`)
+                    : null,
                 person.usingDefaultHours ? invitations("defaultHours") : null,
               ].filter(Boolean);
               return notes.length ? (

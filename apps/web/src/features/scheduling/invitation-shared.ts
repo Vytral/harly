@@ -58,6 +58,8 @@ export type SlotPreview = {
     timeZone: string | null;
     reason: AvailabilityExplanation["people"][number]["reason"];
     calendar: CalendarUse | null;
+    /** They do not let the workspace read their calendar. */
+    notShared: boolean;
     usingDefaultHours: boolean;
   }[];
 };

@@ -40,8 +40,11 @@ export type BusyInterval = Interval & {
 /** What the calendar port knows about one person. There is no default. */
 export type CalendarState =
   | { status: "ok" | "stale"; busy: readonly Interval[] }
-  /** `wasReadable`: it answered before, so its blocks are now unknown. */
-  | { status: "unreadable"; wasReadable: boolean }
+  /**
+   * `wasReadable`: it answered before, so its blocks are now unknown. `busy`:
+   * what other calendars of the same person do say.
+   */
+  | { status: "unreadable"; wasReadable: boolean; busy?: readonly Interval[] }
   | { status: "not_connected" };
 
 export type CalendarUse =
@@ -339,8 +342,8 @@ function prepare(input: SlotInput): Prepared {
         time(block.end) + (block.bufferAfterMins ?? 0) * MINUTE_MS,
       ],
     );
-    if (source.calendar.status === "ok" || source.calendar.status === "stale") {
-      for (const block of source.calendar.busy) busy.push([time(block.start), time(block.end)]);
+    if (source.calendar.status !== "not_connected") {
+      for (const block of source.calendar.busy ?? []) busy.push([time(block.start), time(block.end)]);
     }
     const clock = clockOf(source.timeZone);
     const lastEnd = to + segment.durationMins * MINUTE_MS;

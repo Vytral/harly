@@ -41,6 +41,7 @@ function draftOf({ stored }: AvailabilityView): Draft {
     maxPerDay: stored.maxPerDay?.toString() ?? "",
     maxPerWeek: stored.maxPerWeek?.toString() ?? "",
     exceptions: stored.exceptions,
+    checkExternal: stored.checkExternal,
   };
 }
 
@@ -386,7 +387,39 @@ export function InterviewAvailabilityEditor({
         )}
       </div>
 
-      <p className="text-small text-soft-ink">{t(`calendar.${base.calendar}`)}</p>
+      {self ? (
+        <div className="space-y-1">
+          <label className="flex items-start gap-2 text-sm">
+            <Checkbox
+              className="mt-0.5"
+              checked={draft.checkExternal}
+              onCheckedChange={(checked) => change({ checkExternal: checked === true })}
+            />
+            {t("share.label")}
+          </label>
+          <p className="text-small text-soft-ink">
+            {t("share.hint")}
+            {base.workspaceReads ? "" : ` ${t("share.workspaceOff")}`}
+          </p>
+        </div>
+      ) : base.stored.checkExternal ? null : (
+        <p className="text-small text-soft-ink">{t("share.notShared", { name: base.name })}</p>
+      )}
+
+      {base.calendars.length === 0 ? (
+        <p className="text-small text-soft-ink">{t("calendar.not_connected")}</p>
+      ) : (
+        <ul className="space-y-1 text-small text-soft-ink">
+          {base.calendars.map(({ source, status }) => (
+            <li key={source}>
+              {t(`calendar.status.${status}`, { source: t(`calendar.source.${source}`) })}
+              {status === "unreadable"
+                ? ` ${t(`calendar.fix.${source === "ics_feed" ? "feed" : "account"}`)}`
+                : ""}
+            </li>
+          ))}
+        </ul>
+      )}
       <p className="text-small text-soft-ink">{t("existingUnchanged")}</p>
     </FormSection>
   );

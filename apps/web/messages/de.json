@@ -3134,7 +3134,7 @@
       "notifyCandidate": "Kandidat über Änderungen informieren",
       "notifyCandidateHint": "Gesendet wird nur ein neuer Termin, ein neues Format, ein neuer Ort oder ein neuer Meeting-Link. Andere Änderungen bleiben intern.",
       "stale": "Jemand anderes hat dieses Gespräch geändert, während du es bearbeitet hast. Es wurde nichts gespeichert. Das Formular zeigt jetzt den aktuellen Stand; nimm deine Änderung erneut vor.",
-      "feedUnchecked": "{count, plural, one {Der Kalender-Feed von # Interviewer konnte nicht gelesen werden, die Zeit ist ungeprüft.} other {Die Kalender-Feeds von # Interviewern konnten nicht gelesen werden, die Zeit ist ungeprüft.}}"
+      "feedUnchecked": "{count, plural, one {Der Kalender von # Interviewer konnte nicht gelesen werden, die Zeit ist ungeprüft.} other {Die Kalender von # Interviewern konnten nicht gelesen werden, die Zeit ist ungeprüft.}}"
     },
     "duplicates": {
       "tab": "Dubletten",
@@ -6167,7 +6167,7 @@
         "sectionPeople": "Interviewer:innen",
         "sectionWhere": "Wo",
         "sectionMessages": "Nachrichten",
-        "feedUnchecked": "{count, plural, one {Der Kalender-Feed von # Interviewer konnte nicht gelesen werden, die Zeit ist ungeprüft.} other {Die Kalender-Feeds von # Interviewern konnten nicht gelesen werden, die Zeit ist ungeprüft.}}"
+        "feedUnchecked": "{count, plural, one {Der Kalender von # Interviewer konnte nicht gelesen werden, die Zeit ist ungeprüft.} other {Die Kalender von # Interviewern konnten nicht gelesen werden, die Zeit ist ungeprüft.}}"
       },
       "scheduleDrawer": {
         "types": {
@@ -11146,7 +11146,8 @@
         "account": "Konto",
         "calendar": "Kalender",
         "primaryCalendar": "Hauptkalender",
-        "notSelected": "Nicht ausgewählt"
+        "notSelected": "Nicht ausgewählt",
+        "outlookWrites": "Neue Interviewtermine werden in den Outlook-Kalender eingetragen, wie in den Outlook-Einstellungen gewählt. Google Calendar wird weiterhin für belegte Zeiten gelesen."
       },
       "gcalConfigForm": {
         "couldNotLoadCalendars": "Kalender konnten nicht geladen werden.",
@@ -11594,7 +11595,12 @@
           "enableTitle": "Aktivieren",
           "enableDescription": "Wenn deaktiviert, werden keine Benachrichtigungen gesendet.",
           "disconnect": "Trennen",
-          "sendTest": "Test-E-Mail senden"
+          "sendTest": "Test-E-Mail senden",
+          "writeTitle": "Interviewtermine in diesen Kalender eintragen",
+          "writeDescription": "Harly legt hier den Termin jedes Interviews an, verschiebt und entfernt ihn, und Outlook lädt die Teilnehmenden ein.",
+          "writeInsteadOfGoogle": "Google Calendar ist ebenfalls verbunden. Solange dies aktiv ist, werden neue Interviewtermine hier und nicht in Google eingetragen. Vorhandene Termine in Google bleiben dort.",
+          "personalAccount": "Dies ist ein persönliches Microsoft-Konto. Es kann die Frei/Gebucht-Zeiten von Kolleginnen und Kollegen nicht lesen (nur die eigenen) und keine Teams-Besprechungen anlegen. Verbinde dafür ein Geschäfts- oder Schulkonto.",
+          "accountUnknown": "Harly konnte nicht erkennen, ob es ein geschäftliches oder persönliches Konto ist. Frei/Gebucht der anderen und Teams-Besprechungen brauchen ein Geschäfts- oder Schulkonto."
         }
       },
       "portalAuthMethodsSection": {
@@ -11995,6 +12001,19 @@
           "save_failed": "Der OpenRouter-Schlüssel konnte nicht gespeichert werden. Bitte versuche es erneut.",
           "encryption": "Der Server hat keinen nutzbaren Verschlüsselungsschlüssel."
         }
+      },
+      "memberCalendars": {
+        "title": "Kalender der Interviewenden beim Anbieten von Terminen prüfen",
+        "what": "Harly liest nur, wann jemand belegt ist (Beginn und Ende), nie Titel oder Teilnehmende. Gefragt wird nach den aktiven Interviewenden mit der E-Mail-Adresse ihres Harly-Kontos, und jede Person kann ablehnen.",
+        "who": {
+          "gcal": "Lesbar: Kolleginnen und Kollegen, deren Frei/Gebucht das verbundene Google-Konto sehen darf.",
+          "outlook": "Lesbar: Personen in deiner Microsoft-Organisation, die Frei/Gebucht freigeben. Ein persönliches Konto liest nur den eigenen Kalender."
+        },
+        "onConnect": "Bei der ersten Kalenderverbindung eines Workspace von Anfang an aktiv.",
+        "turnOn": "Aktivieren",
+        "turnedOn": "Kalender werden jetzt geprüft.",
+        "turnedOff": "Kalender werden nicht mehr geprüft, das Gelesene ist gelöscht.",
+        "failed": "Speichern fehlgeschlagen."
       }
     },
     "search": {
@@ -12282,8 +12301,26 @@
         },
         "calendar": {
           "not_connected": "Es wird kein Kalender geprüft. Harly verwendet diese Zeiten und die in Harly erfassten Interviews.",
-          "feed": "Zeiten, die im verbundenen Kalender-Feed belegt sind, werden nicht angeboten.",
-          "feed_unreadable": "Der verbundene Kalender-Feed konnte nicht gelesen werden und gilt als ungeprüft."
+          "status": {
+            "ok": "{source}: Belegte Zeiten werden nicht angeboten.",
+            "stale": "{source}: länger nicht gelesen, die letzten belegten Zeiten gelten.",
+            "unreadable": "{source}: konnte nicht gelesen werden, diese Zeit ist ungeprüft."
+          },
+          "source": {
+            "google": "Google Calendar",
+            "outlook": "Outlook-Kalender",
+            "ics_feed": "Kalender-Feed"
+          },
+          "fix": {
+            "account": "Gib deine Frei/Gebucht-Zeiten für das Konto frei, das dein Workspace verbunden hat, oder füge unten einen Kalender-Feed hinzu.",
+            "feed": "Öffne unten den Kalender-Feed und teste die Adresse."
+          }
+        },
+        "share": {
+          "label": "Harly darf prüfen, wann ich in meinem Google- oder Outlook-Kalender belegt bin",
+          "hint": "Gelesen werden nur Beginn und Ende. Ist dies aus, nutzt Harly beim Anbieten von Terminen an Bewerbende keinen deiner Kalender, auch nicht deinen privaten Kalender-Feed. Wer dich von Hand einplant, wird weiterhin anhand des Feeds gewarnt.",
+          "workspaceOff": "Dein Workspace prüft derzeit keine Kalender über seine Verbindung.",
+          "notShared": "{name} gibt den eigenen Kalender nicht frei."
         }
       },
       "public": {
@@ -12365,7 +12402,7 @@
         "everyone": "Alle diese nehmen teil",
         "oneOf": "Zusätzlich eine dieser Personen",
         "noTemplate": "Kein Interviewtyp",
-        "calendarUnknown": "Belegte Zeiten außerhalb von Harly sind nicht bekannt: Es wird kein externer Kalender gelesen. Die Termine ergeben sich aus den Interviewzeiten und den Interviews in Harly.",
+        "calendarNote": "Belegte Zeiten kommen aus dem Kalender jeder Person, wenn die Verbindung des Workspace ihn lesen kann oder sie einen Kalender-Feed hinzugefügt hat. Sonst ergeben sich die Termine nur aus Interviewzeiten und Interviews in Harly.",
         "checkTimes": "Verfügbare Termine prüfen",
         "previewCount": "{count, plural, one {# Termin für den Kandidaten verfügbar} other {# Termine für den Kandidaten verfügbar}}",
         "previewNone": "Keine Termine verfügbar. Vergrößere den Zeitraum, füge Interviewer hinzu oder verkürze den Vorlauf. Du kannst trotzdem senden.",
@@ -12446,7 +12483,15 @@
         "offeredOnly": "{count, plural, one {# Zeit angeboten} other {# Zeiten angeboten}}",
         "peopleGone": "Nicht mehr im Team oder gesperrt: {names}. Ändere oder widerrufe die Einladung.",
         "onHoldNote": "Eine Absage wurde noch nicht verschickt. Der Link funktioniert, bis die Person informiert ist.",
-        "revokeOnHold": "Die Absage an diese Person wurde noch nicht verschickt. Wenn du jetzt widerrufst, schließt der Link, bevor sie informiert ist, und das kann ihr auffallen. Blockierte Zeiten werden freigegeben."
+        "revokeOnHold": "Die Absage an diese Person wurde noch nicht verschickt. Wenn du jetzt widerrufst, schließt der Link, bevor sie informiert ist, und das kann ihr auffallen. Blockierte Zeiten werden freigegeben.",
+        "calendarUse": {
+          "calendar": "Kalender geprüft",
+          "stale_calendar": "Kalender länger nicht gelesen",
+          "harly_only_not_connected": "kein Kalender geprüft: Die Person kann im eigenen Konto einen Kalender-Feed hinzufügen",
+          "harly_only_unreadable": "Kalender nicht lesbar: Die Person kann Frei/Gebucht für das verbundene Konto freigeben oder einen Kalender-Feed hinzufügen",
+          "held_back": "keine Termine, bis der Kalender wieder gelesen werden kann"
+        },
+        "calendarNotShared": "gibt den Kalender nicht frei"
       },
       "dialog": {
         "tabsLabel": "Art der Terminplanung",
@@ -16863,6 +16908,10 @@
         "title": "Harly kann deinen Kalender-Feed nicht lesen",
         "body": "Bis dahin gelten deine Zeiten als ungeprüft. Öffne dein Konto und teste die Adresse."
       },
+      "calendarAccountUnreadable": {
+        "title": "Harly kann deinen Kalender nicht lesen",
+        "body": "Bis dahin gelten deine Zeiten als ungeprüft. Gib Frei/Gebucht für das verbundene Konto frei oder füge in deinem Konto einen Kalender-Feed hinzu."
+      },
       "integrationNeedsReconnect": {
         "title": "{integration, select, email {E-Mail-Versand} mailbox {Postfach} ai {KI-Anbieter} captcha {Bot-Schutz} other {{name}}}: neu verbinden",
         "body": "Harly kann sich nicht mehr anmelden. Verbinde es in den Einstellungen neu."
@@ -18287,7 +18336,11 @@
         "applicationClosed": "Diese Bewerbung ist abgelehnt, eingestellt oder zurückgezogen, daher kann kein Interview geplant werden.",
         "calSyncFailed": "Die Cal.com-Buchung konnte nicht aktualisiert werden. Prüfe sie in Cal.com, damit Termin und Kandidat die richtige Zeit sehen.",
         "invitationNotOpen": "Diese Einladung ist nicht mehr offen. Vielleicht wurde bereits gebucht.",
-        "changedMeanwhile": "Jemand anderes hat dieses Gespräch inzwischen geändert. Es wurde nichts gespeichert."
+        "changedMeanwhile": "Jemand anderes hat dieses Gespräch inzwischen geändert. Es wurde nichts gespeichert.",
+        "outlookNeedsReconnect": "Der Outlook-Kalender muss erneut verbunden werden. Das Vorstellungsgespräch wurde ohne Kalendereintrag gespeichert.",
+        "outlookNotConnected": "Der Outlook-Kalender ist nicht verbunden. Das Vorstellungsgespräch wurde ohne Kalendereintrag gespeichert.",
+        "outlookUpdateFailed": "Der Outlook-Kalender konnte nicht aktualisiert werden. Das Vorstellungsgespräch wurde gespeichert und lässt sich später synchronisieren.",
+        "meetNeedsGoogleCalendar": "Google Meet braucht die Termine in Google Calendar, sie werden aber in Outlook eingetragen. Das Vorstellungsgespräch wurde ohne Videolink gespeichert."
       },
       "apiSideEffects": {
         "notifications": {

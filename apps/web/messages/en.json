@@ -3134,7 +3134,7 @@
       "notifyCandidate": "Tell the candidate about changes",
       "notifyCandidateHint": "Only a new time, format, place or meeting link is sent. Other edits stay internal.",
       "stale": "Someone else changed this interview while you were editing, so nothing was saved. The form now shows the current details; make your change again.",
-      "feedUnchecked": "{count, plural, one {The calendar feed of # interviewer could not be read, so their time is not checked.} other {The calendar feeds of # interviewers could not be read, so their time is not checked.}}"
+      "feedUnchecked": "{count, plural, one {The calendar of # interviewer could not be read, so their time is not checked.} other {The calendars of # interviewers could not be read, so their time is not checked.}}"
     },
     "duplicates": {
       "tab": "Duplicates",
@@ -6167,7 +6167,7 @@
         "sectionPeople": "Interviewers",
         "sectionWhere": "Where",
         "sectionMessages": "Messages",
-        "feedUnchecked": "{count, plural, one {The calendar feed of # interviewer could not be read, so their time is not checked.} other {The calendar feeds of # interviewers could not be read, so their time is not checked.}}"
+        "feedUnchecked": "{count, plural, one {The calendar of # interviewer could not be read, so their time is not checked.} other {The calendars of # interviewers could not be read, so their time is not checked.}}"
       },
       "scheduleDrawer": {
         "types": {
@@ -11277,7 +11277,8 @@
         "account": "Account",
         "calendar": "Calendar",
         "primaryCalendar": "Primary calendar",
-        "notSelected": "Not selected"
+        "notSelected": "Not selected",
+        "outlookWrites": "New interview events are written to Outlook Calendar, as chosen in the Outlook settings. Google Calendar is still read for busy time."
       },
       "gcalConfigForm": {
         "couldNotLoadCalendars": "Could not load calendars.",
@@ -11725,7 +11726,12 @@
           "enableTitle": "Enable",
           "enableDescription": "When off, no notifications are sent.",
           "disconnect": "Disconnect",
-          "sendTest": "Send a test email"
+          "sendTest": "Send a test email",
+          "writeTitle": "Write interview events to this calendar",
+          "writeDescription": "Harly creates, moves and removes the event of each interview here, and Outlook invites the attendees.",
+          "writeInsteadOfGoogle": "Google Calendar is also connected. While this is on, new interview events are written here and not to Google. Events already in Google stay there.",
+          "personalAccount": "This is a personal Microsoft account. It cannot read colleagues' free/busy (only its own) and cannot create Teams meetings. Connect a work or school account for both.",
+          "accountUnknown": "Harly could not tell whether this is a work or a personal account. Colleagues' free/busy and Teams meetings need a work or school account."
         }
       },
       "portalAuthMethodsSection": {
@@ -12126,6 +12132,19 @@
           "save_failed": "The OpenRouter key could not be saved. Please try again.",
           "encryption": "The server has no usable encryption key."
         }
+      },
+      "memberCalendars": {
+        "title": "Check interviewers' calendars when offering times",
+        "what": "Harly reads only when someone is busy (start and end), never titles or attendees. It asks about the active interviewers, by the email address of their Harly account, and each of them can refuse.",
+        "who": {
+          "gcal": "Readable: colleagues whose free/busy the connected Google account may see.",
+          "outlook": "Readable: colleagues in your Microsoft organization who share free/busy. A personal account reads only its own calendar."
+        },
+        "onConnect": "On from the start for a workspace's first calendar connection.",
+        "turnOn": "Turn on",
+        "turnedOn": "Calendars are now checked.",
+        "turnedOff": "Calendars are no longer checked, and what was read is deleted.",
+        "failed": "Could not save."
       }
     },
     "search": {
@@ -12282,8 +12301,26 @@
         },
         "calendar": {
           "not_connected": "No calendar is checked. Harly uses these hours and the interviews recorded in Harly.",
-          "feed": "Times that are busy in the connected calendar feed are not offered.",
-          "feed_unreadable": "The connected calendar feed could not be read, so it counts as not checked."
+          "status": {
+            "ok": "{source}: busy times are not offered.",
+            "stale": "{source}: not read recently; the last busy times are used.",
+            "unreadable": "{source}: could not be read, so that time is not checked."
+          },
+          "source": {
+            "google": "Google Calendar",
+            "outlook": "Outlook Calendar",
+            "ics_feed": "Calendar feed"
+          },
+          "fix": {
+            "account": "Share your free/busy with the account your workspace connected, or add a private calendar feed below.",
+            "feed": "Open the calendar feed below and test the address."
+          }
+        },
+        "share": {
+          "label": "Let Harly check when I am busy in my Google or Outlook calendar",
+          "hint": "Only start and end times are read. Turned off, Harly uses no calendar of yours when offering times to candidates, your private calendar feed included. Colleagues scheduling you by hand are still warned from your feed.",
+          "workspaceOff": "Your workspace is not checking calendars through its connection at the moment.",
+          "notShared": "{name} does not share their calendar."
         }
       },
       "public": {
@@ -12365,7 +12402,7 @@
         "everyone": "Everyone of these attends",
         "oneOf": "Plus one of these",
         "noTemplate": "No interview type",
-        "calendarUnknown": "Busy time outside Harly is not known: no external calendar is read. Times come from interview hours and Harly interviews.",
+        "calendarNote": "Busy time comes from each person's calendar when the workspace connection can read it or they added a calendar feed. Otherwise times come from interview hours and Harly interviews only.",
         "checkTimes": "Check available times",
         "previewCount": "{count, plural, one {# time available for the candidate} other {# times available for the candidate}}",
         "previewNone": "No times available. Widen the window, add interviewers or reduce the notice. You can still send it.",
@@ -12446,7 +12483,15 @@
         "offeredOnly": "{count, plural, one {# time offered} other {# times offered}}",
         "peopleGone": "No longer on the team or suspended: {names}. Change or revoke the invitation.",
         "onHoldNote": "A rejection has not been sent yet. The link keeps working until the candidate is told.",
-        "revokeOnHold": "A rejection for this candidate has not been sent yet. Revoking now closes the link before they are told, which they may notice. Held times are released."
+        "revokeOnHold": "A rejection for this candidate has not been sent yet. Revoking now closes the link before they are told, which they may notice. Held times are released.",
+        "calendarUse": {
+          "calendar": "calendar checked",
+          "stale_calendar": "calendar not read recently",
+          "harly_only_not_connected": "no calendar checked: ask them to add a calendar feed in their account",
+          "harly_only_unreadable": "calendar not readable: ask them to share free/busy with the connected account or add a calendar feed",
+          "held_back": "no times offered until the calendar can be read again"
+        },
+        "calendarNotShared": "does not share their calendar"
       },
       "dialog": {
         "tabsLabel": "How to schedule",
@@ -16863,6 +16908,10 @@
         "title": "Harly cannot read your calendar feed",
         "body": "Your times count as not checked until it can. Open your account to test the address."
       },
+      "calendarAccountUnreadable": {
+        "title": "Harly cannot read your calendar",
+        "body": "Your times count as not checked until it can. Share your free/busy with the connected account, or add a calendar feed in your account."
+      },
       "integrationNeedsReconnect": {
         "title": "{integration, select, email {Email sending} mailbox {Mailbox} ai {AI provider} captcha {Bot protection} other {{name}}} needs reconnecting",
         "body": "Harly can no longer sign in. Reconnect it in Settings."
@@ -18287,7 +18336,11 @@
         "applicationClosed": "This application is rejected, hired or withdrawn, so no interview can be scheduled.",
         "calSyncFailed": "The Cal.com booking could not be updated. Check it in Cal.com so the slot and the candidate see the right time.",
         "invitationNotOpen": "That invitation is no longer open. The candidate may have booked already.",
-        "changedMeanwhile": "Someone else changed this interview meanwhile, so nothing was saved."
+        "changedMeanwhile": "Someone else changed this interview meanwhile, so nothing was saved.",
+        "outlookNeedsReconnect": "Outlook Calendar needs to be reconnected. The interview was saved without a calendar event.",
+        "outlookNotConnected": "Outlook Calendar isn't connected. The interview was saved without a calendar event.",
+        "outlookUpdateFailed": "Outlook Calendar couldn't be updated. The interview was saved and can be synced later.",
+        "meetNeedsGoogleCalendar": "Google Meet needs interview events in Google Calendar, and they are written to Outlook. The interview was saved without a video link."
       },
       "apiSideEffects": {
         "notifications": {

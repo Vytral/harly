@@ -102,6 +102,7 @@ import type {
   InterviewType,
   InterviewMode,
 } from "@/features/interviews/shared";
+import { outlookIsWriter } from "@/lib/calendar/writer";
 import { cancelCalendarEvent } from "@/lib/calendar/port";
 import { cancelInterviewTeamsMeeting } from "@/lib/outlook/teams-sync";
 import { cancelInterviewZoomMeeting } from "@/lib/zoom/sync";
@@ -2475,10 +2476,20 @@ export async function permanentlyDeleteCandidate(
 
   // Cancel any Google Calendar events for this candidate's interviews before
   // the cascade delete removes the rows (and we lose the gcalEventId refs).
+  // An Outlook event can exist without a stored id, when the answer to its
+  // create was lost: those are looked for before anything is deleted. The outer
+  // id is spelled out, or the subquery would read its own.
+  const outlookMayHold = sql<boolean>`(${interviews.gcalEventId} is null and ${interviews.outlookEventId} is null and (
+    exists (select 1 from "interview_syncs" s where s."interview_id" = "interviews"."id"
+      and s."provider" = 'outlook_calendar' and s."status" <> 'canceled')
+    ${(await outlookIsWriter(workspace.id)) ? sql`or ${interviews.status} = 'scheduled'` : sql``}
+  ))`;
   const linkedInterviews = await db
     .select({
+      outlookMayHold,
       id: interviews.id,
       gcalEventId: interviews.gcalEventId,
+      outlookEventId: interviews.outlookEventId,
       teamsMeetingId: interviews.teamsMeetingId,
       zoomMeetingId: interviews.zoomMeetingId,
       jitsiRoom: interviews.jitsiRoom,
@@ -2491,6 +2502,8 @@ export async function permanentlyDeleteCandidate(
         eq(interviews.workspaceId, workspace.id),
         or(
           isNotNull(interviews.gcalEventId),
+          isNotNull(interviews.outlookEventId),
+          outlookMayHold,
           isNotNull(interviews.teamsMeetingId),
           isNotNull(interviews.zoomMeetingId),
           isNotNull(interviews.jitsiRoom),
@@ -2532,6 +2545,13 @@ export async function permanentlyDeleteCandidate(
         ? getWorkspaceCalConfig(workspace.id).then((config) =>
             config ? cancelCalBooking(config, iv.calBookingUid!) : false,
           )
+        : Promise.resolve(true),
+      iv.outlookEventId || iv.outlookMayHold
+        ? cancelCalendarEvent({
+            workspaceId: workspace.id,
+            interviewId: iv.id,
+            ref: { provider: "outlook_calendar", eventId: iv.outlookEventId ?? "" },
+          }).then((result) => result.ok)
         : Promise.resolve(true),
     ];
     const results = await Promise.all(cancellations);
@@ -2582,6 +2602,7 @@ export async function permanentlyDeleteCandidate(
       (count, interview) =>
         count +
         Number(Boolean(interview.gcalEventId)) +
+        Number(Boolean(interview.outlookEventId)) +
         Number(Boolean(interview.teamsMeetingId)) +
         Number(Boolean(interview.zoomMeetingId)) +
         Number(Boolean(interview.jitsiRoom)) +
