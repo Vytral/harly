@@ -65,8 +65,10 @@ export function retryAfterMs(response: Response): number | null {
 }
 
 /** Every address an adapter may call. Cursors come from the provider. */
-function isProviderHost(host: string): boolean {
+function isProviderAddress({ hostname: host, pathname }: URL): boolean {
   if (PROVIDER_HOSTS.has(host)) return true;
+  // Workable's documented next page is on its own name, under the account path.
+  if (host === "www.workable.com") return pathname.startsWith("/spi/v3/accounts/");
   const account = /^([a-z0-9-]+)\.workable\.com$/.exec(host)?.[1];
   return account !== undefined && !WORKABLE_OWN_NAMES.has(account);
 }
@@ -76,7 +78,7 @@ function isProviderHost(host: string): boolean {
  * account. The request carries the account's token, so it must only go to the
  * account.
  */
-const WORKABLE_OWN_NAMES = new Set([
+export const WORKABLE_OWN_NAMES: ReadonlySet<string> = new Set([
   "about", "api", "app", "apply", "assets", "blog", "careers", "cdn", "developers", "docs", "help",
   "jobs", "mail", "resources", "static", "status", "support", "www",
 ]);
@@ -99,7 +101,7 @@ export function createProviderHttp(
 ): ProviderHttp {
   return async (url, init = {}) => {
     const target = URL.canParse(url) ? new URL(url) : null;
-    if (target?.protocol !== "https:" || target.port || target.username || target.password || !isProviderHost(target.hostname)) {
+    if (target?.protocol !== "https:" || target.port || target.username || target.password || !isProviderAddress(target)) {
       throw new ProviderError(`${provider} request failed.`);
     }
     // The pinned transport does not decompress. Adapters pass headers as a plain object.

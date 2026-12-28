@@ -166,6 +166,12 @@ describe("every AI client", () => {
     const users = files.filter(([, code]) => /\bsafeAiFetch\b/.test(withoutComments(code))).map(([file]) => file.replaceAll(path.sep, "/"));
     expect(users).toEqual(["lib/ai/safe-fetch.ts"]);
   });
+
+  it("is asked of isAiUsable(), never rebuilt from the switch and the key", () => {
+    const bare = /(\w+)\.enabled\s*&&\s*\1\.hasApiKey/;
+    const offenders = files.filter(([, code]) => bare.test(code)).map(([file]) => file.replaceAll(path.sep, "/"));
+    expect(offenders).toEqual(["lib/ai/availability-shared.ts"]);
+  });
 });
 
 describe("an AI endpoint refusal", () => {
@@ -184,13 +190,5 @@ describe("an AI endpoint refusal", () => {
     expect(officialAiUrl("togetherai", "https://together.ai/v1/chat")).toBeNull();
     expect(officialAiUrl("togetherai", "https://api.together.ai.example.com/v1/chat")).toBeNull();
     expect(officialAiUrl("openai", "https://api.together.ai/v1/chat")).toBeNull();
-  });
-});
-
-describe("whether AI is usable", () => {
-  it("is asked of isAiUsable(), never rebuilt from the switch and the key", () => {
-    const bare = /(\w+)\.enabled\s*&&\s*\1\.hasApiKey/;
-    const offenders = files.filter(([, code]) => bare.test(code)).map(([file]) => file.replaceAll(path.sep, "/"));
-    expect(offenders).toEqual(["lib/ai/availability-shared.ts"]);
   });
 });
