@@ -16,6 +16,19 @@ const t = makeT("labels.automations");
 
 const trigger = (event: Trigger["event"]): Trigger => ({ event });
 
+describe("preview — what an import could not fill", () => {
+  it("reads as still to be chosen, never as its marker", () => {
+    const leaf: ConditionNode = {
+      type: "leaf",
+      field: { kind: "application", path: "currentStageId" },
+      op: "eq",
+      value: "[[unmatched:stage]]",
+    };
+    expect(describeConditions([leaf], t)).not.toContain("unmatched");
+    expect(describeConditions([leaf], t)).toContain("still to choose");
+  });
+});
+
 describe("preview — describeTrigger", () => {
   it("renders the event label lower-cased", () => {
     expect(describeTrigger(trigger("application.created"), t)).toBe("a candidate applies");

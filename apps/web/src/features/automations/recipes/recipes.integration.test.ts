@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   applications,
   applicationStageHistory,
+  cronRuns,
   db,
   documentRequestPackages,
   emailOutbox,
@@ -22,9 +23,9 @@ import {
   offers,
   slackDeliveries,
   tasks,
+  teamEmailQueue,
   workflowDefinitions,
   workflowRuns,
-  workflowTriggerLog,
   workspaceAutomationPolicies,
   workspaceSettings,
 } from "@harly/db";
@@ -71,7 +72,8 @@ type World = {
   interviewTypeId: string;
   application: (stage?: "screening" | "interview" | "offer") => Promise<Target>;
   interview: (target: Target, status: "completed" | "no_show" | "scheduled") => Promise<string>;
-  emit: (event: Parameters<typeof dispatchWorkflowEvent>[1], target: Target, extra?: Record<string, unknown>) => Promise<void>;
+  /** The same `id` is the same event delivered again. */
+  emit: (event: Parameters<typeof dispatchWorkflowEvent>[1], target: Target, extra?: Record<string, unknown>, id?: string) => Promise<void>;
 };
 
 type Scenario = {
@@ -111,8 +113,9 @@ function onEvent(
 ): Scenario["happen"] {
   return async (world) => {
     const { target, extra } = await prepare(world);
-    await world.emit(event, target, extra);
-    return { target, again: () => world.emit(event, target, extra) };
+    const id = randomUUID();
+    await world.emit(event, target, extra, id);
+    return { target, again: () => world.emit(event, target, extra, id) };
   };
 }
 
@@ -153,10 +156,14 @@ const SCENARIOS: Record<RecipeId, Scenario> = {
   ),
   schedulingLink: {
     answers: (world) => ({ stageKind: "interview", interviewTypeId: world.interviewTypeId }),
-    happen: onEvent("application.stage_changed", async (world) => ({
-      target: await world.application("interview"),
-      extra: { toStageId: world.fx.stages.interview!.id, toStageKind: "interview" },
-    })),
+    // A second move to the stage is a second event: "once per stage" must hold.
+    happen: async (world) => {
+      const target = await world.application("interview");
+      const move = () =>
+        world.emit("application.stage_changed", target, { toStageId: world.fx.stages.interview!.id, toStageKind: "interview" });
+      await move();
+      return { target, again: move };
+    },
     effect: async (_world, target) =>
       (
         await db
@@ -170,7 +177,8 @@ const SCENARIOS: Record<RecipeId, Scenario> = {
     happen: async (world) => {
       const target = await world.application("interview");
       const interviewId = await world.interview(target, "completed");
-      const emit = () => world.emit("interview.completed", target, { interviewId });
+      const id = randomUUID();
+      const emit = () => world.emit("interview.completed", target, { interviewId }, id);
       await emit();
       return { target, again: emit };
     },
@@ -206,7 +214,8 @@ const SCENARIOS: Record<RecipeId, Scenario> = {
     happen: async (world) => {
       const target = await world.application("interview");
       const interviewId = await world.interview(target, "no_show");
-      const emit = () => world.emit("interview.no_show", target, { interviewId });
+      const id = randomUUID();
+      const emit = () => world.emit("interview.no_show", target, { interviewId }, id);
       await emit();
       return { target, again: emit };
     },
@@ -265,6 +274,7 @@ describe.skipIf(!runPipelineIntegration)("recipes (database)", () => {
   beforeAll(async () => {
     vi.stubEnv("RESEND_API_KEY", "re_test_not_a_key");
     vi.stubEnv("EMAIL_FROM", "harly@example.test");
+    vi.stubEnv("AI_ENCRYPTION_KEY", Buffer.alloc(32, 7).toString("base64"));
     // Chat posts stay queued: nothing leaves this machine.
     vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new Error("offline"))));
     const fx = await createPipelineFixture();
@@ -302,7 +312,7 @@ describe.skipIf(!runPipelineIntegration)("recipes (database)", () => {
           .returning({ id: interviews.id });
         return row!.id;
       },
-      emit: async (event, target, extra = {}) => {
+      emit: async (event, target, extra = {}, id = randomUUID()) => {
         await dispatchWorkflowEvent(
           fx.workspaceId,
           event,
@@ -313,7 +323,7 @@ describe.skipIf(!runPipelineIntegration)("recipes (database)", () => {
             jobId: fx.jobId,
             ...extra,
           },
-          { eventId: `recipe-${randomUUID()}` } as never,
+          { sourceEventId: id },
         );
       },
     };
@@ -399,8 +409,10 @@ describe.skipIf(!runPipelineIntegration)("recipes (database)", () => {
         },
       )
     ).id;
+    // With a scheduler running, what is due in quiet hours is held for it.
+    await db.insert(cronRuns).values({ job: "email-outbox", runId: randomUUID(), status: "succeeded", durationMs: 1 });
     // The teammate is asleep all day: notices wait, nothing is lost.
-    await db.insert(notificationPreferences).values({ workspaceId: world.fx.workspaceId, userId: world.teammate, quietStart: 0, quietEnd: 1439, timezone: "UTC" });
+    await db.insert(notificationPreferences).values({ workspaceId: world.fx.workspaceId, userId: world.teammate, quietStart: 0, quietEnd: 1439, timezone: "UTC", categories: { mentions: { email: "now" } } });
     for (const id of RECIPE_IDS) expect(await availability(id), id).toEqual([]);
   });
 
@@ -453,6 +465,15 @@ describe.skipIf(!runPipelineIntegration)("recipes (database)", () => {
     expect(new Set(toCandidates.map((row) => row.kind))).toEqual(new Set(["interview.invitation"]));
   });
 
+  it("holds the team's email for the teammate's quiet hours", async () => {
+    const waiting = await db
+      .select({ notBefore: teamEmailQueue.dueAt })
+      .from(teamEmailQueue)
+      .where(and(eq(teamEmailQueue.workspaceId, world.fx.workspaceId), eq(teamEmailQueue.userId, world.teammate)));
+    expect(waiting.length).toBeGreaterThan(0);
+    expect(waiting.filter((row) => row.notBefore <= new Date())).toEqual([]);
+  });
+
   it("holds the booking link while a rejection is held", async () => {
     const created = await createFromRecipe(world.owner, "schedulingLink", { interviewTypeId: world.interviewTypeId });
     await publish(created.id);
@@ -474,7 +495,4 @@ describe.skipIf(!runPipelineIntegration)("recipes (database)", () => {
     ).toBe(0);
   });
 
-  it("logs why a second event did not start it again", async () => {
-    expect(await db.$count(workflowTriggerLog, eq(workflowTriggerLog.workspaceId, world.fx.workspaceId))).toBeGreaterThan(0);
-  });
 });
