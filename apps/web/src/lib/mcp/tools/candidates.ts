@@ -6,6 +6,9 @@ import { coverageFields } from "@/lib/evaluation/score-facts";
 
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
+import { STAGE_KINDS } from "@harly/db/stage-kind";
+import { getMcpActor } from "../actor";
+import { FOLLOW_UP_VALUES } from "@/features/filters/candidate-filter";
 import { hireWithoutOfferReasonSchema, notifyCandidateSchema } from "@harly/validators";
 
 import { applications, db, effectiveStageKind, jobs } from "@harly/db";
@@ -268,6 +271,20 @@ const candidatesSearch = defineMcpTool({
     status: z.enum(STATUS_VALUES).optional().describe("Status of the latest application."),
     source: z.string().trim().max(120).optional().describe("Exact application source, e.g. 'career_page', 'referral', 'sourced'."),
     tag: z.string().trim().max(120).optional().describe("Exact tag label."),
+    jobId: jobIdField.optional().describe("Has an application to this job."),
+    stageKind: z.array(z.enum(STAGE_KINDS)).max(10).optional().describe("Kind of the current stage, whatever it is called."),
+    ownerId: z.array(z.string()).max(20).optional().describe("Application owner: user ids, 'me' or 'none'."),
+    skill: z.array(z.string().trim().max(200)).max(20).optional().describe("Skills read from the resume."),
+    rejectionReason: z.array(z.string().trim().max(200)).max(20).optional().describe("Rejection reason codes."),
+    appliedFrom: z.iso.date().optional().describe("Applied on or after this day."),
+    appliedTo: z.iso.date().optional().describe("Applied on or before this day."),
+    stageDaysOver: z.number().int().min(0).max(9999).optional().describe("Active and in the current stage for more than this many days."),
+    contactedBefore: z.iso.date().optional().describe("No email sent to them on or after this day."),
+    followUp: z.enum(FOLLOW_UP_VALUES).optional().describe("Open follow-up: due, set or none. Needs tasks:read."),
+    inPool: z.boolean().optional().describe("Only people in a talent pool. Needs pool:read."),
+    referred: z.boolean().optional().describe("Only referred people."),
+    mine: z.boolean().optional().describe("Only applications that are yours."),
+    stalled: z.boolean().optional().describe("Past the stage's time limit with no follow-up ahead."),
     sort: z.enum(["recent", "oldest", "modified", "name"]).default("recent").describe("recent = latest activity first, oldest = oldest application first, modified = last edited first, name = A-Z by last name."),
     limit: limitField,
     offset: offsetField,
@@ -276,15 +293,39 @@ const candidatesSearch = defineMcpTool({
     const limit = clampLimit(input.limit);
     const offset = input.offset;
     const window = directoryWindow(offset, limit);
+    const granted = getMcpActor()?.scopes ?? [];
+    if (input.followUp && !granted.includes("tasks:read")) {
+      throw new McpToolError("Filtering by follow-up needs the tasks:read scope.", "forbidden");
+    }
+    if (input.inPool && !granted.includes("pool:read")) {
+      throw new McpToolError("Filtering by talent pool needs the pool:read scope.", "forbidden");
+    }
+    const one = (value: string | undefined) => (value ? [value] : undefined);
     const filters = {
-      query: input.query,
-      department: input.department,
-      role: input.jobTitle,
-      stage: input.stage,
-      status: input.status,
-      source: input.source,
-      tag: input.tag,
-      sort: input.sort,
+      filter: {
+        q: input.query || undefined,
+        dept: one(input.department),
+        role: one(input.jobTitle),
+        stage: one(input.stage),
+        status: input.status ? [input.status] : undefined,
+        source: one(input.source),
+        tag: one(input.tag),
+        job: one(input.jobId),
+        stageKind: input.stageKind,
+        owner: input.ownerId,
+        skill: input.skill,
+        reason: input.rejectionReason,
+        appliedFrom: input.appliedFrom,
+        appliedTo: input.appliedTo,
+        stageDaysOver: input.stageDaysOver,
+        contactedBefore: input.contactedBefore,
+        followUp: input.followUp,
+        inPool: input.inPool,
+        referred: input.referred,
+        mine: input.mine,
+        stalled: input.stalled,
+        sort: input.sort,
+      },
     };
     const pages = [];
     for (const page of window.pages) {

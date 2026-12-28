@@ -134,6 +134,9 @@ const INVENTORY = {
     api/v1/interview-invitations/[id]/resend
     api/v1/interview-invitations/[id]/revoke
     api/v1/interview-slots
+    api/v1/feedback-requests/[id]/remind
+    api/v1/feedback-requests
+    api/v1/applications/[id]/decisions
     api/v1/interview-templates
     api/v1/interview-templates/[id]
     api/v1/interviews

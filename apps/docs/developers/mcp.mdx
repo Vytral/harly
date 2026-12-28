@@ -111,6 +111,15 @@ candidate, sending an offer) are marked as such. Most clients ask you to
 confirm them before they run, which is the safest way to use an agent. If you
 are unsure, grant read scopes only.
 
+## Finding people and chasing feedback
+
+`candidates_search` takes the filters of the candidate list, such as stage
+kind, owner, skill, rejection reason, application dates and follow-up.
+`tasks_follow_up_set` sets a follow-up and `tasks_feedback_outstanding` lists
+feedback still owed (it needs `tasks:read` and `candidates:read`).
+`workspace_search` with `deep` also matches tags, notes, skills and past
+employers, and needs `notes:read` and `tags:read`. Bulk changes are not offered.
+
 ## Permissions
 
 Two permissions control MCP. They appear under **AI agents (MCP)** when you
