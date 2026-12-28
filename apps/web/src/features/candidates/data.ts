@@ -39,7 +39,6 @@ import {
   documentLegalHolds,
   documents,
   dsarRequests,
-  interviews,
   jobs,
   jobStages,
   mailAttachments,
@@ -102,7 +101,13 @@ import type {
   InterviewType,
   InterviewMode,
 } from "@/features/interviews/shared";
-import { outlookIsWriter } from "@/lib/calendar/writer";
+import { getMemberPermissions } from "@/features/workspaces/member-permissions";
+import { forgetCandidateDeletion, unfinishedDeletions, type UnfinishedDeletion } from "@/features/candidates/deletion-jobs";
+import {
+  linkedInterviewsOf,
+  remainingExternalItems,
+  type ExternalItem,
+} from "@/features/candidates/external-events";
 import { cancelCalendarEvent } from "@/lib/calendar/port";
 import { cancelInterviewTeamsMeeting } from "@/lib/outlook/teams-sync";
 import { cancelInterviewZoomMeeting } from "@/lib/zoom/sync";
@@ -2152,6 +2157,8 @@ export type TrashedCandidateItem = {
   email: string;
   githubUrl: string | null;
   deletedAt: Date;
+  /** A permanent deletion that was tried and has not finished; only for who may delete. */
+  deletion: (UnfinishedDeletion & { remaining: ExternalItem[] }) | null;
 };
 
 /** Candidates moved to the trash (soft-deleted), most recently deleted first. */
@@ -2180,13 +2187,23 @@ export async function listTrashedCandidates(): Promise<TrashedCandidateItem[]> {
     )
     .orderBy(desc(candidates.deletedAt));
 
-  return rows.map((row) => ({
-    id: row.id,
-    fullName: `${row.firstName} ${row.lastName}`,
-    email: row.email,
-    githubUrl: row.githubUrl,
-    deletedAt: row.deletedAt as Date,
-  }));
+  const mayDelete = (await getMemberPermissions(workspace.id, actor.userId)).includes("candidates:delete");
+  const unfinished = await unfinishedDeletions(workspace.id, mayDelete ? rows.map((row) => row.id) : []);
+  return Promise.all(
+    rows.map(async (row) => {
+      const state = unfinished.get(row.id);
+      return {
+        id: row.id,
+        fullName: `${row.firstName} ${row.lastName}`,
+        email: row.email,
+        githubUrl: row.githubUrl,
+        deletedAt: row.deletedAt as Date,
+        deletion: state
+          ? { ...state, remaining: await remainingExternalItems(workspace.id, row.id) }
+          : null,
+      };
+    }),
+  );
 }
 
 /**
@@ -2302,9 +2319,9 @@ export async function restoreCandidate(
     )
     .returning({ id: candidates.id });
 
-  return candidate
-    ? ({ ok: true } as const)
-    : ({ ok: false, error: t("candidateNotFound") } as const);
+  if (!candidate) return { ok: false, error: t("candidateNotFound") } as const;
+  await forgetCandidateDeletion(workspace.id, candidateId);
+  return { ok: true } as const;
 }
 
 /** Permanently delete a trashed candidate and all related records (cascade). */
@@ -2474,43 +2491,9 @@ export async function permanentlyDeleteCandidate(
     }
   }
 
-  // Cancel any Google Calendar events for this candidate's interviews before
-  // the cascade delete removes the rows (and we lose the gcalEventId refs).
-  // An Outlook event can exist without a stored id, when the answer to its
-  // create was lost: those are looked for before anything is deleted. The outer
-  // id is spelled out, or the subquery would read its own.
-  const outlookMayHold = sql<boolean>`(${interviews.gcalEventId} is null and ${interviews.outlookEventId} is null and (
-    exists (select 1 from "interview_syncs" s where s."interview_id" = "interviews"."id"
-      and s."provider" = 'outlook_calendar' and s."status" <> 'canceled')
-    ${(await outlookIsWriter(workspace.id)) ? sql`or ${interviews.status} = 'scheduled'` : sql``}
-  ))`;
-  const linkedInterviews = await db
-    .select({
-      outlookMayHold,
-      id: interviews.id,
-      gcalEventId: interviews.gcalEventId,
-      outlookEventId: interviews.outlookEventId,
-      teamsMeetingId: interviews.teamsMeetingId,
-      zoomMeetingId: interviews.zoomMeetingId,
-      jitsiRoom: interviews.jitsiRoom,
-      calBookingUid: interviews.calBookingUid,
-    })
-    .from(interviews)
-    .where(
-      and(
-        eq(interviews.candidateId, candidateId),
-        eq(interviews.workspaceId, workspace.id),
-        or(
-          isNotNull(interviews.gcalEventId),
-          isNotNull(interviews.outlookEventId),
-          outlookMayHold,
-          isNotNull(interviews.teamsMeetingId),
-          isNotNull(interviews.zoomMeetingId),
-          isNotNull(interviews.jitsiRoom),
-          isNotNull(interviews.calBookingUid),
-        ),
-      ),
-    );
+  // Cancel what this candidate's interviews have at the providers before the
+  // cascade delete removes the rows (and we lose the ids).
+  const linkedInterviews = await linkedInterviewsOf(workspace.id, candidateId);
 
   for (const iv of linkedInterviews) {
     const cancellations = [

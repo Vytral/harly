@@ -156,13 +156,8 @@ Typical examples:
     are blocked.
   </Step>
   <Step title="Preview and enable">
-    Use the Test tab to choose a candidate, set a reproducible virtual start, and
-    configure synthetic results for each action or wait. You can inspect the
-    visited path, skipped branches, wait time, provider reference, failures, and
-    uncertain outcomes. Simulation never sends messages, calls webhooks, or
-    changes domain records. Run the workflow preview to confirm the trigger and
-    action match your intent.
-    Enable the workflow. It begins processing new events immediately.
+    Use the Test tab to [try the automation](#test-an-automation), then enable
+    it. It begins processing new events immediately.
   </Step>
 </Steps>
 
@@ -338,6 +333,65 @@ workflow is started once by each run.
 If a published workflow cannot be read, typically after going back to an older
 release, it does not run: its history shows a failed run that says so, and the
 other workflows on the same event run as usual. Publish it again or upgrade.
+
+## Test an automation
+
+The Test tab shows what each step would do, and why. A test changes nothing: it
+sends no email or message, calls no webhook or AI provider, queues nothing and
+uses none of your limits.
+
+Choose what to test:
+
+- **Draft on screen**, including unsaved edits, or the **Published version**.
+  The result says which one it was and whether the draft differs.
+- **Past event**: an event of the last seven days. Time triggers have no event,
+  so their past runs are listed instead.
+- **A candidate**: that person's latest application, as it is now.
+- **Sample data**: a made-up person. No record is read.
+
+For each step you see:
+
+- conditions clause by clause: the value found, the operator, the value
+  expected and the result. A field that does not exist, an empty field and a
+  missing record are shown differently from a plain "no";
+- the date a wait would resume, who an approval or a notice would go to, and
+  the email or request as it would be written;
+- why a step would be skipped, held or refused: a delayed rejection, the stage
+  email rule, a suppressed address, a merged or anonymized candidate, a
+  per-minute limit, the "how often" rule or a missing permission.
+
+Values are read from your records as they are now, so a step that follows a
+simulated change shows the record before that change, except for conditions on
+tags, status and stage. Secrets are never read: a request shows
+`{{secrets.NAME}}`. Under **Advanced simulation settings** you can set the
+start time and make a step fail or end without a clear result.
+
+A test only shows what you may see. Past events and candidates are limited to
+your role scope; without access to candidates you can test with sample data
+only. While you owe feedback on an application under blind feedback, a
+condition on the automatic score is hidden and the test stops there. Offer terms
+are masked unless you manage offers.
+
+## Why didn't it run?
+
+Open it from an automation's menu, from **Activity** or from a candidate's
+page. Pick the automation, the person and, if you like, when you expected it.
+Harly answers as a checklist: whether a version was published and switched on
+at that time, whether the event happened, whether the trigger filter matched,
+and whether a limit, the loop protection, the "how often" rule or a permission
+stopped it. When a run exists it links to it and, if a condition stopped it,
+shows the conditions with today's data.
+
+Nothing that happens while all automations are paused runs later, and resuming
+makes every automation listen from that moment. The log of skipped events
+records both. For events without an entry, such as older ones, Harly reads the
+pause still running, the audit log and that moment; when none of them settles
+it, it says so.
+
+It also says what can no longer be known. Events are kept for seven days and the
+log of skipped events for 30. Only application and candidate creation and stage
+moves can still be confirmed later from the record's history. Permissions are
+checked as they are today. Activity from before 0.7.0 was not logged.
 
 ## Reliability and run history
 
@@ -612,6 +666,9 @@ during a pause is not kept: no run starts for it, then or when you resume.
 
 - **All automations paused:** runs that had started stop at their next step and go on
   when you resume. One that was waiting for something goes on if it happened meanwhile.
+  Runs of an automation from before the visual builder that was not published again since
+  may stay "running" without continuing if they waited more than five minutes. Publish
+  the automation again so that this does not happen to its next runs.
 - **One automation paused:** its runs that had already started are not stopped. Cancel
   them from its activity if they must not finish.
 

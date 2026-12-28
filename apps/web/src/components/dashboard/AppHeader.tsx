@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -20,7 +20,11 @@ import { NotificationIsland } from "@/components/dashboard/NotificationIsland";
 import { NotificationsBell } from "@/components/dashboard/NotificationsBell";
 import { QuickCreateButton, canQuickCreate } from "@/components/dashboard/QuickCreateMenu";
 import { GlobalShortcuts } from "@/components/dashboard/shortcuts";
+import { NavCount } from "@/components/dashboard/NavCount";
+import { NavTiles } from "@/components/dashboard/NavTiles";
 import { SubNav } from "@/components/dashboard/SubNav";
+import { useDeferred } from "@/components/dashboard/use-deferred";
+import { useOverflowFade } from "@/components/dashboard/use-overflow-fade";
 import { useStickyBar } from "@/components/dashboard/StickyBarContext";
 import { UserMenu } from "@/components/dashboard/UserMenu";
 import { WorkspaceSwitcher } from "@/components/dashboard/WorkspaceSwitcher";
@@ -29,6 +33,7 @@ import {
   hasNavPermission,
   isNavActive,
   moreNav,
+  navBadgeCount,
   resolvePrimaryNav,
   settingsNav,
   type NavItem,
@@ -63,16 +68,16 @@ type AppHeaderProps = {
     name: string;
     email: string;
     image: string | null;
-    username: string | null;
   };
+  /** Streams in after the frame; the profile link waits for it. */
+  username: Promise<string | null>;
   role: string;
   workspace: { id: string; name: string; logoUrl: string | null };
   workspaceOptions: WorkspaceOption[];
-  notifications: NotificationItem[];
-  unreadNotificationCount: number;
+  feed: Promise<{ items: NotificationItem[]; unread: number } | null>;
   userPermissions: Permission[];
-  inboxCount: number;
-  taskDueCount: number;
+  inboxCount: Promise<number | null>;
+  taskDueCount: Promise<number | null>;
   sidebarLogo: SidebarBranding;
   assignableRoles: AssignableRole[];
   /** When true, show a one-time demo notice in the floating island. */
@@ -91,14 +96,15 @@ function formatRole(role: string) {
  * buttons on the right, with the active group's sub-nav underneath. It replaces
  * the icon rail + top bar. Sticky; gains a blur and hairline once scrolled, and
  * collapses away while a page's own sticky bar (candidate header) is pinned.
+ * Below `md` the pills give way to `MobileTabBar` at the bottom.
  */
 export function AppHeader({
   user,
   role,
   workspace,
   workspaceOptions,
-  notifications,
-  unreadNotificationCount,
+  username,
+  feed,
   userPermissions,
   inboxCount,
   taskDueCount,
@@ -124,7 +130,11 @@ export function AppHeader({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const counts = { inbox: inboxCount, tasks: taskDueCount };
+  const notices = useDeferred(feed);
+  const ownUsername = useDeferred(username) ?? null;
+  const counts = { inbox: useDeferred(inboxCount) ?? 0, tasks: useDeferred(taskDueCount) ?? 0 };
+  const pillRow = useRef<HTMLElement>(null);
+  useOverflowFade(pillRow, pathname);
   const groups = resolvePrimaryNav(userPermissions);
   const moreItems = moreNav.filter((item) =>
     hasNavPermission(item, userPermissions),
@@ -150,12 +160,15 @@ export function AppHeader({
 
   return (
     <div
+      data-shell-header
+      data-shell-chrome
       className={cn(
-        "sticky top-0 z-30 grid transition-[grid-template-rows] duration-[var(--motion-slow)] ease-out",
+        // A short window (a phone on its side) keeps its height for the page.
+        "sticky top-0 z-30 grid [@media(max-height:500px)]:static transition-[grid-template-rows] duration-[var(--motion-slow)] ease-out",
         stickyBarVisible ? "grid-rows-[0fr]" : "grid-rows-[1fr]",
       )}
     >
-      <div
+      <header
         data-scrolled={scrolled || undefined}
         className={cn(
           "min-h-0 overflow-hidden border-b border-transparent transition-[background-color,border-color,backdrop-filter] duration-[var(--motion-base)] ease-out",
@@ -167,7 +180,7 @@ export function AppHeader({
         {/* Equal 1fr side columns put the pills on the true centre line; with
             `auto` sides they drifted left because the action cluster is wider
             than the logo. */}
-        <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 px-3 md:gap-x-4 xl:h-16 xl:grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] md:px-5">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 px-3 md:gap-x-4 xl:h-16 xl:grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] md:px-5">
           <div className="flex h-14 items-center xl:h-16">
             <WorkspaceSwitcher
               workspace={workspace}
@@ -183,8 +196,9 @@ export function AppHeader({
               run under the create button). lg and up: centred between the
               switcher and the actions. */}
           <nav
+            ref={pillRow}
             aria-label={t("main")}
-            className="scrollbar-hide col-span-3 row-start-2 -mx-3 overflow-x-auto px-3 pb-2 xl:col-span-1 xl:col-start-2 xl:row-start-1 xl:mx-0 xl:px-1 xl:py-1 xl:pb-1"
+            className="scrollbar-hide col-span-3 row-start-2 -mx-3 overflow-x-auto px-3 py-1 max-md:hidden xl:col-span-1 xl:col-start-2 xl:row-start-1 xl:mx-0 xl:px-1"
           >
             <LayoutGroup id="header-pills">
               <ul className="flex w-max items-center gap-1 xl:mx-auto">
@@ -199,11 +213,7 @@ export function AppHeader({
                 ))}
                 {moreItems.length > 0 ? (
                   <li>
-                    <MorePill
-                      items={moreItems}
-                      pathname={pathname}
-                      active={moreActive}
-                    />
+                    <MorePill items={moreItems} active={moreActive} />
                   </li>
                 ) : null}
               </ul>
@@ -227,7 +237,7 @@ export function AppHeader({
                     aria-current={settingsActive ? "page" : undefined}
                     className={cn(
                       headerRoundButton,
-                      "hidden lg:inline-flex",
+                      "max-md:hidden",
                       settingsActive && "bg-pure-snow text-near-ink",
                     )}
                   >
@@ -237,12 +247,9 @@ export function AppHeader({
                 <TooltipContent>{t("settings")}</TooltipContent>
               </Tooltip>
             ) : null}
-            <NotificationsBell
-              notifications={notifications}
-              unreadCount={unreadNotificationCount}
-            />
+            <NotificationsBell feed={notices} />
             <UserMenu
-              user={user}
+              user={{ ...user, username: ownUsername }}
               role={role}
               workspace={workspace}
               workspaceOptions={demoMode ? [] : workspaceOptions}
@@ -252,7 +259,7 @@ export function AppHeader({
               onInvite={canInvite ? () => setInviteOpen(true) : undefined}
             />
           </div>
-        </header>
+        </div>
 
         {subNavItems && activeGroup ? (
           <SubNav
@@ -263,12 +270,12 @@ export function AppHeader({
             counts={counts}
           />
         ) : null}
-      </div>
+      </header>
 
       {/* Toast-like island: floats just under the band, nothing when idle. */}
       {/* Status island: bottom-centre, the same dark pill as toasts (one
           notification surface). Fixed, so it never collides with the sub-nav. */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-[60] flex justify-center px-4">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1.25rem+var(--tabbar-offset))] z-[60] flex justify-center px-4">
         <div className="pointer-events-auto max-w-full">
           <NotificationIsland demoMode={demoMode} />
         </div>
@@ -315,17 +322,6 @@ function ActivePillBackdrop() {
   );
 }
 
-function CountBadge({ count }: { count: number }) {
-  const t = useTranslations("shell.nav");
-  if (count <= 0) return null;
-  return (
-    <span className="font-chrome relative min-w-[18px] rounded-full bg-chartreuse-signal px-1.5 text-center text-[11px] leading-[18px] text-chartreuse-ink">
-      {count > 99 ? "99+" : count}
-      <span className="sr-only"> {t("pending")}</span>
-    </span>
-  );
-}
-
 function NavPill({
   group,
   active,
@@ -338,12 +334,6 @@ function NavPill({
   const t = useTranslations("shell.nav");
   const { item } = group;
   const Icon = item.icon;
-  const sources = group.children.length > 0 ? group.children : [item];
-  const count = sources.reduce(
-    (sum, child) => sum + (child.badge ? counts[child.badge] : 0),
-    0,
-  );
-
   return (
     <Link
       href={group.href}
@@ -356,23 +346,14 @@ function NavPill({
       {active ? <ActivePillBackdrop /> : null}
       <Icon className="relative size-[18px] shrink-0" strokeWidth={1.8} />
       <span className="relative">{t(item.messageKey)}</span>
-      <CountBadge count={count} />
+      <NavCount count={navBadgeCount(group, counts)} />
     </Link>
   );
 }
 
 /** "More": a grid of icon tiles for the occasional, set-up surfaces. */
-function MorePill({
-  items,
-  pathname,
-  active,
-}: {
-  items: NavItem[];
-  pathname: string;
-  active: boolean;
-}) {
+function MorePill({ items, active }: { items: NavItem[]; active: boolean }) {
   const t = useTranslations("shell.nav");
-  const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
 
   return (
@@ -402,46 +383,7 @@ function MorePill({
         sideOffset={8}
         className="w-[min(92vw,344px)] rounded-[var(--radius-card)] border-0 p-3 shadow-[var(--shadow-float)]"
       >
-        <ul
-          className="grid gap-1"
-          style={{
-            gridTemplateColumns: `repeat(${Math.min(items.length, 4)}, minmax(0, 1fr))`,
-          }}
-        >
-          {items.map((item) => {
-            const Icon = item.icon;
-            const itemActive = isNavActive(pathname, item, searchParams);
-            return (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  title={item.hintKey ? t(item.hintKey) : undefined}
-                  onClick={() => setOpen(false)}
-                  aria-current={itemActive ? "page" : undefined}
-                  className={cn(
-                    "group flex flex-col items-center gap-2 rounded-[var(--radius-inner)] px-1 py-3 text-center transition-colors duration-150 ease-out",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
-                    itemActive ? "bg-lime-wash" : "hover:bg-card-inset",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "flex size-9 items-center justify-center rounded-[10px] transition-colors duration-150 ease-out",
-                      itemActive
-                        ? "bg-chartreuse-signal text-chartreuse-ink"
-                        : "bg-card-inset text-near-ink group-hover:bg-pure-snow",
-                    )}
-                  >
-                    <Icon className="size-[18px]" strokeWidth={1.8} />
-                  </span>
-                  <span className="text-[12.5px] font-medium leading-4 text-near-ink">
-                    {t(item.messageKey)}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <NavTiles items={items} columns={Math.min(items.length, 4)} onNavigate={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
   );
@@ -465,7 +407,7 @@ function SearchButton({ onClick }: { onClick: () => void }) {
           )}
         >
           <Search className="size-[18px]" strokeWidth={1.8} />
-          <kbd className="font-chrome hidden rounded-full bg-near-ink/[0.07] px-2 py-0.5 text-[11.5px] text-soft-ink xl:inline-block">
+          <kbd aria-hidden="true" className="font-chrome hidden rounded-full bg-near-ink/[0.07] px-2 py-0.5 text-[11.5px] text-soft-ink xl:inline-block">
             ⌘K
           </kbd>
         </button>

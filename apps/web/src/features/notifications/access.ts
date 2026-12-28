@@ -103,11 +103,26 @@ const unique = (values: readonly (string | null | undefined)[]) => [
 const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((row) => [row.id, row]));
 const many = async <T>(ids: string[], read: () => Promise<T[]>) => (ids.length ? read() : []);
 
+export type NoticeJudgement = {
+  /** Notices whose text the reader may no longer see. */
+  hidden: Set<string>;
+  /** For the others: the candidate records each one is about, merged ones included. */
+  about: Map<string, string[]>;
+};
+
 /** The ids of the notices whose text the reader may no longer see. */
 export async function hiddenNotices(
   viewer: { workspaceId: string; userId: string; role: string },
   rows: readonly NoticeSubject[],
 ): Promise<Set<string>> {
+  return (await judgeNotices(viewer, rows)).hidden;
+}
+
+/** The same judgement, with who each visible notice is about. */
+export async function judgeNotices(
+  viewer: { workspaceId: string; userId: string; role: string },
+  rows: readonly NoticeSubject[],
+): Promise<NoticeJudgement> {
   const { workspaceId } = viewer;
   const refs = rows.map(noticeRefs);
   const all = (pick: (ref: Refs) => string[]) => unique(refs.flatMap(pick));
@@ -383,7 +398,8 @@ export async function hiddenNotices(
       )
     : null;
 
-  return new Set(
+  const about = new Map<string, string[]>();
+  const hidden = new Set(
     rows.flatMap((row, index) => {
       const found = subjects[index];
       if (!found) return [row.id];
@@ -399,7 +415,16 @@ export async function hiddenNotices(
         if (!subject.jobId) return true;
         return (aboutCandidate ? may.applicationJobs : may.jobs).has(subject.jobId);
       });
+      if (visible) {
+        const ids = found.flatMap((subject) => {
+          if (!subject.candidateId) return [];
+          const kept = survivor(subject.candidateId);
+          return kept && kept !== subject.candidateId ? [subject.candidateId, kept] : [subject.candidateId];
+        });
+        if (ids.length) about.set(row.id, unique(ids));
+      }
       return visible ? [] : [row.id];
     }),
   );
+  return { hidden, about };
 }

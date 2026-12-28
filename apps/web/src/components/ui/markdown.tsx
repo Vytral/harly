@@ -57,6 +57,14 @@ const INITIAL_COMPONENTS: Partial<Components> = {
   },
 }
 
+/**
+ * The text comes from a model that reads what strangers wrote. An image would
+ * make the browser call its address, with whatever was put in it, by itself.
+ */
+const ALWAYS: Partial<Components> = {
+  img: ({ alt }) => (alt ? <span>{alt}</span> : null),
+}
+
 const MemoizedMarkdownBlock = memo(
   function MarkdownBlock({
     content,
@@ -68,7 +76,7 @@ const MemoizedMarkdownBlock = memo(
     return (
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkBreaks]}
-        components={components}
+        components={{ ...components, ...ALWAYS }}
       >
         {content}
       </ReactMarkdown>

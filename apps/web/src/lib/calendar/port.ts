@@ -171,6 +171,8 @@ export async function upsertCalendarEvent(input: {
     attendees: attendees.length > 0 ? attendees : undefined,
   };
   if (ref) {
+    // As for Outlook: an empty list clears the guests of an existing event.
+    common.attendees = attendees;
     let reason: GCalFailure = "transient";
     let joinUrl: string | undefined;
     const ok = await updateInterviewGCalEvent({

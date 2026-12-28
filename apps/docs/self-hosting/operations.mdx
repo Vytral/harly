@@ -235,7 +235,9 @@ pending -> processing -> completed
   duplicate job is created.
 - Blocked, failed, and dead-letter jobs can be replayed from the application
   after the underlying hold, storage, database, or provider problem is fixed.
-  Replay resets the retry budget and stays auditable.
+  They are shown with their reason in **Candidates → Trash**; asking to delete
+  again resets the retry budget. For a provider that was disconnected, see
+  [when a meeting or event cannot be removed](/security/privacy#when-a-meeting-or-event-cannot-be-removed).
 - `candidate-reconciliation` is report-only by default: it lists soft-deleted
   candidates with remaining relations and unreferenced storage keys. A request
   with `{ "dryRun": false }` queues purge jobs (the deletion worker does that

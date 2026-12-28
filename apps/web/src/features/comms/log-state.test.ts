@@ -17,6 +17,9 @@ const NOT_LOGGED = [
   "application.draft.candidate",
   "interview.interviewer",
   "interview.times.needed",
+  // A subscriber to job alerts is not a candidate.
+  "job.alert.confirm",
+  "job.alert.digest",
   "native.signature.otp",
   "report.scheduled",
   "team.digest",

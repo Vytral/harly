@@ -197,6 +197,14 @@ export function RunList({ view, initial, workflows }: RunListProps) {
       <div>
         <h1 className="font-display text-[28px] leading-tight text-near-ink">{t(`${view}.title`)}</h1>
         <p className="mt-1 text-sm text-soft-ink">{t(`${view}.description`)}</p>
+        {attention ? null : (
+          <Link
+            href={`/dashboard/automations/why${one("person") ? `?candidate=${one("person")}` : ""}` as Route}
+            className="mt-2 inline-block rounded text-sm font-medium text-near-ink underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+          >
+            {t("list.whyNot")}
+          </Link>
+        )}
       </div>
 
       <Card className="gap-0 overflow-hidden py-0" aria-busy={filters.pending || pending || undefined}>

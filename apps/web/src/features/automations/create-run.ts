@@ -182,7 +182,7 @@ export async function createTriggeredRun(database: typeof db, input: TriggeredRu
 }
 
 /** Whether the "run again" rule of the workflow closes this application. */
-async function alreadyRan(
+export async function alreadyRan(
   database: typeof db,
   workspaceId: string,
   workflowId: string,
