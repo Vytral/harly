@@ -27,15 +27,18 @@ const build = spawnSync("pnpm", ["run", "build"], {
 });
 if (build.status !== 0) process.exit(build.status ?? 1);
 
-const peak = Math.round(
-  Math.max(
-    0,
-    ...(existsSync(report) ? readFileSync(report, "utf8").split("\n").filter(Boolean) : []).map((line) => JSON.parse(line).peak),
-  ) / 1048576,
-);
+const peaks = new Map();
+for (const line of existsSync(report) ? readFileSync(report, "utf8").split("\n").filter(Boolean) : []) {
+  const { pid, process: name, peak } = JSON.parse(line);
+  if (peak >= (peaks.get(pid)?.peak ?? 0)) peaks.set(pid, { name, peak: Math.round(peak / 1048576) });
+}
 rmSync(report, { force: true });
+const fullest = [...peaks.values()].sort((a, b) => b.peak - a.peak);
+for (const { name, peak } of fullest.slice(0, 4)) console.log(`  ${peak} MB  ${name}`);
+// The type check is reported only: `pnpm typecheck` holds it to its own budget.
+const peak = fullest.find(({ name }) => !name.startsWith("tsc"))?.peak ?? 0;
 const room = IMAGE_LIMIT_MB - peak;
-const summary = `Build heap: ${peak} MB of ${IMAGE_LIMIT_MB} MB at its fullest, ${room} MB to spare.`;
+const summary = `Compile heap: ${peak} MB of ${IMAGE_LIMIT_MB} MB at its fullest, ${room} MB to spare.`;
 
 if (peak === 0 || room < FAIL_BELOW_MB) {
   console.error(

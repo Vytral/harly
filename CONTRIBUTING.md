@@ -153,9 +153,10 @@ npx tsc -p tsconfig.build.json --incremental false --generateTrace /tmp/trace
 
 The image runs `next build` with 4096 MB of heap (`Dockerfile`). The
 **Production web build** job runs the same build and reads how full the heap got
-(`pnpm --filter web check:build-memory`): it warns with less than 1024 MB to
-spare and fails with less than 512 MB. Make the build need less rather than
-raising the limit:
+(`pnpm --filter web check:build-memory`): for the compile it warns with less
+than 1024 MB to spare and fails with less than 512 MB. It also prints the type
+check's heap, which [`pnpm typecheck`](#type-check-cost) holds to its own
+budget. Make the build need less rather than raising the limit:
 
 - Webpack's cache on disk is off for production builds (`next.config.ts`): it
   held about a gigabyte of heap during the server compile.
