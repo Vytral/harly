@@ -105,7 +105,10 @@
       "markRead": "Markeren als gelezen",
       "deleteNotification": "Melding verwijderen",
       "delete": "Verwijderen",
-      "seeAll": "Alles bekijken"
+      "seeAll": "Alles bekijken",
+      "loading": "Meldingen laden",
+      "loadFailed": "Meldingen laden is niet gelukt.",
+      "retry": "Opnieuw proberen"
     },
     "settingsNav": {
       "organization": "Organisatie",
@@ -17439,7 +17442,8 @@
       "candidateWantsToAccept": {
         "title": "{name} wil het aanbod accepteren",
         "body": "Bevestig dit bij het aanbod: {offerTitle}"
-      }
+      },
+      "hiddenName": "[naam verborgen]"
     },
     "onboarding": {
       "checklist": {

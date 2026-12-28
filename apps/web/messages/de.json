@@ -105,7 +105,10 @@
       "markRead": "Als gelesen markieren",
       "deleteNotification": "Benachrichtigung löschen",
       "delete": "Löschen",
-      "seeAll": "Alle ansehen"
+      "seeAll": "Alle ansehen",
+      "loading": "Benachrichtigungen werden geladen",
+      "loadFailed": "Benachrichtigungen konnten nicht geladen werden.",
+      "retry": "Erneut versuchen"
     },
     "settingsNav": {
       "organization": "Organisation",
@@ -17439,7 +17442,8 @@
       "candidateWantsToAccept": {
         "title": "{name} möchte das Angebot annehmen",
         "body": "Bestätige es beim Angebot: {offerTitle}"
-      }
+      },
+      "hiddenName": "[Name ausgeblendet]"
     },
     "onboarding": {
       "checklist": {

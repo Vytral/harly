@@ -1,14 +1,21 @@
 import "server-only";
 
-import { and, desc, eq, isNull, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 
-import { db, notifications, user as authUsers } from "@harly/db";
+import {
+  candidates,
+  db,
+  notifications,
+  user as authUsers,
+  workspaceSettings,
+} from "@harly/db";
 
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { getTranslations } from "@/i18n/server";
 
-import { hiddenNotices } from "./access";
+import { judgeNotices } from "./access";
 import { localizeNotification } from "./copy";
+import { maskNotice, type MaskedPerson } from "./mask";
 
 export type NotificationItem = {
   id: string;
@@ -66,10 +73,11 @@ async function readNotifications(where: SQL | undefined, limit: number) {
     .orderBy(desc(notifications.createdAt), desc(notifications.id))
     .limit(limit);
 
-  const hidden = await hiddenNotices(
+  const { hidden, about } = await judgeNotices(
     { workspaceId: workspace.id, userId: user.id, role: roleKey },
     rows,
   );
+  const people = await maskedPeople(workspace.id, [...about.values()].flat());
   const t = await getTranslations("labels.notifications");
   return rows.map((row) => ({
     stamp: row.stamp,
@@ -85,7 +93,17 @@ async function readNotifications(where: SQL | undefined, limit: number) {
             actorAvatar: null,
           }
         : {
-            ...localizeNotification(row, t),
+            ...localizeNotification(
+              people
+                ? maskNotice(
+                    row,
+                    (about.get(row.id) ?? []).flatMap((id) => people.get(id) ?? []),
+                    t("hiddenName"),
+                    about.has(row.id),
+                  )
+                : row,
+              t,
+            ),
             href: row.href,
             actorName: row.actorName,
             actorAvatar: row.actorAvatar,
@@ -94,6 +112,30 @@ async function readNotifications(where: SQL | undefined, limit: number) {
       createdAt: row.createdAt.toISOString(),
     } satisfies NotificationItem,
   }));
+}
+
+/** Null unless the workspace reviews without names; then who to take out. */
+async function maskedPeople(workspaceId: string, candidateIds: string[]) {
+  const [settings] = await db
+    .select({ masked: workspaceSettings.aiResumeAnonymization })
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.organizationId, workspaceId))
+    .limit(1);
+  if (!settings?.masked) return null;
+  const ids = [...new Set(candidateIds)];
+  const rows = ids.length
+    ? await db
+        .select({
+          id: candidates.id,
+          firstName: candidates.firstName,
+          lastName: candidates.lastName,
+          email: candidates.email,
+          phone: candidates.phone,
+        })
+        .from(candidates)
+        .where(and(eq(candidates.workspaceId, workspaceId), inArray(candidates.id, ids)))
+    : [];
+  return new Map<string, MaskedPerson>(rows.map((row) => [row.id, row]));
 }
 
 /** Current user's notifications in the active workspace, newest first. */

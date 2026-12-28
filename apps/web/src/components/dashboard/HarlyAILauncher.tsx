@@ -27,11 +27,12 @@ export function HarlyAILauncher({
       <TooltipTrigger asChild>
         <button
           type="button"
+          data-shell-chrome
           onClick={onToggle}
           aria-label={label}
           aria-expanded={open}
           className={cn(
-            "fixed bottom-4 right-4 z-50 grid size-12 place-items-center rounded-full sm:bottom-5 sm:right-6 sm:size-[52px]",
+            "fixed bottom-[calc(1rem+var(--tabbar-offset,0px))] right-[calc(1rem+env(safe-area-inset-right))] z-50 grid size-12 place-items-center rounded-full sm:bottom-[calc(1.25rem+var(--tabbar-offset,0px))] sm:right-[calc(1.5rem+env(safe-area-inset-right))] sm:size-[52px]",
             // White in light mode, elevated charcoal in dark; the mark carries the colour.
             "bg-pure-snow text-near-ink shadow-[var(--shadow-float)] ring-1 ring-hairline",
             "transition-[transform,background-color] duration-150 ease-out hover:scale-105 active:scale-95",

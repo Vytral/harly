@@ -366,4 +366,53 @@ describe.skipIf(!runPipelineIntegration)("notification screens (database)", () =
     expect(await db.$count(notifications, and(eq(notifications.workspaceId, other.workspaceId), isNull(notifications.readAt)))).toBe(1);
     expect(await unread(recruiter)).toBe(1);
   });
+
+  it("names no candidate in the bell or the list while reviewing without names", async () => {
+    as(owner, "owner");
+    const { candidateId, applicationId } = await add();
+    const [person] = await db
+      .update(candidates)
+      .set({ firstName: "Marisol", lastName: "Quintero", email: "marisol@example.test" })
+      .where(eq(candidates.id, candidateId))
+      .returning({ email: candidates.email });
+    await notice(owner, {
+      ...about(candidateId),
+      title: "Marisol Quintero applied",
+      body: "Marisol attached a resume",
+      metadata: { applicationId, copy: { key: "candidateApplied", values: { candidateName: "Marisol Quintero" } } },
+    });
+    await notice(owner, {
+      type: "email.bounced",
+      title: `Email to ${person!.email} bounced`,
+      body: null,
+      metadata: { copy: { key: "emailBounced", values: { recipient: person!.email } } },
+    });
+    await notice(owner, {
+      type: "job.published",
+      title: "Product Engineer published",
+      body: null,
+      metadata: { jobId: fx.jobId, copy: { key: "jobPublishedNamed", values: { jobTitle: "Marisol studio" } } },
+    });
+
+    const everything = async () =>
+      JSON.stringify([await listNotifications(), (await listNotificationsPage({})).items]);
+    expect(await everything()).toContain("Marisol Quintero");
+
+    await db
+      .insert(workspaceSettings)
+      .values({ organizationId: fx.workspaceId, aiResumeAnonymization: true });
+    const items = await listNotifications();
+    expect(items.map((item) => item.title).sort()).toEqual(
+      [
+        "Email to [name hidden] bounced",
+        // Names nobody: a job title is left as it is.
+        "Marisol studio published",
+        "[name hidden] applied",
+      ].sort(),
+    );
+    const text = (await everything()).replaceAll("Marisol studio", "");
+    expect(text).not.toMatch(/marisol|quintero/i);
+    expect((await listNotificationsPage({ filter: "unread" })).items).toHaveLength(3);
+  });
+
 });
