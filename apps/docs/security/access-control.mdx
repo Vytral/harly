@@ -197,6 +197,14 @@ UPDATE workspace_settings SET
   security_require_passkey = false;
 ```
 
+An owner who lost their authenticator app and has no backup code also needs it
+removed. They can set it up again after signing in:
+
+```sql
+DELETE FROM two_factor WHERE user_id = (SELECT id FROM "user" WHERE email = 'owner@example.com');
+UPDATE "user" SET two_factor_enabled = false WHERE email = 'owner@example.com';
+```
+
 The change applies from the next request. Sign in, then set the rules again. With
 a database outside Docker, run the same statement with your own client.
 

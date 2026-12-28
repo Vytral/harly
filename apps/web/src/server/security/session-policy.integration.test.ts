@@ -233,6 +233,9 @@ describe.skipIf(!url)("workspace security policy on staff requests", () => {
         expect(response.status).toBe(403);
         expect(await response.json()).toMatchObject({ code: "membership_inactive" });
         await expect(getWorkspaceContextOrNull()).resolves.toBeNull();
+        expect((await send("/api/notifications")).status).toBe(403);
+        expect((await send("/dashboard")).headers.get("location")).toContain("/no-workspace");
+        expect(passed(await send("/no-workspace"))).toBe(true);
         expect(passed(await send("/api/auth/sign-out", { method: "POST" }))).toBe(true);
       } finally {
         await db.update(member).set({ status: "active" }).where(eq(member.id, memberId));

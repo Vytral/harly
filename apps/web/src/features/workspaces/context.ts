@@ -17,7 +17,7 @@ import {
 } from "@harly/db";
 import { getMcpActor, type McpActor } from "@/lib/mcp/actor";
 import {
-  evaluateSessionPolicy,
+  readStaffAccess,
   SETUP_WAIVER_HEADER,
   type PolicyBlock,
   type PolicyBlockCode,
@@ -72,35 +72,6 @@ export class WorkspaceAccessError extends Error {
   }
 }
 
-// A page asks for its workspace many times; judge the session once per request.
-const verdicts = new WeakMap<object, Map<string, Promise<PolicyBlock | null>>>();
-
-async function workspacePolicyBlock(
-  session: Session,
-  organizationId: string,
-): Promise<PolicyBlock | null> {
-  const requestHeaders = await headers();
-  // Set by proxy.ts on reads of the security pages only.
-  const waiveSetup =
-    requestHeaders.get(SETUP_WAIVER_HEADER) === "1" && !requestHeaders.has("next-action");
-
-  let seen = verdicts.get(requestHeaders);
-  if (!seen) verdicts.set(requestHeaders, (seen = new Map()));
-  const key = `${session.session.id}:${organizationId}`;
-  let verdict = seen.get(key);
-  if (!verdict) {
-    verdict = evaluateSessionPolicy({
-      userId: session.user.id,
-      email: session.user.email,
-      sessionId: session.session.id,
-      activeOrganizationId: organizationId,
-      headers: requestHeaders,
-      waiveSetup,
-    });
-    seen.set(key, verdict);
-  }
-  return verdict;
-}
 
 type ResolvedMembership = {
   organization: WorkspaceOrganization;
@@ -158,23 +129,6 @@ async function getMembershipForOrganization(
   return row ? toResolvedMembership(row) : null;
 }
 
-async function getFirstMembership(
-  userId: string,
-): Promise<ResolvedMembership | null> {
-  const [row] = await db
-    .select(organizationColumns)
-    .from(authMembers)
-    .innerJoin(
-      authOrganizations,
-      eq(authOrganizations.id, authMembers.organizationId),
-    )
-    .where(and(eq(authMembers.userId, userId), eq(authMembers.status, "active")))
-    .orderBy(authOrganizations.name)
-    .limit(1);
-
-  return row ? toResolvedMembership(row) : null;
-}
-
 /**
  * Context for a verified MCP actor (see lib/mcp/actor.ts). The user must still
  * be an active member of the workspace the token was issued for; a removed or
@@ -227,20 +181,34 @@ async function resolveSessionAccess(
     return null;
   }
 
-  const resolved =
-    (session.session.activeOrganizationId
-      ? await getMembershipForOrganization(
-          session.user.id,
-          session.session.activeOrganizationId,
-        )
-      : null) ??
-    (fallbackToFirstOrganization
-      ? await getFirstMembership(session.user.id)
-      : null);
-
-  if (!resolved) {
+  const requestHeaders = await headers();
+  // One query for the membership and everything the policy judges it by.
+  const staff = await readStaffAccess({
+    userId: session.user.id,
+    email: session.user.email,
+    sessionId: session.session.id,
+    activeOrganizationId: session.session.activeOrganizationId,
+    headers: requestHeaders,
+    // Set by proxy.ts on reads of the security pages only.
+    waiveSetup: requestHeaders.get(SETUP_WAIVER_HEADER) === "1" && !requestHeaders.has("next-action"),
+  });
+  const found = staff.membership;
+  if (
+    !found ||
+    found.status !== "active" ||
+    (!fallbackToFirstOrganization && found.organizationId !== session.session.activeOrganizationId)
+  ) {
     return null;
   }
+  const resolved = toResolvedMembership({
+    organizationId: found.organizationId,
+    name: found.organizationName,
+    slug: found.organizationSlug,
+    logo: found.organizationLogo,
+    memberId: found.memberId,
+    role: found.role,
+  });
+
 
   // Public demo: a session only counts while it points at a live per-visitor
   // sandbox. This is the one resolver every page, action and API route goes
@@ -260,10 +228,7 @@ async function resolveSessionAccess(
     role,
     roleKey: resolved.membership.role,
   };
-  const blocked =
-    options.enforcePolicy === false
-      ? null
-      : await workspacePolicyBlock(session, resolved.organization.id);
+  const blocked = options.enforcePolicy === false ? null : await staff.judge();
   return { context, blocked };
 }
 

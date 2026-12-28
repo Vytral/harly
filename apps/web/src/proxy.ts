@@ -129,11 +129,13 @@ async function route(request: NextRequest): Promise<NextResponse> {
   // ── Route handlers that act with the staff session ──────────────────────
   // Decided by the route, not by who else is signed in: a portal session or an
   // API key on the same request changes nothing, except on the routes that
-  // serve both and check each side themselves.
+  // serve both and check each side themselves. Whether there is a session is
+  // never guessed from the cookie names here: two parsers can disagree about a
+  // repeated cookie, so only the lookup the route itself uses decides.
   const apiPolicy = staffSessionPolicy(pathname);
   const portalMayServe =
     STAFF_OR_PORTAL_PATHS.includes(pathname) && request.cookies.has(PORTAL_SESSION_COOKIE);
-  if (apiPolicy !== "none" && !portalMayServe && getSessionCookie(request)) {
+  if (apiPolicy !== "none" && !portalMayServe) {
     const refusal = await refuseStaffRequest(request, apiPolicy);
     if (refusal) return refusal;
   }

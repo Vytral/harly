@@ -279,6 +279,11 @@ export async function provisionE2EFixture() {
       .insert(workspaceSettings)
       .values({
         organizationId: FIXTURE.workspaceId,
+        // Each test sends its own X-Forwarded-For and a desktop user agent, but
+        // requests still in flight during a navigation leave the browser with
+        // neither: a new address and a new browser at once, which session risk
+        // detection rightly ends.
+        securityRiskDetectionEnabled: false,
         legalEntityName: "Harly E2E SpA",
         legalEntityEmail: "privacy@harly-e2e.test",
         legalJurisdiction: "cl",
@@ -306,6 +311,7 @@ export async function provisionE2EFixture() {
       .onConflictDoUpdate({
         target: workspaceSettings.organizationId,
         set: {
+          securityRiskDetectionEnabled: false,
           legalEntityName: "Harly E2E SpA",
           legalEntityEmail: "privacy@harly-e2e.test",
           legalJurisdiction: "cl",
