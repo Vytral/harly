@@ -26,6 +26,7 @@ This patch protects signed documents and completes the anonymization of candidat
 
 ### Fixed
 
+- A candidate with a Zoom interview can be deleted for good, and the meeting is deleted with them. Zoom was never asked, so the deletion was always refused.
 - **Deleting a candidate for good works again after they signed, declined or were sent an offer in Harly.** It was refused with "Could not reach the external signature provider". Files are now erased last, when nothing can refuse the deletion any more.
 - **Resuming automations no longer runs what happened during the pause.** With all automations of the workspace paused, every event was kept and ran at once on resuming, although the screen says otherwise; with a single automation paused, the events of the last minute did. What had already started before the pause still goes on. Runs that 0.6.4 or earlier kept during a pause that is still active are cancelled on resuming.
 - An automation no longer acts on something that happened shortly before it was published. An event can wait up to a minute for the scheduler, so publishing "when a candidate is rejected, send an email" could write to somebody rejected just before.

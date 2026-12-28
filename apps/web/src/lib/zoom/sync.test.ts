@@ -78,8 +78,19 @@ describe("Zoom interview sync isolation", () => {
     expect(mocks.createMeeting).not.toHaveBeenCalled();
   });
 
-  it("does not delete a provider meeting for an inactive candidate", async () => {
+  it.each([
+    [404, true],
+    [500, false],
+  ])("when Zoom answers %i to a deletion, reports %s", async (status, expected) => {
+    mocks.deleteMeeting.mockRejectedValue(Object.assign(new Error("Zoom"), { status }));
+    expect(
+      await cancelInterviewZoomMeeting({ workspaceId: "ws-1", interviewId: "interview-1", zoomMeetingId: "zoom-1" }),
+    ).toBe(expected);
+  });
+
+  it("deletes the meeting of somebody in the trash, who is being deleted for good", async () => {
     mocks.selectQueue.push([]);
+    mocks.deleteMeeting.mockResolvedValue(undefined);
 
     await expect(
       cancelInterviewZoomMeeting({
@@ -87,8 +98,8 @@ describe("Zoom interview sync isolation", () => {
         interviewId: "interview-1",
         zoomMeetingId: "zoom-1",
       }),
-    ).resolves.toBe(false);
-    expect(mocks.deleteMeeting).not.toHaveBeenCalled();
+    ).resolves.toBe(true);
+    expect(mocks.deleteMeeting).toHaveBeenCalledWith("ws-1", "zoom-1");
   });
 
   it("creates the replacement before deleting the valid meeting", async () => {

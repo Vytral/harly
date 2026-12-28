@@ -131,13 +131,16 @@ async function hasActiveInterview(workspaceId: string, interviewId: string) {
   return Boolean(interview);
 }
 
+/**
+ * Whatever the state of the candidate: a person in the trash, on their way to
+ * being deleted for good, must not keep a meeting that anybody can join.
+ */
 export async function cancelInterviewZoomMeeting(params: CancelInterviewZoomParams) {
   try {
-    if (!(await hasActiveInterview(params.workspaceId, params.interviewId))) {
-      return false;
-    }
-
-    await deleteMeeting(params.workspaceId, params.zoomMeetingId);
+    await deleteMeeting(params.workspaceId, params.zoomMeetingId).catch((error: unknown) => {
+      // Already deleted in Zoom: there is nothing left to cancel.
+      if ((error as { status?: unknown } | null)?.status !== 404) throw error;
+    });
 
     await db
       .update(interviews)
@@ -146,7 +149,6 @@ export async function cancelInterviewZoomMeeting(params: CancelInterviewZoomPara
         and(
           eq(interviews.id, params.interviewId),
           eq(interviews.workspaceId, params.workspaceId),
-          activeCandidateForInterview(params.workspaceId),
         ),
       );
     return true;
