@@ -22,7 +22,8 @@ import {
   ensureNativeOfferEnvelope,
   getOrCreateNativeOfferDocument,
 } from "@/lib/esign/native/offer-signing";
-import { OFFER_LETTER_TARGET_TYPE, revokeProviderSubmission } from "@/lib/esign/offer-cycle";
+import { revokeProviderSubmission } from "@/lib/esign/offer-cycle";
+import { OFFER_LETTER_TARGET_TYPE } from "@harly/db/document-targets";
 import { createOfferEnvelope } from "@/lib/esign/offer-signing";
 import { getWorkspaceEsignStatus } from "@/lib/esign/config";
 import { createLogger } from "@/lib/logger";

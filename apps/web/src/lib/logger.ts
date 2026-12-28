@@ -2,7 +2,7 @@ import "server-only";
 
 import pino from "pino";
 
-import { DATABASE_PARAMS } from "@/lib/sanitize-error";
+import { DATABASE_PARAMS, isDatabaseError, withoutQuotedValues } from "@/lib/sanitize-error";
 
 let logger: pino.Logger | undefined;
 
@@ -87,20 +87,39 @@ const withoutQuote = (text: string) =>
 
 const withoutParams = (text: string) => text.replace(DATABASE_PARAMS, "\nparams: [omitted]");
 
-function withoutPayload(value: unknown, depth = 0): unknown {
+type Rewrite = readonly [string, string];
+
+/** The database messages in an error and its causes, and what to say instead. */
+function databaseRewrites(error: unknown): Rewrite[] {
+  const found: Rewrite[] = [];
+  for (let at = error, depth = 0; at instanceof Error && depth < 6; at = at.cause, depth += 1) {
+    if (isDatabaseError(at)) found.push([at.message, withoutQuotedValues(at.message)]);
+  }
+  return found;
+}
+
+/** pino repeats a cause's message inside the wrapper's message and stack. */
+function cleanText(text: string, rewrites: readonly Rewrite[], quotes: boolean) {
+  const clean = rewrites.reduce((value, [raw, safe]) => value.split(raw).join(safe), text);
+  return withoutParams(quotes ? withoutQuote(clean) : clean);
+}
+
+// The AI SDK quotes the model's answer in the message of a failed validation.
+const quotesAnswer = (value: unknown) => value instanceof Error && value.name.startsWith("AI_");
+
+function withoutPayload(value: unknown, depth = 0, known: readonly Rewrite[] = []): unknown {
   if (depth > 6 || value === null || typeof value !== "object") return value;
-  if (Array.isArray(value)) return value.map((entry) => withoutPayload(entry, depth + 1));
+  if (Array.isArray(value)) return value.map((entry) => withoutPayload(entry, depth + 1, known));
   const plain = value instanceof Error ? pino.stdSerializers.err(value) : value;
-  // The AI SDK quotes the model's answer in the message of a failed validation.
-  const quotes = value instanceof Error && value.name.startsWith("AI_");
+  const rewrites = [...known, ...databaseRewrites(value)];
   return Object.fromEntries(
     Object.entries(plain)
       .filter(([key]) => !ERROR_PAYLOAD_KEYS.has(key))
       .map(([key, entry]) => [
         key,
         typeof entry !== "string"
-          ? withoutPayload(entry, depth + 1)
-          : withoutParams(quotes ? withoutQuote(entry) : entry),
+          ? withoutPayload(entry, depth + 1, rewrites)
+          : cleanText(entry, rewrites, quotesAnswer(value)),
       ]),
   );
 }
@@ -109,32 +128,51 @@ function withoutPayload(value: unknown, depth = 0): unknown {
 export const serializeLoggedError = (error: unknown) =>
   error instanceof Error ? withoutPayload(error) : error;
 
+/**
+ * With no message of its own, pino writes the error's as the line's `msg`,
+ * which no serializer sees. Give it the clean one.
+ */
+function withCleanMessage(args: unknown[]): unknown[] {
+  const [first] = args;
+  if (args.length !== 1 || first === null || typeof first !== "object") return args;
+  const { err, error } = first as { err?: unknown; error?: unknown };
+  const logged = [first, err, error].find((value) => value instanceof Error);
+  return logged ? [first, cleanText(logged.message, databaseRewrites(logged), quotesAnswer(logged))] : args;
+}
+
+export const loggerOptions: pino.LoggerOptions = {
+  level: process.env.LOG_LEVEL || "info",
+  // Redact known secret/PII fields everywhere so logs never persist raw
+  // credentials, tokens or candidate emails even when a caller logs an
+  // object that happens to contain them.
+  serializers: { err: serializeLoggedError, error: serializeLoggedError },
+  hooks: {
+    logMethod(args, method) {
+      method.apply(this, withCleanMessage(args) as Parameters<typeof method>);
+    },
+  },
+  redact: {
+    paths: [...LOG_REDACT_PATHS],
+    censor: "[redacted]",
+  },
+  transport:
+    process.env.NODE_ENV === "development" && process.env.TERM !== "dumb"
+      ? {
+          target: "pino-pretty",
+          options: {
+            colorize: true,
+            translateTime: "SYS:hh:MM:ss",
+            ignore: "pid,hostname",
+            singleLine: false,
+          },
+        }
+      : undefined,
+};
+
 export function getServerLogger(): pino.Logger {
   if (logger) return logger;
 
-  logger = pino({
-    level: process.env.LOG_LEVEL || "info",
-    // Redact known secret/PII fields everywhere so logs never persist raw
-    // credentials, tokens or candidate emails even when a caller logs an
-    // object that happens to contain them.
-    serializers: { err: serializeLoggedError, error: serializeLoggedError },
-    redact: {
-      paths: [...LOG_REDACT_PATHS],
-      censor: "[redacted]",
-    },
-    transport:
-      process.env.NODE_ENV === "development" && process.env.TERM !== "dumb"
-        ? {
-            target: "pino-pretty",
-            options: {
-              colorize: true,
-              translateTime: "SYS:hh:MM:ss",
-              ignore: "pid,hostname",
-              singleLine: false,
-            },
-          }
-        : undefined,
-  });
+  logger = pino(loggerOptions);
 
   return logger;
 }

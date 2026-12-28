@@ -28,6 +28,7 @@ import { splitQuoted } from "@/lib/mail/quoted";
 import { enforcePersistentRateLimit } from "@/server/api/ratelimit";
 
 import { previousEmails } from "./email-history";
+import { candidateMailAddresses } from "./own-addresses";
 import { isMailOfCandidate } from "./mail-visibility";
 import {
   asCandidateSees,
@@ -128,10 +129,11 @@ export async function listPortalMessages(
     )
     .orderBy(desc(mailMessages.receivedAt), desc(mailMessages.id))
     .limit(LISTED);
-  const addresses = new Set([
-    application.email.trim().toLowerCase(),
-    ...(await previousEmails(principal.workspaceId, principal.candidateId)),
-  ]);
+  const { mail: addresses } = await candidateMailAddresses({
+    workspaceId: principal.workspaceId,
+    profile: application.email,
+    others: await previousEmails(principal.workspaceId, principal.candidateId),
+  });
   return {
     open: isOpen(application),
     messages: rows

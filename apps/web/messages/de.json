@@ -10618,6 +10618,7 @@
         "title": "Zurück zu 0.6",
         "description": "Bereite die Daten vor, bevor du eine 0.6-Version installierst. Gelöscht werden nur Import-Zugangsdaten; beim erneuten Aktualisieren wird alles wiederhergestellt.",
         "prepared": "Für 0.6 vorbereitet. Geplante Aufgaben sind angehalten. Installiere jetzt die ältere Version oder mach die Vorbereitung rückgängig, um bei dieser zu bleiben.",
+        "nothingToChange": "Es würde sich nichts ändern. Die Daten passen bereits zu 0.6.",
         "check": "Änderungen prüfen",
         "prepare": "Für 0.6 vorbereiten",
         "confirm": "Bestätigen: Aufgaben anhalten und vorbereiten",
@@ -12797,7 +12798,7 @@
       "writeOwn": "Selbst schreiben",
       "discard": "Entwurf verwerfen",
       "discardTitle": "Diesen Entwurf verwerfen?",
-      "discardBody": "Nicht veröffentlichte Änderungen gehen verloren, auch die Ihrer Kolleginnen und Kollegen. Veröffentlichte Versionen bleiben.",
+      "discardBody": "Nicht veröffentlichte Änderungen gehen verloren, auch die deiner Kolleginnen und Kollegen. Veröffentlichte Versionen bleiben.",
       "retry": "Erneut versuchen",
       "saveFailed": "Der Entwurf wurde nicht gespeichert.",
       "saveOffline": "Der Entwurf wurde nicht gespeichert: du scheinst offline zu sein.",
@@ -12834,6 +12835,7 @@
       "empty": {
         "title": "Noch keine Kriterien",
         "body": "Solange du keine veröffentlichst, bewertet Harly diese Stelle anhand ihrer Schlüsselwörter, Erfahrungsstufe und Ausbildung. Daraus leitet es diese Kriterien ab:",
+        "bodyNothingDerived": "Harly konnte aus dieser Stelle keine Kriterien ableiten: Es fehlen Schlüsselwörter, Erfahrungsniveau und Ausbildung. Schreib die Kriterien hier oder ergänze diese Angaben bei der Stelle.",
         "useImplicit": "Damit beginnen"
       },
       "drag": "{name} zum Umsortieren ziehen",
