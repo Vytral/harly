@@ -13015,7 +13015,7 @@
           "legacy": "Cela dépend de l'endroit d'où le déplacement est fait. C'est le fonctionnement actuel de votre espace de travail.",
           "ask": "Une mise à jour n'est envoyée que si quelqu'un le décide.",
           "automatic": "Les déplacements envoient la mise à jour après un court délai.",
-          "never": "Aucune mise à jour d'étape n'est envoyée."
+          "never": "Aucune mise à jour d'étape n'est envoyée, et aucun poste ni aucune étape ne peut en envoyer."
         },
         "legacyNotice": "Aucune règle n'a été choisie pour cet espace de travail. Rien ne change tant que vous n'en choisissez pas une et n'enregistrez pas. Ensuite, « Comme avant » ne sera plus disponible.",
         "delayLabel": "Délai avant l'envoi",
@@ -13050,7 +13050,7 @@
           "single": "Rien n'est envoyé et aucun écran ne propose l'e-mail. La raison est indiquée, avec un lien pour les personnes qui peuvent changer la règle.",
           "bulk": "Rien n'est envoyé. La confirmation explique pourquoi et ne propose pas d'e-mail.",
           "automations": "Les déplacements n'envoient rien, et une étape de déplacement ne peut pas passer outre.",
-          "api": "Les déplacements n'envoient rien. Une demande d'envoi est refusée."
+          "api": "Les déplacements n'envoient rien. Une demande d'envoi, ou de réglage d'un poste ou d'une étape pour envoyer, est refusée."
         },
         "always": {
           "forwardOnly": "Faire reculer un candidat n'envoie rien.",
@@ -13059,7 +13059,7 @@
           "reopen": "Rouvrir une candidature n'envoie rien, sauf si quelqu'un le choisit.",
           "assistant": "Les déplacements faits par l'assistant intégré n'envoient rien d'eux-mêmes.",
           "sendStep": "Une étape « Envoyer un e-mail » d'un workflow est un message distinct : cette règle ne l'arrête pas.",
-          "scheduled": "Une mise à jour déjà en attente d'envoi part même si vous changez la règle."
+          "scheduled": "Une mise à jour déjà en attente part même si vous changez la règle, sauf si vous choisissez « Ne jamais envoyer » : elle n'est alors pas envoyée."
         },
         "rejections": {
           "title": "Refus",
@@ -13067,14 +13067,19 @@
           "hold": "Un e-mail de refus peut être différé. Jusqu'à son échéance, le portail du candidat affiche la candidature comme avant et les e-mails de workflows qui la concernent attendent aussi. Rouvrir la candidature pendant ce temps annule l'e-mail de refus.",
           "review": "{minutes, plural, =0 {Les e-mails de refus d'une session d'examen sont envoyés immédiatement.} one {Les e-mails de refus d'une session d'examen sont retenus # minute.} other {Les e-mails de refus d'une session d'examen sont retenus # minutes.}}",
           "notHeld": "Les messages rédigés par une personne et les e-mails d'entretien, d'offre et de signature ne sont pas retenus. Les webhooks et les notifications de discussion à votre équipe ne sont pas différés.",
-          "reviewLink": "Modifier le délai des sessions d'examen"
+          "reviewLink": "Modifier le délai des sessions d'examen",
+          "defaults": "Par l'API et dans les workflows, refuser une candidature envoie l'e-mail sauf indication contraire. La déplacer vers une étape de refus n'en envoie aucun sauf si on le demande."
         },
         "overrides": {
           "title": "Postes et étapes avec leur propre règle",
           "summary": "Ont leur propre règle : {stages, plural, =0 {aucune étape} one {# étape} other {# étapes}} et {jobs, plural, =0 {aucun poste} one {# poste} other {# postes}}.",
-          "precedence": "La règle d'une étape l'emporte sur celle de son poste, et celle du poste sur celle-ci, même quand celle-ci est « Ne jamais envoyer ». Elles se règlent dans les étapes du pipeline du poste.",
+          "precedence": "La règle d'une étape l'emporte sur celle de son poste, et celle du poste sur celle-ci, sauf « Ne jamais envoyer » : si cette règle ou celle d'un poste le dit, rien en dessous ne peut envoyer. Elles se règlent dans les étapes du pipeline du poste.",
           "job": "Tout le poste : {rule}",
-          "stage": "Étape {stage} : {rule}"
+          "stage": "Étape {stage} : {rule}",
+          "notInEffect": {
+            "workspace": "Sans effet, car votre espace de travail n'envoie jamais.",
+            "job": "Sans effet, car ce poste n'envoie jamais."
+          }
         },
         "sender": {
           "title": "Expéditeur des e-mails aux candidats",
@@ -13108,12 +13113,19 @@
           "title": "Utiliser « {rule} » désormais ?",
           "ask": "Les déplacements par l'API, MCP et les automatisations n'écriront plus aux candidats. « Comme avant » ne sera plus disponible.",
           "automatic": "Glisser une carte sur le tableau enverra un e-mail sans demander, et les confirmations auront l'e-mail activé au départ. Les déplacements par l'API, MCP et les automatisations enverront après le délai. « Comme avant » ne sera plus disponible.",
-          "never": "Aucune mise à jour d'étape ne sera envoyée, sauf si un poste ou une étape a sa propre règle. « Comme avant » ne sera plus disponible.",
+          "never": "Aucune mise à jour d'étape ne sera envoyée, pas même par les postes et étapes qui ont leur propre règle. « Comme avant » ne sera plus disponible.",
           "confirm": "Changer la règle"
         },
         "saved": "Réglages des e-mails aux candidats enregistrés.",
         "conflict": "Quelqu'un d'autre a modifié ces réglages. Les valeurs actuelles sont affichées ; refaites votre modification.",
-        "invalid": "Vérifiez les valeurs et réessayez."
+        "invalid": "Vérifiez les valeurs et réessayez.",
+        "notCovered": {
+          "title": "Ce que « Ne jamais envoyer » n'arrête pas",
+          "rejections": "Les e-mails de refus, qui se décident à chaque refus.",
+          "written": "Les messages rédigés par une personne, y compris les e-mails à plusieurs candidats.",
+          "transactional": "Les e-mails d'entretien, d'offre et de signature, la confirmation de candidature et les liens de connexion au portail.",
+          "workflows": "Les étapes « Envoyer un e-mail » et les autres étapes de message des workflows."
+        }
       },
       "stageRule": {
         "jobLabel": "E-mails d'étape pour ce poste",
@@ -13132,7 +13144,16 @@
           "load": "Les règles d'e-mail d'étape n'ont pas pu être chargées.",
           "save": "La règle n'a pas pu être enregistrée. Réessayez.",
           "conflict": "Quelqu'un d'autre a modifié cette règle. La règle actuelle est affichée."
-        }
+        },
+        "notInEffect": {
+          "workspace": "« {rule} » est sans effet, car votre espace de travail n'envoie jamais.",
+          "job": "« {rule} » est sans effet, car ce poste n'envoie jamais."
+        },
+        "limit": {
+          "workspace": "Votre espace de travail n'envoie jamais : rien ne peut être envoyé ici.",
+          "job": "Ce poste n'envoie jamais : rien ne peut être envoyé ici."
+        },
+        "workspaceLink": "Ouvrir le réglage de l'espace de travail"
       },
       "movePreview": {
         "checking": "Vérification des personnes prévenues…",

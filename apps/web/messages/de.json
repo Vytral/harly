@@ -13015,7 +13015,7 @@
           "legacy": "Es hängt davon ab, wo verschoben wird. So arbeitet dein Arbeitsbereich heute.",
           "ask": "Ein Update wird nur gesendet, wenn jemand sich dafür entscheidet.",
           "automatic": "Verschiebungen senden das Update nach kurzer Wartezeit.",
-          "never": "Es wird kein Phasen-Update gesendet."
+          "never": "Es wird kein Phasen-Update gesendet, und keine Stelle oder Phase kann eines senden."
         },
         "legacyNotice": "Für diesen Arbeitsbereich wurde noch keine Regel gewählt. Nichts ändert sich, bis du eine wählst und speicherst. Danach ist „Wie bisher“ nicht mehr wählbar.",
         "delayLabel": "Wartezeit vor dem Senden",
@@ -13050,7 +13050,7 @@
           "single": "Es wird nichts gesendet und keine Ansicht bietet die E-Mail an. Der Grund wird genannt, mit einem Link für alle, die die Regel ändern dürfen.",
           "bulk": "Es wird nichts gesendet. Die Bestätigung nennt den Grund und bietet keine E-Mail an.",
           "automations": "Verschiebungen senden nichts, und ein Verschiebeschritt kann das nicht umgehen.",
-          "api": "Verschiebungen senden nichts. Eine Anfrage, das Update zu senden, wird abgelehnt."
+          "api": "Verschiebungen senden nichts. Eine Anfrage, das Update zu senden oder eine Stelle oder Phase darauf einzustellen, wird abgelehnt."
         },
         "always": {
           "forwardOnly": "Eine Verschiebung zurück sendet nichts.",
@@ -13059,7 +13059,7 @@
           "reopen": "Das Wiedereröffnen einer Bewerbung sendet nichts, außer jemand wählt es aus.",
           "assistant": "Verschiebungen durch den integrierten Assistenten senden von sich aus nichts.",
           "sendStep": "Ein Schritt „E-Mail senden“ in einem Workflow ist eine eigene Nachricht: Diese Regel hält ihn nicht auf.",
-          "scheduled": "Ein Update, das bereits auf den Versand wartet, geht auch dann raus, wenn du die Regel änderst."
+          "scheduled": "Ein bereits wartendes Update geht auch dann raus, wenn du die Regel änderst, außer du stellst sie auf „Nie senden“: Dann wird es nicht gesendet."
         },
         "rejections": {
           "title": "Absagen",
@@ -13067,14 +13067,19 @@
           "hold": "Eine Absage-E-Mail kann verzögert werden. Bis sie fällig ist, zeigt das Portal die Bewerbung unverändert an, und E-Mails aus Workflows dazu warten ebenfalls. Wird die Bewerbung in dieser Zeit wiedereröffnet, entfällt die Absage-E-Mail.",
           "review": "{minutes, plural, =0 {Absage-E-Mails aus einer Prüfsitzung werden sofort gesendet.} one {Absage-E-Mails aus einer Prüfsitzung werden # Minute zurückgehalten.} other {Absage-E-Mails aus einer Prüfsitzung werden # Minuten zurückgehalten.}}",
           "notHeld": "Von Personen geschriebene Nachrichten sowie E-Mails zu Gesprächen, Angeboten und Signaturen werden nicht zurückgehalten. Webhooks und Chat-Benachrichtigungen an dein Team werden nicht verzögert.",
-          "reviewLink": "Wartezeit der Prüfsitzung ändern"
+          "reviewLink": "Wartezeit der Prüfsitzung ändern",
+          "defaults": "Über die API und in Workflows sendet eine Absage die E-Mail, sofern nichts anderes angegeben ist. Das Verschieben in eine Absagephase sendet keine, sofern sie nicht verlangt wird."
         },
         "overrides": {
           "title": "Stellen und Phasen mit eigener Regel",
           "summary": "Eigene Regel: {stages, plural, =0 {keine Phase} one {# Phase} other {# Phasen}} und {jobs, plural, =0 {keine Stelle} one {# Stelle} other {# Stellen}}.",
-          "precedence": "Die Regel einer Phase hat Vorrang vor der ihrer Stelle, die der Stelle vor dieser hier, auch wenn hier „Nie senden“ gewählt ist. Eingestellt werden sie in den Pipeline-Phasen der Stelle.",
+          "precedence": "Die Regel einer Phase hat Vorrang vor der ihrer Stelle, die der Stelle vor dieser hier, außer bei „Nie senden“: Steht es hier oder bei einer Stelle, kann darunter nichts senden. Eingestellt werden sie in den Pipeline-Phasen der Stelle.",
           "job": "Ganze Stelle: {rule}",
-          "stage": "Phase {stage}: {rule}"
+          "stage": "Phase {stage}: {rule}",
+          "notInEffect": {
+            "workspace": "Ohne Wirkung, weil dein Arbeitsbereich nie sendet.",
+            "job": "Ohne Wirkung, weil diese Stelle nie sendet."
+          }
         },
         "sender": {
           "title": "Absender der E-Mails an Kandidaten",
@@ -13108,12 +13113,19 @@
           "title": "Ab jetzt „{rule}“ verwenden?",
           "ask": "Verschiebungen über API, MCP und Automatisierungen senden dann keine E-Mails mehr an Kandidaten. „Wie bisher“ ist danach nicht mehr wählbar.",
           "automatic": "Das Ziehen auf dem Board sendet dann ohne Rückfrage E-Mails, und Bestätigungen haben die E-Mail anfangs eingeschaltet. Verschiebungen über API, MCP und Automatisierungen senden nach der Wartezeit. „Wie bisher“ ist danach nicht mehr wählbar.",
-          "never": "Von nirgendwo wird mehr ein Phasen-Update gesendet, außer eine Stelle oder Phase hat eine eigene Regel. „Wie bisher“ ist danach nicht mehr wählbar.",
+          "never": "Von nirgendwo wird mehr ein Phasen-Update gesendet, auch nicht von Stellen und Phasen mit eigener Regel. „Wie bisher“ ist danach nicht mehr wählbar.",
           "confirm": "Regel ändern"
         },
         "saved": "Einstellungen für Kandidaten-E-Mails gespeichert.",
         "conflict": "Jemand anderes hat diese Einstellungen geändert. Die aktuellen Werte werden angezeigt; nimm deine Änderung erneut vor.",
-        "invalid": "Prüf die Werte und versuch es erneut."
+        "invalid": "Prüf die Werte und versuch es erneut.",
+        "notCovered": {
+          "title": "Was „Nie senden“ nicht aufhält",
+          "rejections": "Absage-E-Mails, über die bei jeder Absage entschieden wird.",
+          "written": "Nachrichten, die eine Person schreibt, auch E-Mails an viele Kandidaten.",
+          "transactional": "E-Mails zu Gesprächen, Angeboten und Signaturen, die Eingangsbestätigung und Anmeldelinks zum Portal.",
+          "workflows": "„E-Mail senden“ und andere Nachrichtenschritte in Workflows."
+        }
       },
       "stageRule": {
         "jobLabel": "Phasen-E-Mails für diese Stelle",
@@ -13132,7 +13144,16 @@
           "load": "Die E-Mail-Regeln der Phasen konnten nicht geladen werden.",
           "save": "Die Regel konnte nicht gespeichert werden. Versuch es erneut.",
           "conflict": "Jemand anderes hat diese Regel geändert. Die aktuelle wird angezeigt."
-        }
+        },
+        "notInEffect": {
+          "workspace": "„{rule}“ hat keine Wirkung, weil dein Arbeitsbereich nie sendet.",
+          "job": "„{rule}“ hat keine Wirkung, weil diese Stelle nie sendet."
+        },
+        "limit": {
+          "workspace": "Dein Arbeitsbereich sendet nie, also kann hier nichts gesendet werden.",
+          "job": "Diese Stelle sendet nie, also kann hier nichts gesendet werden."
+        },
+        "workspaceLink": "Einstellung des Arbeitsbereichs öffnen"
       },
       "movePreview": {
         "checking": "Wird geprüft, wer informiert wird…",

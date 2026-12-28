@@ -31356,7 +31356,7 @@
     "/api/v1/jobs/{id}/email-policy": {
       "get": {
         "summary": "Get a job's candidate email rules",
-        "description": "The stage email rule in force for the job and each of its stages, and where it comes from. The rule in force for a stage is its own, else the job's, else the workspace's (`source` says which); `legacy` means nobody chose one, and moves by API then email as they did before 0.7.0. Under `ask` and `never` a request that says nothing sends nothing; `never` also refuses `notifyCandidate: true`. Rejection emails are not governed by these rules.",
+        "description": "The stage email rule in force for the job and each of its stages, and where it comes from. The rule in force for a stage is its own, else the job's, else the workspace's (`source` says which), except that `never` is a ceiling: under a workspace or job that never sends, nothing can send, a looser rule stored below has no effect (`ruleInEffect` or `jobRuleInEffect` false) and setting one fails with 422 `stage_email_rule_not_allowed`; `legacy` means nobody chose one, and moves by API then email as they did before 0.7.0. Under `ask` and `never` a request that says nothing sends nothing; `never` also refuses `notifyCandidate: true`. Rejection emails are not governed by these rules.",
         "operationId": "getJobEmailPolicy",
         "tags": [
           "Jobs"
@@ -31418,6 +31418,9 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "jobRuleInEffect": {
+                          "type": "boolean"
                         },
                         "effective": {
                           "type": "object",
@@ -31486,6 +31489,9 @@
                                   }
                                 ]
                               },
+                              "ruleInEffect": {
+                                "type": "boolean"
+                              },
                               "candidateUpdatesEnabled": {
                                 "type": "boolean"
                               },
@@ -31536,6 +31542,7 @@
                               "name",
                               "kind",
                               "rule",
+                              "ruleInEffect",
                               "candidateUpdatesEnabled",
                               "effective",
                               "emailsByDefault",
@@ -31549,6 +31556,7 @@
                         "jobId",
                         "workspaceRule",
                         "jobRule",
+                        "jobRuleInEffect",
                         "effective",
                         "delayMinutes",
                         "statusHidden",
@@ -31708,7 +31716,7 @@
       },
       "patch": {
         "summary": "Set a job's candidate email rule",
-        "description": "Sets the job's own rule; `null` follows the workspace. The workspace rule is set in Settings. The rule in force for a stage is its own, else the job's, else the workspace's (`source` says which); `legacy` means nobody chose one, and moves by API then email as they did before 0.7.0. Under `ask` and `never` a request that says nothing sends nothing; `never` also refuses `notifyCandidate: true`. Rejection emails are not governed by these rules.",
+        "description": "Sets the job's own rule; `null` follows the workspace. The workspace rule is set in Settings. The rule in force for a stage is its own, else the job's, else the workspace's (`source` says which), except that `never` is a ceiling: under a workspace or job that never sends, nothing can send, a looser rule stored below has no effect (`ruleInEffect` or `jobRuleInEffect` false) and setting one fails with 422 `stage_email_rule_not_allowed`; `legacy` means nobody chose one, and moves by API then email as they did before 0.7.0. Under `ask` and `never` a request that says nothing sends nothing; `never` also refuses `notifyCandidate: true`. Rejection emails are not governed by these rules.",
         "operationId": "updateJobEmailPolicy",
         "tags": [
           "Jobs"
@@ -31770,6 +31778,9 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "jobRuleInEffect": {
+                          "type": "boolean"
                         },
                         "effective": {
                           "type": "object",
@@ -31838,6 +31849,9 @@
                                   }
                                 ]
                               },
+                              "ruleInEffect": {
+                                "type": "boolean"
+                              },
                               "candidateUpdatesEnabled": {
                                 "type": "boolean"
                               },
@@ -31888,6 +31902,7 @@
                               "name",
                               "kind",
                               "rule",
+                              "ruleInEffect",
                               "candidateUpdatesEnabled",
                               "effective",
                               "emailsByDefault",
@@ -31901,6 +31916,7 @@
                         "jobId",
                         "workspaceRule",
                         "jobRule",
+                        "jobRuleInEffect",
                         "effective",
                         "delayMinutes",
                         "statusHidden",
@@ -32159,7 +32175,7 @@
     "/api/v1/jobs/{id}/stages/{stageId}/email-policy": {
       "patch": {
         "summary": "Set a stage's candidate email rule",
-        "description": "Sets the stage's own rule; `null` follows the job. Hired, rejected and withdrawn stages take no rule (422 `stage_has_no_stage_email`). The rule in force for a stage is its own, else the job's, else the workspace's (`source` says which); `legacy` means nobody chose one, and moves by API then email as they did before 0.7.0. Under `ask` and `never` a request that says nothing sends nothing; `never` also refuses `notifyCandidate: true`. Rejection emails are not governed by these rules.",
+        "description": "Sets the stage's own rule; `null` follows the job. Hired, rejected and withdrawn stages take no rule (422 `stage_has_no_stage_email`). The rule in force for a stage is its own, else the job's, else the workspace's (`source` says which), except that `never` is a ceiling: under a workspace or job that never sends, nothing can send, a looser rule stored below has no effect (`ruleInEffect` or `jobRuleInEffect` false) and setting one fails with 422 `stage_email_rule_not_allowed`; `legacy` means nobody chose one, and moves by API then email as they did before 0.7.0. Under `ask` and `never` a request that says nothing sends nothing; `never` also refuses `notifyCandidate: true`. Rejection emails are not governed by these rules.",
         "operationId": "updateStageEmailPolicy",
         "tags": [
           "Jobs"
@@ -32232,6 +32248,9 @@
                             }
                           ]
                         },
+                        "jobRuleInEffect": {
+                          "type": "boolean"
+                        },
                         "effective": {
                           "type": "object",
                           "properties": {
@@ -32299,6 +32318,9 @@
                                   }
                                 ]
                               },
+                              "ruleInEffect": {
+                                "type": "boolean"
+                              },
                               "candidateUpdatesEnabled": {
                                 "type": "boolean"
                               },
@@ -32349,6 +32371,7 @@
                               "name",
                               "kind",
                               "rule",
+                              "ruleInEffect",
                               "candidateUpdatesEnabled",
                               "effective",
                               "emailsByDefault",
@@ -32362,6 +32385,7 @@
                         "jobId",
                         "workspaceRule",
                         "jobRule",
+                        "jobRuleInEffect",
                         "effective",
                         "delayMinutes",
                         "statusHidden",

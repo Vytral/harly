@@ -124,6 +124,9 @@ describe("effectiveStageMode", () => {
     expect(effectiveStageMode(none)).toBe("legacy");
     expect(effectiveStageMode({ ...none, workspace: "ask" })).toBe("ask");
     expect(effectiveStageMode({ ...none, workspace: "ask", job: "never" })).toBe("never");
-    expect(effectiveStageMode({ workspace: "never", job: "ask", stage: "automatic" })).toBe("automatic");
+    // "Never" is a ceiling at every level; "ask" is not one.
+    expect(effectiveStageMode({ workspace: "never", job: "ask", stage: "automatic" })).toBe("never");
+    expect(effectiveStageMode({ workspace: "automatic", job: "never", stage: "automatic" })).toBe("never");
+    expect(effectiveStageMode({ workspace: "ask", job: null, stage: "automatic" })).toBe("automatic");
   });
 });

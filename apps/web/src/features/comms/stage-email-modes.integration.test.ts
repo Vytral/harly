@@ -144,7 +144,8 @@ describe.skipIf(!runPipelineIntegration)("stage email rules (database)", () => {
 
   async function store(level: Level, mode: Mode, jobId: string, stageId: string) {
     // The broader levels hold a different rule, so the test shows which one wins.
-    const other: Mode = mode === "automatic" ? "never" : "automatic";
+    // Never "never", which is a ceiling and would win over what is below it.
+    const other: Mode = mode === "automatic" ? "ask" : "automatic";
     await setWorkspace(level === "workspace" ? mode : other);
     await db
       .update(jobs)

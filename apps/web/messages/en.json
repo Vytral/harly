@@ -13015,7 +13015,7 @@
           "legacy": "It depends on where the move is made. This is how your workspace works today.",
           "ask": "An update is sent only when someone chooses to send it.",
           "automatic": "Moves send the update after a short wait.",
-          "never": "No stage update is sent."
+          "never": "No stage update is sent, and no job or stage can send one."
         },
         "legacyNotice": "No rule has been chosen for this workspace. Nothing changes until you pick one and save. After that you cannot go back to “As before”.",
         "delayLabel": "Wait before sending",
@@ -13050,7 +13050,7 @@
           "single": "Nothing is sent and no screen offers the email. It says why, with a link for those who can change the rule.",
           "bulk": "Nothing is sent. The confirmation says why and offers no email.",
           "automations": "Moves send nothing, and a move step cannot override this.",
-          "api": "Moves send nothing. A request to email the update is refused."
+          "api": "Moves send nothing. A request to email the update, or to set a job or stage to send it, is refused."
         },
         "always": {
           "forwardOnly": "Moving a candidate backwards sends nothing.",
@@ -13059,7 +13059,7 @@
           "reopen": "Reopening an application sends nothing unless someone chooses it.",
           "assistant": "Moves made by the built-in assistant send nothing by themselves.",
           "sendStep": "A “Send email” step in a workflow is a separate message: this rule does not stop it.",
-          "scheduled": "An update that is already waiting to be sent still goes out if you change the rule."
+          "scheduled": "An update that is already waiting still goes out if you change the rule, unless you change it to “Never send”: then it is not sent."
         },
         "rejections": {
           "title": "Rejections",
@@ -13067,14 +13067,19 @@
           "hold": "A rejection email can be delayed. Until it is due, the candidate's portal shows the application as before and emails from workflows about it wait too. Reopening the application in that time cancels the rejection email.",
           "review": "{minutes, plural, =0 {Rejection emails from a review session are sent at once.} one {Rejection emails from a review session are held for # minute.} other {Rejection emails from a review session are held for # minutes.}}",
           "notHeld": "Messages a person writes, and interview, offer and signature emails, are not held. Webhooks and chat notifications to your team are not delayed.",
-          "reviewLink": "Change the review session wait"
+          "reviewLink": "Change the review session wait",
+          "defaults": "Over the API and in workflows, rejecting an application sends the email unless told not to. Moving it into a rejected stage sends none unless told to."
         },
         "overrides": {
           "title": "Jobs and stages with their own rule",
           "summary": "{stages, plural, =0 {No stages} one {# stage} other {# stages}} and {jobs, plural, =0 {no jobs} one {# job} other {# jobs}} use their own rule.",
-          "precedence": "A stage's rule wins over its job's, and a job's over this one, also when this one is “Never send”. Set them in the job's pipeline stages.",
+          "precedence": "A stage's rule wins over its job's, and a job's over this one, except “Never send”: where this rule or a job's says it, nothing below can send. Set them in the job's pipeline stages.",
           "job": "Whole job: {rule}",
-          "stage": "Stage {stage}: {rule}"
+          "stage": "Stage {stage}: {rule}",
+          "notInEffect": {
+            "workspace": "Not in effect because your workspace never sends.",
+            "job": "Not in effect because this job never sends."
+          }
         },
         "sender": {
           "title": "Who candidate emails come from",
@@ -13108,12 +13113,19 @@
           "title": "Use “{rule}” from now on?",
           "ask": "Moves by the API, MCP and automations will stop emailing candidates. You cannot go back to “As before”.",
           "automatic": "Board drags will start emailing candidates without asking, and confirmations will start with the email switched on. Moves by the API, MCP and automations will send after the wait. You cannot go back to “As before”.",
-          "never": "No stage update will be sent from anywhere unless a job or stage has its own rule. You cannot go back to “As before”.",
+          "never": "No stage update will be sent from anywhere, not even by jobs and stages with their own rule. You cannot go back to “As before”.",
           "confirm": "Change the rule"
         },
         "saved": "Candidate email settings saved.",
         "conflict": "Someone else changed these settings. The current values are shown; make your change again.",
-        "invalid": "Check the values and try again."
+        "invalid": "Check the values and try again.",
+        "notCovered": {
+          "title": "What “Never send” does not stop",
+          "rejections": "Rejection emails, which are decided with each rejection.",
+          "written": "Messages a person writes, including email to many candidates.",
+          "transactional": "Emails about interviews, offers and signatures, the application confirmation and portal sign-in links.",
+          "workflows": "“Send email” and other message steps in workflows."
+        }
       },
       "stageRule": {
         "jobLabel": "Stage emails for this job",
@@ -13132,7 +13144,16 @@
           "load": "The stage email rules could not be loaded.",
           "save": "The rule could not be saved. Try again.",
           "conflict": "Someone else changed this rule. The current one is shown."
-        }
+        },
+        "notInEffect": {
+          "workspace": "“{rule}” is not in effect because your workspace never sends.",
+          "job": "“{rule}” is not in effect because this job never sends."
+        },
+        "limit": {
+          "workspace": "Your workspace never sends, so nothing here can.",
+          "job": "This job never sends, so nothing here can."
+        },
+        "workspaceLink": "Open the workspace setting"
       },
       "movePreview": {
         "checking": "Checking who will be told…",
