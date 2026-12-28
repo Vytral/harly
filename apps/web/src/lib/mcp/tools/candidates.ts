@@ -5,7 +5,7 @@ import { coverageFields } from "@/lib/evaluation/score-facts";
 
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { hireWithoutOfferReasonSchema } from "@harly/validators";
+import { hireWithoutOfferReasonSchema, notifyCandidateSchema } from "@harly/validators";
 
 import { applications, db, effectiveStageKind, jobs } from "@harly/db";
 
@@ -30,6 +30,16 @@ import {
 } from "@/features/candidates/data";
 import { referCandidate } from "@/features/candidates/referrals/actions";
 import { createApplicationForApi } from "@/features/applications/service";
+import { cancelWaitingCandidateEmail } from "@/features/comms/cancel-waiting-email";
+import {
+  explicitChoice,
+  NEVER_EMAILS_MESSAGE,
+  skippedEmail,
+  type CandidateEmailAnswer,
+  type NotifyCandidate,
+} from "@/features/comms/email-choice";
+import { previewMove } from "@/features/comms/move-preview";
+import { sessionTransitionActor } from "@/features/pipeline/session-actor";
 import { generateJobMatchesAction } from "@/features/matching/actions";
 import { bulkMoveApplications, moveApplicationStage, updateApplicationStatus } from "@/features/pipeline/actions";
 import { addToPoolAction, removeFromPoolAction } from "@/features/pool/actions";
@@ -117,6 +127,35 @@ const DESTRUCTIVE_EMAILING: McpToolAnnotations = {
   idempotentHint: false,
   openWorldHint: true,
 };
+
+/** `status` queued / held / skipped, as REST answers it. */
+const EMAIL_ANSWER =
+  "candidateEmail says what really happened: status 'queued' (it leaves, at sendAt when set; emailId can then be cancelled with applications_cancel_candidate_email), 'held' (a delayed rejection; reopening cancels it) or 'skipped' with a reason. Tell the user which, in words.";
+
+/** For tools whose change never writes to the candidate. */
+const noEmailChoice = notifyCandidateSchema.describe(
+  "This change never emails the candidate, so only false or 'policy' are accepted; true is refused.",
+);
+
+function refuseNoEmail(choice: NotifyCandidate): void {
+  if (choice === true) {
+    throw new McpToolError(`candidate_email_not_applicable: ${NEVER_EMAILS_MESSAGE}`, "invalid_input");
+  }
+}
+
+/** A refusal of the transition keeps the stable code REST answers with. */
+function refusedChange(result: { code?: string; error?: string }, fallback: string): never {
+  if (result.code === "stage_emails_disabled") {
+    throw new McpToolError(`stage_emails_disabled: ${result.error}`, "invalid_input");
+  }
+  return failure(result.error, fallback);
+}
+
+function summarizeEmails(outcomes: readonly { candidateEmail: CandidateEmailAnswer }[]) {
+  const counts = { queued: 0, held: 0, skipped: 0 };
+  for (const outcome of outcomes) counts[outcome.candidateEmail.status]++;
+  return counts;
+}
 
 const candidateIdField = z.uuid().describe("Candidate id (uuid). Get it from candidates_search or applications_search.");
 const applicationIdField = z.uuid().describe("Application id (uuid): one candidate applying to one job. Get it from candidates_get or applications_search.");
@@ -834,7 +873,7 @@ const candidatesCreate = defineMcpTool({
   name: "candidates_create",
   title: "Create candidate",
   description:
-    "Add a candidate by hand. Requires first name, last name and a unique email (a candidate with that email must not exist yet; otherwise the error names the existing id). Optionally: phone, address, headline, profile links, tags, a resume (base64 or https URL; PDF/DOC/DOCX/TXT/JSON Resume up to 10 MB, parsed automatically), and a jobId to apply them to that open job at its first stage. Returns the new candidate id, the application id when requested and what happened to the resume and tags. Use candidates_apply_to_job later to add them to a job, or candidates_pool_add to keep them for the future.",
+    "Add a candidate by hand. Requires first name, last name and a unique email (a candidate with that email must not exist yet; otherwise the error names the existing id). Optionally: phone, address, headline, profile links, tags, a resume (base64 or https URL; PDF/DOC/DOCX/TXT/JSON Resume up to 10 MB, parsed automatically), and a jobId to apply them to that open job at its first stage. Returns the new candidate id, the application id when requested and what happened to the resume and tags. The candidate is not emailed. Use candidates_apply_to_job later to add them to a job, or candidates_pool_add to keep them for the future.",
   group: "candidates",
   scope: "candidates:write",
   permission: operationPermission("candidate.create"),
@@ -853,8 +892,10 @@ const candidatesCreate = defineMcpTool({
     jobId: jobIdField.optional().describe("Also apply the candidate to this open job (first pipeline stage)."),
     source: z.string().trim().min(1).max(50).default("sourced").describe("Application source label when jobId is given, e.g. 'sourced', 'referral', 'agency'."),
     resume: resumeInputSchema.optional().describe("Resume file to store and parse."),
+    notifyCandidate: noEmailChoice,
   }),
   async run(input, ctx) {
+    refuseNoEmail(input.notifyCandidate);
     // Validate everything that can fail cheaply before the candidate exists.
     if (input.jobId) {
       await guard(() => requireJobPermission("candidates:edit", input.jobId!));
@@ -1029,7 +1070,7 @@ const candidatesApplyToJob = defineMcpTool({
   name: "candidates_apply_to_job",
   title: "Apply candidate to a job",
   description:
-    "Create an application for an existing candidate (for example from the talent pool or a past job) on an OPEN job, placing it in the job's first pipeline stage. Fails with a conflict if the candidate already has an application to that job; in that case use applications_set_status with status 'active' to reopen a rejected or withdrawn one. Returns the application id and starting stage.",
+    "Create an application for an existing candidate (for example from the talent pool or a past job) on an OPEN job, placing it in the job's first pipeline stage. Fails with a conflict if the candidate already has an application to that job; in that case use applications_set_status with status 'active' to reopen a rejected or withdrawn one. The candidate is not emailed. Returns the application id and starting stage.",
   group: "pipeline",
   scope: "candidates:write",
   permission: "candidates:edit",
@@ -1038,8 +1079,10 @@ const candidatesApplyToJob = defineMcpTool({
     candidateId: candidateIdField,
     jobId: jobIdField,
     source: z.string().trim().min(1).max(50).default("sourced").describe("Application source label, e.g. 'sourced', 'referral', 'agency'."),
+    notifyCandidate: noEmailChoice,
   }),
   async run(input, ctx) {
+    refuseNoEmail(input.notifyCandidate);
     await guard(() => requireCandidatePermission("candidates:edit", input.candidateId));
     await guard(() => requireJobPermission("candidates:edit", input.jobId));
     const job = await assertJobOpen(ctx.workspaceId, input.jobId);
@@ -1060,6 +1103,7 @@ const candidatesApplyToJob = defineMcpTool({
       jobTitle: job.title,
       stageId: application.currentStageId,
       status: application.status,
+      candidateEmail: skippedEmail("not_applicable"),
       url: candidateUrl(ctx.appOrigin, input.candidateId, application.id),
     };
   },
@@ -1504,7 +1548,8 @@ const applicationsMoveStage = defineMcpTool({
   name: "applications_move_stage",
   title: "Move application to a stage",
   description:
-    "Move one application to another stage of the same job, by stageId or by exact stageName (see pipeline_list_stages or applications_get availableStages). Only for stages that keep the application open: a stage that hires or rejects is refused (use applications_set_status 'hired' or applications_reject). The candidate is emailed only on a forward move into a stage with candidate update emails enabled, never on a backward move and never into an offer stage before an offer has been sent. Moving to the stage it is already in changes nothing. Returns the old and new stage.",
+    "Move one application to another stage of the same job, by stageId or by exact stageName (see pipeline_list_stages or applications_get availableStages). Only for stages that keep the application open: a stage that hires or rejects is refused (use applications_set_status 'hired' or applications_reject). Whether the candidate is emailed depends on the stage email rule of the workspace, job or stage (jobs_get_email_policy): where nobody chose a rule, or it is 'automatic', a forward move into a stage with candidate updates on emails them (under 'automatic' after a few minutes, during which it can be cancelled); under 'ask' or 'never' nothing is sent unless notifyCandidate is true, which 'never' refuses. Never on a backward move, and an offer stage only after an offer was sent. Before moving, tell the user whether the candidate will be written to (applications_preview_move answers it) and only set notifyCandidate to what they asked. Moving to the stage it is already in changes nothing. " +
+    EMAIL_ANSWER,
   group: "pipeline",
   scope: "candidates:write",
   permission: operationPermission("application.move"),
@@ -1513,6 +1558,9 @@ const applicationsMoveStage = defineMcpTool({
     applicationId: applicationIdField,
     stageId: z.uuid().optional().describe("Target stage id. Provide stageId or stageName."),
     stageName: z.string().trim().min(1).max(120).optional().describe("Exact target stage name (case-insensitive), e.g. 'Interview'."),
+    notifyCandidate: notifyCandidateSchema.describe(
+      "The stage update email: true send, false do not send, 'policy' or omitted follow the stage email rule.",
+    ),
   }),
   async run(input, ctx) {
     await guard(() => requireApplicationPermission("candidates:move", input.applicationId));
@@ -1521,7 +1569,17 @@ const applicationsMoveStage = defineMcpTool({
     const target = resolveStageRef(before.stages, { stageId: input.stageId, stageName: input.stageName });
     const from = before.stages.find((stage) => stage.id === before.currentStageId);
     if (before.currentStageId === target.id) {
-      return { applicationId: input.applicationId, changed: false, stage: { id: target.id, name: target.name }, status: before.status };
+      return {
+        applicationId: input.applicationId,
+        changed: false,
+        stage: { id: target.id, name: target.name },
+        status: before.status,
+        candidateEmail: skippedEmail("unchanged"),
+      };
+    }
+    const notifyCandidate = explicitChoice(input.notifyCandidate);
+    if (effectiveStageKind({ kind: target.kind, name: target.name }) === "withdrawn") {
+      refuseNoEmail(input.notifyCandidate);
     }
     const result = await guard(() =>
       moveApplicationStage({
@@ -1530,11 +1588,12 @@ const applicationsMoveStage = defineMcpTool({
         toStageId: target.id,
         workspaceId: ctx.workspaceId,
         surface: "mcp",
+        ...(notifyCandidate === undefined ? {} : { notifyCandidate }),
       }),
     );
     if (!result.success) {
       rejectDecisionDestination(result);
-      failure(result.error, "Could not move the application.");
+      refusedChange(result, "Could not move the application.");
     }
     const after = await activeStagesForApplication(ctx.workspaceId, input.applicationId);
     return {
@@ -1543,6 +1602,7 @@ const applicationsMoveStage = defineMcpTool({
       from: from ? { id: from.id, name: from.name } : null,
       stage: { id: target.id, name: target.name },
       status: after?.status ?? before.status,
+      candidateEmail: result.outcomes?.[0]?.candidateEmail ?? null,
       emailWarning: result.emailWarning ?? null,
     };
   },
@@ -1566,7 +1626,7 @@ const applicationsBulkMove = defineMcpTool({
   name: "applications_bulk_move",
   title: "Move several applications to a stage",
   description:
-    "Move up to 100 applications of the SAME job to one target stage in a single step (all-or-nothing: if any application is not accessible or belongs to another job, nothing moves). Same effects as applications_move_stage, including candidate update emails for forward moves. Stages that hire or reject are not valid destinations: use applications_set_status / applications_reject. Get stage ids from pipeline_list_stages and application ids from applications_search.",
+    "Move up to 100 applications of the SAME job to one target stage in a single step (all-or-nothing: if any application is not accessible or belongs to another job, nothing moves). Same effects and the same email rules as applications_move_stage: before moving, tell the user how many candidates will be written to (applications_preview_move), and only set notifyCandidate to what they asked. The answer lists each application with its candidateEmail and counts them; report those counts. Stages that hire or reject are not valid destinations: use applications_set_status / applications_reject. Get stage ids from pipeline_list_stages and application ids from applications_search.",
   group: "pipeline",
   scope: "candidates:write",
   permission: "candidates:move",
@@ -1574,8 +1634,12 @@ const applicationsBulkMove = defineMcpTool({
   input: z.object({
     applicationIds: z.array(z.uuid()).min(1).max(100).describe("Application ids to move, 1-100, all from the same job."),
     stageId: z.uuid().describe("Target stage id."),
+    notifyCandidate: notifyCandidateSchema.describe(
+      "The stage update emails: true send, false do not send, 'policy' or omitted follow the stage email rule.",
+    ),
   }),
   async run(input, ctx) {
+    const notifyCandidate = explicitChoice(input.notifyCandidate);
     const applicationIds = [...new Set(input.applicationIds)];
     const result = await guard(() =>
       bulkMoveApplications({
@@ -1583,13 +1647,21 @@ const applicationsBulkMove = defineMcpTool({
         toStageId: input.stageId,
         workspaceId: ctx.workspaceId,
         surface: "mcp",
+        ...(notifyCandidate === undefined ? {} : { notifyCandidate }),
       }),
     );
     if (!result.success) {
       rejectDecisionDestination(result);
-      failure(result.error, "Could not move the applications.");
+      refusedChange(result, "Could not move the applications.");
     }
-    return { moved: applicationIds.length, stageId: input.stageId, applicationIds, emailWarning: result.emailWarning ?? null };
+    return {
+      moved: applicationIds.length,
+      stageId: input.stageId,
+      applicationIds,
+      items: result.outcomes ?? [],
+      candidateEmails: summarizeEmails(result.outcomes ?? []),
+      emailWarning: result.emailWarning ?? null,
+    };
   },
 });
 
@@ -1597,7 +1669,7 @@ const applicationsReject = defineMcpTool({
   name: "applications_reject",
   title: "Reject applications",
   description:
-    "Reject one or more applications (up to 100) with a reason from the workspace catalog (pipeline_list_rejection_reasons) and an optional internal note. sendEmail decides whether each candidate receives the rejection email: true sends it (immediately, or after emailDelayHours) with the chosen template (templateId), or the workspace's active rejection template, or Harly's built-in one; false rejects silently. This is a human hiring decision: only call it when the user explicitly asked to reject these people, never on an AI score alone, and confirm sendEmail with them. Hard to undo (reopen with applications_set_status 'active', but an email cannot be unsent).",
+    "Reject one or more applications (up to 100) with a reason from the workspace catalog (pipeline_list_rejection_reasons) and an optional internal note. sendEmail decides whether each candidate receives the rejection email: true sends it (immediately, or after emailDelayHours) with the chosen template (templateId), or the workspace's active rejection template, or Harly's built-in one; false rejects silently. This is a human hiring decision: only call it when the user explicitly asked to reject these people, never on an AI score alone, and confirm sendEmail with them. Stage email rules, 'never' included, do not govern rejection emails: only sendEmail does. Say to the user whether each candidate will be written to, and afterwards report the candidateEmail of each item. Hard to undo (reopen with applications_set_status 'active', but an email cannot be unsent).",
   group: "pipeline",
   scope: "candidates:write",
   permission: operationPermission("application.reject"),
@@ -1623,14 +1695,17 @@ const applicationsReject = defineMcpTool({
     }
     const applicationIds = [...new Set(input.applicationIds)];
     const result = await guard(() =>
-      rejectApplicationsAction({
-        applicationIds,
-        reasonCode: input.reasonCode,
-        note: input.note,
-        sendEmail: input.sendEmail,
-        ...(input.templateId !== undefined ? { templateId: input.templateId } : {}),
-        ...(input.emailDelayHours !== undefined ? { emailDelayHours: input.emailDelayHours } : {}),
-      }),
+      rejectApplicationsAction(
+        {
+          applicationIds,
+          reasonCode: input.reasonCode,
+          note: input.note,
+          sendEmail: input.sendEmail,
+          ...(input.templateId !== undefined ? { templateId: input.templateId } : {}),
+          ...(input.emailDelayHours !== undefined ? { emailDelayHours: input.emailDelayHours } : {}),
+        },
+        "mcp",
+      ),
     );
     if (!result.success) failure(result.error, "Could not reject the applications.");
     return {
@@ -1639,6 +1714,8 @@ const applicationsReject = defineMcpTool({
       reasonCode: input.reasonCode,
       emailSent: input.sendEmail,
       emailDelayHours: input.sendEmail ? (input.emailDelayHours ?? 0) : 0,
+      items: result.outcomes ?? [],
+      candidateEmails: summarizeEmails(result.outcomes ?? []),
       emailWarning: result.emailWarning ?? null,
     };
   },
@@ -1648,7 +1725,7 @@ const applicationsSetStatus = defineMcpTool({
   name: "applications_set_status",
   title: "Set application status",
   description:
-    "Change the outcome of up to 100 applications: 'hired' marks them hired (moves to the job's hired stage; each application needs an accepted offer, otherwise pass withoutOfferReason with the reason the user gave for hiring without one, which is recorded in the history), 'withdrawn' records that the candidate dropped out, 'active' reopens a rejected, withdrawn or hired application in the pipeline and does NOT email the candidate unless sendEmail is true. Hiring withdraws the candidate's other active applications and closes the application's open offers; withdrawing closes its open offers. To reject, use applications_reject (it records a reason). Returns the new status for the ids.",
+    "Change the outcome of up to 100 applications: 'hired' marks them hired (moves to the job's hired stage; each application needs an accepted offer, otherwise pass withoutOfferReason with the reason the user gave for hiring without one, which is recorded in the history), 'withdrawn' records that the candidate dropped out, 'active' reopens a rejected, withdrawn or hired application in the pipeline and does NOT email the candidate unless sendEmail is true. Hiring withdraws the candidate's other active applications and closes the application's open offers; withdrawing closes its open offers. Hiring and withdrawing never email the candidate. Tell the user whether the candidate will be written to before changing anything, and report candidateEmail afterwards. To reject, use applications_reject (it records a reason). Returns the new status and each application's candidateEmail.",
   group: "pipeline",
   scope: "candidates:write",
   permission: operationPermission("application.hire"),
@@ -1657,26 +1734,117 @@ const applicationsSetStatus = defineMcpTool({
     applicationIds: z.array(z.uuid()).min(1).max(100).describe("Application ids to change."),
     status: z.enum(["hired", "withdrawn", "active"]).describe("New status."),
     sendEmail: z.boolean().optional().describe("Only for status 'active': true emails the candidate the stage update (when the stage allows it). Default false."),
+    notifyCandidate: notifyCandidateSchema.describe(
+      "The same choice by its common name: true send, false or 'policy' do not send (reopening is never emailed unless asked). Refused for 'hired' and 'withdrawn' when true. Do not contradict sendEmail.",
+    ),
     withoutOfferReason: hireWithoutOfferReasonSchema
       .optional()
       .describe("Only for status 'hired': why the candidate is hired without an accepted offer. Hiring an application with no accepted offer fails without it. Ask the user for the reason; never invent one."),
   }),
   async run(input, ctx) {
     const applicationIds = [...new Set(input.applicationIds)];
+    const choice = explicitChoice(input.notifyCandidate);
+    if (choice !== undefined && input.sendEmail !== undefined && choice !== input.sendEmail) {
+      throw new McpToolError(
+        "candidate_email_conflict: notifyCandidate and sendEmail say different things. Send one of them.",
+        "invalid_input",
+      );
+    }
+    if (input.status !== "active") refuseNoEmail(input.notifyCandidate);
+    const sendEmail = input.sendEmail ?? choice;
     const result = await guard(() =>
       updateApplicationStatus({
         applicationIds,
         workspaceId: ctx.workspaceId,
         status: input.status,
         surface: "mcp",
-        ...(input.status === "active" ? { reactivation: { sendEmail: input.sendEmail } } : {}),
+        ...(input.status === "active" ? { reactivation: { sendEmail } } : {}),
         ...(input.status === "hired" && input.withoutOfferReason
           ? { hire: { withoutOfferReason: input.withoutOfferReason } }
           : {}),
       }),
     );
-    if (!result.success) failure(result.error, "Could not change the status.");
-    return { updated: applicationIds.length, applicationIds, status: input.status, emailWarning: result.emailWarning ?? null };
+    if (!result.success) refusedChange(result, "Could not change the status.");
+    return {
+      updated: applicationIds.length,
+      applicationIds,
+      status: input.status,
+      items: result.outcomes ?? [],
+      candidateEmails: summarizeEmails(result.outcomes ?? []),
+      emailWarning: result.emailWarning ?? null,
+    };
+  },
+});
+
+const applicationsPreviewMove = defineMcpTool({
+  name: "applications_preview_move",
+  title: "Preview who a stage move would email",
+  description:
+    "Before moving applications of one job into an open stage, says whether each candidate would be emailed if you say nothing (byDefault) and if you pass notifyCandidate true (ifAsked): null means emailed, anything else is the reason not. Changes nothing. Hired and rejected stages are decisions with their own tools and have no preview.",
+  group: "pipeline",
+  scope: "candidates:read",
+  permission: "candidates:move",
+  annotations: READ,
+  input: z.object({
+    applicationIds: z.array(z.uuid()).min(1).max(100).describe("Application ids, all from the same job."),
+    stageId: z.uuid().describe("Target stage id from pipeline_list_stages."),
+  }),
+  async run(input, ctx) {
+    const preview = await guard(async () => {
+      const actor = await resolveSearchActor();
+      if (actor.workspaceId !== ctx.workspaceId) return null;
+      return previewMove({
+        actor,
+        applicationIds: input.applicationIds,
+        toStageId: input.stageId,
+        surface: "mcp",
+        forAssistant: true,
+      });
+    });
+    if (!preview) {
+      throw new McpToolError("That move cannot be previewed: check your access and that the stage keeps applications open.", "not_found");
+    }
+    return {
+      rule: preview.mode,
+      emailedByDefault: preview.told,
+      emailedIfAsked: preview.toldIfAsked,
+      delayMinutes: preview.minutes,
+      emailProviderMissing: preview.noProvider,
+      items: preview.rows.map((row) => ({
+        applicationId: row.applicationId,
+        blocked: row.blocked,
+        unchanged: row.unchanged,
+        byDefault: row.byDefault,
+        ifAsked: row.ifAsked,
+      })),
+    };
+  },
+});
+
+const applicationsCancelCandidateEmail = defineMcpTool({
+  name: "applications_cancel_candidate_email",
+  title: "Cancel a waiting candidate email",
+  description:
+    "Stop the stage update email still waiting for an application ('automatic' rules wait a few minutes), as the board's Don't send button does. Pass the emailId a move answered with to stop that one only. Rejection emails are not affected: reopen the application to stop a delayed one. Repeating it is harmless.",
+  group: "pipeline",
+  scope: "candidates:write",
+  permission: "candidates:move",
+  annotations: WRITE_IDEMPOTENT,
+  input: z.object({
+    applicationId: applicationIdField,
+    emailId: z.uuid().optional().describe("candidateEmail.emailId from the move that queued it."),
+  }),
+  async run(input, ctx) {
+    await guard(() => requireApplicationPermission("candidates:move", input.applicationId));
+    return guard(async () =>
+      cancelWaitingCandidateEmail({
+        workspaceId: ctx.workspaceId,
+        applicationId: input.applicationId,
+        emailId: input.emailId,
+        actor: await sessionTransitionActor(),
+        surface: "mcp",
+      }),
+    );
   },
 });
 
@@ -1739,6 +1907,8 @@ export const candidatesTools: McpToolDefinition[] = [
   applicationsGet,
   applicationsMoveStage,
   applicationsBulkMove,
+  applicationsPreviewMove,
+  applicationsCancelCandidateEmail,
   applicationsReject,
   applicationsSetStatus,
   applicationsSetOwner,

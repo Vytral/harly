@@ -96,6 +96,7 @@ vi.mock("./runtime/worker", () => ({
 vi.mock("./runtime/due-runs", () => ({ findDueWorkflowRuns }));
 
 vi.mock("./runtime/operational-policy", () => ({
+  workspaceAutomationsEnabled: vi.fn(async () => true),
   reserveRunAdmissionPolicy: vi.fn().mockResolvedValue({ ok: true }),
 }));
 

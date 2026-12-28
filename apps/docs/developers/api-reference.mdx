@@ -135,19 +135,115 @@ curl --fail-with-body -X POST \
   --data '{"toStageId":"stage_interview"}'
 ```
 
-When a stage email is sent: the REST API has no per-request switch for it.
-A `/move` emails the candidate the stage update only when the move is forward
-(the destination comes after the current stage) and the destination stage has
-`emailConfig.candidateUpdatesEnabled` set to `true`; otherwise nothing is sent.
-A move into a stage of kind `offer` also sends nothing until an offer has been
-sent for that application: the offer email is what tells the candidate. A
-workspace, job or stage with a
-[stage email rule](/product/candidates-and-pipeline#stage-email-rule) changes
-this: under **Ask** and **Never** a `/move` sends nothing, and under
-**Automatic** it sends after the rule's wait. The Harly dashboard works differently: a move there is quiet
-unless the person moving chooses to email the candidate. Rejection emails follow
-`sendEmail` on `/reject`, and reopening an application emails only with
-`sendEmail: true`.
+### The candidate's email
+
+Say what happens to the candidate's email with `notifyCandidate` on `/move`,
+`/reject` and `/hire`:
+
+| Value | Meaning |
+| --- | --- |
+| `true` | Send it. |
+| `false` | Do not send it. |
+| `"policy"` | Follow the [stage email rule](/product/candidates-and-pipeline#stage-email-rule) of the stage, job or workspace. |
+| left out | Same as `"policy"`, and the response body is the one Harly 0.6 returned. |
+
+With any of the three values the response adds `candidateEmail`:
+
+```json
+{
+  "toStageId": "00000000-0000-4000-8000-000000000002",
+  "notifyCandidate": "policy"
+}
+```
+
+```json
+{
+  "data": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "status": "active",
+    "candidateEmail": {
+      "status": "queued",
+      "reason": null,
+      "sendAt": "2026-01-15T10:02:00.000Z",
+      "emailId": "00000000-0000-4000-8000-000000000003"
+    }
+  }
+}
+```
+
+(The application's other fields are omitted here.)
+
+- `status` is `queued` (the email leaves, at `sendAt` when that is set), `held`
+  (a delayed rejection email waiting for `sendAt`; reopening the application
+  cancels it) or `skipped`.
+- `emailId` is set while a queued stage email can still be cancelled.
+- `reason` explains `skipped`:
+
+| `reason` | Meaning |
+| --- | --- |
+| `policy_never` | The rule in force is `never`. |
+| `needs_choice` | The rule is `ask`, and nobody is there to ask. |
+| `caller_skipped` | `false` was sent, or the operation sends nothing unless asked (moving into a rejected stage). |
+| `stage_off` | Candidate updates are turned off for the stage. |
+| `not_forward` | The destination does not come after the current stage. |
+| `offer_not_sent` | An offer stage, and no offer has been sent. |
+| `no_address` / `suppressed` | The candidate has no address, or it is on the suppression list. |
+| `status_hidden` | The workspace hides application status from candidates. |
+| `not_applicable` | The operation has no candidate email. |
+| `unchanged` | The application was already there. |
+
+**When nothing is said.** A workspace that never chose a rule emails on a
+forward move, as in 0.6. Under `automatic` the email waits a few minutes. Under
+`ask` and `never` a `/move` sends nothing: an integration written for 0.6 gets
+the same response and the candidate is not emailed. Read the rule with
+`GET /jobs/{id}/email-policy` if you need to know beforehand.
+
+Refusals, which change nothing (`422`, with `error.details.code`):
+
+| Code | When |
+| --- | --- |
+| `stage_emails_disabled` | `true` where the rule is `never`. |
+| `candidate_email_not_applicable` | `true` on a hire or a withdrawal, or on another operation that never emails. |
+| `candidate_email_conflict` | `notifyCandidate` and `sendEmail` disagree. |
+
+The stage rules do not govern rejections. On `/reject`, `true` and `false` are
+`sendEmail`, and `"policy"` keeps its default (send). On a `/move` into a
+rejected stage they are `rejection.sendEmail`, whose default is not to send.
+Reopening an application by moving it back emails only with `true`.
+
+`POST /applications`, `/applications/bulk`, `/pool-entries/{id}/assign`,
+`/offers/{id}/decision` and `/jobs/{id}/stages/{stageId}/archive` never email the
+candidate. They accept `false` and `"policy"`, and refuse `true`. On the bulk
+endpoint every item carries its own `candidateEmail`.
+
+With an `Idempotency-Key`, a repeated request returns the stored response and
+queues nothing again.
+
+### Cancel a waiting email
+
+```bash
+curl --fail-with-body -X POST \
+  'https://hiring.example.com/api/v1/applications/00000000-0000-4000-8000-000000000001/candidate-email/cancel' \
+  -H 'Authorization: Bearer harly_sk_live_YOUR_KEY' \
+  -H 'Content-Type: application/json' \
+  --data '{"emailId":"00000000-0000-4000-8000-000000000003"}'
+```
+
+It answers `{"cancelled": true, "reason": null}`, or `false` with
+`nothing_waiting` or `too_late`. The body is optional: without `emailId` it
+cancels whatever stage email is waiting. It needs `applications:write` and the
+permission to move candidates, and never touches rejection emails.
+
+### Read and set the stage email rules
+
+`GET /jobs/{id}/email-policy` (`jobs:read`) returns the workspace and job rules
+and, per stage, the rule in force, the level it comes from and whether a move
+that says nothing emails the candidate. `legacy` means nobody chose a rule.
+
+`PATCH /jobs/{id}/email-policy` (`jobs:write`) and
+`PATCH /jobs/{id}/stages/{stageId}/email-policy` (`stages:write`) take
+`{"rule": "never" | "ask" | "automatic" | null}`; `null` inherits. Both need the
+permission to edit the job. The workspace rule is set in **Settings → Email**.
 
 ### Reject an application
 

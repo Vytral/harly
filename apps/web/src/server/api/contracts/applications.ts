@@ -1,15 +1,16 @@
 import type { Application } from "@harly/db";
-import { applicationHireSchema } from "@harly/validators";
 import { z } from "zod";
+
+import { applicationHireSchema, applicationRejectRequestSchema } from "@harly/validators";
 
 import {
   applicationBulkCreateSchema,
   applicationCreateSchema,
   applicationMoveSchema,
-  applicationRejectSchema,
   applicationUpdateSchema,
 } from "@/server/api/schemas";
 
+import { candidateEmailSchema, NO_EMAIL_NOTE, NOTIFY_CANDIDATE_NOTE } from "./candidate-email";
 import { defineContract } from "./core";
 import { errorEnvelopeSchema, successEnvelopeSchema } from "./types";
 
@@ -26,6 +27,10 @@ const applicationSchema = z.object({
   appliedAt: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
+});
+/** An application as answered by the operations that take `notifyCandidate`. */
+const changedApplicationSchema = applicationSchema.extend({
+  candidateEmail: candidateEmailSchema.optional(),
 });
 
 const applicationPath = z.object({ id: z.string().uuid() });
@@ -60,16 +65,19 @@ const bulkResultSchema = z.object({
         candidateId: z.string().uuid(),
         outcome: z.literal("created"),
         application: applicationSchema,
+        candidateEmail: candidateEmailSchema.optional(),
       }),
       z.object({
         candidateId: z.string().uuid(),
         outcome: z.literal("conflict"),
         error: z.string().optional(),
+        candidateEmail: candidateEmailSchema.optional(),
       }),
       z.object({
         candidateId: z.string().uuid(),
         outcome: z.literal("failed"),
         error: z.string().optional(),
+        candidateEmail: candidateEmailSchema.optional(),
       }),
     ]),
   ),
@@ -125,6 +133,7 @@ export const createApplicationContract = defineContract({
   path: "/api/v1/applications",
   operationId: "createApplication",
   summary: "Create application",
+  description: NO_EMAIL_NOTE,
   tags: ["Applications"],
   auth: { scopes: ["applications:write"] },
   access: {
@@ -137,7 +146,7 @@ export const createApplicationContract = defineContract({
   idempotent: true,
   requestBody: applicationCreateSchema,
   responses: {
-    201: successEnvelopeSchema(applicationSchema),
+    201: successEnvelopeSchema(changedApplicationSchema),
     401: errorEnvelopeSchema,
     403: errorEnvelopeSchema,
     409: errorEnvelopeSchema,
@@ -196,8 +205,7 @@ export const moveApplicationContract = defineContract({
   path: "/api/v1/applications/{id}/move",
   operationId: "moveApplication",
   summary: "Move application",
-  description:
-    "Moves the application to a stage of its job. A destination of kind `hired` or `rejected` is a decision: it needs the `applications:hire` / `applications:reject` scope and behaves like `/hire` or `/reject` (a hired destination needs an accepted offer or `withoutOfferReason`, as `/hire` does). For a rejected stage the optional `rejection` carries the decision; its defaults are reason `other` and no candidate email.",
+  description: `Moves the application to a stage of its job. A destination of kind \`hired\` or \`rejected\` is a decision: it needs the \`applications:hire\` / \`applications:reject\` scope and behaves like \`/hire\` or \`/reject\` (a hired destination needs an accepted offer or \`withoutOfferReason\`, as \`/hire\` does). For a rejected stage the optional \`rejection\` carries the decision; its defaults are reason \`other\` and no candidate email. ${NOTIFY_CANDIDATE_NOTE} Where the rule is \`never\`, \`true\` fails with 422 \`stage_emails_disabled\`. For a rejected destination it is the rejection's \`sendEmail\` (both, disagreeing, fail with 422 \`candidate_email_conflict\`); for a hired or withdrawn one \`true\` fails with 422 \`candidate_email_not_applicable\`.`,
   tags: ["Applications"],
   auth: { scopes: ["applications:write"], keyTypes: ["secret"] },
   operation: "application.move",
@@ -211,7 +219,7 @@ export const moveApplicationContract = defineContract({
   parameters: { path: applicationPath },
   requestBody: applicationMoveSchema,
   responses: {
-    200: successEnvelopeSchema(applicationSchema),
+    200: successEnvelopeSchema(changedApplicationSchema),
     401: errorEnvelopeSchema,
     403: errorEnvelopeSchema,
     404: errorEnvelopeSchema,
@@ -224,8 +232,7 @@ export const rejectApplicationContract = defineContract({
   path: "/api/v1/applications/{id}/reject",
   operationId: "rejectApplication",
   summary: "Reject application",
-  description:
-    "Rejects the application and closes its open offers. The body is optional: without it the reason is `other` and the candidate receives the rejection email. Send `reasonCode` (a code from the workspace's rejection reasons), an internal `note`, `sendEmail: false` to reject silently, `templateId` to choose the email template, or `emailDelayHours` (0, 1, 4, 24 or 72) to hold the email back so the rejection can still be undone: reopening the application cancels an email that has not been sent.",
+  description: `Rejects the application and closes its open offers. The body is optional: without it the reason is \`other\` and the candidate receives the rejection email. Send \`reasonCode\` (a code from the workspace's rejection reasons), an internal \`note\`, \`sendEmail: false\` to reject silently, \`templateId\` to choose the email template, or \`emailDelayHours\` (0, 1, 4, 24 or 72) to hold the email back so the rejection can still be undone: reopening the application cancels an email that has not been sent. ${NOTIFY_CANDIDATE_NOTE} Here \`true\` and \`false\` are \`sendEmail\`, and \`"policy"\` keeps the default, since stage email rules do not govern rejections. \`sendEmail\` and \`notifyCandidate\` disagreeing fail with 422 \`candidate_email_conflict\`.`,
   tags: ["Applications"],
   auth: { scopes: ["applications:reject"], keyTypes: ["secret"] },
   operation: "application.reject",
@@ -237,12 +244,13 @@ export const rejectApplicationContract = defineContract({
   },
   idempotent: true,
   parameters: { path: applicationPath },
-  requestBody: { schema: applicationRejectSchema, required: false },
+  requestBody: { schema: applicationRejectRequestSchema, required: false },
   responses: {
-    200: successEnvelopeSchema(applicationSchema),
+    200: successEnvelopeSchema(changedApplicationSchema),
     401: errorEnvelopeSchema,
     403: errorEnvelopeSchema,
     404: errorEnvelopeSchema,
+    422: errorEnvelopeSchema,
   },
 });
 
@@ -251,8 +259,7 @@ export const hireApplicationContract = defineContract({
   path: "/api/v1/applications/{id}/hire",
   operationId: "hireApplication",
   summary: "Hire application",
-  description:
-    "Marks the application hired, closes its open offers and withdraws the candidate's other active applications. Hiring needs an accepted offer on the application. Without one the request fails with 422 and `error.details.code` `offer_required`, unless the body gives `withoutOfferReason`: the hire then goes ahead and the reason is recorded in the timeline and in the `application.hired` webhook (`hiredWithoutOffer.reason`).",
+  description: `Marks the application hired, closes its open offers and withdraws the candidate's other active applications. Hiring needs an accepted offer on the application. Without one the request fails with 422 and \`error.details.code\` \`offer_required\`, unless the body gives \`withoutOfferReason\`: the hire then goes ahead and the reason is recorded in the timeline and in the \`application.hired\` webhook (\`hiredWithoutOffer.reason\`). ${NO_EMAIL_NOTE}`,
   tags: ["Applications"],
   auth: { scopes: ["applications:hire"], keyTypes: ["secret"] },
   operation: "application.hire",
@@ -266,7 +273,7 @@ export const hireApplicationContract = defineContract({
   parameters: { path: applicationPath },
   requestBody: { schema: applicationHireSchema, required: false },
   responses: {
-    200: successEnvelopeSchema(applicationSchema),
+    200: successEnvelopeSchema(changedApplicationSchema),
     401: errorEnvelopeSchema,
     403: errorEnvelopeSchema,
     404: errorEnvelopeSchema,
@@ -279,6 +286,7 @@ export const bulkApplicationsContract = defineContract({
   path: "/api/v1/applications/bulk",
   operationId: "bulkCreateApplications",
   summary: "Bulk create applications",
+  description: `${NO_EMAIL_NOTE} Each item answers for itself.`,
   tags: ["Applications"],
   auth: { scopes: ["applications:write"], keyTypes: ["secret"] },
   access: {

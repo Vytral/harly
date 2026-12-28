@@ -7,6 +7,7 @@ import {
 } from "@/features/applications/service";
 import { scheduleAutoDuplicateCheck } from "@/features/applications/auto-duplicates";
 import { scheduleAutoScore } from "@/features/applications/auto-score";
+import { refuseEmailThatDoesNotExist, skippedEmail } from "@/features/comms/email-choice";
 import { buildRouteHandler } from "@/server/api/contracts";
 import { bulkApplicationsContract } from "@/server/api/contracts/applications";
 import { reserveIdempotencyKey } from "@/server/api/idempotency";
@@ -21,6 +22,10 @@ export const POST = withApi(
     bulkApplicationsContract,
     async ({ body, auth, request }) => {
       const values = applicationBulkCreateSchema.parse(body);
+      const { notifyCandidate, ...creation } = values;
+      refuseEmailThatDoesNotExist(notifyCandidate);
+      const email =
+        notifyCandidate === undefined ? {} : { candidateEmail: skippedEmail("not_applicable") };
       const reservation = await reserveIdempotencyKey(request, auth, {
         path: bulkApplicationsContract.path,
       });
@@ -34,7 +39,7 @@ export const POST = withApi(
       const items = await createApplicationsBulkForApi({
         workspaceId: auth.workspaceId,
         viewer: auth.access,
-        ...values,
+        ...creation,
       });
       const bodyResult = {
         items: items.map((item) =>
@@ -43,8 +48,9 @@ export const POST = withApi(
                 candidateId: item.candidateId,
                 outcome: item.outcome,
                 application: serializeApplication(item.application),
+                ...email,
               }
-            : item,
+            : { ...item, ...email },
         ),
         summary: {
           created: items.filter((item) => item.outcome === "created").length,
