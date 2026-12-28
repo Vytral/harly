@@ -1130,6 +1130,10 @@
             "title": "Discord",
             "keywords": "notificações da equipe, webhook de chat, alertas no canal"
           },
+          "teams-notifications": {
+            "title": "Notificações em um canal do Teams",
+            "keywords": "notificações da equipe, webhook do Microsoft Teams, workflows, alertas no canal"
+          },
           "telegram": {
             "title": "Telegram",
             "keywords": "notificações da equipe, bot, alertas por chat"
@@ -11828,7 +11832,7 @@
         "noneSelected": "Nenhum selecionado",
         "subscribedCount": "{count, plural, one {# evento inscrito} other {# eventos inscritos}}",
         "manageConnection": "Gerenciar conexão",
-        "connectDiscord": "Conectar Discord",
+        "connectTitle": "Conectar Discord",
         "webhookNote": "Sua URL de webhook é criptografada em repouso e não é mostrada novamente.",
         "webhookDocs": "Documentação de webhooks",
         "webhookUrlLabel": "URL do webhook de entrada",
@@ -11845,7 +11849,50 @@
         "disconnectedToast": "Notificações do Discord desativadas",
         "sendTest": "Enviar uma mensagem de teste",
         "save": "Salvar",
-        "disconnect": "Desconectar"
+        "disconnect": "Desconectar",
+        "replaceOther": "Substituir o webhook do {other} salvo. O espaço de trabalho mantém um desses canais por vez, então o {other} deixará de receber mensagens.",
+        "unavailable": "Este canal não está disponível nesta implantação."
+      },
+      "teamsConnectPanel": {
+        "connected": "Conectado",
+        "disabled": "Desativado",
+        "notConnected": "Não conectado",
+        "updateFailed": "Não foi possível atualizar.",
+        "enableAria": "Ativar notificações do Teams",
+        "notificationsOn": "Notificações do Teams ativadas",
+        "notificationsOff": "Notificações do Teams desativadas",
+        "on": "Ativado",
+        "off": "Desativado",
+        "hideSettings": "Ocultar configurações",
+        "manage": "Gerenciar",
+        "connect": "Conectar",
+        "encryptionKeyMissing": "Não é possível armazenar a URL do webhook: o servidor não tem uma chave de criptografia válida. Corrija ou remova <code>AI_ENCRYPTION_KEY</code> (deve ser uma chave de 32 bytes em base64) ou defina <code>BETTER_AUTH_SECRET</code>.",
+        "destination": "Destino",
+        "destinationValue": "Webhook do Teams",
+        "events": "Eventos",
+        "noneSelected": "Nenhum selecionado",
+        "subscribedCount": "{count, plural, one {# evento inscrito} other {# eventos inscritos}}",
+        "manageConnection": "Gerenciar conexão",
+        "connectTitle": "Conectar um canal do Teams",
+        "webhookNote": "Sua URL de webhook é criptografada em repouso e não é mostrada novamente.",
+        "webhookDocs": "Guia de configuração",
+        "webhookUrlLabel": "URL do webhook do Workflows",
+        "webhookUrlStoredPlaceholder": "•••••••• (armazenada, deixe em branco para manter)",
+        "webhookSetupHelp": "No Teams, abra o menu do canal, escolha Workflows, adicione “Enviar alertas de webhook para um canal” e copie o endereço. O fluxo é seu: inclua um coproprietário para que ele continue funcionando se você sair.",
+        "notifyOn": "Notificar em",
+        "enableTitle": "Ativar",
+        "enableDescription": "Quando desativado, nenhuma mensagem é enviada.",
+        "testFailed": "O teste falhou.",
+        "testSent": "Mensagem de teste enviada ao Teams",
+        "couldNotSave": "Não foi possível salvar.",
+        "settingsSaved": "Configurações do Teams salvas",
+        "couldNotDisconnect": "Não foi possível desconectar.",
+        "disconnectedToast": "Notificações do Teams desativadas",
+        "sendTest": "Enviar uma mensagem de teste",
+        "save": "Salvar",
+        "disconnect": "Desconectar",
+        "replaceOther": "Substituir o webhook do {other} salvo. O espaço de trabalho mantém um desses canais por vez, então o {other} deixará de receber mensagens.",
+        "unavailable": "As notificações do Teams precisam da implantação em Node.js (Docker ou um servidor). Elas não funcionam no Cloudflare Workers."
       },
       "dsarRequestsSection": {
         "requestsHeading": "Solicitações",
@@ -15399,6 +15446,7 @@
         "ai": "Provedor de IA",
         "cal": "Cal.com",
         "discord": "Discord",
+        "teams": "Microsoft Teams",
         "email": "Envio de e-mail",
         "mailbox": "Caixa de correio (IMAP)",
         "captcha": "Proteção contra bots"
@@ -18629,7 +18677,10 @@
         "noWebhookConfigured": "Nenhum webhook configurado ainda.",
         "unknownProvider": "Provedor desconhecido.",
         "providerReturnedStatus": "O provedor retornou {status}.",
-        "providerReturnedError": "O provedor retornou um erro."
+        "providerReturnedError": "O provedor retornou um erro.",
+        "teamsWebhookHost": "Os webhooks do Teams criados com o Workflows terminam em .environment.api.powerplatform.com. Endereços de conectores antigos não funcionam mais.",
+        "teamsNeedsNode": "As notificações do Teams não funcionam no Cloudflare Workers.",
+        "replaceNotConfirmed": "Confirme que você quer substituir o webhook do outro canal."
       },
       "dsarActions": {
         "invalidRequestReview": "Revisão de solicitação inválida.",

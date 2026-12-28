@@ -1130,6 +1130,10 @@
             "title": "Discord",
             "keywords": "teammeldingen, chatwebhook, kanaalmeldingen"
           },
+          "teams-notifications": {
+            "title": "Meldingen in een Teams-kanaal",
+            "keywords": "teammeldingen, Microsoft Teams-webhook, workflows, kanaalmeldingen"
+          },
           "telegram": {
             "title": "Telegram",
             "keywords": "teammeldingen, bot, chatmeldingen"
@@ -11828,7 +11832,7 @@
         "noneSelected": "Niets geselecteerd",
         "subscribedCount": "{count, plural, one {# gebeurtenis geabonneerd} other {# gebeurtenissen geabonneerd}}",
         "manageConnection": "Verbinding beheren",
-        "connectDiscord": "Discord verbinden",
+        "connectTitle": "Discord verbinden",
         "webhookNote": "Je webhook-URL wordt versleuteld opgeslagen en nooit opnieuw getoond.",
         "webhookDocs": "Webhookdocumentatie",
         "webhookUrlLabel": "Inkomende webhook-URL",
@@ -11845,7 +11849,50 @@
         "disconnectedToast": "Discord-meldingen uitgeschakeld",
         "sendTest": "Testbericht versturen",
         "save": "Opslaan",
-        "disconnect": "Ontkoppelen"
+        "disconnect": "Ontkoppelen",
+        "replaceOther": "De opgeslagen {other}-webhook vervangen. Een werkruimte bewaart één van deze kanalen tegelijk, dus {other} ontvangt dan geen berichten meer.",
+        "unavailable": "Dit kanaal is niet beschikbaar in deze installatie."
+      },
+      "teamsConnectPanel": {
+        "connected": "Verbonden",
+        "disabled": "Uitgeschakeld",
+        "notConnected": "Niet verbonden",
+        "updateFailed": "Kon niet worden bijgewerkt.",
+        "enableAria": "Teams-meldingen inschakelen",
+        "notificationsOn": "Teams-meldingen aan",
+        "notificationsOff": "Teams-meldingen uit",
+        "on": "Aan",
+        "off": "Uit",
+        "hideSettings": "Instellingen verbergen",
+        "manage": "Beheren",
+        "connect": "Verbinden",
+        "encryptionKeyMissing": "De webhook-URL kan niet worden opgeslagen: de server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder <code>AI_ENCRYPTION_KEY</code> (een base64-gecodeerde sleutel van 32 bytes) of stel <code>BETTER_AUTH_SECRET</code> in.",
+        "destination": "Bestemming",
+        "destinationValue": "Teams-webhook",
+        "events": "Gebeurtenissen",
+        "noneSelected": "Niets geselecteerd",
+        "subscribedCount": "{count, plural, one {# gebeurtenis geabonneerd} other {# gebeurtenissen geabonneerd}}",
+        "manageConnection": "Verbinding beheren",
+        "connectTitle": "Een Teams-kanaal verbinden",
+        "webhookNote": "Je webhook-URL wordt versleuteld opgeslagen en nooit opnieuw getoond.",
+        "webhookDocs": "Installatiehandleiding",
+        "webhookUrlLabel": "Webhook-URL van Workflows",
+        "webhookUrlStoredPlaceholder": "•••••••• (opgeslagen, laat leeg om te behouden)",
+        "webhookSetupHelp": "Open in Teams het menu van het kanaal, kies Workflows, voeg “Webhookwaarschuwingen naar een kanaal verzenden” toe en kopieer het adres. De flow is van jou: voeg een mede-eigenaar toe zodat hij blijft werken als je vertrekt.",
+        "notifyOn": "Melden bij",
+        "enableTitle": "Inschakelen",
+        "enableDescription": "Als dit uit staat, worden er geen berichten geplaatst.",
+        "testFailed": "Test mislukt.",
+        "testSent": "Testbericht naar Teams verstuurd",
+        "couldNotSave": "Kon niet worden opgeslagen.",
+        "settingsSaved": "Teams-instellingen opgeslagen",
+        "couldNotDisconnect": "Kon niet worden ontkoppeld.",
+        "disconnectedToast": "Teams-meldingen uitgeschakeld",
+        "sendTest": "Testbericht versturen",
+        "save": "Opslaan",
+        "disconnect": "Ontkoppelen",
+        "replaceOther": "De opgeslagen {other}-webhook vervangen. Een werkruimte bewaart één van deze kanalen tegelijk, dus {other} ontvangt dan geen berichten meer.",
+        "unavailable": "Teams-meldingen hebben de Node.js-installatie nodig (Docker of een server). Ze werken niet op Cloudflare Workers."
       },
       "dsarRequestsSection": {
         "requestsHeading": "Verzoeken",
@@ -15399,6 +15446,7 @@
         "ai": "AI-provider",
         "cal": "Cal.com",
         "discord": "Discord",
+        "teams": "Microsoft Teams",
         "email": "E-mail versturen",
         "mailbox": "Mailbox (IMAP)",
         "captcha": "Botbescherming"
@@ -18629,7 +18677,10 @@
         "noWebhookConfigured": "Er is nog geen webhook ingesteld.",
         "unknownProvider": "Onbekende provider.",
         "providerReturnedStatus": "De provider gaf {status} terug.",
-        "providerReturnedError": "De provider gaf een fout terug."
+        "providerReturnedError": "De provider gaf een fout terug.",
+        "teamsWebhookHost": "Teams-webhooks die met Workflows zijn gemaakt, eindigen op .environment.api.powerplatform.com. Oude connectoradressen werken niet meer.",
+        "teamsNeedsNode": "Teams-meldingen werken niet op Cloudflare Workers.",
+        "replaceNotConfirmed": "Bevestig dat je de webhook van het andere kanaal wilt vervangen."
       },
       "dsarActions": {
         "invalidRequestReview": "De beoordeling van het verzoek is ongeldig.",
