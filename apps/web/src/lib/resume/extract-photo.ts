@@ -3,7 +3,20 @@ import "server-only";
 import { inflateRawSync } from "node:zlib";
 
 import { resumePhotosSupported } from "@/lib/resume/photo-support";
+import { readInReader } from "@/lib/reader/run";
+import {
+  byPreference,
+  isPlausiblePortraitShape,
+  MAX_CANDIDATES,
+  MAX_IMAGE_BYTES,
+  MAX_SOURCE_PIXELS,
+  MIN_STDEV,
+  OUTPUT_SIZE,
+  type Candidate,
+} from "@/lib/resume/photo-candidates";
 import { assertSafeZip } from "@/lib/resume/zip-guard";
+
+export * from "@/lib/resume/photo-candidates";
 
 // Loaded on first use, never at the top: where its native library is missing, a
 // top-level import fails every server action that reaches this module.
@@ -19,23 +32,6 @@ let sharp: typeof import("sharp").default;
  * hostile or broken file.
  */
 
-/** Smallest source image, in pixels, that can be a usable portrait. */
-export const MIN_PHOTO_PIXELS = 96;
-/** Accepted width / height range of the source image. */
-export const MIN_ASPECT = 0.6;
-export const MAX_ASPECT = 1.5;
-/** An image covering more of the page than this is a scan or background. */
-export const MAX_PAGE_COVERAGE = 0.4;
-/** Printed size, in points (1/72 in), below which an image is an icon or logo. */
-export const MIN_PLACED_POINTS = 28;
-/** Grey-level standard deviation below which an image is a flat fill. */
-export const MIN_STDEV = 12;
-/** Side of the square output, at most. */
-export const OUTPUT_SIZE = 512;
-
-const MAX_SOURCE_PIXELS = 25_000_000;
-const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
-const MAX_CANDIDATES = 12;
 const EXTRACTION_TIMEOUT_MS = 10_000;
 const OUTPUT_QUALITY = 85;
 
@@ -52,18 +48,6 @@ type ResumeKind = "pdf" | "docx";
 const PDF_MIME = "application/pdf";
 const DOCX_MIME =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-
-/** A decoded or encoded source image plus where and how big it was placed. */
-type Candidate = {
-  input: Buffer;
-  raw?: { width: number; height: number; channels: 1 | 3 | 4 };
-  width: number;
-  height: number;
-  /** Printed size in points; null when the format does not say. */
-  placed: { width: number; height: number } | null;
-  /** Fraction of the page covered; null when unknown. */
-  coverage: number | null;
-};
 
 function resolveKind(buffer: Buffer, mimeType?: string | null): ResumeKind | null {
   const mime = mimeType?.split(";")[0]?.trim().toLowerCase();
@@ -85,27 +69,6 @@ function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
   return Promise.race([work, timeout]).finally(() => {
     if (timer) clearTimeout(timer);
   });
-}
-
-/** Source-shape rules shared by every format. */
-export function isPlausiblePortraitShape(candidate: {
-  width: number;
-  height: number;
-  placed: { width: number; height: number } | null;
-  coverage: number | null;
-}): boolean {
-  const { width, height, placed, coverage } = candidate;
-  if (width < MIN_PHOTO_PIXELS || height < MIN_PHOTO_PIXELS) return false;
-  if (width * height > MAX_SOURCE_PIXELS) return false;
-  const aspect = width / height;
-  if (aspect < MIN_ASPECT || aspect > MAX_ASPECT) return false;
-  if (placed) {
-    if (placed.width < MIN_PLACED_POINTS || placed.height < MIN_PLACED_POINTS) return false;
-    const placedAspect = placed.width / placed.height;
-    if (placedAspect < MIN_ASPECT || placedAspect > MAX_ASPECT) return false;
-  }
-  if (coverage !== null && coverage > MAX_PAGE_COVERAGE) return false;
-  return true;
 }
 
 function sourcePipeline(candidate: Candidate) {
@@ -142,12 +105,6 @@ async function toAvatar(candidate: Candidate): Promise<ResumePhoto> {
   };
 }
 
-/** Largest printed area first; the pixel area when the format has no layout. */
-function byPreference(a: Candidate, b: Candidate): number {
-  const area = (c: Candidate) => (c.placed ? c.placed.width * c.placed.height : c.width * c.height);
-  return area(b) - area(a);
-}
-
 async function pickBest(candidates: Candidate[]): Promise<ResumePhoto | null> {
   const qualifying = candidates
     .filter(isPlausiblePortraitShape)
@@ -162,86 +119,6 @@ async function pickBest(candidates: Candidate[]): Promise<ResumePhoto | null> {
     }
   }
   return null;
-}
-
-// ---------------------------------------------------------------------------
-// PDF
-// ---------------------------------------------------------------------------
-
-type Matrix = [number, number, number, number, number, number];
-
-/** Matrix product with `m` applied first, then `n` (PDF "m x n"). */
-function multiply(m: Matrix, n: Matrix): Matrix {
-  return [
-    m[0] * n[0] + m[1] * n[2],
-    m[0] * n[1] + m[1] * n[3],
-    m[2] * n[0] + m[3] * n[2],
-    m[2] * n[1] + m[3] * n[3],
-    m[4] * n[0] + m[5] * n[2] + n[4],
-    m[4] * n[1] + m[5] * n[3] + n[5],
-  ];
-}
-
-const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
-
-async function pdfCandidates(buffer: Buffer): Promise<Candidate[]> {
-  const { getDocumentProxy, getResolvedPDFJS } = await import("unpdf");
-  const { OPS } = await getResolvedPDFJS();
-  const pdf = await getDocumentProxy(new Uint8Array(buffer));
-  try {
-    const page = await pdf.getPage(1);
-    const [x0, y0, x1, y1] = page.view as [number, number, number, number];
-    const pageArea = Math.abs((x1 - x0) * (y1 - y0));
-    const operatorList = await page.getOperatorList();
-
-    const found: Candidate[] = [];
-    const stack: Matrix[] = [];
-    let ctm: Matrix = IDENTITY;
-
-    for (let i = 0; i < operatorList.fnArray.length; i++) {
-      const op = operatorList.fnArray[i];
-      const args = operatorList.argsArray[i];
-      if (op === OPS.save) {
-        stack.push(ctm);
-      } else if (op === OPS.restore) {
-        ctm = stack.pop() ?? ctm;
-      } else if (op === OPS.transform) {
-        ctm = multiply(args as Matrix, ctm);
-      } else if (op === OPS.paintFormXObjectBegin) {
-        stack.push(ctm);
-        if (Array.isArray(args?.[0])) ctm = multiply(args[0] as Matrix, ctm);
-      } else if (op === OPS.paintFormXObjectEnd) {
-        ctm = stack.pop() ?? ctm;
-      } else if (op === OPS.paintImageXObject) {
-        if (found.length >= MAX_CANDIDATES * 2) continue;
-        const key = args[0] as string;
-        const image = await new Promise<
-          { data?: Uint8ClampedArray; width?: number; height?: number } | undefined
-        >((resolve) => {
-          (key.startsWith("g_") ? page.commonObjs : page.objs).get(key, resolve);
-        });
-        if (!image?.data || !image.width || !image.height) continue;
-        const { width, height, data } = image;
-        if (width * height > MAX_SOURCE_PIXELS || data.length > MAX_IMAGE_BYTES * 4) continue;
-        const channels = data.length / (width * height);
-        if (channels !== 1 && channels !== 3 && channels !== 4) continue;
-
-        const placedWidth = Math.hypot(ctm[0], ctm[1]);
-        const placedHeight = Math.hypot(ctm[2], ctm[3]);
-        found.push({
-          input: Buffer.from(data.buffer, data.byteOffset, data.byteLength),
-          raw: { width, height, channels },
-          width,
-          height,
-          placed: { width: placedWidth, height: placedHeight },
-          coverage: pageArea > 0 ? (placedWidth * placedHeight) / pageArea : null,
-        });
-      }
-    }
-    return found;
-  } finally {
-    void pdf.loadingTask.destroy().catch(() => undefined);
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -308,9 +185,61 @@ function attribute(tag: string, name: string): string | null {
   return match ? match[1] : null;
 }
 
+/** Where the next `<name` starts, as a whole name. */
+function openingAt(xml: string, name: string, from: number): number {
+  let at = xml.indexOf(`<${name}`, from);
+  while (at !== -1 && /\w/.test(xml.charAt(at + name.length + 1))) {
+    at = xml.indexOf(`<${name}`, at + 1);
+  }
+  return at;
+}
+
+// The XML comes from the upload: these read it in one pass, which a pattern
+// looking for an end that never comes does not.
+
+/** Every `<name …>` tag. */
+function openingTags(xml: string, name: string): string[] {
+  const tags: string[] = [];
+  for (let at = openingAt(xml, name, 0); at !== -1; ) {
+    const end = xml.indexOf(">", at);
+    if (end === -1) break;
+    tags.push(xml.slice(at, end + 1));
+    at = openingAt(xml, name, end + 1);
+  }
+  return tags;
+}
+
+/** Every `<name …>…</name>` element of the given names, in document order. */
+function elements(xml: string, names: readonly string[]): string[] {
+  const found: string[] = [];
+  const next = new Map(names.map((name) => [name, openingAt(xml, name, 0)]));
+  let from = 0;
+  for (;;) {
+    let first: string | null = null;
+    for (const name of names) {
+      let at = next.get(name)!;
+      if (at !== -1 && at < from) {
+        at = openingAt(xml, name, from);
+        next.set(name, at);
+      }
+      if (at !== -1 && (first === null || at < next.get(first)!)) first = name;
+    }
+    if (first === null) return found;
+    const start = next.get(first)!;
+    const close = xml.indexOf(`</${first}>`, start);
+    if (close === -1) {
+      // No later element of this name can be closed either.
+      next.set(first, -1);
+      continue;
+    }
+    from = close + first.length + 3;
+    found.push(xml.slice(start, from));
+  }
+}
+
 function relationshipTargets(xml: string): Map<string, string> {
   const targets = new Map<string, string>();
-  for (const tag of xml.match(/<Relationship\b[^>]*>/g) ?? []) {
+  for (const tag of openingTags(xml, "Relationship")) {
     const id = attribute(tag, "Id");
     const target = attribute(tag, "Target");
     const mode = attribute(tag, "TargetMode");
@@ -345,7 +274,7 @@ async function docxCandidates(buffer: Buffer): Promise<Candidate[]> {
   const targets = relationshipTargets(relsXml);
 
   // Page size in points, for the coverage rule. A4 when the document is silent.
-  const pgSz = /<w:pgSz\b[^>]*>/.exec(documentXml)?.[0];
+  const pgSz = openingTags(documentXml, "w:pgSz")[0];
   const pageWidth = Number(pgSz && attribute(pgSz, "w:w")) / TWIPS_PER_POINT || 595;
   const pageHeight = Number(pgSz && attribute(pgSz, "w:h")) / TWIPS_PER_POINT || 842;
   const pageArea = pageWidth * pageHeight;
@@ -355,7 +284,7 @@ async function docxCandidates(buffer: Buffer): Promise<Candidate[]> {
   // legacy VML v:imagedata r:id).
   const found: Candidate[] = [];
   const seen = new Set<string>();
-  const blocks = documentXml.match(/<w:drawing\b[\s\S]*?<\/w:drawing>|<w:pict\b[\s\S]*?<\/w:pict>/g) ?? [];
+  const blocks = elements(documentXml, ["w:drawing", "w:pict"]);
   for (const block of blocks) {
     if (seen.size >= MAX_DOCX_IMAGES) break;
     const blip = /<a:blip\b[^>]*>/.exec(block)?.[0];
@@ -407,14 +336,14 @@ export async function extractResumePhoto(input: {
   if (!kind || !resumePhotosSupported()) return null;
   try {
     sharp ??= (await import("sharp")).default;
-    return await withTimeout(
-      (async () => {
-        const candidates =
-          kind === "pdf" ? await pdfCandidates(input.buffer) : await docxCandidates(input.buffer);
-        return pickBest(candidates);
-      })(),
-      EXTRACTION_TIMEOUT_MS,
-    );
+    const candidates =
+      kind === "pdf"
+        ? (await readInReader("pdf-photo", input.buffer)).map((candidate) => ({
+            ...candidate,
+            input: Buffer.from(candidate.input),
+          }))
+        : await withTimeout(docxCandidates(input.buffer), EXTRACTION_TIMEOUT_MS);
+    return await withTimeout(pickBest(candidates), EXTRACTION_TIMEOUT_MS);
   } catch {
     return null;
   }

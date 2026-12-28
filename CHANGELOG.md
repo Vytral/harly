@@ -257,6 +257,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Failed automation steps no longer store query values or email addresses in their error text.
 - Workspace security settings are enforced more consistently for signed-in members, including on downloads, data requests and workspace administration. Update as soon as possible.
 - The AI assistant handles the content of messages more strictly.
+- Resumes and incoming mail are processed within stricter limits, so one file or message cannot stall the server. A resume beyond the limits is kept and can be downloaded, but its text is not read: this affects documents far larger than a resume.
 
 ## [0.6.5] - 2026-12-28
 

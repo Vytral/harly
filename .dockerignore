@@ -9,6 +9,7 @@
 graphify-out
 **/node_modules
 **/.next
+apps/web/reader
 **/.turbo
 **/*.tsbuildinfo
 .env
