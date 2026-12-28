@@ -30,6 +30,12 @@ longer counted a second time when the scheduler is the one to start it.
 **Needs attention** starts with every failed and uncertain run already in your
 history. Mark the old ones as dealt with.
 
+Harly 0.6 could leave runs waiting for ever. From the first scheduler run after
+the upgrade, a run of this kind that started more than three days ago is ended
+as failed, without doing anything, and listed there too. Runs from the last
+three days are finished normally. If you do not want even those to act, pause
+automations for the workspace before upgrading, and cancel them before resuming.
+
 Retrying a run that already happened twice is no longer possible: a failed run
 is retried once, and a replay of it is refused when a later step already ran.
 Members whose role is limited to some jobs no longer see names in the run history
@@ -332,7 +338,7 @@ working while they run. Migrations wait at most 30 seconds for a table lock
 ### Behavior changes
 
 1. **Rejecting asks for a reason.** Seven default reasons are created on first
-   use; manage them in **Settings → Company & brand**. REST and AI callers that
+   use; manage them in **Settings → General**. REST and AI callers that
    send no reason record "Other" and still send the rejection email.
 2. **MCP is on and members can connect agents.** `mcp:use` is added to the
    built-in Recruiter and Hiring manager roles and `mcp:manage` to Admin. Custom
@@ -342,7 +348,7 @@ working while they run. Migrations wait at most 30 seconds for a table lock
    connected it.
 3. **E-signature reminders** follow the workspace cadence and cap (every 3 days,
    at most 3), measured from the current signer's invite. Configure them in
-   **Settings → Harly Signature**.
+   **Settings → Signatures**.
 4. **Public pages.** The career page builder, Showcase template, candidate
    portal, and signing pages are redesigned. Stored career page configurations
    still parse. Check your published page once.
@@ -444,7 +450,7 @@ or minor releases inside the window you set.
 
 1. Decide in **Settings → AI agents (MCP)** whether MCP stays on and which
    clients may connect.
-2. Review **Settings → Roles** for `mcp:use` and `mcp:manage`.
+2. Review **Settings → Members & roles → Roles** for `mcp:use` and `mcp:manage`.
 3. Open your published career page and the candidate portal once.
 4. Install the updater if you want in-app updates.
 5. Run `harly doctor` to confirm the scheduler and migrations are healthy.
@@ -477,11 +483,11 @@ The container applies six additive migrations (`0153`–`0158`) on start.
 ### Behavior changes
 
 1. **Gravatar is off.** An owner or admin can re-enable it in **Settings →
-   Company**.
+   Hiring process**.
 2. **Exports need `dsar:manage`.** The consent report and the audit-log export
    (which also needs `security:manage`) no longer key off the owner/admin role.
    Owners, admins, and the default Recruiter role hold `dsar:manage`; grant it to
-   custom roles in **Settings → Roles**.
+   custom roles in **Settings → Members & roles → Roles**.
 3. **Role scope is enforced everywhere.** Roles limited to specific jobs,
    departments, or regions see only in-scope data in the UI, AI tools, and AI
    write actions. Reports are not available to such roles yet.

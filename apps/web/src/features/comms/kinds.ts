@@ -110,8 +110,8 @@ export const NOTIFICATION_KINDS = {
       "evaluation_run.completed",
       "webhook.received",
       "criteria.published",
+      "feedback_all_submitted",
     ],
-    planned: ["feedback_all_submitted"],
   }),
   "interview.invite": kind({
     category: "interviews",
@@ -143,6 +143,7 @@ export const NOTIFICATION_KINDS = {
       "interview.invitation_expired",
       "interview.effects_failed",
       "interview.calendar_unreadable",
+      "interview.interviewer_unavailable",
     ],
     planned: ["interview_invitation.created", "interview_invitation.expired"],
   }),
@@ -237,10 +238,13 @@ export const NOTIFICATION_KINDS = {
   operations: kind({
     category: "delivery_privacy",
     audience: "explicit",
-    types: ["bulk.completed", "bulk.stopped", "import.finished", "automation.needs_reconciliation"],
-    planned: [
-      "evaluation_run_finished",
+    types: [
+      "bulk.completed",
+      "bulk.stopped",
+      "import.finished",
       "import.ready_to_review",
+      "automation.needs_reconciliation",
+      "evaluation_run_finished",
     ],
   }),
   /** "Notify the team" steps: a notice to the people the workflow names. */

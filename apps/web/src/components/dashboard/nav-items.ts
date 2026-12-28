@@ -202,7 +202,7 @@ export const settingsNav: NavItem = {
   messageKey: "settings",
   href: "/settings",
   icon: Settings,
-  requiredPermission: ["settings:edit", "dsar:manage"],
+  requiredPermission: ["settings:edit", "dsar:manage", "interviews:manage"],
 };
 
 function queryMatches(params: URLSearchParams, expected: Record<string, string>) {

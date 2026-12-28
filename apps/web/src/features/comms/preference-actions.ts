@@ -26,7 +26,7 @@ export async function saveTeamNotificationDefaultsAction(input: {
 }) {
   assertNotDemo();
   const result = await saveTeamNotificationDefaults(input);
-  if (result.ok) revalidatePath("/settings/email");
+  if (result.ok) revalidatePath("/settings/notifications");
   return result;
 }
 

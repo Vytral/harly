@@ -1,5 +1,6 @@
 import "server-only";
 
+import { assertPdfCanBeOpened } from "@/lib/reader/run";
 import { createHash } from "node:crypto";
 
 import { and, eq, inArray } from "drizzle-orm";
@@ -388,6 +389,7 @@ export async function renderWorkflowDocumentPdf(input: {
   // content. Add a small divider so a signer can tell where each source file
   // begins; the source PDFs themselves are never re-rendered or modified.
   for (const attachment of input.attachments ?? []) {
+    await assertPdfCanBeOpened(attachment.bytes);
     const source = await PDFDocument.load(attachment.bytes);
     page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
     y = PAGE_HEIGHT - MARGIN;

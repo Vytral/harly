@@ -111,20 +111,16 @@
       "retry": "Tentar novamente"
     },
     "settingsNav": {
-      "organization": "Organização",
       "candidatesGroup": "Candidatos",
-      "automationGroup": "Automação e IA",
-      "securityGroup": "Segurança e conformidade",
-      "installation": "Instalação",
-      "company": "Empresa e marca",
+      "company": "Geral",
       "companyHint": "Logotipo, nome, cor da marca e links usados no Harly e na sua página de carreiras.",
       "members": "Membros e funções",
       "membersHint": "Equipe, permissões e controle de acesso.",
       "portal": "Portal do candidato",
       "portalHint": "Portal para candidatos acompanharem inscrições e atualizarem o perfil.",
       "email": "E-mail",
-      "emailHint": "Envio de e-mail e encaminhamento de respostas.",
-      "signature": "Harly Signature",
+      "emailHint": "Envio, e-mails a candidatos e respostas.",
+      "signature": "Assinaturas",
       "signatureHint": "Assinatura nativa, links remotos, segurança por OTP e evidências.",
       "ai": "IA",
       "aiHint": "Modelos de análise e redação, recursos de IA e uso.",
@@ -132,18 +128,31 @@
       "integrationsHint": "Conecte suas ferramentas e automatize seu trabalho.",
       "agents": "Agentes de IA (MCP)",
       "agentsHint": "Conecte Claude, ChatGPT, Cursor e outros aplicativos de IA com suas permissões.",
-      "developers": "Desenvolvedores e API",
+      "developers": "API e webhooks",
       "developersHint": "Chaves de API, webhooks e ferramentas para desenvolvedores.",
       "security": "Segurança",
       "securityHint": "2FA, SSO, chaves de acesso e registros de auditoria.",
-      "legal": "Jurídico e conformidade",
-      "legalHint": "Entidade legal, políticas de retenção, privacidade e termos.",
+      "legal": "Privacidade e jurídico",
+      "legalHint": "Entidade legal, retenção, avisos de seleção, autoidentificação e pedidos de dados.",
       "updates": "Atualizações",
       "updatesHint": "Versão do Harly e atualizações automáticas ou com um clique.",
       "allSettings": "Todas as configurações",
       "settings": "Configurações",
-      "hiring": "Contratação",
-      "hiringHint": "Feedback às cegas, motivos de rejeição e fotos de perfil dos candidatos."
+      "hiring": "Processo seletivo",
+      "hiringHint": "Feedback às cegas, motivos de recusa, fotos de candidatos e entrevistas.",
+      "workspaceGroup": "Workspace",
+      "hiringGroup": "Contratação",
+      "communicationGroup": "Comunicação",
+      "connectionsGroup": "Conexões",
+      "systemGroup": "Sistema",
+      "careers": "Página de carreiras",
+      "careersHint": "A página pública onde as pessoas se candidatam.",
+      "templates": "Modelos",
+      "templatesHint": "Modelos de e-mail e de avaliação.",
+      "emailLog": "Registro de envios",
+      "emailLogHint": "O que foi enviado e os endereços que não recebem mais.",
+      "notifications": "Notificações",
+      "notificationsHint": "O que a equipe recebe por padrão."
     },
     "nav": {
       "home": "Início",
@@ -943,6 +952,10 @@
           "accommodationContact": {
             "title": "Contato para adaptações",
             "keywords": "adaptação, ajuste, acessibilidade, deficiência, contato"
+          },
+          "templates": {
+            "title": "Modelos",
+            "keywords": "modelos de e-mail, modelos de avaliação, textos"
           }
         },
         "portal": {
@@ -1184,7 +1197,7 @@
         "developers": {
           "apiKeys": {
             "title": "Chaves de API",
-            "keywords": "token, API REST, chave secreta, chave pública, credenciais"
+            "keywords": "token, API REST, chave secreta, chave pública, credenciais, desenvolvedores e api"
           },
           "webhooks": {
             "title": "Webhooks",
@@ -1268,7 +1281,7 @@
         "company": {
           "identity": {
             "title": "Nome e logotipo da empresa",
-            "keywords": "nome da empresa, nome do espaço de trabalho, organização, enviar logo, renomear"
+            "keywords": "nome da empresa, nome do espaço de trabalho, organização, enviar logo, renomear, empresa e marca"
           },
           "timezone": {
             "title": "Fuso horário dos relatórios",
@@ -1285,6 +1298,10 @@
           "harlyBranding": {
             "title": "Remover a marca Harly",
             "keywords": "desenvolvido por Harly, marca branca, ocultar logo da Harly, marca d’água"
+          },
+          "careers": {
+            "title": "Página de carreiras",
+            "keywords": "página de vagas, carreiras, vagas, candidatar"
           }
         },
         "members": {
@@ -2111,7 +2128,8 @@
       "sectionBenefits": "Benefícios",
       "saveError": "Não foi possível salvar a vaga. Tente novamente.",
       "savedAsDraftNoPermission": "Salva como rascunho. Você não tem permissão para publicar, então peça a alguém que tenha.",
-      "backToJob": "Vaga"
+      "backToJob": "Vaga",
+      "criteria": "Critérios"
     },
     "table": {
       "search": "Buscar vagas…",
@@ -2602,7 +2620,7 @@
       "coverLetter": "Carta de apresentação",
       "customContent": "Conteúdo personalizado do formulário",
       "compliance": "Igualdade de oportunidades e avisos",
-      "complianceDescription": "A autodeclaração voluntária e os avisos de contratação seguem Configurações > Contratação, a menos que você os altere para esta vaga."
+      "complianceDescription": "A autodeclaração voluntária e os avisos de contratação seguem Configurações > Privacidade e jurídico, a menos que você os altere para esta vaga."
     },
     "review": {
       "remote": "Remoto",
@@ -3999,6 +4017,23 @@
           "comment": "Algo a acrescentar? (opcional)",
           "commentNote": "A equipe lê os comentários como você escreve, e o que disser pode identificar você. Não escreva dados pessoais."
         }
+      },
+      "withdraw": {
+        "validTitle": "Retirar sua candidatura",
+        "validBody": "Isso encerra sua candidatura para {job} na {company} e cancela as próximas entrevistas.",
+        "validNote": "Você não pode desfazer por conta própria. Pode se candidatar de novo enquanto a vaga estiver aberta.",
+        "submit": "Retirar minha candidatura",
+        "doneTitle": "Sua candidatura foi retirada",
+        "doneBody": "Sua candidatura para {job} na {company} está encerrada. Você não precisa fazer mais nada.",
+        "closedTitle": "Esta candidatura já está encerrada",
+        "closedBody": "Não há nada para retirar em {job} na {company}.",
+        "usedTitle": "Este link já foi usado",
+        "usedBody": "Cada link funciona uma vez. Fale com a {company} sobre sua candidatura para {job}.",
+        "expiredTitle": "Este link expirou",
+        "expiredBody": "Fale com a {company} para retirar sua candidatura para {job}.",
+        "acceptedTitle": "Você aceitou uma proposta",
+        "acceptedBody": "Para mudar isso, fale com a {company} sobre {job}.",
+        "openPortal": "Abrir sua candidatura"
       }
     },
     "notifications": {
@@ -4026,11 +4061,17 @@
     },
     "portalInterviewPrep": {
       "title": "Preparação para a entrevista"
+    },
+    "settingsMoved": {
+      "deliveryLog": "Registro de envios e lista de supressão",
+      "notifications": "Notificações padrão da equipe",
+      "ownNotifications": "Suas notificações ficam na sua conta",
+      "hiringToLegal": "Os avisos de seleção e a autoidentificação agora ficam em Privacidade e jurídico",
+      "externalSigning": "Provedores externos de assinatura eletrônica"
     }
   },
   "ui": {
     "cookieConsentBanner": {
-      "title": "Cookies neste site",
       "message": "Este site usa apenas os cookies necessários para funcionar. Vídeos, mapas e outros conteúdos incorporados por esta organização ficam desativados até você permitir.",
       "policyLinks": "{message} <cookiePolicy>Política de Cookies</cookiePolicy> e <privacyPolicy>Política de Privacidade</privacyPolicy>.",
       "acceptAll": "Aceitar todos",
@@ -5177,7 +5218,8 @@
           },
           "noAccess": "{count, plural, one {# pessoa não podia abrir o registro e ficou de fora.} other {# pessoas não podiam abrir o registro e ficaram de fora.}}",
           "withheld": "{count, plural, one {# pessoa não recebeu: o texto tem critérios privados ou condições de uma oferta que ela não pode ver.} other {# pessoas não receberam: o texto tem critérios privados ou condições de uma oferta que elas não podem ver.}}"
-        }
+        },
+        "runExpired": "Não concluída: esta execução ficou aguardando por mais de três dias, então o Harly a encerrou sem executar as etapas restantes. Tente novamente se você ainda precisar."
       },
       "dryRunPanel": {
         "triggerLabel": "Gatilho:",
@@ -5885,6 +5927,10 @@
           "other": {
             "what": "A etapa falhou.",
             "fix": "Verifique o registro e as configurações da etapa e repita. O código ajuda o administrador a encontrá-la nos logs."
+          },
+          "expired": {
+            "what": "A execução ficou inacabada por mais de três dias, então o Harly a encerrou sem fazer o restante.",
+            "fix": "Nada mais foi enviado. Se você ainda precisar, tente novamente."
           }
         },
         "retry": {
@@ -6572,6 +6618,7 @@
       },
       "CandidateFileUpload": {
         "copies": "{count, plural, one {# cópia} other {# cópias}}",
+        "couldNotBeRead": "Não foi possível ler",
         "unknownSize": "Tamanho desconhecido",
         "download": "Baixar",
         "previewFor": "Pré-visualização de {file}",
@@ -7395,7 +7442,8 @@
           "legalHold": "Há documentos de um deles sob retenção legal. Libere antes de mesclar.",
           "bulkRunning": "Uma ação em segundo plano ainda está processando um deles. Espere terminar ou interrompa-a.",
           "rejectionPending": "Um e-mail de rejeição para um deles ainda não foi enviado. Mescle depois do envio.",
-          "alreadyMerged": "Esses perfis já foram mesclados. Recarregue a página."
+          "alreadyMerged": "Esses perfis já foram mesclados. Recarregue a página.",
+          "interviewOverlap": "Os dois candidatos têm uma entrevista marcada no mesmo horário. Remarque ou cancele uma primeiro."
         },
         "stays": "Permanece",
         "goes": "É mesclado nele",
@@ -7656,7 +7704,7 @@
         "platform": "Plataforma",
         "socialsEmpty": "Adicione seu LinkedIn, X, GitHub ou site.",
         "legalPages": "Páginas legais",
-        "noLegalPages": "Ainda não há páginas legais. Escreva-as em Configurações → Jurídico e depois adicione os links aqui.",
+        "noLegalPages": "Ainda não há páginas legais. Escreva-as em Configurações → Privacidade e jurídico e depois adicione os links aqui.",
         "legal": {
           "privacyPolicy": "Política de Privacidade",
           "termsOfService": "Termos de Serviço",
@@ -7752,7 +7800,7 @@
         "buttonPlaceholder": "Fale conosco",
         "buttonLink": "Link do botão",
         "buttonLinkHint": "Vazio leva ao seu site ou ao portal do candidato, se nenhum site estiver definido.",
-        "ctaWebsiteMissing": "O botão leva ao site da empresa, que ainda não foi definido. Defina em Configurações → Marca, ou o botão ficará oculto.",
+        "ctaWebsiteMissing": "O botão leva ao site da empresa, que ainda não foi definido. Defina em Configurações → Geral, ou o botão ficará oculto.",
         "ctaWebsiteWithUrl": "O botão leva ao site da empresa ({url}).",
         "ctaWebsite": "O botão leva ao site da empresa.",
         "colour": "Cor",
@@ -8658,7 +8706,9 @@
           "archivedSkipped": "{archived} arquivados, {skipped} ignorados (retenção legal)"
         },
         "moreActions": "Mais ações",
-        "ownerLabel": "Responsável: {name}"
+        "ownerLabel": "Responsável: {name}",
+        "loadMore": "Carregar mais",
+        "couldNotLoad": "Não foi possível carregar mais documentos."
       },
       "documentsWorkspaceTabs": {
         "label": "Espaço de documentos",
@@ -13012,12 +13062,12 @@
         "inherit": "Seguir a configuração do espaço de trabalho",
         "inheritOff": "Configuração do espaço de trabalho (desativado)",
         "inheritOn": "Configuração do espaço de trabalho (ativado)",
-        "noticeNotWritten": "Ainda não escrito: adicione primeiro o texto em Configurações > Contratação.",
+        "noticeNotWritten": "Ainda não escrito: adicione primeiro o texto em Configurações > Privacidade e jurídico.",
         "off": "Desativado para esta vaga",
         "on": "Ativado para esta vaga",
         "selfId": "Autodeclaração voluntária",
         "selfIdHint": "Perguntas opcionais sobre igualdade de oportunidades no final do formulário.",
-        "settingsLink": "As perguntas e os textos dos avisos são definidos em <link>Configurações > Contratação</link>."
+        "settingsLink": "As perguntas e os textos dos avisos são definidos em <link>Configurações > Privacidade e jurídico</link>."
       },
       "noticeSettings": {
         "hints": {
@@ -13443,7 +13493,9 @@
           "harly_only_unreadable": "agenda ilegível: peça que a pessoa compartilhe a disponibilidade com a conta conectada ou adicione um feed de agenda",
           "held_back": "nenhum horário até que a agenda possa ser lida novamente"
         },
-        "calendarNotShared": "não compartilha a agenda"
+        "calendarNotShared": "não compartilha a agenda",
+        "movedSinceInvited": "Mudou de etapa desde o envio deste convite.",
+        "jobClosed": "A vaga está fechada, então este link não aceita agendamentos."
       },
       "dialog": {
         "tabsLabel": "Como agendar",
@@ -15882,7 +15934,15 @@
         "application": "Abrir a candidatura",
         "interview": "Abrir entrevistas",
         "offer": "Abrir ofertas"
-      }
+      },
+      "cancel": "Cancelar e-mail",
+      "cancelTitle": "Cancelar este e-mail?",
+      "cancelBody": "A pessoa candidata não receberá este aviso de etapa. A etapa dela não muda.",
+      "cancelConfirm": "Cancelar e-mail",
+      "keep": "Manter",
+      "cancelDone": "E-mail cancelado",
+      "cancelledBy": "Cancelado por {name} em {date}",
+      "cancelledOn": "Cancelado em {date}"
     },
     "talentConsent": {
       "consentText": "{company} pode manter meu perfil e entrar em contato sobre outras vagas por {months, plural, one {# mês} other {# meses}}. Posso retirar essa autorização quando quiser.",
@@ -15985,6 +16045,20 @@
         "not_found": "Essa candidatura não está mais disponível.",
         "failed": "Não foi possível salvar a decisão. Tente de novo."
       }
+    },
+    "jobs": {
+      "criteriaPrompt": {
+        "title": "Decida o que você vai avaliar",
+        "body": "Esta vaga foi publicada sem critérios, então o Harly pontua pelas palavras-chave, nível e formação.",
+        "action": "Definir critérios",
+        "dismiss": "Dispensar"
+      }
+    },
+    "decisionNote": {
+      "label": "Registre sua decisão (opcional)",
+      "help": "Por que você decidiu assim. Fica com a candidatura para a sua equipe; a pessoa candidata nunca vê. Deixe vazio para não registrar nada.",
+      "notRecorded": "Feito, mas a decisão não foi registrada. Você pode registrá-la em Comparar.",
+      "notRecordedHidden": "Feito, mas a decisão não foi registrada: envie primeiro sua avaliação e depois registre-a em Comparar."
     },
     "evaluationMonitoring": {
       "title": "Como as avaliações se comportam",
@@ -16333,7 +16407,8 @@
               "rejectionReasonCode": "Código do motivo da rejeição",
               "rejectionNote": "Nota da rejeição (interna)",
               "sendEmail": "Enviar ao candidato o e-mail de rejeição",
-              "withoutOfferReason": "Motivo para contratar sem proposta aceita"
+              "withoutOfferReason": "Motivo para contratar sem proposta aceita",
+              "candidateEmail": "E-mail para a pessoa candidata"
             },
             "options": {
               "toStageKind": {
@@ -16345,6 +16420,11 @@
                 "rejected": "Rejeitado (rejeita o candidato)",
                 "withdrawn": "Desistiu",
                 "custom": "Personalizada"
+              },
+              "candidateEmail": {
+                "rule": "Seguir a regra da etapa",
+                "send": "Enviar",
+                "skip": "Não enviar"
               }
             },
             "placeholders": {
@@ -17300,7 +17380,8 @@
         "interviewEffectsFailed": "Não foi possível concluir a reserva",
         "offerRequestCreated": "O candidato perguntou sobre a proposta",
         "offerRequestAnswered": "Pedido sobre a proposta respondido",
-        "humanReviewRequested": "Pediu que uma pessoa analise a candidatura"
+        "humanReviewRequested": "Pediu que uma pessoa analise a candidatura",
+        "importedFrom": "Importado do {system} para {job}"
       },
       "origin": {
         "review": "Fila de revisão",
@@ -18377,9 +18458,29 @@
         "body": "Confirme na proposta: {offerTitle}"
       },
       "hiddenName": "[nome oculto]",
+      "interviewerUnavailable": {
+        "title": "Entrevistador não está mais disponível para {candidateName}",
+        "body": "Para {job}. Alguém da banca saiu ou está suspenso. Confira a entrevista."
+      },
       "humanReviewRequested": {
         "title": "{job}: uma pessoa candidata pede análise humana",
         "body": "Há uma tarefa para você."
+      },
+      "evaluationRunFinished": {
+        "title": "Avaliação concluída para {job}",
+        "body": "{count, plural, one {# candidatura avaliada} other {# candidaturas avaliadas}}, {failed} com falha."
+      },
+      "importReadyToReview": {
+        "title": "Importação pronta para revisar",
+        "body": "{count, plural, one {# pessoa encontrada} other {# pessoas encontradas}}. Nada é gravado até você iniciar."
+      },
+      "feedbackAllSubmitted": {
+        "title": "Todo o feedback de {candidateName} chegou",
+        "body": "Para {job}."
+      },
+      "feedbackAllSubmittedHidden": {
+        "title": "Todo o feedback de uma candidatura chegou",
+        "body": "Para {job}."
       }
     },
     "onboarding": {
@@ -18539,7 +18640,12 @@
         "direct_apply": "Candidatura direta",
         "internal": "Interno",
         "email": "E-mail",
-        "event": "Evento"
+        "event": "Evento",
+        "ashby_import": "Importado do Ashby",
+        "greenhouse_import": "Importado do Greenhouse",
+        "join_import": "Importado do JOIN",
+        "lever_import": "Importado do Lever",
+        "workable_import": "Importado do Workable"
       }
     }
   },
@@ -19775,7 +19881,8 @@
           "invalidAnswer": "Uma das respostas de autodeclaração não é uma opção válida."
         },
         "jobClosed": "Esta vaga não aceita mais candidaturas, então nada foi enviado.",
-        "formChanged": "O formulário mudou enquanto a página estava aberta, então nada foi enviado. Recarregue: o que você digitou fica neste aparelho, a menos que você tenha desativado."
+        "formChanged": "O formulário mudou enquanto a página estava aberta, então nada foi enviado. Recarregue: o que você digitou fica neste aparelho, a menos que você tenha desativado.",
+        "replyWithin": "A {company} costuma responder em até {days, plural, one {# dia} other {# dias}}."
       },
       "validation": {
         "urlInvalid": "Informe uma URL válida.",
@@ -20113,7 +20220,7 @@
         "scheduledEmailGone": "Esse e-mail não pode mais ser cancelado: ele está sendo enviado, ou já foi enviado ou cancelado."
       },
       "emails": {
-        "notQueued": "O e-mail para o candidato não entrou na fila, então não será enviado automaticamente. Envie-o manualmente ou veja em Configurações → E-mail → Registro de entregas.",
+        "notQueued": "O e-mail para o candidato não entrou na fila, então não será enviado automaticamente. Envie-o manualmente ou veja em Configurações → Registro de envios.",
         "slow": "O e-mail para o candidato está na fila. A entrega está demorando mais que o normal e continuará em segundo plano.",
         "unconfirmed": "O e-mail para o candidato está na fila, mas não conseguimos confirmar a entrega. Ele será reenviado automaticamente. Se não chegar, confira o Registro de entregas."
       },
@@ -20192,7 +20299,7 @@
       "sendFailure": {
         "sampleRecipient": "Este é um endereço de dados de exemplo e não pode receber e-mails.",
         "generic": "Não foi possível enviar. Tente novamente.",
-        "suppressed": "Este endereço devolveu mensagens ou cancelou o recebimento antes, então a Harly não enviará e-mails para ele. Um administrador pode remover o bloqueio em Configurações, E-mail."
+        "suppressed": "Este endereço devolveu mensagens ou cancelou o recebimento antes, então a Harly não enviará e-mails para ele. Um administrador pode remover o bloqueio em Configurações, Registro de envios."
       },
       "portalReply": {
         "noAttachments": "Conversas do portal não aceitam anexos. Envie a mensagem sem eles ou solicite documentos pelo perfil do candidato.",
@@ -20251,7 +20358,7 @@
       }
     },
     "emailDelivery": {
-      "notSentFinal": "O {label} não pôde ser enviado e não será reenviado automaticamente. Revise-o em Configurações → E-mail → Registro de entregas.",
+      "notSentFinal": "O {label} não pôde ser enviado e não será reenviado automaticamente. Revise-o em Configurações → Registro de envios.",
       "notSentRetrying": "O {label} não pôde ser enviado agora e será reenviado automaticamente.",
       "offerAlreadySent": "Esta proposta já foi enviada ao candidato.",
       "offerRetryQueued": "O e-mail da proposta falhou. Ele foi colocado na fila para uma nova tentativa.",

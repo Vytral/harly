@@ -137,6 +137,7 @@ work:
 | `retention-enforcement` | 1 minute |
 | `task-reminders` | 15 minutes (one in-app reminder per task and due date) |
 | `candidate-deletions` | 1 minute (also fills the activity date of candidates after an upgrade, and indexes their skills and employers for search) |
+| `resume-reading` | 1 minute (reads resumes left unread by a restart or a burst, up to seven days old) |
 | `candidate-reconciliation` | daily |
 | `mail-reconciliation` | 1 minute |
 | `scheduled-reports` | 1 minute |
@@ -176,7 +177,7 @@ that end in a crash or a stall:
 
 - A failed attempt is retried with a growing delay (1, 2, 3, then 4 minutes).
 - After five attempts the row ends `failed` with its last error. It is **not**
-  retried again automatically. It stays in **Settings → Email → Delivery log**,
+  retried again automatically. It stays in **Settings → Delivery log**,
   where an operator can *Retry* it (one new attempt, now) or *Cancel* it.
 - A row whose worker stalls is reclaimed while attempts remain. If the fifth
   attempt also stalls, the row ends `failed` with an explanatory error instead

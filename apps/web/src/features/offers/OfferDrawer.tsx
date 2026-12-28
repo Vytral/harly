@@ -1,5 +1,6 @@
 "use client";
 
+import { DecisionNoteField, useRecordDecisionNote } from "@/features/evaluations/compare/DecisionNote";
 import { SidePanel, SidePanelClose } from "@/components/ui/side-panel";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -72,6 +73,8 @@ export function OfferDrawer({
   const [documentQuery, setDocumentQuery] = useState("");
   const [defaults, setDefaults] = useState<OfferFormDefaults | null>(null);
   const [letterTemplateId, setLetterTemplateId] = useState(DEFAULT_TEMPLATE);
+  const [rationale, setRationale] = useState("");
+  const recordDecisionNote = useRecordDecisionNote();
   const [supersedesId, setSupersedesId] = useState(NO_PREVIOUS);
   const timeZone = defaults?.timeZone ?? "UTC";
 
@@ -89,6 +92,7 @@ export function OfferDrawer({
     setSyncedKey(syncKey);
     setDefaults(null);
     setTouched(false);
+    setRationale("");
     if (open) {
       if (!switchingApplication) {
         const source = offer ?? reissueFrom ?? null;
@@ -180,6 +184,7 @@ export function OfferDrawer({
         toast.error(result.error ?? t("saveFailed"));
         return;
       }
+      if (!offer) recordDecisionNote({ applicationId, outcome: "hire", rationale });
       toast.success(offer ? t("updated") : t("drafted"));
       onOpenChange(false);
       router.refresh();
@@ -395,6 +400,10 @@ export function OfferDrawer({
                 </SelectContent>
               </Select>
             </div>
+          ) : null}
+
+          {!offer && defaults?.canRecordDecision ? (
+            <DecisionNoteField value={rationale} onChange={setRationale} disabled={isPending} />
           ) : null}
 
           <div className="space-y-2">

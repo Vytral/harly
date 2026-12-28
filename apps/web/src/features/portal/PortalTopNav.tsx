@@ -7,6 +7,7 @@ import type { Route } from "next";
 import { useEffect, useState, type ReactNode } from "react";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 
+import { CandidateLanguageSelector } from "@/i18n/LanguageSelector";
 import { cn } from "@/lib/utils";
 import { spring } from "@/lib/motion";
 import {
@@ -186,6 +187,7 @@ export function PortalTopNav({
           </nav>
 
           <div className="flex items-center justify-end gap-2">
+            <CandidateLanguageSelector collapse />
             <Link
               href={"/portal/notifications" as Route}
               aria-label={unread > 0 ? t("unreadNotifications", { count: unread }) : t("notifications")}

@@ -980,7 +980,7 @@ const deliveryLogTool = defineMcpTool({
   name: "messages_list_delivery_log",
   title: "Email delivery log",
   description:
-    "List the workspace's outgoing email outbox (all automatic and manual emails, newest first, 25 per page): kind, recipient, summary, status (pending/sent/failed...), attempts, last error and whether it can be retried or cancelled. Use it to check whether an email was delivered or why it failed. Same visibility as Settings > Email.",
+    "List the workspace's outgoing email outbox (all automatic and manual emails, newest first, 25 per page): kind, recipient, summary, status (pending/sent/failed...), attempts, last error and whether it can be retried or cancelled. Use it to check whether an email was delivered or why it failed. Same visibility as Settings > Delivery log.",
   group: "messages",
   scope: "messages:read",
   permission: "settings:edit",

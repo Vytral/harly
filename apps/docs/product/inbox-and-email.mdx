@@ -125,8 +125,11 @@ or the do-not-email list. Filter by application when there are several.
 - The log needs permission to view the candidate and follows job access.
   Subjects of conversations you may not open, and offer subjects without an
   offers permission, are left out. Message bodies are never shown here.
-- Failed emails are retried or cancelled from **Settings → Email → Delivery
-  log**, which needs permission to edit settings.
+- A stage email that is still waiting has **Cancel email** for whoever may move
+  the candidate, the same as **Don't send** right after the move. The row then
+  says who cancelled it and when. Rejection emails are not cancelled here:
+  reactivating the application stops one. There is no "send now".
+- Failed emails are retried or cancelled from **Settings → Delivery log**, which needs permission to edit settings.
 
 Emails queued before 0.7.0 are linked in the background after the upgrade, only
 where the stored email names the record for certain. Old emails that carry just

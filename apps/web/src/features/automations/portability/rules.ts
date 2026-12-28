@@ -117,6 +117,7 @@ export const ACTION_RULES: Record<ActionType, Record<string, Rule>> = {
     toStageId: ref("stage"),
     toStageKind: "keep",
     toStageName: ref("stageName"),
+    candidateEmail: "keep",
     ...rejection,
   },
   set_status: { applicationId: "record", status: "keep", ...rejection },

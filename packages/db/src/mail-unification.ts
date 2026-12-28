@@ -22,7 +22,7 @@ function normalizeBody(body: string) {
   return body
     .replace(/\r\n?/g, "\n")
     .split("\n")
-    .map((line) => line.replace(/[ \t]+$/g, ""))
+    .map((line) => line.replace(/(?<![ \t])[ \t]+$/g, ""))
     .join("\n")
     .trim();
 }

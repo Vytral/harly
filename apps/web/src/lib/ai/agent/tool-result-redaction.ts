@@ -12,6 +12,7 @@ import {
   REDACTED_PLACEHOLDER,
   redactText,
 } from "@/features/candidates/anonymize";
+import { addressSpans, runStart, UNICODE_ADDRESS } from "@/lib/text/email-spans";
 import { ANONYMIZED_CANDIDATE_LABEL } from "@/lib/ai/candidate-context";
 
 /**
@@ -198,8 +199,10 @@ const INTERVIEW_ID_KEYS = new Set(["interviewId", "interviewIds"]);
 /** Parents whose `id` children are interviews (for example `interviews[].id`). */
 const INTERVIEW_CONTAINER_KEYS = new Set(["interviews", "interview"]);
 
-const EMAIL_RE = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.\p{L}{2,}/gu;
-const NAMED_ADDRESS_RE = /"?([^"<>,;@]*?)"?\s*<([^<>\s]+@[^<>\s]+)>/gu;
+/** `<address>`; the name before it is read backwards, so long text stays linear. */
+const BRACKETED_ADDRESS_RE = /<([^<>\s]+)>/gu;
+const NAME_CHAR_RE = /^[^"<>,;@]$/u;
+const SPACE_RE = /^\s$/u;
 /** Record ids are kept verbatim; the phone pattern would otherwise match their digits. */
 const UUID_SPAN_RE = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/giu;
 /** A candidate profile link such as `/dashboard/candidates/<uuid>`. */
@@ -343,12 +346,18 @@ function collectMailAddresses(value: unknown, pool: IdentityPool): void {
     return;
   }
   if (typeof value !== "string") return;
-  for (const match of value.matchAll(NAMED_ADDRESS_RE)) {
-    const name = nonEmptyString(match[1]);
+  let floor = 0;
+  for (const match of value.matchAll(BRACKETED_ADDRESS_RE)) {
+    const address = match[1]!;
+    if (!address.slice(1, -1).includes("@")) continue;
+    let end = runStart(value, match.index, floor, SPACE_RE);
+    if (value[end - 1] === '"') end -= 1;
+    const name = nonEmptyString(value.slice(runStart(value, end, floor, NAME_CHAR_RE), end));
     if (name) pool.names.add(name);
-    pool.emails.add(match[2]!);
+    pool.emails.add(address);
+    floor = match.index + match[0].length;
   }
-  for (const match of value.matchAll(EMAIL_RE)) pool.emails.add(match[0]);
+  for (const [start, end] of addressSpans(value, UNICODE_ADDRESS)) pool.emails.add(value.slice(start, end));
 }
 
 function collectEmails(value: unknown, pool: IdentityPool): void {

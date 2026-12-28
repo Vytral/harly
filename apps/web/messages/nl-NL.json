@@ -111,20 +111,16 @@
       "retry": "Opnieuw proberen"
     },
     "settingsNav": {
-      "organization": "Organisatie",
       "candidatesGroup": "Kandidaten",
-      "automationGroup": "Automatisering en AI",
-      "securityGroup": "Beveiliging en compliance",
-      "installation": "Installatie",
-      "company": "Bedrijf en merk",
+      "company": "Algemeen",
       "companyHint": "Logo, naam, merkkleur en links die in heel Harly en op je carrièrepagina worden gebruikt.",
       "members": "Leden en rollen",
       "membersHint": "Teamleden, rechten en toegangsbeheer.",
       "portal": "Kandidatenportaal",
       "portalHint": "Portaal waar kandidaten sollicitaties bekijken en hun profiel bijwerken.",
       "email": "E-mail",
-      "emailHint": "E-mailbezorging en routering van antwoorden.",
-      "signature": "Harly Handtekening",
+      "emailHint": "Verzenden, e-mails aan kandidaten en antwoorden.",
+      "signature": "Handtekeningen",
       "signatureHint": "Ingebouwde ondertekening, links op afstand, OTP-beveiliging en bewijsstukken.",
       "ai": "AI",
       "aiHint": "Modellen voor analyse en concepten, AI-functies en gebruik.",
@@ -132,18 +128,31 @@
       "integrationsHint": "Koppel je tools en automatiseer je werk.",
       "agents": "AI-agenten (MCP)",
       "agentsHint": "Koppel Claude, ChatGPT, Cursor en andere AI-apps met je eigen rechten.",
-      "developers": "Ontwikkelaars en API",
+      "developers": "API en webhooks",
       "developersHint": "API-sleutels, webhooks en ontwikkelaarstools.",
       "security": "Beveiliging",
       "securityHint": "2FA, SSO, passkeys en toegangslogboeken.",
-      "legal": "Juridisch en compliance",
-      "legalHint": "Rechtspersoon, bewaarbeleid, privacy en voorwaarden.",
+      "legal": "Privacy en juridisch",
+      "legalHint": "Juridische entiteit, bewaartermijnen, sollicitatieberichten, zelfidentificatie en gegevensverzoeken.",
       "updates": "Updates",
       "updatesHint": "Harly-versie en automatische updates of updates met één klik.",
       "allSettings": "Alle instellingen",
       "settings": "Instellingen",
-      "hiring": "Werving",
-      "hiringHint": "Blinde feedback, afwijzingsredenen en profielfoto's van kandidaten."
+      "hiring": "Wervingsproces",
+      "hiringHint": "Blinde feedback, afwijsredenen, kandidaatfoto's en gesprekken.",
+      "workspaceGroup": "Werkruimte",
+      "hiringGroup": "Werving",
+      "communicationGroup": "Communicatie",
+      "connectionsGroup": "Koppelingen",
+      "systemGroup": "Systeem",
+      "careers": "Vacaturesite",
+      "careersHint": "De openbare pagina waarop kandidaten solliciteren.",
+      "templates": "Sjablonen",
+      "templatesHint": "E-mail- en beoordelingssjablonen.",
+      "emailLog": "Verzendlogboek",
+      "emailLogHint": "Wat is verzonden en welke adressen niet meer worden gemaild.",
+      "notifications": "Meldingen",
+      "notificationsHint": "Wat het team standaard te horen krijgt."
     },
     "nav": {
       "home": "Start",
@@ -943,6 +952,10 @@
           "accommodationContact": {
             "title": "Contact voor aanpassingen",
             "keywords": "aanpassing, toegankelijkheid, beperking, handicap, contact"
+          },
+          "templates": {
+            "title": "Sjablonen",
+            "keywords": "e-mailsjablonen, beoordelingssjablonen, teksten"
           }
         },
         "portal": {
@@ -1004,7 +1017,7 @@
         "signature": {
           "settings": {
             "title": "Harly Signature",
-            "keywords": "elektronische handtekening, documenten ondertekenen, aanbiedingen, bewijs"
+            "keywords": "elektronische handtekening, documenten ondertekenen, aanbiedingen, bewijs, harly handtekening"
           },
           "otp": {
             "title": "E-mailcode (OTP) verplicht voor ondertekenen op afstand",
@@ -1184,7 +1197,7 @@
         "developers": {
           "apiKeys": {
             "title": "API-sleutels",
-            "keywords": "token, REST-API, geheime sleutel, publieke sleutel, inloggegevens"
+            "keywords": "token, REST-API, geheime sleutel, publieke sleutel, inloggegevens, ontwikkelaars en api"
           },
           "webhooks": {
             "title": "Webhooks",
@@ -1268,7 +1281,7 @@
         "company": {
           "identity": {
             "title": "Bedrijfsnaam en logo",
-            "keywords": "naam van het bedrijf, naam van de werkruimte, organisatie, logo uploaden, hernoemen"
+            "keywords": "naam van het bedrijf, naam van de werkruimte, organisatie, logo uploaden, hernoemen, bedrijf en merk"
           },
           "timezone": {
             "title": "Tijdzone voor rapportages",
@@ -1285,6 +1298,10 @@
           "harlyBranding": {
             "title": "Harly-branding verwijderen",
             "keywords": "mogelijk gemaakt door Harly, white label, Harly-logo verbergen, watermerk"
+          },
+          "careers": {
+            "title": "Vacaturesite",
+            "keywords": "carrièrepagina, vacaturepagina, vacatures, solliciteren"
           }
         },
         "members": {
@@ -2111,7 +2128,8 @@
       "sectionBenefits": "Voordelen",
       "saveError": "De vacature kon niet worden opgeslagen. Probeer het opnieuw.",
       "savedAsDraftNoPermission": "Opgeslagen als concept. Je hebt geen toestemming om te publiceren, dus vraag iemand die dat wel mag.",
-      "backToJob": "Vacature"
+      "backToJob": "Vacature",
+      "criteria": "Criteria"
     },
     "table": {
       "search": "Vacatures zoeken…",
@@ -2602,7 +2620,7 @@
       "coverLetter": "Motivatiebrief",
       "customContent": "Aangepaste formulierinhoud",
       "compliance": "Gelijke kansen en mededelingen",
-      "complianceDescription": "Vrijwillige zelfidentificatie en wervingsmededelingen volgen Instellingen > Werving, tenzij je ze voor deze vacature aanpast."
+      "complianceDescription": "Vrijwillige zelfidentificatie en wervingsmededelingen volgen Instellingen > Privacy en juridisch, tenzij je ze voor deze vacature aanpast."
     },
     "review": {
       "remote": "Op afstand",
@@ -3999,6 +4017,23 @@
           "comment": "Nog iets toe te voegen? (optioneel)",
           "commentNote": "Het team leest opmerkingen zoals je ze schrijft, en de inhoud kan je verraden. Schrijf geen persoonlijke gegevens."
         }
+      },
+      "withdraw": {
+        "validTitle": "Je sollicitatie intrekken",
+        "validBody": "Hiermee sluit je je sollicitatie voor {job} bij {company} en worden geplande gesprekken geannuleerd.",
+        "validNote": "Je kunt dit niet zelf ongedaan maken. Zolang de vacature open is, kun je opnieuw solliciteren.",
+        "submit": "Mijn sollicitatie intrekken",
+        "doneTitle": "Je sollicitatie is ingetrokken",
+        "doneBody": "Je sollicitatie voor {job} bij {company} is gesloten. Je hoeft verder niets te doen.",
+        "closedTitle": "Deze sollicitatie is al gesloten",
+        "closedBody": "Voor {job} bij {company} valt er niets in te trekken.",
+        "usedTitle": "Deze link is al gebruikt",
+        "usedBody": "Elke link werkt één keer. Neem contact op met {company} over je sollicitatie voor {job}.",
+        "expiredTitle": "Deze link is verlopen",
+        "expiredBody": "Neem contact op met {company} om je sollicitatie voor {job} in te trekken.",
+        "acceptedTitle": "Je hebt een aanbod geaccepteerd",
+        "acceptedBody": "Wil je daar iets aan veranderen, neem dan contact op met {company} over {job}.",
+        "openPortal": "Je sollicitatie openen"
       }
     },
     "notifications": {
@@ -4026,11 +4061,17 @@
     },
     "portalInterviewPrep": {
       "title": "Voorbereiding op het gesprek"
+    },
+    "settingsMoved": {
+      "deliveryLog": "Verzendlogboek en onderdrukkingslijst",
+      "notifications": "Standaardmeldingen voor het team",
+      "ownNotifications": "Je eigen meldingen staan in je account",
+      "hiringToLegal": "Sollicitatieberichten en zelfidentificatie staan nu onder Privacy en juridisch",
+      "externalSigning": "Externe aanbieders van elektronische handtekeningen"
     }
   },
   "ui": {
     "cookieConsentBanner": {
-      "title": "Cookies op deze site",
       "message": "Deze site gebruikt alleen de cookies die nodig zijn om te werken. Video’s, kaarten en andere embeds die deze organisatie heeft toegevoegd, blijven uit tot je ze toestaat.",
       "policyLinks": "{message} Zie het <cookiePolicy>cookiebeleid</cookiePolicy> en het <privacyPolicy>privacybeleid</privacyPolicy>.",
       "acceptAll": "Alles accepteren",
@@ -5177,7 +5218,8 @@
           },
           "noAccess": "{count, plural, one {# persoon kon het record niet openen en is overgeslagen.} other {# personen konden het record niet openen en zijn overgeslagen.}}",
           "withheld": "{count, plural, one {# persoon heeft het niet ontvangen: de tekst bevat privécriteria of aanbodvoorwaarden die diegene niet mag zien.} other {# mensen hebben het niet ontvangen: de tekst bevat privécriteria of aanbodvoorwaarden die ze niet mogen zien.}}"
-        }
+        },
+        "runExpired": "Niet afgerond: deze uitvoering wachtte langer dan drie dagen, dus Harly heeft haar beëindigd zonder de resterende stappen uit te voeren. Probeer haar opnieuw als je haar nog nodig hebt."
       },
       "dryRunPanel": {
         "triggerLabel": "Trigger:",
@@ -5885,6 +5927,10 @@
           "other": {
             "what": "De stap is mislukt.",
             "fix": "Controleer het record en de instellingen van de stap en probeer opnieuw. Met de code vindt je beheerder het terug in de logboeken."
+          },
+          "expired": {
+            "what": "De uitvoering bleef langer dan drie dagen onafgerond, dus Harly heeft haar beëindigd zonder de rest te doen.",
+            "fix": "Er is verder niets verzonden. Als je haar nog nodig hebt, probeer haar opnieuw."
           }
         },
         "retry": {
@@ -6572,6 +6618,7 @@
       },
       "CandidateFileUpload": {
         "copies": "{count, plural, one {# kopie} other {# kopieën}}",
+        "couldNotBeRead": "Kon niet worden gelezen",
         "unknownSize": "Onbekende grootte",
         "download": "Downloaden",
         "previewFor": "Voorbeeld van {file}",
@@ -7395,7 +7442,8 @@
           "legalHold": "Documenten van een van beiden vallen onder een juridische bewaarplicht. Hef die op voordat je samenvoegt.",
           "bulkRunning": "Een achtergrondactie is nog bezig met een van beiden. Wacht tot die klaar is of stop die.",
           "rejectionPending": "Een afwijzingsmail voor een van beiden is nog niet verstuurd. Voeg samen nadat die is verzonden.",
-          "alreadyMerged": "Deze profielen zijn al samengevoegd. Laad de pagina opnieuw."
+          "alreadyMerged": "Deze profielen zijn al samengevoegd. Laad de pagina opnieuw.",
+          "interviewOverlap": "Beide kandidaten hebben op hetzelfde moment een gesprek. Verplaats of annuleer er eerst een."
         },
         "stays": "Blijft",
         "goes": "Gaat erin op",
@@ -7656,7 +7704,7 @@
         "platform": "Platform",
         "socialsEmpty": "Koppel je LinkedIn, X, GitHub of website.",
         "legalPages": "Juridische pagina's",
-        "noLegalPages": "Nog geen juridische pagina's. Schrijf ze in Instellingen → Juridisch en koppel ze hier.",
+        "noLegalPages": "Nog geen juridische pagina's. Schrijf ze in Instellingen → Privacy en juridisch en koppel ze hier.",
         "legal": {
           "privacyPolicy": "Privacybeleid",
           "termsOfService": "Algemene voorwaarden",
@@ -7752,7 +7800,7 @@
         "buttonPlaceholder": "Neem contact op",
         "buttonLink": "Knoplink",
         "buttonLinkHint": "Leeg linkt naar je website, of naar het kandidatenportaal als er geen website is ingesteld.",
-        "ctaWebsiteMissing": "De knop linkt naar de website van je bedrijf, maar die is nog niet ingesteld. Voeg hem toe onder Instellingen → Branding, anders wordt de knop verborgen.",
+        "ctaWebsiteMissing": "De knop linkt naar de website van je bedrijf, maar die is nog niet ingesteld. Voeg hem toe onder Instellingen → Algemeen, anders wordt de knop verborgen.",
         "ctaWebsiteWithUrl": "De knop linkt naar de website van je bedrijf ({url}).",
         "ctaWebsite": "De knop linkt naar de website van je bedrijf.",
         "colour": "Kleur",
@@ -8658,7 +8706,9 @@
           "archivedSkipped": "{archived} gearchiveerd, {skipped} overgeslagen (juridische bewaring)"
         },
         "moreActions": "Meer acties",
-        "ownerLabel": "Eigenaar: {name}"
+        "ownerLabel": "Eigenaar: {name}",
+        "loadMore": "Meer laden",
+        "couldNotLoad": "Er konden niet meer documenten worden geladen."
       },
       "documentsWorkspaceTabs": {
         "label": "Documentenwerkruimte",
@@ -13012,12 +13062,12 @@
         "inherit": "Instelling van de werkruimte volgen",
         "inheritOff": "Instelling van de werkruimte (uit)",
         "inheritOn": "Instelling van de werkruimte (aan)",
-        "noticeNotWritten": "Nog niet geschreven: voeg eerst de tekst toe in Instellingen > Werving.",
+        "noticeNotWritten": "Nog niet geschreven: voeg eerst de tekst toe in Instellingen > Privacy en juridisch.",
         "off": "Uit voor deze vacature",
         "on": "Aan voor deze vacature",
         "selfId": "Vrijwillige zelfidentificatie",
         "selfIdHint": "Optionele vragen over gelijke kansen aan het einde van het formulier.",
-        "settingsLink": "De vragen en mededelingen stel je in via <link>Instellingen > Werving</link>."
+        "settingsLink": "De vragen en mededelingen stel je in via <link>Instellingen > Privacy en juridisch</link>."
       },
       "noticeSettings": {
         "hints": {
@@ -13443,7 +13493,9 @@
           "harly_only_unreadable": "agenda niet leesbaar: vraag om de beschikbaarheid te delen met het gekoppelde account of een agendafeed toe te voegen",
           "held_back": "geen tijden tot de agenda weer kan worden gelezen"
         },
-        "calendarNotShared": "deelt de agenda niet"
+        "calendarNotShared": "deelt de agenda niet",
+        "movedSinceInvited": "Sinds deze uitnodiging naar een andere fase verplaatst.",
+        "jobClosed": "De vacature is gesloten, dus via deze link kan niet worden geboekt."
       },
       "dialog": {
         "tabsLabel": "Manier van plannen",
@@ -15882,7 +15934,15 @@
         "application": "Sollicitatie openen",
         "interview": "Gesprekken openen",
         "offer": "Aanbiedingen openen"
-      }
+      },
+      "cancel": "E-mail annuleren",
+      "cancelTitle": "Deze e-mail annuleren?",
+      "cancelBody": "De kandidaat ontvangt dit fasebericht niet. De fase verandert niet.",
+      "cancelConfirm": "E-mail annuleren",
+      "keep": "Behouden",
+      "cancelDone": "E-mail geannuleerd",
+      "cancelledBy": "Geannuleerd door {name} op {date}",
+      "cancelledOn": "Geannuleerd op {date}"
     },
     "talentConsent": {
       "consentText": "{company} mag mijn profiel {months, plural, one {# maand} other {# maanden}} bewaren en mij benaderen over andere functies. Ik kan dit op elk moment intrekken.",
@@ -15985,6 +16045,20 @@
         "not_found": "Die sollicitatie is niet meer beschikbaar.",
         "failed": "De beslissing kon niet worden opgeslagen. Probeer het opnieuw."
       }
+    },
+    "jobs": {
+      "criteriaPrompt": {
+        "title": "Bepaal wat je gaat beoordelen",
+        "body": "Deze vacature is zonder criteria gepubliceerd, dus Harly scoort op trefwoorden, niveau en opleiding.",
+        "action": "Criteria instellen",
+        "dismiss": "Sluiten"
+      }
+    },
+    "decisionNote": {
+      "label": "Leg je beslissing vast (optioneel)",
+      "help": "Waarom je dit hebt besloten. Wordt bij de sollicitatie bewaard voor je team; de kandidaat ziet het nooit. Laat leeg om niets vast te leggen.",
+      "notRecorded": "Gedaan, maar de beslissing is niet vastgelegd. Dat kan via Vergelijken.",
+      "notRecordedHidden": "Gedaan, maar de beslissing is niet vastgelegd: dien eerst je beoordeling in en leg haar dan vast via Vergelijken."
     },
     "evaluationMonitoring": {
       "title": "Hoe beoordelingen zich gedragen",
@@ -16333,7 +16407,8 @@
               "rejectionReasonCode": "Code voor afwijzingsreden",
               "rejectionNote": "Afwijzingsnotitie (intern)",
               "sendEmail": "De kandidaat de afwijzing per e-mail sturen",
-              "withoutOfferReason": "Reden om aan te nemen zonder geaccepteerde aanbieding"
+              "withoutOfferReason": "Reden om aan te nemen zonder geaccepteerde aanbieding",
+              "candidateEmail": "E-mail aan de kandidaat"
             },
             "options": {
               "toStageKind": {
@@ -16345,6 +16420,11 @@
                 "rejected": "Afgewezen (wijst de kandidaat af)",
                 "withdrawn": "Teruggetrokken",
                 "custom": "Aangepast"
+              },
+              "candidateEmail": {
+                "rule": "De regel van de fase volgen",
+                "send": "Versturen",
+                "skip": "Niet versturen"
               }
             },
             "placeholders": {
@@ -17300,7 +17380,8 @@
         "interviewEffectsFailed": "Boeking kon niet worden afgerond",
         "offerRequestCreated": "Kandidaat heeft iets gevraagd over het aanbod",
         "offerRequestAnswered": "Verzoek over het aanbod beantwoord",
-        "humanReviewRequested": "Vroeg om beoordeling door een persoon"
+        "humanReviewRequested": "Vroeg om beoordeling door een persoon",
+        "importedFrom": "Geïmporteerd uit {system} in {job}"
       },
       "origin": {
         "review": "Beoordelingswachtrij",
@@ -18377,9 +18458,29 @@
         "body": "Bevestig dit bij het aanbod: {offerTitle}"
       },
       "hiddenName": "[naam verborgen]",
+      "interviewerUnavailable": {
+        "title": "Gesprekspartner niet meer beschikbaar voor {candidateName}",
+        "body": "Voor {job}. Iemand uit het panel is vertrokken of geschorst. Controleer het gesprek."
+      },
       "humanReviewRequested": {
         "title": "{job}: een kandidaat vraagt om beoordeling door een persoon",
         "body": "Er staat een taak voor je klaar."
+      },
+      "evaluationRunFinished": {
+        "title": "Beoordeling klaar voor {job}",
+        "body": "{count, plural, one {# sollicitatie} other {# sollicitaties}} beoordeeld, {failed} mislukt."
+      },
+      "importReadyToReview": {
+        "title": "Import klaar om te controleren",
+        "body": "{count, plural, one {# persoon} other {# personen}} gevonden. Er wordt niets weggeschreven tot je hem start."
+      },
+      "feedbackAllSubmitted": {
+        "title": "Alle feedback over {candidateName} is binnen",
+        "body": "Voor {job}."
+      },
+      "feedbackAllSubmittedHidden": {
+        "title": "Alle feedback over een sollicitatie is binnen",
+        "body": "Voor {job}."
       }
     },
     "onboarding": {
@@ -18539,7 +18640,12 @@
         "direct_apply": "Direct gesolliciteerd",
         "internal": "Intern",
         "email": "E-mail",
-        "event": "Evenement"
+        "event": "Evenement",
+        "ashby_import": "Geïmporteerd uit Ashby",
+        "greenhouse_import": "Geïmporteerd uit Greenhouse",
+        "join_import": "Geïmporteerd uit JOIN",
+        "lever_import": "Geïmporteerd uit Lever",
+        "workable_import": "Geïmporteerd uit Workable"
       }
     }
   },
@@ -19775,7 +19881,8 @@
           "invalidAnswer": "Een van de antwoorden op de zelfidentificatie is geen geldige optie."
         },
         "jobClosed": "Voor deze vacature kun je niet meer solliciteren, dus er is niets verstuurd.",
-        "formChanged": "Het formulier is gewijzigd terwijl de pagina openstond, dus er is niets verstuurd. Herlaad de pagina: wat je typte blijft op dit apparaat, tenzij je dat hebt uitgezet."
+        "formChanged": "Het formulier is gewijzigd terwijl de pagina openstond, dus er is niets verstuurd. Herlaad de pagina: wat je typte blijft op dit apparaat, tenzij je dat hebt uitgezet.",
+        "replyWithin": "{company} reageert meestal binnen {days, plural, one {# dag} other {# dagen}}."
       },
       "validation": {
         "urlInvalid": "Voer een geldige URL in.",
@@ -20113,7 +20220,7 @@
         "scheduledEmailGone": "Die e-mail kan niet meer worden geannuleerd: hij wordt verzonden, of is al verzonden of geannuleerd."
       },
       "emails": {
-        "notQueued": "De e-mail naar de kandidaat kon niet in de wachtrij worden gezet, dus hij wordt niet automatisch verstuurd. Verstuur hem handmatig of controleer het bezorglogboek onder Instellingen → E-mail.",
+        "notQueued": "De e-mail naar de kandidaat kon niet in de wachtrij worden gezet, dus hij wordt niet automatisch verstuurd. Verstuur hem handmatig of controleer Instellingen → Verzendlogboek.",
         "slow": "De e-mail naar de kandidaat staat in de wachtrij. Bezorging duurt langer dan gebruikelijk en loopt op de achtergrond door.",
         "unconfirmed": "De e-mail naar de kandidaat staat in de wachtrij, maar we konden de bezorging niet bevestigen. Er wordt automatisch opnieuw geprobeerd. Kijk in het bezorglogboek als hij niet aankomt."
       },
@@ -20192,7 +20299,7 @@
       "sendFailure": {
         "sampleRecipient": "Dit is een voorbeeldadres en kan geen e-mail ontvangen.",
         "generic": "Versturen mislukt. Probeer het opnieuw.",
-        "suppressed": "Dit adres is eerder gebounced of afgemeld, dus Harly stuurt er geen e-mail naartoe. Een beheerder kan de blokkade opheffen in Instellingen, E-mail."
+        "suppressed": "Dit adres is eerder gebounced of afgemeld, dus Harly stuurt er geen e-mail naartoe. Een beheerder kan de blokkade opheffen in Instellingen, Verzendlogboek."
       },
       "portalReply": {
         "noAttachments": "Portaalgesprekken ondersteunen geen bijlagen. Verstuur het bericht zonder bijlagen of vraag documenten op via het kandidaatprofiel.",
@@ -20251,7 +20358,7 @@
       }
     },
     "emailDelivery": {
-      "notSentFinal": "De {label} kon niet worden verstuurd en wordt niet automatisch opnieuw geprobeerd. Bekijk dit in Instellingen → E-mail → Bezorglogboek.",
+      "notSentFinal": "De {label} kon niet worden verstuurd en wordt niet automatisch opnieuw geprobeerd. Bekijk dit in Instellingen → Verzendlogboek.",
       "notSentRetrying": "De {label} kon nu niet worden verstuurd. Er wordt automatisch opnieuw geprobeerd.",
       "offerAlreadySent": "Dit aanbod is al naar de kandidaat verstuurd.",
       "offerRetryQueued": "De e-mail met het aanbod is mislukt. Hij staat in de wachtrij voor een nieuwe poging.",

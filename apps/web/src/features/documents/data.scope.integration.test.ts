@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { customRoles, db, documentAccessRoles, documentAssociations, documents } from "@harly/db";
@@ -31,7 +32,21 @@ vi.mock("@/features/workspaces/context", () => ({
   getWorkspaceContextOrNull: vi.fn(async () => null),
 }));
 
-import { getDocumentAccess, getDocumentHubData } from "./data";
+import { getDocumentAccess } from "./data";
+import { getDocumentSummary, getDocumentTarget, listDocumentsPage, searchDocuments, searchDocumentTargets } from "./list";
+import { parseDocumentFilter, type DocumentSort } from "./list-filter";
+
+/** Everything the first screen shows: one page holds the whole fixture. */
+async function getDocumentHubData() {
+  const [page, associationOptions] = await Promise.all([
+    listDocumentsPage(parseDocumentFilter({}), { limit: 500 }),
+    searchDocumentTargets(""),
+  ]);
+  return { documents: page.rows, associationOptions };
+}
+
+const list = (params: Record<string, string>, limit = 500, cursor?: string) =>
+  listDocumentsPage(parseDocumentFilter(params), { limit, cursor });
 
 describe.skipIf(!runPipelineIntegration)("documents respect candidate and job scope (database)", () => {
   let fx: AuthorizationFixture;
@@ -198,5 +213,79 @@ describe.skipIf(!runPipelineIntegration)("documents respect candidate and job sc
     const visible = hub.documents.map((doc) => doc.id);
     expect(visible).toEqual(expect.arrayContaining([ids.candidateBOnly, ids.jobBOnly]));
     expect(await getDocumentAccess(ids.candidateBOnly)).not.toBeNull();
+  });
+
+  it("filters in the database exactly what the per-document rule allows", async () => {
+    const all = Object.values(ids);
+    for (const key of ["scoped", "full"] as const) {
+      actAs(key);
+      const allowed: string[] = [];
+      for (const id of all) if (await getDocumentAccess(id)) allowed.push(id);
+      const page = await list({});
+      expect(page.rows.map((doc) => doc.id).sort()).toEqual(allowed.sort());
+      expect(page.total).toBe(allowed.length);
+      const summary = await getDocumentSummary();
+      expect(summary.total).toBe(allowed.length);
+      expect(summary.counts.active).toBe(allowed.length);
+      expect((await searchDocuments({ limit: 100, offset: 0 })).map((doc) => doc.id).sort()).toEqual(allowed);
+    }
+  });
+
+  it("walks every sort page by page without losing or repeating a document", async () => {
+    actAs("full");
+    await db
+      .update(documents)
+      .set({ expiresAt: new Date(Date.now() + 86_400_000) })
+      .where(inArray(documents.id, [ids.mixed!, ids.workspace!]));
+    const sorts: DocumentSort[] = ["updated:desc", "updated:asc", "name:asc", "name:desc", "expires:asc", "expires:desc"];
+    for (const sort of sorts) {
+      const whole = (await list({ sort })).rows.map((doc) => doc.id);
+      const walked: string[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = await list({ sort }, 1, cursor);
+        walked.push(...page.rows.map((doc) => doc.id));
+        cursor = page.nextCursor ?? undefined;
+      } while (cursor);
+      expect(walked, sort).toEqual(whole);
+      expect(walked, sort).toHaveLength(Object.keys(ids).length);
+    }
+    const summary = await getDocumentSummary();
+    expect(summary.counts.expiring).toBe(2);
+    expect((await list({ focus: "expiring" })).total).toBe(2);
+    await db.update(documents).set({ expiresAt: null }).where(inArray(documents.id, [ids.mixed!, ids.workspace!]));
+  });
+
+  it("applies the address filters on the server", async () => {
+    actAs("full");
+    const found = async (params: Record<string, string>) => (await list(params)).rows.map((doc) => doc.id).sort();
+    expect(await found({ q: `doc jobbonly ${tag}` })).toEqual([ids.jobBOnly]);
+    expect(await found({ q: "workspace" })).toEqual([ids.workspace]);
+    expect(await found({ q: "%" })).toEqual([]);
+    expect(await found({ candidateId: fx.candidateA })).toEqual([ids.mixed]);
+    expect(await found({ jobId: fx.jobB })).toEqual([ids.jobBOnly]);
+    expect(await found({ candidateId: "not-an-id" })).toEqual([]);
+    expect(await found({ category: "not-an-id" })).toEqual([]);
+    expect(await found({ signature: "signed" })).toEqual([]);
+    expect(await found({ focus: "archived" })).toEqual([]);
+    actAs("scoped");
+    expect(await found({ mine: "1" })).toEqual([ids.ownedByScopedOnB]);
+    // A link the caller cannot see filters to nothing, even on a document they can open.
+    expect(await found({ candidateId: fx.candidateB })).toEqual([]);
+    expect(await getDocumentTarget("candidate", fx.candidateB)).toBeNull();
+    expect(await getDocumentTarget("job", fx.jobA)).not.toBeNull();
+    expect((await searchDocuments({ candidateId: fx.candidateB, limit: 50, offset: 0 }))).toEqual([]);
+  });
+
+  it("refuses a role without documents:read and keeps workspaces apart", async () => {
+    actAs("full");
+    ctx.roleKey = "no-such-role";
+    await expect(list({})).rejects.toThrow();
+    await expect(getDocumentSummary()).rejects.toThrow();
+    await expect(searchDocumentTargets("")).rejects.toThrow();
+    ctx.roleKey = "owner";
+    ctx.workspaceId = `other-${tag}`;
+    expect((await list({})).total).toBe(0);
+    expect(await getDocumentTarget("job", fx.jobA)).toBeNull();
   });
 });

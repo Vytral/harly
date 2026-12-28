@@ -71,9 +71,16 @@ export class InterviewProviderReconciliationError extends Error {
   }
 }
 
+/** A provider's answer can quote the guest list: the ledger keeps no address. */
+export function withoutPeople(message: string): string {
+  return message
+    .replace(/[\w.+'-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+/g, "[address]")
+    .replace(/(https?:\/\/[^\s?"']+)\?[^\s"']*/g, "$1")
+    .slice(0, 2000);
+}
+
 function errorMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  return message.slice(0, 2000);
+  return withoutPeople(error instanceof Error ? error.message : String(error));
 }
 
 async function beginInterviewSync(input: {
@@ -169,7 +176,7 @@ async function markInterviewSync(input: {
         syncedAt:
           status === "failed" || status === "abandoned" ? null : new Date(),
         nextRetryAt,
-        lastError: input.error?.slice(0, 2000) ?? null,
+        lastError: input.error ? withoutPeople(input.error) : null,
         providerResourceId: input.providerResourceId,
         providerUrl: input.providerUrl,
         lockedAt: null,
@@ -257,7 +264,7 @@ export async function abandonInterviewSync(input: {
     .set({
       status: "abandoned",
       nextRetryAt: null,
-      lastError: input.reason.slice(0, 2000),
+      lastError: withoutPeople(input.reason),
       lockedAt: null,
       lockedBy: null,
     })
@@ -286,7 +293,7 @@ export async function abandonProviderSyncs(input: {
     .set({
       status: "abandoned",
       nextRetryAt: null,
-      lastError: input.reason.slice(0, 2000),
+      lastError: withoutPeople(input.reason),
       lockedAt: null,
       lockedBy: null,
     })

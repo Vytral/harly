@@ -6,6 +6,7 @@ vi.mock("@/features/offers/actions", () => ({}));
 vi.mock("@/features/offers/service", () => ({}));
 vi.mock("@/features/documents/actions", () => ({}));
 vi.mock("@/features/documents/data", () => ({}));
+vi.mock("@/features/documents/list", () => ({}));
 vi.mock("@/features/documents/native-signature-actions", () => ({}));
 vi.mock("@/features/documents/native-sign-actions", () => ({}));
 vi.mock("@/features/documents/requests-actions", () => ({}));

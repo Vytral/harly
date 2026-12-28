@@ -95,7 +95,9 @@
     "thanks": "Vielen Dank, dass du dir die Zeit genommen hast.",
     "application": "Bewerbung ansehen",
     "profile": "Profil vervollständigen",
-    "jobs": "Weitere offene Stellen ansehen"
+    "jobs": "Weitere offene Stellen ansehen",
+    "withdraw": "Diese Bewerbung zurückziehen",
+    "replyWithin": "{company} antwortet in der Regel innerhalb von {days, plural, one {# Tag} other {# Tagen}}."
   },
   "applicationRecruiter": {
     "subject": "{candidate} hat sich für {job} beworben",
@@ -402,6 +404,7 @@
       "interview_invitation_expired": "Buchungslink ungenutzt abgelaufen",
       "interview_effects_failed": "Interview-Einrichtung fehlgeschlagen",
       "interview_calendar_unreadable": "Kalender-Feed nicht lesbar",
+      "interview_interviewer_unavailable": "Ein Interviewer ist nicht mehr verfügbar",
       "update": "Neuigkeit",
       "automation_team_notice": "Mitteilung einer Automatisierung",
       "automation_failing": "Eine Automatisierung schlägt immer wieder fehl",
@@ -409,7 +412,10 @@
       "automation_approval_requested": "Eine Automatisierung wartet auf deine Freigabe",
       "automation_approval_expiring": "Eine Freigabe einer Automatisierung läuft bald ab",
       "integration_needs_reconnect": "Eine Integration braucht Aufmerksamkeit",
-      "candidate_request": "Anfrage zum Angebot"
+      "candidate_request": "Anfrage zum Angebot",
+      "import_ready_to_review": "Import bereit zur Prüfung",
+      "evaluation_run_finished": "Bewertung abgeschlossen",
+      "feedback_all_submitted": "Alles Feedback ist da"
     }
   },
   "interviewInvitationReminder": {

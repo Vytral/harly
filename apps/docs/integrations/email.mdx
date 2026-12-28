@@ -74,7 +74,7 @@ as delivered. With Resend, Harly can learn what happened next:
 When an event arrives, Harly marks the email **Bounced** (or **Marked as
 spam**) in the Delivery log and on the candidate's conversation, tells the
 sender and the workspace admins in the app, and adds a permanent failure to the
-**Suppressed addresses** list at **Settings → Email**. A suppressed address is
+**Suppressed addresses** list at **Settings → Delivery log**. A suppressed address is
 not emailed again: bounces and spam complaints block every email; an
 unsubscribe blocks bulk and automated email only. A transient bounce, such as
 a full mailbox, is recorded without suppressing the address. An admin can
@@ -161,7 +161,7 @@ in the settings screen.
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| No outbound delivery | Invalid sender domain or credentials | Open **Settings → Email → Delivery log**. Failed rows show the provider's reason in *Last error*; fix the sender, then *Retry* the row |
+| No outbound delivery | Invalid sender domain or credentials | Open **Settings → Delivery log**. Failed rows show the provider's reason in *Last error*; fix the sender, then *Retry* the row |
 | Email shows "Queued" for a long time | The worker is not running or the provider is slow | Check the scheduler with the doctor (see [operations](/self-hosting/operations#candidate-email-retries-and-attempts)); queued emails are retried automatically |
 | Email shows "Failed" in the Delivery log | Six attempts over about nine hours did not succeed | Harly retries after 1, 5, 30 minutes, then 2 and 6 hours. When the last attempt fails it stops and alerts the sender and the admins in the app. Fix the cause in *Last error*, then *Retry* it, or *Cancel* it if it is no longer wanted. Cancelled and failed emails are never sent automatically |
 | Email shows "Bounced" or "Marked as spam" | The provider reported it through the delivery webhook | The address is on **Suppressed addresses**. Correct the candidate's address, then remove the old one from the list |

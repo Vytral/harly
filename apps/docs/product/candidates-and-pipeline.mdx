@@ -193,7 +193,7 @@ happened.
 
 **Don't send** stops the emails that move left waiting. It works until a worker
 picks an email up, and the message says how many it could not stop. After the
-message closes, cancel a waiting email in **Settings → Email → Delivery log**.
+message closes, cancel a waiting email in **Settings → Delivery log**.
 
 The server applies the rule again when the move is saved. A confirmation opened
 before somebody tightened the rule sends nothing it no longer allows.
@@ -241,7 +241,7 @@ delayed rejection email stays hidden from the candidate until it is due: the
 portal shows the application as before and workflow emails about it wait.
 Interview, offer and signature emails, messages a person writes, and webhooks or
 chat notifications to your team are not held. The hold for rejections made in a
-review session is set in **Settings → Hiring**.
+review session is set in **Settings → Hiring process**.
 
 Hired, rejected and withdrawn stages are decisions, not moves. Choosing one from
 the stage menu, the bulk **Move to stage** menu or by dragging a card opens the
@@ -858,7 +858,10 @@ An import is silent by default. Imported people get no email, nobody is notified
 of new applicants, they are not counted as new applicants on jobs, and no
 automation or webhook runs. You can turn on **Treat them as new applications**
 before starting. Automations you enabled may then email them, and that cannot be
-taken back. Reports count imported people by their import date, under the source
+taken back. Reports count imported people by their import date, under **CSV
+import** or **Imported from** the system the run read (Ashby, Greenhouse, JOIN,
+Lever or Workable), which is also what the profile and its timeline say. In
+automation conditions and the API the stored source of every import is still
 `csv_import`.
 
 A silent import also keeps [time triggers](/developers/automations#time-triggers)

@@ -8,7 +8,7 @@ is durable and at-least-once: your receiver must be idempotent.
 
 ## Create an endpoint
 
-1. Open **Settings → Developers → Webhooks**.
+1. Open **Settings → API & webhooks → Webhooks**.
 2. Enter an HTTPS endpoint and select event types.
 3. Store the signing secret — it begins with `whsec_` — in your secret manager.
 4. Send a test delivery and confirm a `2xx` response.
@@ -143,7 +143,7 @@ same delivery is sent again.
 
 ## Delivery log and replay
 
-**Settings → Developers → Webhooks → Deliveries** lists every delivery of an
+**Settings → API & webhooks → Webhooks → Deliveries** lists every delivery of an
 endpoint. Filter by status or event, or search by record ID, event ID, delivery
 ID, HTTP status code or the text of an error. The log never shows the body.
 

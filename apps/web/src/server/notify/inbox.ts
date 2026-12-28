@@ -186,7 +186,7 @@ export async function notifyEmailDeliveryProblem(params: {
       notificationType: `email.${params.problem}`,
       title: titles[params.problem],
       body: params.detail,
-      href: "/settings/email",
+      href: "/settings/email/log",
       metadata: { outboxId: params.outboxId, problem: params.problem },
       copy: { key: copyKeys[params.problem], values: { recipient } },
       dedupeKey: `email-${params.problem}:${params.outboxId}`,

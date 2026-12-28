@@ -34,6 +34,7 @@ import { buildWriteTools } from "@/lib/ai/agent/write-tools";
 import { candidatesTools } from "@/lib/mcp/tools/candidates";
 import { PERMISSIONS } from "@/features/workspaces/permissions";
 
+import { recordDecisionAlongside } from "./alongside";
 import { loadComparison } from "./data";
 import { recordDecision } from "./decisions";
 
@@ -238,6 +239,20 @@ describe.skipIf(!runPipelineIntegration)("compare candidates and record decision
     await expect(
       recordDecision({ id: randomUUID(), jobId: fx.jobId, comparedIds: ids(), applicationId: people[0]!.applicationId, outcome: "do_not_proceed", rationale: "x", digest: "" }),
     ).rejects.toThrow();
+  });
+
+  it("writes down a decision made while rejecting or offering, without a comparison", async () => {
+    as(admin, "admin");
+    const who = people[1]!.applicationId;
+    const before = await db.select().from(hiringDecisions).where(eq(hiringDecisions.applicationId, who));
+    expect(await recordDecisionAlongside({ applicationId: who, outcome: "hire", rationale: "Offer agreed" })).toMatchObject({ ok: true });
+    const after = await db.select().from(hiringDecisions).where(eq(hiringDecisions.applicationId, who));
+    expect(after).toHaveLength(before.length + 1);
+    expect(after.find((row) => row.rationale === "Offer agreed")).toMatchObject({ outcome: "hire", decidedById: admin });
+    // The reason is still required, and rejecting still needs its own permission.
+    expect(await recordDecisionAlongside({ applicationId: who, outcome: "hire", rationale: " " })).toEqual({ ok: false, reason: "rationale_required" });
+    as(panelist, "cmp-panel");
+    await expect(recordDecisionAlongside({ applicationId: who, outcome: "do_not_proceed", rationale: "x" })).rejects.toThrow();
   });
 
   it("marks a newer resume without touching the score", async () => {
