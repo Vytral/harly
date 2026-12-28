@@ -15,7 +15,13 @@ export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export type Executor = typeof db | Tx;
 export type CandidateRef = { candidateId: string; workspaceId: string };
 
-export const LIFECYCLE_PROCESSES = ["merge", "anonymize", "erase", "export"] as const;
+/**
+ * `export` is the candidate's own download from the portal; `accessExport` is
+ * the reviewed export a member builds for a formal access request. Its excluded
+ * reasons are for what the person is not owed or the team never sees: secrets,
+ * sign-in data, work queues, derived data.
+ */
+export const LIFECYCLE_PROCESSES = ["merge", "anonymize", "erase", "export", "accessExport"] as const;
 export type LifecycleProcess = (typeof LIFECYCLE_PROCESSES)[number];
 
 export type Treatment =
@@ -41,6 +47,7 @@ export const excludedFromAll = (reason: string): TableTreatments => ({
   anonymize: excluded(reason),
   erase: excluded(reason),
   export: excluded(reason),
+  accessExport: excluded(reason),
 });
 
 /** Runs inside the merge transaction, both candidates locked. */
@@ -116,6 +123,43 @@ export type ExportContext = CandidateRef & {
   applications: { id: string }[];
 };
 
+/** Why a reviewer should look twice. Shown in the review, never written to the export. */
+export type AccessFlag = "held_rejection" | "private_criteria" | "other_people" | "may_name_others" | "internal_mail";
+
+export type AccessRef = { id: string; flags: AccessFlag[] };
+
+export type AccessEntry = { id: string; fields: Record<string, unknown> };
+
+export type AccessFile = {
+  entryId: string;
+  storageKey: string;
+  name: string;
+  /** Bytes, when the row knows it. */
+  size: number | null;
+};
+
+export type AccessSection = {
+  key: string;
+  /** The tables this section reads. */
+  tables: string[];
+  list: () => Promise<AccessRef[]>;
+  /** Only ids that `list` returned; callers ask for a batch at a time. */
+  load: (ids: readonly string[]) => Promise<AccessEntry[]>;
+  files?: () => Promise<AccessFile[]>;
+};
+
+export type AccessContext = CandidateRef & {
+  email: string;
+  addresses: string[];
+  applicationIds: string[];
+  /** Records merged into this one, now empty stubs. */
+  mergedIds: string[];
+  /** Rejections the candidate has not been told about. */
+  heldApplicationIds: ReadonlySet<string>;
+  /** Criteria versions with private criteria or private guidance. */
+  privateRubricIds: ReadonlySet<string>;
+};
+
 export type CandidateLifecycle = {
   domain: string;
   /** Keyed by the table's name in the database. */
@@ -126,6 +170,8 @@ export type CandidateLifecycle = {
   erase?: (context: EraseContext) => Promise<void>;
   /** Top level sections of the candidate's data export. */
   export?: (context: ExportContext) => Promise<Record<string, unknown>>;
+  /** Sections of the authorized access export. */
+  accessExport?: (context: AccessContext) => AccessSection[];
   storageKeys?: {
     /** Files only these rows point at; anonymization deletes them. */
     anonymize?: (context: StorageContext) => Promise<string[]>;

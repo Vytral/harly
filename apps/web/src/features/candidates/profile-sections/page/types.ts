@@ -25,6 +25,7 @@ export type CandidatePageContext = {
     canCollaborate: boolean;
     canEditCandidates: boolean;
     canDeleteCandidates: boolean;
+    canExportAccess: boolean;
   };
 };
 

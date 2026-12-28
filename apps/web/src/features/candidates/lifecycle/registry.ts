@@ -3,6 +3,8 @@ import "server-only";
 import { relatedRecordsOf } from "../retention-copies";
 import type { PayloadMatches } from "../retention-team-text";
 import type {
+  AccessContext,
+  AccessSection,
   CandidateLifecycle,
   CandidateRef,
   EraseContext,
@@ -115,4 +117,8 @@ export async function exportDomains(context: ExportContext): Promise<Record<stri
   const sections: Record<string, unknown> = {};
   for (const entry of CANDIDATE_LIFECYCLE) Object.assign(sections, await entry.export?.(context));
   return sections;
+}
+
+export function accessExportSections(context: AccessContext): AccessSection[] {
+  return CANDIDATE_LIFECYCLE.flatMap((entry) => entry.accessExport?.(context) ?? []);
 }
