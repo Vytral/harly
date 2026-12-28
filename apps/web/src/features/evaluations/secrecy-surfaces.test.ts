@@ -22,6 +22,7 @@ const READERS: Record<string, string> = {
   "features/candidates/retention.ts": "deletes rows, returns nothing",
   "features/evaluations/reviews.ts": "writes reviews; refuses a member who cannot read the criteria",
   "features/evaluations/run-estimate.ts": "criterion text is only measured; returns counts",
+  "features/evaluations/compare/data.ts": "applies scope, blind feedback, private criteria and masking itself; team only",
   "features/evaluations/merge-material.ts": "copies an evaluation into its own history; returns a count",
   "features/evaluations/score-facts.ts": "scores, coverage and verdict weights only, no text",
   "features/evaluations/view.ts": "evidence view: no criteria for members without jobs:view",

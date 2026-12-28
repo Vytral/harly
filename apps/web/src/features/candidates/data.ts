@@ -1,5 +1,6 @@
 import "server-only";
 
+import { resumeChangedSince } from "@/features/evaluations/resume-changed";
 import { MATERIAL_CHANGED } from "@/lib/evaluation/score-facts";
 import { WITHDRAW_REASONS } from "@/features/portal/withdraw-reasons";
 import { portalMessagesEnabled } from "@/features/candidate-messages/portal-thread";
@@ -280,6 +281,8 @@ export type CandidateAiEvaluationItem = {
   requiresHumanReview: boolean;
   /** The score was retired: the records it was scored on have since been merged. */
   materialChanged: boolean;
+  /** A newer resume arrived after this was scored. */
+  resumeChanged: boolean;
   provider: string;
   modelId: string;
   score: number | null;
@@ -1312,9 +1315,10 @@ export async function getCandidateProfile(candidateId: string) {
   const shownEvaluationIds = aiEvaluationRows
     .map((row) => row.applicationId)
     .filter((id) => inProfileScope(id) && !hiddenEvaluations.has(id));
-  const [scoreFacts, evaluationDetails] = await Promise.all([
+  const [scoreFacts, evaluationDetails, newerResume] = await Promise.all([
     loadScoreFacts(workspace.id, shownEvaluationIds),
     loadEvaluationDetails(workspace.id, shownEvaluationIds, actor),
+    resumeChangedSince(workspace.id, shownEvaluationIds),
   ]);
 
   const tagRows = await db
@@ -2083,6 +2087,7 @@ export async function getCandidateProfile(candidateId: string) {
       confidence: row.confidence,
       requiresHumanReview: row.requiresHumanReview,
       materialChanged: row.evaluationStatus === MATERIAL_CHANGED,
+      resumeChanged: newerResume.has(row.applicationId),
       provider: row.provider,
       modelId: row.modelId,
       score: row.score,

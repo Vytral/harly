@@ -3877,7 +3877,8 @@
       "jobCriteria": "Bewertungskriterien",
       "jobInterviewKits": "Interviewleitfäden",
       "interviewKit": "Interviewleitfaden",
-      "automationRun": "Ausführung der Automatisierung"
+      "automationRun": "Ausführung der Automatisierung",
+      "jobCompare": "Bewerbungen vergleichen"
     },
     "portalEmailChange": {
       "page": {
@@ -14369,7 +14370,8 @@
         "unverifiable": "Das Zitat konnte nicht geprüft werden."
       },
       "criteriaWithheld": "Diese Kriterien sind privat. Du siehst die Bewertung, aber nicht die einzelnen Urteile.",
-      "materialChanged": "Profile nach der Bewertung zusammengeführt: neu bewerten"
+      "materialChanged": "Profile nach der Bewertung zusammengeführt: neu bewerten",
+      "resumeChanged": "Lebenslauf seit der Bewertung geändert"
     },
     "evaluationRuns": {
       "title": "Neubewertung",
@@ -15525,6 +15527,72 @@
         "application": "Bewerbung öffnen",
         "interview": "Interviews öffnen",
         "offer": "Angebote öffnen"
+      }
+    },
+    "evaluationCompare": {
+      "title": "Bewerbungen vergleichen",
+      "subtitle": "Kriterium für Kriterium. Niemand wird gereiht; die Entscheidung hältst du fest.",
+      "compare": "Vergleichen",
+      "linkFromProfile": "Vergleichen und Entscheidung für {job} festhalten",
+      "empty": "Niemand zum Vergleichen. Wähle bis zu vier Personen in der Pipeline der Stelle.",
+      "truncated": "Es werden nur die ersten {max} Personen angezeigt.",
+      "mixedVersions": "Diese Personen wurden nach verschiedenen Kriterienversionen bewertet. Die Punktzahlen sind nicht vergleichbar, und umformulierte Kriterien haben eigene Zeilen.",
+      "tableLabel": "Vergleichstabelle, seitlich scrollbar",
+      "caption": "{count, plural, one {# Person} other {# Personen}} nach Kriterien",
+      "criterion": "Kriterium",
+      "candidateNumber": "Person {number}",
+      "hidden": "Punktzahlen und fremde Bewertungen bleiben verborgen, bis du dein eigenes Feedback sendest.",
+      "notScored": "Nicht bewertet",
+      "overall": "Gesamtbewertungen",
+      "overallBy": "{name}: {rating}",
+      "overallRatings": {
+        "strong": "stark",
+        "mixed": "gemischt",
+        "weak": "schwach"
+      },
+      "noRatings": "Keine Bewertungen",
+      "private": "Privat",
+      "versions": "Wortlaut der Version {versions}",
+      "notInVersion": "Nicht in ihrer Kriterienversion",
+      "automatic": "Automatisch",
+      "people": "Interviewende",
+      "reviewed": "von einer Person geprüft",
+      "withheld": "Verborgen",
+      "noVerdict": "Kein Urteil",
+      "evidence": "Beleg",
+      "ratingBy": "{name}: {rating} von 4",
+      "spread": "Bewertungen weit auseinander",
+      "noCriteria": "Keine veröffentlichten Kriterien zum Vergleichen. Veröffentliche die Kriterien der Stelle und bewerte diese Personen.",
+      "decision": "Entscheidung",
+      "noDecision": "Keine festgehalten",
+      "record": "Entscheidung festhalten",
+      "correct": "Korrektur ergänzen",
+      "recordFor": "Entscheidung zu {name}",
+      "recordOnly": "Damit werden die Entscheidung und das Gesehene festgehalten. Niemand wird verschoben oder abgelehnt, und nichts wird verschickt. Einträge lassen sich weder ändern noch löschen.",
+      "outcome": "Entscheidung",
+      "choose": "Auswählen",
+      "outcomes": {
+        "advance": "Weiter",
+        "hold": "Zurückstellen",
+        "do_not_proceed": "Nicht fortsetzen",
+        "hire": "Einstellen"
+      },
+      "reason": "Grund",
+      "rationale": "Begründung",
+      "save": "Entscheidung speichern",
+      "cancel": "Abbrechen",
+      "recorded": "Entscheidung festgehalten",
+      "decidedBy": "{name}, {date}",
+      "formerMember": "Ehemaliges Mitglied",
+      "seen": "Was zu sehen war",
+      "errors": {
+        "invalid": "Prüfe das Formular und versuche es noch einmal.",
+        "rationale_required": "Schreib eine Begründung.",
+        "reason_required": "Wähle einen Grund.",
+        "hidden": "Sende dein eigenes Feedback, bevor du entscheidest.",
+        "changed": "Seit dem Öffnen hat sich etwas geändert. Sieh noch einmal nach und speichere dann.",
+        "not_found": "Diese Bewerbung ist nicht mehr verfügbar.",
+        "failed": "Die Entscheidung konnte nicht gespeichert werden. Versuche es noch einmal."
       }
     }
   },

@@ -3877,7 +3877,8 @@
       "jobCriteria": "Critérios de avaliação",
       "jobInterviewKits": "Roteiros de entrevista",
       "interviewKit": "Roteiro de entrevista",
-      "automationRun": "Execução de automação"
+      "automationRun": "Execução de automação",
+      "jobCompare": "Comparar candidatos"
     },
     "portalEmailChange": {
       "page": {
@@ -14369,7 +14370,8 @@
         "unverifiable": "Não foi possível verificar a citação."
       },
       "criteriaWithheld": "Estes critérios são privados. Você vê a pontuação, mas não cada veredito.",
-      "materialChanged": "Cadastros unificados após a nota: avalie de novo"
+      "materialChanged": "Cadastros unificados após a nota: avalie de novo",
+      "resumeChanged": "Currículo alterado desde a nota"
     },
     "evaluationRuns": {
       "title": "Reavaliação",
@@ -15525,6 +15527,72 @@
         "application": "Abrir a candidatura",
         "interview": "Abrir entrevistas",
         "offer": "Abrir ofertas"
+      }
+    },
+    "evaluationCompare": {
+      "title": "Comparar candidatos",
+      "subtitle": "Critério por critério. Ninguém é classificado; a decisão é você quem registra.",
+      "compare": "Comparar",
+      "linkFromProfile": "Comparar e registrar uma decisão para {job}",
+      "empty": "Ninguém para comparar. Escolha até quatro pessoas no pipeline da vaga.",
+      "truncated": "Apenas as primeiras {max} pessoas são mostradas.",
+      "mixedVersions": "Essas pessoas foram avaliadas com versões diferentes dos critérios. As notas não são comparáveis e critérios reescritos têm linhas próprias.",
+      "tableLabel": "Tabela comparativa, rola na horizontal",
+      "caption": "{count, plural, one {# candidato} other {# candidatos}} por critério",
+      "criterion": "Critério",
+      "candidateNumber": "Candidato {number}",
+      "hidden": "Notas e avaliações de outros ficam ocultas até você enviar o seu parecer.",
+      "notScored": "Sem nota",
+      "overall": "Avaliações gerais",
+      "overallBy": "{name}: {rating}",
+      "overallRatings": {
+        "strong": "forte",
+        "mixed": "mista",
+        "weak": "fraca"
+      },
+      "noRatings": "Sem avaliações",
+      "private": "Privado",
+      "versions": "Redação da versão {versions}",
+      "notInVersion": "Não está na versão de critérios dessa pessoa",
+      "automatic": "Automático",
+      "people": "Entrevistadores",
+      "reviewed": "revisado por uma pessoa",
+      "withheld": "Oculto",
+      "noVerdict": "Sem veredito",
+      "evidence": "Evidência",
+      "ratingBy": "{name}: {rating} de 4",
+      "spread": "Avaliações muito diferentes",
+      "noCriteria": "Não há critérios publicados para comparar. Publique os critérios da vaga e avalie essas pessoas.",
+      "decision": "Decisão",
+      "noDecision": "Nenhuma registrada",
+      "record": "Registrar decisão",
+      "correct": "Adicionar correção",
+      "recordFor": "Decisão sobre {name}",
+      "recordOnly": "Isto registra a decisão e o que você viu. Ninguém é movido nem recusado, e nada é enviado. Os registros não podem ser editados nem apagados.",
+      "outcome": "Decisão",
+      "choose": "Escolha",
+      "outcomes": {
+        "advance": "Avançar",
+        "hold": "Em espera",
+        "do_not_proceed": "Não prosseguir",
+        "hire": "Contratar"
+      },
+      "reason": "Motivo",
+      "rationale": "Por quê",
+      "save": "Salvar decisão",
+      "cancel": "Cancelar",
+      "recorded": "Decisão registrada",
+      "decidedBy": "{name}, {date}",
+      "formerMember": "Ex-membro",
+      "seen": "O que foi visto",
+      "errors": {
+        "invalid": "Confira o formulário e tente de novo.",
+        "rationale_required": "Escreva o porquê.",
+        "reason_required": "Escolha um motivo.",
+        "hidden": "Envie o seu parecer antes de decidir.",
+        "changed": "Algo mudou desde que você abriu isto. Confira de novo e salve.",
+        "not_found": "Essa candidatura não está mais disponível.",
+        "failed": "Não foi possível salvar a decisão. Tente de novo."
       }
     }
   },

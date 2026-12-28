@@ -3877,7 +3877,8 @@
       "jobCriteria": "Critères d’évaluation",
       "jobInterviewKits": "Guides d'entretien",
       "interviewKit": "Guide d'entretien",
-      "automationRun": "Exécution d’automatisation"
+      "automationRun": "Exécution d’automatisation",
+      "jobCompare": "Comparer les candidats"
     },
     "portalEmailChange": {
       "page": {
@@ -14369,7 +14370,8 @@
         "unverifiable": "La citation n’a pas pu être vérifiée."
       },
       "criteriaWithheld": "Ces critères sont privés. Vous voyez la note, mais pas chaque verdict.",
-      "materialChanged": "Fiches fusionnées après la notation : à renoter"
+      "materialChanged": "Fiches fusionnées après la notation : à renoter",
+      "resumeChanged": "CV modifié depuis la notation"
     },
     "evaluationRuns": {
       "title": "Réévaluation",
@@ -15525,6 +15527,72 @@
         "application": "Ouvrir la candidature",
         "interview": "Ouvrir les entretiens",
         "offer": "Ouvrir les offres"
+      }
+    },
+    "evaluationCompare": {
+      "title": "Comparer les candidats",
+      "subtitle": "Critère par critère. Personne n'est classé ; c'est à vous de noter la décision.",
+      "compare": "Comparer",
+      "linkFromProfile": "Comparer et noter une décision pour {job}",
+      "empty": "Personne à comparer. Choisissez jusqu'à quatre personnes dans le pipeline du poste.",
+      "truncated": "Seules les {max} premières personnes sont affichées.",
+      "mixedVersions": "Ces personnes ont été notées avec des versions différentes des critères. Leurs notes ne sont pas comparables et les critères reformulés ont leurs propres lignes.",
+      "tableLabel": "Tableau comparatif, défile horizontalement",
+      "caption": "{count, plural, one {# candidat} other {# candidats}} par critère",
+      "criterion": "Critère",
+      "candidateNumber": "Candidat {number}",
+      "hidden": "Les notes et les avis des autres restent masqués tant que vous n'avez pas envoyé le vôtre.",
+      "notScored": "Non noté",
+      "overall": "Avis globaux",
+      "overallBy": "{name} : {rating}",
+      "overallRatings": {
+        "strong": "solide",
+        "mixed": "mitigé",
+        "weak": "faible"
+      },
+      "noRatings": "Aucun avis",
+      "private": "Privé",
+      "versions": "Libellé de la version {versions}",
+      "notInVersion": "Absent de sa version des critères",
+      "automatic": "Automatique",
+      "people": "Recruteurs",
+      "reviewed": "revu par une personne",
+      "withheld": "Masqué",
+      "noVerdict": "Pas de verdict",
+      "evidence": "Preuve",
+      "ratingBy": "{name} : {rating} sur 4",
+      "spread": "Avis très éloignés",
+      "noCriteria": "Aucun critère publié pour comparer. Publiez les critères du poste et notez ces personnes.",
+      "decision": "Décision",
+      "noDecision": "Aucune notée",
+      "record": "Noter la décision",
+      "correct": "Ajouter une correction",
+      "recordFor": "Décision concernant {name}",
+      "recordOnly": "La décision et ce que vous avez vu sont notés. Personne n'est déplacé ni écarté et rien n'est envoyé. Les entrées ne peuvent être ni modifiées ni supprimées.",
+      "outcome": "Décision",
+      "choose": "Choisir",
+      "outcomes": {
+        "advance": "Poursuivre",
+        "hold": "En attente",
+        "do_not_proceed": "Ne pas poursuivre",
+        "hire": "Recruter"
+      },
+      "reason": "Motif",
+      "rationale": "Pourquoi",
+      "save": "Enregistrer la décision",
+      "cancel": "Annuler",
+      "recorded": "Décision notée",
+      "decidedBy": "{name}, {date}",
+      "formerMember": "Ancien membre",
+      "seen": "Ce qui était affiché",
+      "errors": {
+        "invalid": "Vérifiez le formulaire et réessayez.",
+        "rationale_required": "Indiquez pourquoi.",
+        "reason_required": "Choisissez un motif.",
+        "hidden": "Envoyez votre avis avant de décider.",
+        "changed": "Quelque chose a changé depuis l'ouverture. Revoyez, puis enregistrez.",
+        "not_found": "Cette candidature n'est plus disponible.",
+        "failed": "La décision n'a pas pu être enregistrée. Réessayez."
       }
     }
   },
