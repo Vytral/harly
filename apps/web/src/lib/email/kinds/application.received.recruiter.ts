@@ -11,7 +11,7 @@ import { teamEmailMask } from "@/features/comms/team-mask";
 import { getWorkspaceEmailBranding } from "@/lib/email/branding";
 
 import { optional, required } from "./payload";
-import { appBaseUrl, hasActiveCandidateRecipient } from "./shared";
+import { appBaseUrl, hasActiveCandidateRecipient, hasActiveCandidateRecipientById } from "./shared";
 import { defineOutboxKind } from "./define";
 
 export default defineOutboxKind({
@@ -28,13 +28,12 @@ export default defineOutboxKind({
     recipientLocale: optional<string | null>(),
   }),
   async check({ row, fail }, payload) {
-    if (
-      payload.candidateEmail &&
-      !(await hasActiveCandidateRecipient(
-        row.workspaceId,
-        payload.candidateEmail,
-      ))
-    ) {
+    // By id where the row has one: with names hidden it holds no address.
+    const active = payload.candidateId
+      ? await hasActiveCandidateRecipientById(row.workspaceId, payload.candidateId)
+      : !payload.candidateEmail ||
+        (await hasActiveCandidateRecipient(row.workspaceId, payload.candidateEmail));
+    if (!active) {
       return { done: await fail("The candidate is no longer active.") };
     }
     return { data: undefined };

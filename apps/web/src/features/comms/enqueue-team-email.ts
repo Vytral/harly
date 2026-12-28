@@ -1,8 +1,10 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
-import { db, workspaceSettings } from "@harly/db";
+import { candidates, db, workspaceSettings } from "@harly/db";
+
+import { maskText } from "@/features/notifications/mask";
 
 import { translatorFor } from "@/i18n/translator";
 import { enqueueEmailOutbox } from "@/lib/email/outbox-processor";
@@ -37,17 +39,39 @@ export type TeamEmail = {
 };
 
 /**
- * "Review without names": the queued row holds no candidate's name either. The
- * sender writes the recipient's own word for it (`teamEmailMask`).
+ * "Review without names": the queued row holds nothing that says who the
+ * candidate is. The sender writes the recipient's own word for them
+ * (`teamEmailMask`); an address or phone is left out, and team text is scrubbed.
  */
 async function storedPayload(email: TeamEmail, database: typeof db) {
-  if (typeof email.payload.candidateName !== "string") return email.payload;
+  const payload = { ...email.payload };
+  if (typeof payload.candidateName !== "string") return payload;
   const [settings] = await database
     .select({ masked: workspaceSettings.aiResumeAnonymization })
     .from(workspaceSettings)
     .where(eq(workspaceSettings.organizationId, email.workspaceId));
-  if (!settings?.masked) return email.payload;
-  return { ...email.payload, candidateName: translatorFor("en", "labels.notifications")("hiddenName") };
+  if (!settings?.masked) return payload;
+  const hidden = translatorFor("en", "labels.notifications")("hiddenName");
+  const person = {
+    firstName: candidates.firstName,
+    lastName: candidates.lastName,
+    email: candidates.email,
+    phone: candidates.phone,
+  };
+  const people = email.about.candidateId
+    ? await database
+        .select(person)
+        .from(candidates)
+        .where(and(eq(candidates.workspaceId, email.workspaceId), eq(candidates.id, email.about.candidateId)))
+    : [];
+  payload.candidateName = hidden;
+  for (const key of ["candidateEmail", "candidatePhone"]) if (key in payload) payload[key] = "";
+  for (const key of ["notes", "location"]) {
+    const value = payload[key];
+    // A link stays usable; a written place may name the person.
+    if (typeof value === "string" && !/^https?:\/\//i.test(value)) payload[key] = maskText(value, people, hidden);
+  }
+  return payload;
 }
 
 /**

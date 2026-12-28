@@ -13483,7 +13483,8 @@
           "not_open": "Die Einladung ist nicht mehr offen. Ein gebuchtes Interview wird als Interview abgesagt.",
           "already_open": "Es gibt bereits eine andere offene Einladung dieses Typs.",
           "failed": "Etwas ist schiefgelaufen. Versuche es erneut.",
-          "slot_taken": "Eine der gewählten Zeiten ist nicht mehr frei. Prüfe die freien Zeiten erneut."
+          "slot_taken": "Eine der gewählten Zeiten ist nicht mehr frei. Prüfe die freien Zeiten erneut.",
+          "type_in_use": "Diese Interviewart ist der Standard bei Stellen, die du nicht betreust. Das muss jemand mit Zugriff auf alle Stellen ändern."
         },
         "movedByCandidate": "{count, plural, one {# Mal selbst verschoben} other {# Mal selbst verschoben}}",
         "bookForThem": "Für die Person buchen",

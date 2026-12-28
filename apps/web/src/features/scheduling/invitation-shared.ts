@@ -77,6 +77,8 @@ export type SchedulingErrorCode =
   | "not_open"
   | "already_open"
   /** An offered time to be held is no longer free for the panel. */
-  | "slot_taken";
+  | "slot_taken"
+  /** The interview type is the default on jobs outside the member's scope. */
+  | "type_in_use";
 
 export type SchedulingResult<T> = { ok: true; data: T } | { ok: false; error: SchedulingErrorCode };

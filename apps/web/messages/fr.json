@@ -13483,7 +13483,8 @@
           "not_open": "L’invitation n’est plus ouverte. Un entretien réservé s’annule comme un entretien.",
           "already_open": "Une autre invitation de ce type est déjà ouverte.",
           "failed": "Une erreur s’est produite. Réessayez.",
-          "slot_taken": "L’un des créneaux choisis n’est plus libre. Vérifiez à nouveau les disponibilités."
+          "slot_taken": "L’un des créneaux choisis n’est plus libre. Vérifiez à nouveau les disponibilités.",
+          "type_in_use": "Ce type d'entretien est celui par défaut sur des postes que vous ne gérez pas. Une personne ayant accès à tous les postes doit le modifier."
         },
         "movedByCandidate": "{count, plural, one {Déplacé # fois par la personne candidate} other {Déplacé # fois par la personne candidate}}",
         "bookForThem": "Réserver à sa place",

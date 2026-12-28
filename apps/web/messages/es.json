@@ -13483,7 +13483,8 @@
           "not_open": "La invitación ya no está abierta. Una entrevista reservada se cancela como entrevista.",
           "already_open": "Ya hay otra invitación abierta de este tipo.",
           "failed": "Algo ha fallado. Vuelve a intentarlo.",
-          "slot_taken": "Una de las horas elegidas ya no está libre. Vuelve a comprobar las horas disponibles."
+          "slot_taken": "Una de las horas elegidas ya no está libre. Vuelve a comprobar las horas disponibles.",
+          "type_in_use": "Este tipo de entrevista es el predeterminado en empleos que no gestionas. Tiene que cambiarlo alguien con acceso a todos los empleos."
         },
         "movedByCandidate": "{count, plural, one {Cambiada por el candidato # vez} other {Cambiada por el candidato # veces}}",
         "bookForThem": "Reservar en su nombre",

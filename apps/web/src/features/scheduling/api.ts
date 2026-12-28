@@ -30,6 +30,7 @@ const ERRORS: Record<SchedulingErrorCode, (message: string) => ApiError> = {
   not_open: ApiError.conflict,
   already_open: ApiError.conflict,
   slot_taken: ApiError.conflict,
+  type_in_use: ApiError.conflict,
 };
 
 const MESSAGES: Record<SchedulingErrorCode, string> = {
@@ -41,6 +42,7 @@ const MESSAGES: Record<SchedulingErrorCode, string> = {
   not_open: "This invitation is no longer open.",
   already_open: "Another invitation of this type is already open for this application.",
   slot_taken: "One of those times is no longer free.",
+  type_in_use: "This interview type is the default on jobs outside your access.",
 };
 
 /** Turns what scheduling refuses into the API's errors. */
