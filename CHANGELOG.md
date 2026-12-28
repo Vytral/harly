@@ -15,6 +15,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **Job alerts.** People can leave their email on the career page, with the departments and locations they want, and get a weekly email when new roles match. They confirm the address first, and can change or stop the alerts from any email with one click. Nobody becomes a candidate by subscribing. The switch is under Settings → Hiring: off in existing workspaces, on in new ones, and the form appears only once email is configured. It uses the `candidate-care` job.
 - **A communication log on each candidate:** what was sent to them, what is waiting, and what was not sent and why, by email and in the portal, with who or what sent it. Also in the REST API and MCP, read only. The candidate's own download does not include it.
 - **Tell the team when somebody reaches a stage.** Each stage can name the application's owner, the hiring team, hiring roles or members. They get a notice in Harly and an email, following their own notification preferences, and a bulk move sends one of each per person. Only people who may see the candidate are told. Nobody is named until you choose. Emails need the `team-digests` job. Also in the REST API and MCP.
 - A switch for the email that confirms an application, under Settings → Email. On, as before, unless you turn it off. The notice for a repeated application is still sent.
