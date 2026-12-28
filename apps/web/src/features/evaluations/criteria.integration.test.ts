@@ -73,6 +73,7 @@ import { duplicateJob } from "@/features/jobs/duplicate";
 import { getPublicJobDetail } from "@/features/jobs/data";
 import { getJobForApi, listJobsForApi, serializeJobForKey } from "@/features/jobs/service";
 import { jobPostingJsonLd } from "@/features/career-page/seo";
+import { readJobFeed } from "@/features/job-feed/feed";
 import { resolveActorAccess } from "@/features/workspaces/actor-access";
 import { MCP_TOOLS } from "@/lib/mcp/tools";
 import { GET as publicJobsGet } from "@/app/api/public/v1/jobs/route";
@@ -101,6 +102,17 @@ const skill = (label: string, extra: object = {}) => ({
   aliases: [],
   ...extra,
 });
+
+/** The XML job feed is public once a workspace turns it on. */
+async function publishedFeed(workspaceId: string, slug: string) {
+  await db
+    .insert(workspaceSettings)
+    .values({ organizationId: workspaceId, jobFeedEnabled: true })
+    .onConflictDoUpdate({ target: workspaceSettings.organizationId, set: { jobFeedEnabled: true } });
+  const feed = await readJobFeed(slug);
+  expect(feed).toContain("<job>");
+  return feed;
+}
 
 describe.skipIf(!runPipelineIntegration)("scoring criteria lifecycle (database)", () => {
   let fx: PipelineFixture;
@@ -522,6 +534,7 @@ describe.skipIf(!runPipelineIntegration)("scoring criteria lifecycle (database)"
           `${base}/jobs/${job!.slug}`,
         ),
         publicCriteria: await getPublicCriteria(jobId, { workspaceId: fx.workspaceId }),
+        jobFeed: await publishedFeed(fx.workspaceId, workspace!.slug),
         webhooks: deliveries,
         domainEvents: await db.select().from(domainEventOutbox).where(eq(domainEventOutbox.workspaceId, fx.workspaceId)),
         auditLog: await db.select().from(auditLogs).where(eq(auditLogs.resourceId, jobId)),

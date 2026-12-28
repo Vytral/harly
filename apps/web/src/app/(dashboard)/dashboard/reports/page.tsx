@@ -63,11 +63,9 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
   ]);
 
   return (
-    <>
+    <div className="space-y-5">
       <ReportsDashboard data={data} diversity={diversity} canViewCandidates={permissions.includes("candidates:view")} canViewJobs={permissions.includes("jobs:view")} />
-      <div className="px-4 pb-6 sm:px-6">
-        <SurveyReportCard workspaceId={workspaceId} />
-      </div>
-    </>
+      <SurveyReportCard workspaceId={workspaceId} />
+    </div>
   );
 }

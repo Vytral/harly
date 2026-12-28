@@ -7,6 +7,7 @@ import {
   applicationReceivedRecruiterSubject,
 } from "@harly/emails";
 
+import { teamEmailMask } from "@/features/comms/team-mask";
 import { getWorkspaceEmailBranding } from "@/lib/email/branding";
 
 import { optional, required } from "./payload";
@@ -45,17 +46,24 @@ export default defineOutboxKind({
       payload.candidateId && payload.applicationId
         ? `${appBaseUrl()}/dashboard/candidates/${encodeURIComponent(payload.candidateId)}?application=${encodeURIComponent(payload.applicationId)}`
         : `${appBaseUrl()}/dashboard/candidates`;
+    const mask = await teamEmailMask({
+      workspaceId: row.workspaceId,
+      locale: recipientLocale,
+      candidateId: payload.candidateId,
+      name: payload.candidateName,
+    });
+    const candidateName = mask ? mask.hidden : (payload.candidateName ?? "");
     const delivered = await send({
       to: payload.ownerEmail,
       subject: applicationReceivedRecruiterSubject({
-        candidateName: payload.candidateName ?? "",
+        candidateName,
         jobTitle: payload.jobTitle ?? "",
         locale: recipientLocale,
       }),
       react: createElement(ApplicationReceivedRecruiter, {
-        candidateName: payload.candidateName ?? "",
+        candidateName,
         locale: recipientLocale,
-        candidateEmail: payload.candidateEmail ?? "",
+        candidateEmail: mask ? "" : (payload.candidateEmail ?? ""),
         jobTitle: payload.jobTitle ?? "",
         dashboardUrl,
         branding,

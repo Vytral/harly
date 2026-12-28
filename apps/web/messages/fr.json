@@ -936,6 +936,10 @@
             "title": "Alertes emploi",
             "keywords": "abonnés, e-mail des nouveaux postes, page carrière, lettre d’information"
           },
+          "jobFeed": {
+            "title": "Flux d’offres (XML)",
+            "keywords": "site d’emploi, flux XML, diffusion, syndication, Indeed"
+          },
           "accommodationContact": {
             "title": "Contact pour les aménagements",
             "keywords": "aménagement, adaptation, accessibilité, handicap, contact"
@@ -1129,6 +1133,10 @@
           "discord": {
             "title": "Discord",
             "keywords": "notifications d’équipe, webhook de chat, alertes dans un canal"
+          },
+          "teams-notifications": {
+            "title": "Notifications dans un canal Teams",
+            "keywords": "notifications d’équipe, webhook Microsoft Teams, workflows, alertes dans un canal"
           },
           "telegram": {
             "title": "Telegram",
@@ -1726,7 +1734,8 @@
     "inviteHelp": "Cet espace Harly est déjà configuré. Demandez à un administrateur d'inviter <strong>{email}</strong> ; le lien vous attribuera le rôle approprié.",
     "signedInAs": "Connecté avec <strong>{email}</strong>",
     "signingOut": "Déconnexion…",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "removedHelp": "Vous aviez accès auparavant ? Un administrateur l’a retiré ou suspendu."
   },
   "accessSetup": {
     "visit": "Harly, visiter harly.dev",
@@ -2902,7 +2911,8 @@
       "trashEmptyDescription": "Les candidatures supprimées apparaissent ici et peuvent être restaurées.",
       "emptyTitle": "Aucune candidature pour le moment",
       "emptyDescription": "Partagez votre page d’offres ou importez des candidatures depuis un autre ATS.",
-      "importCandidates": "Importer des candidats"
+      "importCandidates": "Importer des candidats",
+      "trashEmptyRestricted": "Pour votre rôle, seules les suppressions définitives de vos candidats qui n’ont pas pu aboutir figurent ici."
     },
     "directoryChrome": {
       "filters": "Filtres",
@@ -8470,7 +8480,7 @@
         "deleteConfirmLabel": "Supprimer le document",
         "restrictedByAcl": "Une règle d’accès vous limite à la lecture seule sur ce document. Les actions de gestion sont donc indisponibles, même si vous pouvez gérer les documents en général.",
         "legalHoldTitle": "Ce document est sous conservation légale",
-        "legalHoldBody": "{reasons}. Il ne peut pas être archivé tant que toutes les conservations ne sont pas levées.",
+        "legalHoldBody": "{reasons}. Tant que toutes les conservations ne sont pas levées, il ne peut être ni archivé ni supprimé, et les personnes concernées ne sont ni anonymisées ni effacées.",
         "archivedNotice": "Les documents archivés sont en lecture seule. Restaurez-le depuis le menu pour le modifier ou l’envoyer.",
         "tabs": {
           "preview": "Aperçu",
@@ -11088,7 +11098,9 @@
           "clientSecretRequired": "Le Client Secret est obligatoire pour les nouvelles configurations.",
           "saveFailed": "Impossible d’enregistrer la configuration.",
           "deleteFailed": "Impossible de supprimer la configuration."
-        }
+        },
+        "removeTitle": "Retirer la connexion {name} ?",
+        "removeBody": "L’identifiant client et le secret enregistrés sont supprimés, et personne ne peut se connecter avec {name} tant qu’elle n’est pas reconfigurée."
       },
       "ssoProviderDrawer": {
         "title": "Configurer le fournisseur SSO",
@@ -11164,7 +11176,9 @@
           "dnsRecordGenerated": "Enregistrement DNS de vérification généré.",
           "domainVerified": "Domaine SSO vérifié.",
           "removed": "Fournisseur SSO supprimé."
-        }
+        },
+        "removeTitle": "Retirer l’authentification unique pour {domain} ?",
+        "removeBody": "Sa configuration est supprimée et les personnes de ce domaine ne peuvent plus se connecter par ce biais."
       },
       "twoFactorCard": {
         "title": "Double authentification",
@@ -11726,7 +11740,9 @@
         "responseDaysInvalid": "Saisissez un nombre entier de jours entre 1 et 365.",
         "withdrawTitle": "Retirer une candidature",
         "withdrawDescription": "Les candidats peuvent clore leur candidature depuis le portail. Les entretiens à venir sont annulés, l’offre en cours est close et votre équipe est prévenue.",
-        "optionsWhenOff": "Ces options s’appliquent une fois le portail activé."
+        "optionsWhenOff": "Ces options s’appliquent une fois le portail activé.",
+        "disconnectTitle": "Déconnecter {provider} ?",
+        "disconnectBody": "L’identifiant client et le secret enregistrés sont supprimés. Les candidats ne peuvent plus se connecter avec {provider} tant que vous ne le reconnectez pas."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -11825,7 +11841,7 @@
         "noneSelected": "Aucun sélectionné",
         "subscribedCount": "{count, plural, one {# événement abonné} other {# événements abonnés}}",
         "manageConnection": "Gérer la connexion",
-        "connectDiscord": "Connecter Discord",
+        "connectTitle": "Connecter Discord",
         "webhookNote": "L’URL de votre webhook est chiffrée au repos et n’est jamais réaffichée.",
         "webhookDocs": "Documentation des webhooks",
         "webhookUrlLabel": "URL du webhook entrant",
@@ -11842,7 +11858,50 @@
         "disconnectedToast": "Notifications Discord désactivées",
         "sendTest": "Envoyer un message de test",
         "save": "Enregistrer",
-        "disconnect": "Déconnecter"
+        "disconnect": "Déconnecter",
+        "replaceOther": "Remplacer le webhook {other} enregistré. Un espace de travail ne garde qu’un seul de ces canaux : {other} ne recevra plus de messages.",
+        "unavailable": "Ce canal n’est pas disponible sur ce déploiement."
+      },
+      "teamsConnectPanel": {
+        "connected": "Connecté",
+        "disabled": "Désactivé",
+        "notConnected": "Non connecté",
+        "updateFailed": "Impossible de mettre à jour.",
+        "enableAria": "Activer les notifications Teams",
+        "notificationsOn": "Notifications Teams activées",
+        "notificationsOff": "Notifications Teams désactivées",
+        "on": "Actif",
+        "off": "Inactif",
+        "hideSettings": "Masquer les paramètres",
+        "manage": "Gérer",
+        "connect": "Connecter",
+        "encryptionKeyMissing": "Impossible d’enregistrer l’URL du webhook : le serveur n’a pas de clé de chiffrement valide. Corrigez ou supprimez <code>AI_ENCRYPTION_KEY</code> (une clé de 32 octets encodée en base64) ou définissez <code>BETTER_AUTH_SECRET</code>.",
+        "destination": "Destination",
+        "destinationValue": "Webhook Teams",
+        "events": "Événements",
+        "noneSelected": "Aucun sélectionné",
+        "subscribedCount": "{count, plural, one {# événement abonné} other {# événements abonnés}}",
+        "manageConnection": "Gérer la connexion",
+        "connectTitle": "Connecter un canal Teams",
+        "webhookNote": "L’URL de votre webhook est chiffrée au repos et n’est jamais réaffichée.",
+        "webhookDocs": "Guide de configuration",
+        "webhookUrlLabel": "URL du webhook Workflows",
+        "webhookUrlStoredPlaceholder": "•••••••• (enregistrée, laissez vide pour la conserver)",
+        "webhookSetupHelp": "Dans Teams, ouvrez le menu du canal, choisissez Workflows, ajoutez « Envoyer des alertes webhook à un canal » et copiez l’adresse. Le flux vous appartient : ajoutez un copropriétaire pour qu’il continue de fonctionner si vous partez.",
+        "notifyOn": "Notifier pour",
+        "enableTitle": "Activer",
+        "enableDescription": "Lorsque c’est désactivé, aucun message n’est publié.",
+        "testFailed": "Échec du test.",
+        "testSent": "Message de test envoyé dans Teams",
+        "couldNotSave": "Impossible d’enregistrer.",
+        "settingsSaved": "Réglages Teams enregistrés",
+        "couldNotDisconnect": "Impossible de déconnecter.",
+        "disconnectedToast": "Notifications Teams désactivées",
+        "sendTest": "Envoyer un message de test",
+        "save": "Enregistrer",
+        "disconnect": "Déconnecter",
+        "replaceOther": "Remplacer le webhook {other} enregistré. Un espace de travail ne garde qu’un seul de ces canaux : {other} ne recevra plus de messages.",
+        "unavailable": "Les notifications Teams nécessitent le déploiement Node.js (Docker ou un serveur). Elles ne fonctionnent pas sur Cloudflare Workers."
       },
       "dsarRequestsSection": {
         "requestsHeading": "Demandes",
@@ -12315,7 +12374,13 @@
         "memberColumn": "Membre",
         "roleOf": "Rôle de {name}",
         "actionsColumn": "Actions",
-        "clearFilters": "Effacer les filtres"
+        "clearFilters": "Effacer les filtres",
+        "newInviteLinkTitle": "Créer un nouveau lien d’invitation ?",
+        "newInviteLinkBody": "Le lien d’invitation partagé fonctionne toujours. {name}, ou toute personne qui le possède, peut l’utiliser pour revenir.",
+        "newInviteLinkConfirm": "Créer un nouveau lien",
+        "newInviteLinkKeep": "Garder ce lien",
+        "newInviteLinkDone": "Nouveau lien créé. L’ancien ne fonctionne plus.",
+        "newInviteLinkFailed": "Impossible de créer un nouveau lien."
       },
       "modelCombobox": {
         "searchPlaceholder": "Rechercher un modèle ou saisir un identifiant…",
@@ -12459,7 +12524,8 @@
           "linkedin": "LinkedIn nécessite des identifiants OAuth. Configurez-les d’abord."
         },
         "lastUsable": "Dernière méthode utilisable : activez-en une autre avant de désactiver celle-ci.",
-        "couldNotUpdate": "Mise à jour impossible."
+        "couldNotUpdate": "Mise à jour impossible.",
+        "disableAction": "Désactiver {method}"
       },
       "replyHandlingSettingsCard": {
         "title": "Gestion des réponses",
@@ -12569,7 +12635,9 @@
         "regions": "Régions",
         "regionsPlaceholder": "Amérique latine, EMEA",
         "allMatchingJobs": "Tous les postes correspondants",
-        "assignedJobsOnly": "Postes assignés uniquement"
+        "assignedJobsOnly": "Postes assignés uniquement",
+        "deleteTitle": "Supprimer le rôle {name} ?",
+        "deleteBody": "Toutes les personnes ayant ce rôle deviennent recruteurs."
       },
       "signatureSettingsCard": {
         "toggles": {
@@ -12821,6 +12889,49 @@
         "turnedOn": "Les agendas sont désormais consultés.",
         "turnedOff": "Les agendas ne sont plus consultés et ce qui a été lu est supprimé.",
         "failed": "Enregistrement impossible."
+      },
+      "disconnectConfirm": {
+        "confirm": "Déconnecter",
+        "captcha": {
+          "title": "Déconnecter CAPTCHA ?",
+          "body": "Les formulaires de candidature de cet espace ne demandent plus ce CAPTCHA. Les clés enregistrées sont conservées."
+        },
+        "discord": {
+          "title": "Déconnecter Discord ?",
+          "body": "Harly ne publie plus sur Discord. Le webhook enregistré est conservé."
+        },
+        "docuseal": {
+          "title": "Déconnecter DocuSeal ?",
+          "body": "Les offres ne peuvent plus être envoyées à signer via DocuSeal et repartent par e-mail. Harly n’est plus informé des documents déjà envoyés. L’adresse et les clés enregistrées sont supprimées."
+        },
+        "googleCalendar": {
+          "title": "Déconnecter Google ?",
+          "body": "Harly ne crée plus d’événements Google Agenda ni de liens Meet, et les changements apportés aux entretiens déjà planifiés n’arrivent plus chez Google."
+        },
+        "jitsi": {
+          "title": "Déconnecter Jitsi ?",
+          "body": "Les nouveaux entretiens n’ont pas de lien Jitsi. Les liens déjà envoyés continuent de fonctionner."
+        },
+        "microsoft": {
+          "title": "Déconnecter Microsoft ?",
+          "body": "Harly ne crée plus d’événements Outlook ni de réunions Teams, et les changements apportés aux entretiens déjà planifiés n’arrivent plus chez Microsoft. Les notifications Outlook s’arrêtent."
+        },
+        "slack": {
+          "title": "Déconnecter Slack ?",
+          "body": "Harly ne publie plus sur Slack. La connexion, le canal et les événements choisis sont supprimés."
+        },
+        "teams": {
+          "title": "Déconnecter les notifications Teams ?",
+          "body": "Harly ne publie plus dans le canal Teams. Le webhook enregistré est conservé."
+        },
+        "telegram": {
+          "title": "Déconnecter Telegram ?",
+          "body": "Harly n’envoie plus rien sur Telegram. Le jeton du bot, la conversation et les événements choisis sont supprimés."
+        },
+        "zoom": {
+          "title": "Déconnecter Zoom ?",
+          "body": "Harly ne crée plus de réunions Zoom, et les changements apportés aux entretiens déjà planifiés n’arrivent plus chez Zoom."
+        }
       }
     },
     "search": {
@@ -13159,7 +13270,7 @@
         },
         "share": {
           "label": "Autoriser Harly à vérifier quand je suis occupé dans mon agenda Google ou Outlook",
-          "hint": "Seuls le début et la fin sont lus. Désactivé, Harly n’utilise aucun de vos agendas pour proposer des créneaux aux candidats, y compris votre flux d’agenda privé. Les collègues qui vous planifient à la main sont toujours avertis par ce flux.",
+          "hint": "Seules les heures de début et de fin sont lues. Désactivée, cette option empêche Harly de lire votre agenda Google ou Outlook. Un flux d’agenda privé que vous avez ajouté reste utilisé ; retirez-le pour que cela cesse.",
           "workspaceOff": "Votre espace de travail ne consulte actuellement aucun agenda via sa connexion.",
           "notShared": "{name} ne partage pas son agenda."
         }
@@ -14767,7 +14878,7 @@
           "hint": "Candidatures, avec un jeton d’API"
         },
         "greenhouse": {
-          "hint": "Indisponible par l’API : utilisez un CSV"
+          "hint": "Bêta : candidats, avec des identifiants OAuth"
         }
       },
       "status": {
@@ -14805,6 +14916,12 @@
         "join": {
           "apiToken": "Jeton d’API JOIN",
           "help": "Créez-le dans JOIN sous User Settings → API Credentials. JOIN ne propose l’API que dans certaines offres."
+        },
+        "greenhouse": {
+          "clientId": "Identifiant client Harvest v3",
+          "clientSecret": "Secret client",
+          "userId": "ID utilisateur Greenhouse (facultatif)",
+          "help": "Crée un identifiant Harvest v3 (OAuth) dans le Dev Center de Greenhouse et autorise-le à lister les candidats, les emplois, les formations, les options de champs personnalisés et les pièces jointes. Harly agit en tant qu’utilisateur d’intégration ; cet utilisateur, ou celui dont tu saisis l’ID, doit être Site Admin."
         }
       },
       "coverage": {
@@ -14824,14 +14941,10 @@
           "jobs": "Vos postes : tout le monde va dans le seul poste ouvert choisi. Les postes fermés et les brouillons n’acceptent pas d’importation",
           "stages": "Les étapes, résultats et dates de candidature : tout le monde commence à la première étape, à la date de l’importation",
           "history": "L’historique : notes, retours, évaluations, messages, entretiens et offres",
-          "updates": "Les mises à jour : une personne déjà dans Harly est reconnue par son e-mail seulement et son profil ne change pas. Relancer n’ajoute que ce qui manque"
+          "updates": "Les mises à jour : une personne déjà dans Harly est reconnue par son e-mail seulement et son profil ne change pas. Relancer n’ajoute que ce qui manque",
+          "privateCandidates": "Les candidats marqués comme privés dans Greenhouse"
         },
         "erased": "Si vous avez définitivement effacé ou anonymisé quelqu’un, Harly ne le reconnaît plus : l’importer de nouveau crée un nouveau profil."
-      },
-      "greenhouse": {
-        "title": "L’importation par l’API Greenhouse ne fonctionne plus",
-        "body": "Greenhouse a supprimé le 31 août 2026 la version de l’API utilisée (Harvest v1) et Harly ne peut pas encore utiliser la suivante. Exportez vos candidats de Greenhouse en CSV et importez ce fichier.",
-        "useCsv": "Importer un fichier CSV"
       },
       "setup": {
         "title": "Importer depuis : {source}",
@@ -14961,7 +15074,14 @@
         "forgetTitle": "Effacer l’identifiant maintenant ?",
         "forgetBody": "Si l’importation en a encore besoin, elle s’arrête jusqu’à une nouvelle saisie.",
         "stored": "L’identifiant est conservé chiffré et effacé au plus tard le {date}.",
-        "startedBy": "Lancée par {name}"
+        "startedBy": "Lancée par {name}",
+        "missingTitle": "{source} n’a pas laissé cet identifiant lire une partie des données. L’importation continue sans elles :",
+        "missing": {
+          "attachments": "CV",
+          "employments": "Expérience professionnelle",
+          "educations": "Formation",
+          "educationNames": "Les noms d’établissements et de diplômes, la formation est donc omise"
+        }
       },
       "history": {
         "title": "Importations précédentes",
@@ -15027,6 +15147,11 @@
         "ack": "{count, plural, one {Je comprends que # profil est supprimé pour de bon} other {Je comprends que # profils sont supprimés pour de bon}}",
         "keptReason": "Conservé : {reason}",
         "keptTitle": "Ce qui a été conservé"
+      },
+      "beta": {
+        "title": "Bêta",
+        "body": "L’importation depuis {source} est construite d’après son API publiée et n’a pas encore été essayée avec un vrai compte. Vérifie l’aperçu avant de commencer.",
+        "useCsv": "Importer plutôt un fichier CSV"
       }
     },
     "aiUsage": {
@@ -15555,6 +15680,7 @@
         "ai": "Fournisseur d’IA",
         "cal": "Cal.com",
         "discord": "Discord",
+        "teams": "Microsoft Teams",
         "email": "Envoi d’e-mails",
         "mailbox": "Boîte mail (IMAP)",
         "captcha": "Protection anti-robots"
@@ -15650,6 +15776,19 @@
         "enabled": "Alertes emploi activées.",
         "disabled": "Alertes emploi désactivées. Aucune ne sera envoyée.",
         "updateFailed": "Enregistrement impossible. Réessayez."
+      }
+    },
+    "jobFeed": {
+      "settings": {
+        "title": "Flux d’offres pour les sites d’emploi qui acceptent le XML",
+        "description": "Publie vos offres ouvertes, avec ce que la page carrière en montre, à une adresse que tout le monde peut lire. Harly ne l’envoie nulle part, et certains sites, dont Indeed, doivent approuver un flux avant de l’utiliser.",
+        "address": "Adresse du flux",
+        "copy": "Copier",
+        "copied": "Adresse copiée",
+        "copyFailed": "Impossible de copier l’adresse.",
+        "enabled": "Flux d’offres activé",
+        "disabled": "Flux d’offres désactivé",
+        "updateFailed": "Mise à jour impossible."
       }
     },
     "commsLog": {
@@ -18771,7 +18910,10 @@
         "noWebhookConfigured": "Aucun webhook configuré pour le moment.",
         "unknownProvider": "Fournisseur inconnu.",
         "providerReturnedStatus": "Le fournisseur a renvoyé le statut {status}.",
-        "providerReturnedError": "Le fournisseur a renvoyé une erreur."
+        "providerReturnedError": "Le fournisseur a renvoyé une erreur.",
+        "teamsWebhookHost": "Les webhooks Teams créés avec Workflows se terminent par .environment.api.powerplatform.com. Les anciennes adresses de connecteur ne fonctionnent plus.",
+        "teamsNeedsNode": "Les notifications Teams ne fonctionnent pas sur Cloudflare Workers.",
+        "replaceNotConfirmed": "Confirmez que vous voulez remplacer le webhook de l’autre canal."
       },
       "dsarActions": {
         "invalidRequestReview": "Examen de la demande non valide.",
@@ -19298,10 +19440,12 @@
         "greenhouse": {
           "unsafePagination": "Greenhouse a renvoyé un lien de pagination non sécurisé.",
           "requestFailed": "La requête vers Greenhouse a échoué.",
-          "invalidKey": "Saisissez une clé API Greenhouse Harvest valide.",
-          "invalidResponse": "Greenhouse a renvoyé une réponse de candidats invalide.",
-          "listFailed": "Greenhouse n’a pas pu lister les candidats (HTTP {status}).",
-          "v1Removed": "Greenhouse n’a pas accepté la requête (HTTP {status}). Greenhouse a supprimé Harvest v1, utilisé par cette importation, le 31 août 2026, et Harly ne peut pas encore utiliser son remplaçant. Exportez vos candidats depuis Greenhouse au format CSV, puis importez ce fichier."
+          "invalidKey": "Saisis l’identifiant et le secret client Greenhouse Harvest v3.",
+          "invalidResponse": "Greenhouse a renvoyé une réponse non valide.",
+          "invalidUserId": "L’ID utilisateur Greenhouse est un nombre.",
+          "unauthorized": "Greenhouse a refusé l’identifiant client, le secret ou l’ID utilisateur.",
+          "forbidden": "Greenhouse a refusé de lister les candidats. L’utilisateur qui autorise doit être Site Admin et l’identifiant a besoin de la permission harvest:candidates:list.",
+          "httpFailed": "La requête à Greenhouse a échoué (HTTP {status})."
         },
         "lever": {
           "unauthorized": "Lever a refusé la clé API, ou elle n’a pas accès en lecture aux opportunités.",
@@ -19335,7 +19479,9 @@
           "invalidToken": "Saisissez un jeton API JOIN valide.",
           "invalidResponse": "JOIN a renvoyé une réponse de candidats invalide.",
           "httpFailed": "La requête vers JOIN a échoué (HTTP {status})."
-        }
+        },
+        "repeatedPages": "{provider} a renvoyé sans cesse les mêmes pages, l’importation s’est donc arrêtée.",
+        "tooLarge": "{provider} a envoyé une réponse trop volumineuse."
       },
       "duplicates": {
         "invalidRequest": "Demande non valide.",

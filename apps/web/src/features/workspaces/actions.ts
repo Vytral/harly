@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 
 import { revalidatePublicBoard } from "@/lib/public-urls";
 import { headers } from "next/headers";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql, or, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { getTranslations } from "@/i18n/server";
 
@@ -44,6 +44,7 @@ import {
 } from "@/features/workspaces/context";
 import {
   assignRolePrivilegeError,
+  getMemberPermissions,
   manageMemberRolePrivilegeError,
   requirePermission,
 } from "@/features/workspaces/permissions-server";
@@ -63,6 +64,8 @@ type ActionResult = {
   /** The action worked, but something the person should know about did not (an email that could not be sent). */
   warning?: string;
   organizationId?: string;
+  /** The shared invite link still works and the person who acted may replace it. */
+  offerNewInviteLink?: boolean;
 };
 
 // Role may be a built-in key OR a workspace custom-role key , validated at
@@ -1022,6 +1025,19 @@ export async function removeWorkspaceMemberAction(
 
     await db.delete(authMembers).where(eq(authMembers.id, targetMember.id));
     await deleteMemberAvailability(db, context.organization.id, targetMember.userId);
+    // Signed out of this workspace. A session with no active workspace would
+    // fall back to it, so those end too.
+    await db
+      .delete(authSessions)
+      .where(
+        and(
+          eq(authSessions.userId, targetMember.userId),
+          or(
+            eq(authSessions.activeOrganizationId, context.organization.id),
+            isNull(authSessions.activeOrganizationId),
+          ),
+        ),
+      );
 
     await logAuditEvent({
       workspaceId: context.organization.id,
@@ -1034,7 +1050,12 @@ export async function removeWorkspaceMemberAction(
       metadata: { userId: targetMember.userId, role: targetMember.role },
     });
     revalidatePath("/settings");
-    return { success: true };
+    // Whoever holds the link can join again, the person just removed included.
+    const link = await readInviteLink(context.organization.id);
+    const offerNewInviteLink =
+      Boolean(link?.enabled) &&
+      (await getMemberPermissions(context.organization.id, context.user.id)).includes("invite_links:manage");
+    return offerNewInviteLink ? { success: true, offerNewInviteLink } : { success: true };
   } catch (error) {
     log.error(error, "removeWorkspaceMemberAction failed");
     return {

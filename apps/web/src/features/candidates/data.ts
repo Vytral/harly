@@ -2184,7 +2184,12 @@ export type TrashedCandidateItem = {
   deletion: (UnfinishedDeletion & { remaining: ExternalItem[] }) | null;
 };
 
-/** Candidates moved to the trash (soft-deleted), most recently deleted first. */
+/**
+ * Candidates moved to the trash (soft-deleted), most recently deleted first. A
+ * role limited to some jobs gets only the deletions of its own people that
+ * could not finish, and only when it may delete; the rest of the trash is for
+ * unrestricted roles.
+ */
 export async function listTrashedCandidates(): Promise<TrashedCandidateItem[]> {
   const { organization: workspace } = await getWorkspaceContext();
   const actor = await resolveSearchActor();
@@ -2212,8 +2217,9 @@ export async function listTrashedCandidates(): Promise<TrashedCandidateItem[]> {
 
   const mayDelete = (await getMemberPermissions(workspace.id, actor.userId)).includes("candidates:delete");
   const unfinished = await unfinishedDeletions(workspace.id, mayDelete ? rows.map((row) => row.id) : []);
+  const listed = isUnrestrictedScope(actor.scope) ? rows : rows.filter((row) => unfinished.has(row.id));
   return Promise.all(
-    rows.map(async (row) => {
+    listed.map(async (row) => {
       const state = unfinished.get(row.id);
       return {
         id: row.id,

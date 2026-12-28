@@ -9,6 +9,7 @@
 
 ### Changed
 
+- `harly init` requires an `https://` address that is not `localhost` or a loopback one in every proxy mode, `local` included. It used to write installations the production image refuses to start. `local` is now for internal-only installations where you terminate TLS yourself.
 - `harly update --to 0.6.x` on a 0.7 installation refuses until the data has been prepared with `harly downgrade prepare`.
 
 ## 0.8.1 — 2026-12-26

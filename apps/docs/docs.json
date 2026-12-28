@@ -80,6 +80,7 @@
           "integrations/microsoft",
           "integrations/video",
           "integrations/notifications",
+          "integrations/n8n",
           "integrations/signatures",
           "integrations/storage"
         ]

@@ -8,6 +8,7 @@ import {
   auditLogs,
   calendarBusyCache,
   calendarFeeds,
+  interviewerAvailability,
   db,
   interviewInvitations,
   interviews,
@@ -450,6 +451,22 @@ describe.skipIf(!runPipelineIntegration)("calendar feeds (database)", () => {
       const taken = new Date(free[0]!);
       body = calendar([taken, new Date(taken.getTime() + HOUR)]);
       await saveCalendarFeed(ctx(), url());
+
+      expect((await preview()).slots).not.toContain(free[0]);
+    });
+
+    it("still uses the feed of someone who refused the Google or Outlook check", async () => {
+      const free = (await preview()).slots;
+      const taken = new Date(free[0]!);
+      body = calendar([taken, new Date(taken.getTime() + HOUR)]);
+      await saveCalendarFeed(ctx(), url());
+      await db
+        .insert(interviewerAvailability)
+        .values({ workspaceId: fx.workspaceId, userId: ana, checkExternal: false })
+        .onConflictDoUpdate({
+          target: [interviewerAvailability.workspaceId, interviewerAvailability.userId],
+          set: { checkExternal: false },
+        });
 
       expect((await preview()).slots).not.toContain(free[0]);
     });

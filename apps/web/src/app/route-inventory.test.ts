@@ -134,6 +134,9 @@ const INVENTORY = {
     api/v1/interview-invitations/[id]/resend
     api/v1/interview-invitations/[id]/revoke
     api/v1/interview-slots
+    api/v1/feedback-requests/[id]/remind
+    api/v1/feedback-requests
+    api/v1/applications/[id]/decisions
     api/v1/interview-templates
     api/v1/interview-templates/[id]
     api/v1/interviews
@@ -255,6 +258,8 @@ const INVENTORY = {
     api/pdfjs/[asset]
     api/public/v1/image/normalize
     api/public/v1/image/presign
+    (public)/board/[workspaceSlug]/feed.xml
+    (public)/jobs.xml
     api/public/v1/jobs
     api/public/v1/jobs/[slug]
     api/public/v1/jobs/[slug]/applications

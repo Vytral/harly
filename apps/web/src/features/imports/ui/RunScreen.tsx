@@ -185,6 +185,16 @@ export function RunScreen({ initial, initialPreview }: { initial: ImportRunView;
         </div>
       ) : null}
 
+      {run.missing.length > 0 ? (
+        <Callout tone="warning">
+          <p>{t("run.missingTitle", { source })}</p>
+          <ul className="list-disc pl-5">
+            {run.missing.map((item) => (
+              <li key={item}>{t(`run.missing.${item}`)}</li>
+            ))}
+          </ul>
+        </Callout>
+      ) : null}
       {run.status !== "ready" && run.status !== "draft" ? (
         <Card>
           <CardContent className="space-y-4">

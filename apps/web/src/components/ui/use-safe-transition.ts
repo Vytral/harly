@@ -71,10 +71,16 @@ export function useSafeRequest() {
  * from how they started. Call the returned function after a successful save.
  */
 export function useDirtyValues(values: unknown): () => void {
+  const [dirty, markSaved] = useDirtyState(values);
+  useRegisterDirty(dirty);
+  return markSaved;
+}
+
+/** The same comparison without registering, for whoever passes `dirty` on itself. */
+export function useDirtyState(values: unknown): [dirty: boolean, markSaved: () => void] {
   const snapshot = JSON.stringify(values);
   const [baseline, setBaseline] = useState<string | null>(snapshot);
   // Taken on the render after the save, when secret fields are already cleared.
   if (baseline === null) setBaseline(snapshot);
-  useRegisterDirty(baseline !== null && baseline !== snapshot);
-  return () => setBaseline(null);
+  return [baseline !== null && baseline !== snapshot, () => setBaseline(null)];
 }

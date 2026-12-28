@@ -292,7 +292,6 @@ export function ReplyHandlingSettingsForm({
     <DrawerLayout
       title={t("formTitle")}
       description={t("formDescription")}
-      surface="page"
       footer={
         <Button
           onClick={save}

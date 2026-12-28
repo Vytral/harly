@@ -15,6 +15,11 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **The API lists candidates with the filters of the dashboard,** in its orders if you ask for one, and can search tags, notes, skills and employers with `search`. Applications and tasks have more filters.
+- The API lists outstanding interview feedback, sends its reminders and reads recorded hiring decisions. MCP has more candidate filters, a tool for outstanding feedback and an optional deeper search.
+- **Greenhouse import (beta)** with Harvest v3 OAuth credentials: profiles, work experience, education and, if you want, resumes, into one job. It has not been tried with a real account yet; stages, history and notes are not imported.
+- **Notifications in a Microsoft Teams channel,** through a Workflows webhook. A workspace keeps either Teams or Discord. Not available on Cloudflare Workers.
+- **Job feed in XML** for boards that accept one. Off until you turn it on in Settings → Hiring; it carries exactly what the career page shows.
 - **Interview invitations outside the dashboard.** The API creates, lists, extends, resends and withdraws them, and lists free times and interview types; MCP has tools to invite a candidate and follow the invitation; webhooks tell when one is created, booked, expired or none of the times suits.
 - Automations can start when a candidate books an interview, does not answer an invitation or asks for other times, and can check whether an invitation is open.
 - **Export everything held about one candidate, for a formal access request.** Somebody reviews every entry first, leaves out what concerns other people with a reason, and downloads one archive. Every reading and download is in the audit log. It does not by itself make an answer legally complete.
@@ -132,6 +137,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- The OpenAPI document names its shared objects and describes every webhook event and scope. The documentation has three example workflows for n8n.
 - The starting text for a rejection email no longer promises to keep the candidate's profile on file. Templates you saved are unchanged.
 - Merging two candidates retires the scores that no longer match the combined profile or resume. The earlier score stays in the history, and "Rate missing or outdated" includes them.
 - Recipes replace the starter templates of automations. Automations you already created are not changed.
@@ -198,9 +204,30 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Pausing automations returns without waiting for actions already running. No new action starts after it, but one already started can still send its email.
 - Turning on the candidate portal in a second workspace of the same installation is refused. It used to keep signed-out candidates from either sign-in page.
 - Updated dependencies to current patch and minor releases, including Next.js 16.5, AI SDK 7.1, Better Auth 1.7.31, nodemailer 10.6.11, sanitize-html 2.19 and SimpleWebAuthn 14.2.
+- Side panels work the same way everywhere (tasks, team invitations, pipeline
+  stages, inbox, offers, roles, sign-in providers, candidates): a panel with
+  unsaved changes asks before it closes, focus returns to what opened it, and
+  phones get a bottom sheet.
+- Deleting a custom role, removing a sign-in or single sign-on provider,
+  disconnecting a candidate portal sign-in, deleting a saved signature and
+  turning off a portal sign-in method now ask first, in Harly's own dialog
+  instead of the browser's.
+- Secondary grey text, the error red and avatar colours are darker (lighter in
+  dark mode) so they are readable against every background.
+- Disconnecting an integration now asks first and says what stops working.
+- With review without names on, email sent to the team at once no longer names the candidate: new applications, interview notices and their calendar file, requests for other times and automation emails to a teammate.
+- Refusing that Harly reads your Google or Outlook calendar no longer stops your private calendar feed from being used when times are offered.
+- A role limited to some jobs that may delete candidates now sees, in the trash, the permanent deletions of its own people that could not finish.
+
+### Removed
+
+- The Greenhouse import with a Harvest v1 API key, which no longer worked. Use the new Harvest v3 import.
 
 ### Fixed
 
+- An import source that sends broken or repeating data stops, or skips those records, instead of trying for ever.
+- The structured data of public jobs includes the whole text and marks direct application, and remote countries and logos are valid.
+- Saving Discord or Telegram notifications with more than 20 events selected no longer fails.
 - An event that happened while all automations were paused could still run if somebody resumed them at the very moment it was being delivered.
 - Slow or unresponsive file storage can no longer keep a deletion or an anonymization waiting indefinitely.
 - The version history of an automation can be reached again, in the Versions tab of the builder.
@@ -241,9 +268,18 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Duplicating a job keeps its stage email rule and copies its scoring criteria as a draft.
 - An evaluation that finishes after two candidate records were merged stays with the person who was kept.
 - An automation run is counted once against its per-minute limit. A run that did not start at once was counted twice.
+- On phones, closing a side panel returns focus to the button that opened it.
+- The legal hold notice on a document says that it also prevents deletion and
+  anonymization, not only archiving.
+- The candidate survey card on Reports lines up with the other cards.
+- On phones, "applications" and "hired" no longer run together under Source effectiveness in Reports.
+- `harly init` no longer accepts an address the app refuses to start with (CLI changelog has the details).
+- A removed member no longer loops between two pages: they are told they need an invitation. Removing a member signs them out of the workspace and offers to replace the shared invite link.
 
 ### Security
 
+- With review without names on, messages posted to Slack, Discord, Teams, Telegram, Outlook and Zoom leave out candidates' names and contact details.
+- Import requests go only to the addresses of each provider, and the size of an answer is limited.
 - The new permission `dsar:export` belongs to owners and admins only until you grant it. If you edited the Admin role, add it there.
 - With review without names on, the notification bell, the Notifications page, the API and MCP no longer show candidates' names or contact details, in old notices too. Emails sent to the team at once can still name them.
 - Automation tests hide automatic scores while you are still to give your own feedback, and offer terms unless you manage offers.
