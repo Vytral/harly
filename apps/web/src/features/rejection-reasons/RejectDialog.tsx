@@ -82,7 +82,7 @@ export function RejectDialog({
         if (!isPending) onOpenChange(next);
       }}
     >
-      <DialogContent size="lg" showCloseButton={!isPending}>
+      <DialogContent size="lg" showCloseButton={!isPending} className="grid-cols-[minmax(0,1fr)]">
         {/* Content unmounts when closed, so each open starts fresh. */}
         {targets.length > 0 ? (
           <RejectDialogBody
