@@ -7,6 +7,7 @@ import {
   candidateRequests,
   candidates,
   db,
+  interviewInvitations,
   interviews,
   jobs,
   offers,
@@ -47,7 +48,8 @@ export type ScopedResource =
   | "offer"
   | "candidateRequest"
   | "task"
-  | "poolEntry";
+  | "poolEntry"
+  | "interviewInvitation";
 
 /**
  * The actor's current access, or null when they are no longer an active member.
@@ -244,6 +246,21 @@ export async function actorCanAccess(
               eq(tasks.workspaceId, workspaceId),
               isNull(tasks.deletedAt),
               taskScopeSql(actor),
+            ),
+          )
+          .limit(1),
+      );
+    case "interviewInvitation":
+      return exists(
+        database,
+        database
+          .select({ id: interviewInvitations.id })
+          .from(interviewInvitations)
+          .where(
+            and(
+              eq(interviewInvitations.id, id),
+              eq(interviewInvitations.workspaceId, workspaceId),
+              jobInScopeSql(actor, interviewInvitations.jobId),
             ),
           )
           .limit(1),

@@ -116,6 +116,14 @@ const INVENTORY = {
     api/v1/candidates/[id]/tags
     api/v1/candidates/[id]/tags/[tagId]
     api/v1/file-downloads
+    api/v1/interview-invitations
+    api/v1/interview-invitations/[id]
+    api/v1/interview-invitations/[id]/extend
+    api/v1/interview-invitations/[id]/resend
+    api/v1/interview-invitations/[id]/revoke
+    api/v1/interview-slots
+    api/v1/interview-templates
+    api/v1/interview-templates/[id]
     api/v1/interviews
     api/v1/interviews/[id]
     api/v1/interviews/[id]/cancel

@@ -68,6 +68,14 @@ const candidate = {
   updatedAt: AT,
 };
 
+const invitation = {
+  invitationId: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f000b",
+  applicationId: APPLICATION_ID,
+  candidateId: CANDIDATE_ID,
+  jobId: JOB_ID,
+  expiresAt: AT,
+};
+
 const interview = {
   id: "0c0f3b52-1c43-4b0a-9a57-6a3a0a1f0005",
   applicationId: APPLICATION_ID,
@@ -254,6 +262,30 @@ export const WEBHOOK_CATALOG: Record<WebhookEvent, CatalogEntry> = {
     "The candidate did not attend.",
     "When the interview is marked as a no-show.",
     { interview: { ...interview, status: "no_show" } },
+  ),
+  "interview_invitation.created": entry(
+    "Interviews",
+    "A candidate was invited to book an interview.",
+    "When the invitation is made in Harly, by the API, an assistant or an automation. Ids and times only; the booking link is never sent.",
+    invitation,
+  ),
+  "interview_invitation.booked": entry(
+    "Interviews",
+    "A candidate booked a time.",
+    "When the booking is made. `interview.scheduled` is sent too. Moving or cancelling it later sends `interview.rescheduled` or `interview.canceled`.",
+    { ...invitation, interviewId: interview.id, startsAt: AT },
+  ),
+  "interview_invitation.expired": entry(
+    "Interviews",
+    "An invitation lapsed without a booking.",
+    "When its time to answer ran out.",
+    { ...invitation, reason: "expired" },
+  ),
+  "interview_invitation.times_needed": entry(
+    "Interviews",
+    "The team must offer other times.",
+    "When the candidate says none suits (`candidate_note`) or no time is left to offer (`no_slots`). What the candidate wrote is not sent.",
+    { ...invitation, reason: "candidate_note" },
   ),
   "offer.created": entry("Offers", "An offer was drafted.", "When the draft is saved.", {
     ...offerData,

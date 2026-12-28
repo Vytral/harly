@@ -101,6 +101,16 @@ describe.skipIf(!runPipelineIntegration)("explaining automations (database)", ()
     ).rejects.toMatchObject({ code: "candidateUnavailable" });
   });
 
+  it("reads well for a candidate who has not applied anywhere", async () => {
+    const [candidate] = await db
+      .insert(candidates)
+      .values({ workspaceId: fx.workspaceId, firstName: "No", lastName: "Application", email: `${randomUUID()}@example.test` })
+      .returning({ id: candidates.id });
+    const graph = linearGraph("application.hired", [actionStep("add_note", { body: "Hired for {{job_title}}." })]);
+    const result = await run(boss(), { kind: "candidate", candidateId: candidate!.id }, graph);
+    expect(JSON.stringify(result)).toContain("Hired for (no job).");
+  });
+
   it("says nothing about a step that names a candidate outside the scope", async () => {
     const graph = linearGraph("application.created", [actionStep("send_email", { subject: "Hi {{candidate_first_name}}", body: "x", candidateId: fx.candidateB })]);
     const result = await run(scoped(), { kind: "event", id: eventA }, graph);

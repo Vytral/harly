@@ -4792,12 +4792,6 @@
         "selfHostNote": "Estas são automações de exemplo. Na demonstração, nada é executado e a edição está desativada. <link>Instale a Harly no seu servidor</link> para criar as suas.",
         "opensInNewTab": "(abre em uma nova aba)",
         "sampleAutomations": "Automações de exemplo",
-        "sampleSummaries": {
-          "applyToSlack": "Quando um candidato se candidata, publica no canal da equipe uma mensagem com o nome dele e a vaga.",
-          "phoneScreenTask": "Quando um candidato avança para Triagem por telefone, cria uma tarefa para o recrutador agendar a ligação.",
-          "interviewPrepTask": "Quando uma entrevista é agendada, cria uma tarefa de preparação para o entrevistador revisar o perfil antes.",
-          "tagVip": "Quando um candidato se candidata com pontuação de compatibilidade igual ou superior a 80, marca como alta compatibilidade e avisa a equipe."
-        },
         "lastRunAt": {
           "minutesAgo": "há 12 min",
           "hourAgo": "há 1 hora",
@@ -4808,8 +4802,8 @@
         "on": "Ativa",
         "paused": "Pausada",
         "actionCount": "{count, plural, one {# ação} other {# ações}}",
-        "starterRecipes": "Automações iniciais",
-        "starterRecipesHint": "Todo espaço de trabalho já vem com estas automações. Na sua instalação, você pode partir de uma delas e ajustar cada etapa."
+        "starterRecipes": "Receitas",
+        "starterRecipesHint": "Algumas receitas da sua própria instalação: responda algumas perguntas e receba um rascunho."
       },
       "AutomationsManager": {
         "title": "Automações",
@@ -6198,7 +6192,8 @@
           "candidateUnavailable": "Esse candidato não está disponível.",
           "invalidMoment": "Escolha uma data e hora válidas.",
           "failed": "Não foi possível concluir. Tente de novo."
-        }
+        },
+        "noJob": "(sem vaga)"
       },
       "portability": {
         "actions": "Mais ações para {name}",
@@ -16075,6 +16070,21 @@
             "label": "Pedido de documentos atrasado",
             "blurb": "Os documentos pedidos não chegaram a tempo.",
             "phrase": "um pedido de documentos atrasa"
+          },
+          "interviewInvitationBooked": {
+            "label": "Horário reservado",
+            "blurb": "Um candidato reserva o horário que foi convidado a escolher.",
+            "phrase": "um candidato agenda uma entrevista"
+          },
+          "interviewInvitationExpired": {
+            "label": "Convite sem resposta",
+            "blurb": "Um convite para agendar expira sem reserva.",
+            "phrase": "um convite para agendar expira"
+          },
+          "interviewInvitationTimesNeeded": {
+            "label": "Nenhum horário serve",
+            "blurb": "Um candidato diz que nenhum horário serve, ou não resta nenhum.",
+            "phrase": "são necessários outros horários de entrevista"
           }
         },
         "operators": {
@@ -16565,7 +16575,8 @@
           "triggerApplicationId": "Id da candidatura do evento",
           "triggerToStageId": "Etapa de destino",
           "triggerToStageKind": "Tipo da etapa de destino",
-          "triggerToStageName": "Nome da etapa de destino"
+          "triggerToStageName": "Nome da etapa de destino",
+          "applicationHasOpenInvitation": "Tem um convite de agendamento em aberto"
         }
       },
       "preview": {
@@ -16808,48 +16819,6 @@
           }
         }
       },
-      "templates": {
-        "categories": {
-          "pipeline": "Funil",
-          "notification": "Notificação",
-          "triage": "Triagem",
-          "onboarding": "Integração"
-        },
-        "items": {
-          "notifySlackOnApply": {
-            "name": "Notificar o chat sobre nova candidatura",
-            "description": "Publicar no canal do Slack ou do Discord sempre que um candidato se candidatar."
-          },
-          "reviewLowMatchJuniors": {
-            "name": "Sinalizar candidaturas de baixa compatibilidade para revisão",
-            "description": "Quando alguém se candidata a uma vaga júnior com pontuação de IA baixa, uma tag é adicionada e uma tarefa de revisão é criada."
-          },
-          "screeningTaskOnStage": {
-            "name": "Criar tarefa de triagem ao mudar de etapa",
-            "description": "Quando uma candidatura passa para uma etapa de triagem, criar uma tarefa de triagem."
-          },
-          "tagVipCandidates": {
-            "name": "Marcar candidatos de alta aderência",
-            "description": "Quando um candidato se candidata com pontuação de IA acima de 80, marcá-lo com a etiqueta vip."
-          },
-          "noteOnReject": {
-            "name": "Registrar nota ao recusar",
-            "description": "Quando um candidato é recusado, adicionar uma nota interna para a equipe."
-          },
-          "interviewPrepTask": {
-            "name": "Tarefa de preparação ao agendar entrevista",
-            "description": "Quando uma entrevista é agendada, criar uma tarefa de preparação para o entrevistador."
-          },
-          "notifyHire": {
-            "name": "Celebrar contratações no chat",
-            "description": "Quando um candidato é contratado, publicar uma mensagem no canal da equipe."
-          },
-          "tagNewCandidate": {
-            "name": "Marcar novos candidatos por origem",
-            "description": "Quando um candidato é criado, marcá-lo com a origem para filtrar depois."
-          }
-        }
-      },
       "graphValidation": {
         "graphNotSerializable": "O grafo precisa ser um JSON serializável.",
         "graphTooLarge": "O grafo ultrapassa o limite de 1 MiB.",
@@ -16999,7 +16968,11 @@
         "candidateTagAdded": "Tag adicionada ao candidato",
         "candidateTagRemoved": "Tag removida do candidato",
         "evaluationReviewed": "Avaliação revisada",
-        "evaluationRunCompleted": "Execução de avaliação concluída"
+        "evaluationRunCompleted": "Execução de avaliação concluída",
+        "interviewInvitationCreated": "Convite para entrevista enviado",
+        "interviewInvitationBooked": "Horário de entrevista reservado",
+        "interviewInvitationExpired": "Convite para entrevista expirado",
+        "interviewInvitationTimesNeeded": "Novos horários necessários"
       }
     },
     "esign": {
@@ -17777,7 +17750,11 @@
           "candidateTagRemoved": "Uma tag é removida de um candidato. O evento leva apenas identificadores.",
           "criteriaPublished": "Novos critérios de avaliação de uma vaga são publicados.",
           "evaluationReviewed": "Alguém confirma ou muda um veredito.",
-          "evaluationRunCompleted": "Uma reavaliação termina."
+          "evaluationRunCompleted": "Uma reavaliação termina.",
+          "interviewInvitationCreated": "Um candidato foi convidado a agendar uma entrevista.",
+          "interviewInvitationBooked": "Um candidato reservou um horário.",
+          "interviewInvitationExpired": "Um convite expirou sem reserva.",
+          "interviewInvitationTimesNeeded": "A equipe precisa oferecer outros horários."
         }
       }
     },

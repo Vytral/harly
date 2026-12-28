@@ -30,6 +30,7 @@ import {
 } from "@harly/db";
 
 import { decide } from "@/features/comms/decide";
+import { getTranslations } from "@/i18n/server";
 import { interpolateTemplate, interpolateTemplateHtml, type TemplateValues } from "@/features/email-templates/interpolate";
 import { templateHtmlToPlainText } from "@/features/email-templates/plain-text";
 import { sanitizeTemplateHtml } from "@/features/email-templates/template-html.server";
@@ -696,7 +697,10 @@ async function limitReached(env: ActionEnv): Promise<boolean> {
  */
 function storedRecords(payload: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(
-    Object.entries(payload).filter(([, value]) => !String((value as { id?: unknown } | null)?.id ?? "").startsWith("sample-")),
+    Object.entries(payload).filter(([, value]) => {
+      const id = typeof value === "string" ? value : (value as { id?: unknown } | null)?.id;
+      return !(typeof id === "string" && id.startsWith("sample-"));
+    }),
   );
 }
 
@@ -778,6 +782,11 @@ export async function explainAction(
   const templateValues = async () => {
     if (!values) {
       values = (await loadTemplateValues(templateContext(env), target)).values;
+      // A test may stand on a candidate who has not applied anywhere.
+      if (!values.job_title) {
+        const t = await getTranslations("features.automations.explain");
+        values = { ...values, job_title: t("noJob") };
+      }
       if (!mayReadOffers) {
         for (const key of OFFER_KEYS) if (values[key]) values = { ...values, [key]: HIDDEN };
       }

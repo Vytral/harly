@@ -329,6 +329,38 @@ candidate books meanwhile, the interview is created, you are told a rejection
 is pending, and it is canceled once they have been told. Revoke the invitation
 if you would rather it could not be booked, knowing the candidate will see that.
 
+## Self-scheduling from other tools
+
+Everything here needs `interviews:manage`, within your job scope.
+
+**REST.** With the `interviews:read` and `interviews:write` scopes:
+
+| Path | What |
+| --- | --- |
+| `/api/v1/interview-invitations` | List (by status, job, application, candidate) and invite |
+| `/api/v1/interview-invitations/{id}` | Read one |
+| `…/{id}/resend`, `…/{id}/extend`, `…/{id}/revoke` | Send the link again, give more time, withdraw |
+| `/api/v1/interview-templates` | List, create and change interview types |
+| `/api/v1/interview-slots` | The times an invitation would offer |
+
+`bookingUrl` lets whoever holds it book or cancel. It is returned only to a key
+with `interviews:write`, is not kept with idempotent responses, and is never
+written to logs, the audit log or webhooks.
+
+**Assistants (MCP).** Invite to book, list invitations, withdraw one and list
+interview types. These never return the link.
+
+**Automations.** The **Send scheduling link** step invites; the triggers
+**Booking made**, **Invitation not answered** and **No time suits** react. A
+candidate moving or cancelling a booked time starts the **Interview
+rescheduled** and **Interview cancelled** triggers. The condition **Has an open
+booking invitation** tells whether one is waiting.
+
+**Webhooks.** `interview_invitation.created`, `booked`, `expired` and
+`times_needed` carry ids and times only. A withdrawn invitation sends nothing.
+
+While a rejection is held, no invitation can be created, resent or extended.
+
 ## Interview availability
 
 Availability says when Harly may offer someone's time for an interview: on the
