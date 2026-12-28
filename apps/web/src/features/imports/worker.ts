@@ -177,12 +177,14 @@ async function fetchStep(context: Context, run: ImportRun, adapter: SourceAdapte
     }
     const [total] = await tx.select({ n: sql<number>`count(*)::int` }).from(importItems).where(runItems(run));
     const tooMany = (total?.n ?? 0) > IMPORT_MAX_PEOPLE;
-    const unlisted = Number((run.counts as { unlisted?: number }).unlisted ?? 0) + page.unreadable;
+    const before = run.counts as { unlisted?: number; missing?: string[] };
+    const unlisted = Number(before.unlisted ?? 0) + page.unreadable;
+    const missing = [...new Set([...(before.missing ?? []), ...(page.missing ?? [])])];
     await tx
       .update(importRuns)
       .set({
         cursor: { ...cursor, next: page.next, listed: !page.next, rows, failures: 0, pages, seen: [...(cursor.seen ?? []), ...marks] },
-        counts: { unlisted },
+        counts: { unlisted, ...(missing.length ? { missing } : {}) },
         lockedAt: new Date(),
         ...(tooMany ? { status: "failed", lastError: "too_many_people", finishedAt: new Date(), ...NO_CREDENTIALS } : {}),
       })

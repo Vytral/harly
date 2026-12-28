@@ -8,9 +8,15 @@ import { db } from "@harly/db";
 import { createPipelineFixture, runPipelineIntegration, type PipelineFixture } from "@/test-support/pipeline-fixture";
 import { addMember, removeUsers } from "@/test-support/member-fixture";
 
+const files = vi.hoisted(() => new Map<string, Buffer>());
 vi.mock("@/lib/storage", () => ({
   storageProvider: "local",
-  storage: { put: async () => {}, read: async () => Buffer.alloc(0), delete: async () => {}, list: async () => [] },
+  storage: {
+    put: async (key: string, content: Buffer) => void files.set(key, content),
+    read: async (key: string) => files.get(key)!,
+    delete: async (key: string) => void files.delete(key),
+    list: async () => [...files.keys()],
+  },
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/features/workspaces/context", () => ({ getWorkspaceContext: async () => null }));
@@ -66,6 +72,43 @@ describe.skipIf(!runPipelineIntegration)("import sources on the engine (database
     });
     return runId;
   }
+
+  it("says what the credential could not read, and fetches a fresh link for a resume whose link expired", async () => {
+    const dataset = syntheticPeople(1);
+    fakeProvider("greenhouse", dataset, {});
+    const provider = globalThis.fetch;
+    let link = "expired";
+    vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {
+      const url = new URL(input);
+      if (url.hostname === "files.example.test") {
+        return url.pathname === "/expired" ? new Response("Request has expired", { status: 403 }) : new Response("%PDF-1.4 synthetic resume");
+      }
+      if (url.pathname === "/v3/candidate_educations") return new Response(null, { status: 403 });
+      if (url.pathname === "/v3/attachments" && url.searchParams.has("candidate_ids")) {
+        return new Response(JSON.stringify([{ type: "resume", filename: "cv.pdf", url: `https://files.example.test/${link}`, created_at: "2026-01-01T00:00:00Z" }]));
+      }
+      return provider(input, init);
+    });
+    const { runId } = await service.createImportRun(actor, {
+      source: "greenhouse",
+      jobId: fx.jobId,
+      credentials: PROVIDERS.greenhouse.credentials,
+      autoStart: true,
+      includeResumes: true,
+    });
+    await drain(runId);
+    expect(await service.getImportRun(actor, runId)).toMatchObject({
+      status: "completed_with_errors",
+      missing: ["educations"],
+      hasCredentials: false,
+      counts: { created: 1, filesFailed: 1 },
+    });
+
+    link = "fresh";
+    await service.retryFailedImportItems(actor, runId, { credentials: PROVIDERS.greenhouse.credentials });
+    await drain(runId);
+    expect(await service.getImportRun(actor, runId)).toMatchObject({ status: "completed", counts: { filesAdded: 1, filesFailed: 0 } });
+  }, 60_000);
 
   describe.each(Object.keys(PROVIDERS) as (keyof typeof PROVIDERS)[])("%s", (source) => {
     it("goes on after a crash in the middle of a page, and a second run adds nothing", async () => {

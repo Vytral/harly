@@ -8,8 +8,14 @@
 const EXACT_MESSAGE_KEYS = new Map<string, string>([
   ["Greenhouse returned an unsafe pagination URL.", "greenhouse.unsafePagination"],
   ["Greenhouse request failed.", "greenhouse.requestFailed"],
-  ["Enter a valid Greenhouse Harvest API key.", "greenhouse.invalidKey"],
-  ["Greenhouse returned an invalid candidate response.", "greenhouse.invalidResponse"],
+  ["Enter the Greenhouse Harvest v3 client ID and secret.", "greenhouse.invalidKey"],
+  ["The Greenhouse user ID is a number.", "greenhouse.invalidUserId"],
+  ["Greenhouse rejected the client ID, secret or user ID.", "greenhouse.unauthorized"],
+  [
+    "Greenhouse refused to list candidates. The authorizing user must be a Site Admin and the credential needs the harvest:candidates:list permission.",
+    "greenhouse.forbidden",
+  ],
+  ["Greenhouse returned an invalid response.", "greenhouse.invalidResponse"],
   ["Lever rejected the API key or it lacks opportunities read access.", "lever.unauthorized"],
   ["Lever request failed.", "lever.requestFailed"],
   ["Enter a valid Lever API key.", "lever.invalidKey"],
@@ -43,19 +49,11 @@ export function translateProviderMessage(message: string, t: Translate): string 
     const key = hostile[2]?.startsWith("keeps") ? "repeatedPages" : "tooLarge";
     return t(`importProviders.${key}`, { provider: hostile[1] ?? "" });
   }
-  const greenhouseList = /^Greenhouse could not list candidates \(HTTP (\d+)\)\.$/.exec(message);
-  if (greenhouseList) {
-    return t("importProviders.greenhouse.listFailed", { status: greenhouseList[1] ?? "" });
-  }
-  const greenhouseRemoved = /^Greenhouse did not accept the request \(HTTP (\d+)\)\. Greenhouse removed Harvest v1,/.exec(message);
-  if (greenhouseRemoved) {
-    return t("importProviders.greenhouse.v1Removed", { status: greenhouseRemoved[1] ?? "" });
-  }
   const ashbyRejected = /^Ashby rejected the request: (.+)\.$/.exec(message);
   if (ashbyRejected) {
     return t("importProviders.ashby.rejected", { reason: ashbyRejected[1] ?? "" });
   }
-  const httpFailure = /^(Lever|Ashby|Workable|JOIN) request failed \(HTTP (\d+)\)\.$/.exec(message);
+  const httpFailure = /^(Lever|Ashby|Workable|JOIN|Greenhouse) request failed \(HTTP (\d+)\)\.$/.exec(message);
   if (httpFailure) {
     const provider = (httpFailure[1] ?? "").toLowerCase();
     return t(`importProviders.${provider}.httpFailed`, { status: httpFailure[2] ?? "" });

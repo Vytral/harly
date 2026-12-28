@@ -20,6 +20,7 @@ export const PROVIDERS = {
   lever: { credentials: { apiKey: "k".repeat(32) } },
   workable: { credentials: { subdomain: "demo", apiToken: "k".repeat(32) } },
   join: { credentials: { apiToken: "k".repeat(32) } },
+  greenhouse: { credentials: { clientId: "client-id-synthetic", clientSecret: "k".repeat(32) } },
 } satisfies Record<string, { credentials: Record<string, string> }>;
 
 export type FakeOptions = { pageSize?: number; loop?: boolean; html?: boolean; junk?: boolean };
@@ -74,6 +75,25 @@ export function fakeProvider(source: keyof typeof PROVIDERS, people: FakePerson[
         candidates: [...junk, ...slice(from).map((p) => ({ id: String(p.id) }))],
         paging: more(from) ? { next: `https://demo.workable.com/spi/v3/candidates?limit=100&since_id=${following(from)}` } : {},
       });
+    }
+
+    if (source === "greenhouse") {
+      if (url.host === "auth.greenhouse.io") return json({ token_type: "Bearer", access_token: "synthetic-token", expires_in: 3600 });
+      if (url.pathname !== "/v3/candidates") return json(junk);
+      const from = Number(url.searchParams.get("cursor") ?? 0);
+      return json(
+        [
+          ...junk,
+          ...slice(from).map((p) => ({
+            ...wrong,
+            id: p.id,
+            first_name: p.first,
+            last_name: p.last,
+            email_addresses: [...junk, { value: p.email, type: "personal" }],
+          })),
+        ],
+        more(from) ? { link: `<https://harvest.greenhouse.io/v3/candidates?cursor=${following(from)}>; rel="next"` } : undefined,
+      );
     }
 
     // JOIN pages by number and always asks for 50.

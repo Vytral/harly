@@ -98,7 +98,7 @@ const IMPORTERS: Importer[] = [
   },
   {
     id: "greenhouse",
-    name: "Greenhouse",
+    name: "Greenhouse (beta)",
     logo: GreenhouseImportLogo,
     href: "/dashboard/candidates/import?source=greenhouse",
   },

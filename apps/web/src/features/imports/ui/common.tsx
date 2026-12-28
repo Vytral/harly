@@ -44,12 +44,12 @@ export function useCredentials(source: ImportSourceKey) {
   const t = useTranslations("features.importRuns");
   const [values, setValues] = useState<Record<string, string>>({});
   const fields = sourceMeta(source)?.credentials ?? [];
-  const complete = fields.every((field) => values[field.key]?.trim());
+  const complete = fields.every((field) => field.optional || values[field.key]?.trim());
   return {
     values,
     complete,
     clear: () => setValues({}),
-    // CSV and a source that no longer answers ask for nothing.
+    // CSV asks for nothing.
     fields: fields.length === 0 ? null : (
       <div className="space-y-3">
         {fields.map((field) => {

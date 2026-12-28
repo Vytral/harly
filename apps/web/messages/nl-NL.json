@@ -14770,7 +14770,7 @@
           "hint": "Sollicitaties, met een API-token"
         },
         "greenhouse": {
-          "hint": "Niet via de API beschikbaar: gebruik CSV"
+          "hint": "Bèta: kandidaten, met OAuth-gegevens"
         }
       },
       "status": {
@@ -14808,6 +14808,12 @@
         "join": {
           "apiToken": "JOIN-API-token",
           "help": "Maak het aan in JOIN onder User Settings → API Credentials. JOIN biedt API-toegang alleen in sommige abonnementen."
+        },
+        "greenhouse": {
+          "clientId": "Harvest v3-client-ID",
+          "clientSecret": "Clientgeheim",
+          "userId": "Greenhouse-gebruikers-ID (optioneel)",
+          "help": "Maak in het Dev Center van Greenhouse een Harvest v3 (OAuth)-gegeven aan en sta toe dat het kandidaten, dienstverbanden, opleidingen, opties van aangepaste velden en bijlagen opvraagt. Harly handelt als de integratiegebruiker ervan; die gebruiker, of die met de ingevulde ID, moet Site Admin zijn."
         }
       },
       "coverage": {
@@ -14827,14 +14833,10 @@
           "jobs": "Je vacatures: iedereen komt in de ene open vacature die je kiest. Gesloten vacatures en concepten kunnen niets importeren",
           "stages": "Fases, uitkomsten en sollicitatiedata: iedereen begint in de eerste fase, met de datum van de import",
           "history": "De geschiedenis: notities, feedback, beoordelingen, berichten, gesprekken en aanbiedingen",
-          "updates": "Updates: wie al in Harly staat, wordt alleen op e-mail herkend en het profiel verandert niet. Opnieuw uitvoeren voegt alleen toe wat ontbreekt"
+          "updates": "Updates: wie al in Harly staat, wordt alleen op e-mail herkend en het profiel verandert niet. Opnieuw uitvoeren voegt alleen toe wat ontbreekt",
+          "privateCandidates": "Kandidaten die in Greenhouse als privé zijn gemarkeerd"
         },
         "erased": "Als je iemand definitief hebt gewist of geanonimiseerd, kent Harly die persoon niet meer: opnieuw importeren maakt een nieuw profiel."
-      },
-      "greenhouse": {
-        "title": "Importeren via de Greenhouse-API werkt niet meer",
-        "body": "Greenhouse heeft op 31 augustus 2026 de gebruikte API-versie (Harvest v1) verwijderd en Harly kan de opvolger nog niet gebruiken. Exporteer je kandidaten uit Greenhouse als CSV en importeer dat bestand.",
-        "useCsv": "Een CSV-bestand importeren"
       },
       "setup": {
         "title": "Importeren uit: {source}",
@@ -14964,7 +14966,14 @@
         "forgetTitle": "Toegangsgegevens nu wissen?",
         "forgetBody": "Heeft de import ze nog nodig, dan stopt hij tot iemand ze opnieuw invoert.",
         "stored": "De toegangsgegevens zijn versleuteld opgeslagen en worden uiterlijk {date} gewist.",
-        "startedBy": "Gestart door {name}"
+        "startedBy": "Gestart door {name}",
+        "missingTitle": "{source} liet dit gegeven een deel van de data niet lezen. De import gaat zonder verder:",
+        "missing": {
+          "attachments": "Cv’s",
+          "employments": "Werkervaring",
+          "educations": "Opleiding",
+          "educationNames": "Namen van scholen en diploma’s, dus opleiding wordt weggelaten"
+        }
       },
       "history": {
         "title": "Eerdere imports",
@@ -15030,6 +15039,11 @@
         "ack": "{count, plural, one {Ik begrijp dat # profiel definitief wordt verwijderd} other {Ik begrijp dat # profielen definitief worden verwijderd}}",
         "keptReason": "Behouden: {reason}",
         "keptTitle": "Wat behouden is"
+      },
+      "beta": {
+        "title": "Bèta",
+        "body": "De import uit {source} is gebouwd op de gepubliceerde API en is nog niet met een echt account uitgevoerd. Controleer het voorbeeld voordat je begint.",
+        "useCsv": "In plaats daarvan een CSV-bestand importeren"
       }
     },
     "aiUsage": {
@@ -19156,10 +19170,12 @@
         "greenhouse": {
           "unsafePagination": "Greenhouse gaf een onveilige paginatielink terug.",
           "requestFailed": "Het verzoek aan Greenhouse is mislukt.",
-          "invalidKey": "Vul een geldige Greenhouse Harvest API-sleutel in.",
-          "invalidResponse": "Greenhouse gaf een ongeldig kandidatenantwoord terug.",
-          "listFailed": "Greenhouse kon de kandidaten niet ophalen (HTTP {status}).",
-          "v1Removed": "Greenhouse heeft het verzoek niet geaccepteerd (HTTP {status}). Greenhouse heeft Harvest v1, dat deze import gebruikt, op 31 augustus 2026 verwijderd, en Harly kan de opvolger nog niet gebruiken. Exporteer je kandidaten uit Greenhouse als CSV-bestand en importeer dat bestand."
+          "invalidKey": "Voer de client-ID en het geheim van Greenhouse Harvest v3 in.",
+          "invalidResponse": "Greenhouse gaf een ongeldig antwoord.",
+          "invalidUserId": "De Greenhouse-gebruikers-ID is een getal.",
+          "unauthorized": "Greenhouse weigerde de client-ID, het geheim of de gebruikers-ID.",
+          "forbidden": "Greenhouse weigerde de kandidaten te tonen. De autoriserende gebruiker moet Site Admin zijn en het gegeven heeft de toestemming harvest:candidates:list nodig.",
+          "httpFailed": "Verzoek aan Greenhouse mislukt (HTTP {status})."
         },
         "lever": {
           "unauthorized": "Lever heeft de API-sleutel geweigerd, of er ontbreken leesrechten voor opportunities.",
