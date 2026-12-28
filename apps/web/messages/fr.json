@@ -105,7 +105,10 @@
       "markRead": "Marquer comme lue",
       "deleteNotification": "Supprimer la notification",
       "delete": "Supprimer",
-      "seeAll": "Tout voir"
+      "seeAll": "Tout voir",
+      "loading": "Chargement des notifications",
+      "loadFailed": "Impossible de charger les notifications.",
+      "retry": "Réessayer"
     },
     "settingsNav": {
       "organization": "Organisation",
@@ -17587,7 +17590,8 @@
       "candidateWantsToAccept": {
         "title": "{name} souhaite accepter l’offre",
         "body": "Confirmez-le sur l’offre : {offerTitle}"
-      }
+      },
+      "hiddenName": "[nom masqué]"
     },
     "onboarding": {
       "checklist": {

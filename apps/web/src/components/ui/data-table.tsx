@@ -398,8 +398,11 @@ export function BulkActionBar({
   return (
     <>
     {/* On a phone the bar is tall: leave room to scroll the last row above it. */}
-    <div aria-hidden className="h-48 sm:hidden" />
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tabbar-height,0px)+env(safe-area-inset-bottom,0px)+0.75rem)] z-40 flex justify-center px-4 sm:bottom-[calc(var(--tabbar-height,0px)+1.5rem)]">
+    <div aria-hidden data-shell-chrome className="h-48 sm:hidden" />
+    <div
+      data-shell-chrome
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tabbar-offset,0px)+0.75rem)] z-40 flex justify-center px-4 sm:bottom-[calc(var(--tabbar-offset,0px)+1.5rem)]"
+    >
       <div
         ref={bar}
         role="toolbar"

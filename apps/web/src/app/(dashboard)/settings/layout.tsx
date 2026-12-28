@@ -42,7 +42,10 @@ export default async function SettingsLayout({
       <div>
         <SettingsSectionHeading />
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[232px_minmax(0,1fr)] xl:grid-cols-[264px_minmax(0,1fr)] xl:gap-8">
-          <aside className="min-w-0 lg:sticky lg:top-[88px] lg:max-h-[calc(100dvh-112px)] lg:self-start">
+          <aside
+            data-shell-chrome
+            className="min-w-0 lg:sticky lg:top-[124px] lg:max-h-[calc(100dvh-148px)] lg:self-start xl:top-[88px] xl:max-h-[calc(100dvh-112px)]"
+          >
             <SettingsNav
               deniedHrefs={deniedHrefs}
               permissions={permissions}

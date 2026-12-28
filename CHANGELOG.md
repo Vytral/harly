@@ -111,6 +111,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- **On phones, the main sections are in a bar at the bottom of the screen.** More holds Reports, the career page, templates, automations, documents and Settings, by permission. On tablets, Settings is in the header.
+- The dashboard appears without waiting for counts and notifications, and they never hold up a page.
 - Events skipped because automations were paused or had not started listening are recorded with their reason.
 - After upgrading, emails queued by earlier versions are linked to their candidates in the background, for the new log. It needs the scheduler and takes about 100 minutes for a million emails. Emails that name only an address are not linked.
 - People left out of a bulk email from the composer appear as cancelled in the delivery log.
@@ -168,6 +170,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- Printing a page, such as an interview kit, leaves out the menus, and pages in dark mode print light.
+- Messages, save bars and bulk action bars no longer cover the navigation on phones.
 - **Restoring a candidate cancels a permanent deletion that had not finished.** Before, moving the same person to the trash again could erase them without anybody asking.
 - Calls to Microsoft Teams, Google and Cal.com end after 10 seconds, and a meeting or booking that no longer exists does not block a deletion or mark the connection as failing.
 - Removing every guest of an interview clears the guest list in Google Calendar.
@@ -202,6 +206,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Security
 
+- With review without names on, the notification bell, the Notifications page, the API and MCP no longer show candidates' names or contact details, in old notices too. Emails sent to the team at once can still name them.
 - Automation tests hide automatic scores while you are still to give your own feedback, and offer terms unless you manage offers.
 - **Candidates who booked through Cal.com are no longer added to Harly's calendar event** when the interview is edited or its sync is retried. They received a second invitation with the interviewers' addresses. Events that already have them drop them at their next edit, and the calendar tells them so.
 - Automation runs and approvals no longer name candidates outside your role's reach, or erased or anonymized. Step errors are cleaned before they are shown.
