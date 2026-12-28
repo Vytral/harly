@@ -60,11 +60,16 @@ const touched = [
   "asked@rollback",
   "staged@rollback",
 ];
+const same = (a, b, column) =>
+  JSON.stringify({ ...JSON.parse(a), [column]: null }) === JSON.stringify({ ...JSON.parse(b), [column]: null });
+if (read("old").candidates.some((r) => r.includes("searchcanary"))) failures.push("search text was there while the old release ran");
 let lost = 0;
 for (const [table, rows] of Object.entries(data.before)) {
   const after = new Set(data.after[table] ?? []);
   for (const row of rows) {
     if (after.has(row) || touched.some((id) => row.includes(id))) continue;
+    // Cleared by prepare; this release's cron writes it again.
+    if (table === "candidates" && data.after[table].some((r) => same(r, row, "search_text"))) continue;
     // Expected: the old release processed or published these, or the credential was erased.
     const value = JSON.parse(row);
     if (["domain_event_outbox", "cron_runs"].includes(table)) {

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { X } from "lucide-react";
 
+import { isUnmatched } from "../../portability/incomplete";
 import { builderFieldClass } from "../field-styles";
 import { BuilderSelect } from "./BuilderSelect";
 import { ScopedSearchSelect } from "./ScopedSearchSelect";
@@ -25,7 +26,9 @@ export function MemberListField({
   const selected = Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
   // Names picked from a search beyond the first page of members.
   const [picked, setPicked] = useState<Record<string, string>>({});
-  const nameOf = (id: string) => members.find((member) => member.id === id)?.name ?? picked[id] ?? t("unknownMember");
+  const tp = useTranslations("features.automations.portability");
+  const nameOf = (id: string) =>
+    isUnmatched(id) ? tp("choose") : (members.find((member) => member.id === id)?.name ?? picked[id] ?? t("unknownMember"));
 
   return (
     <div className="space-y-1.5">

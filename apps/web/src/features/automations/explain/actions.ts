@@ -690,6 +690,16 @@ async function limitReached(env: ActionEnv): Promise<boolean> {
   );
 }
 
+/**
+ * A test on a candidate makes up the interview, offer or task of the event. Such
+ * a made-up record is no target: looking it up would fail.
+ */
+function storedRecords(payload: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(payload).filter(([, value]) => !String((value as { id?: unknown } | null)?.id ?? "").startsWith("sample-")),
+  );
+}
+
 export async function explainAction(
   env: ActionEnv,
   node: Extract<WorkflowNode, { type: "action" }>,
@@ -721,12 +731,13 @@ export async function explainAction(
     return done();
   }
 
-  let target = targetFromTrigger(env.payload);
+  const records = storedRecords(env.payload);
+  let target = targetFromTrigger(records);
   if (!env.synthetic) {
-    const resolved = await resolveAutomationTarget({ workspaceId, payload: env.payload, actionInput: data, targetFields: entry.targetFields });
+    const resolved = await resolveAutomationTarget({ workspaceId, payload: records, actionInput: data, targetFields: entry.targetFields });
     if (!resolved.ok) {
       // A step may name another record; say nothing about one out of reach.
-      if (!(await maySee(env.viewer, targetFromTrigger(env.payload)))) end("fail", "outside_your_access");
+      if (!(await maySee(env.viewer, targetFromTrigger(records)))) end("fail", "outside_your_access");
       else if (resolved.merged) end(entry.mergedOutput ? "skip" : "fail", "candidate_merged");
       else end("fail", "target_invalid");
       return done();

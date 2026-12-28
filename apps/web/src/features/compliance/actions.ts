@@ -1,6 +1,6 @@
 "use server";
 
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getTranslations } from "@/i18n/server";
@@ -9,6 +9,8 @@ import { db, workspaceSettings } from "@harly/db";
 
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { getWorkspaceAiStatus } from "@/lib/ai/config";
+import { AI_PROVIDERS } from "@/lib/ai/providers";
 import { logAuditEvent } from "@/lib/audit-log";
 import { revalidatePublicBoard } from "@/lib/public-urls";
 
@@ -17,8 +19,12 @@ import {
   MAX_ACCOMMODATION_TEXT,
   validAccommodationValue,
 } from "./accommodation-contact";
-import { hiringComplianceSettingsSchema, type HiringComplianceSettings } from "./config";
-import { getWorkspaceHiringCompliance } from "./data";
+import { aiNoticeSentences, nextNoticeVersions } from "./ai-notice";
+import {
+  hiringComplianceSettingsSchema,
+  readHiringComplianceSettings,
+  type HiringComplianceSettings,
+} from "./config";
 
 export type ComplianceSettingsResult = { ok: boolean; error?: string };
 
@@ -34,26 +40,38 @@ export async function saveHiringComplianceSettingsAction(
   const context = await requirePermission("settings:edit");
   const t = await getTranslations("server.compliance.actions");
 
-  const current = await getWorkspaceHiringCompliance(context.organization.id);
-  const parsed = hiringComplianceSettingsSchema.safeParse({
-    selfIdentification: input.selfIdentification ?? current.selfIdentification,
-    notices: input.notices ?? current.notices,
-  });
-  if (!parsed.success) return { ok: false, error: t("invalidSettings") };
-  const next = parsed.data;
-  const json = JSON.stringify(next);
-
+  const workspaceId = context.organization.id;
+  let next: HiringComplianceSettings;
   try {
-    await db
-      .insert(workspaceSettings)
-      .values({ organizationId: context.organization.id, careerPageConfig: { compliance: next } })
-      .onConflictDoUpdate({
-        target: workspaceSettings.organizationId,
-        set: {
+    const saved = await db.transaction(async (tx) => {
+      // Locked, so two saves cannot both build the notice history from one past.
+      await tx.insert(workspaceSettings).values({ organizationId: workspaceId }).onConflictDoNothing();
+      const [row] = await tx
+        .select({ config: workspaceSettings.careerPageConfig })
+        .from(workspaceSettings)
+        .where(eq(workspaceSettings.organizationId, workspaceId))
+        .for("update");
+      const current = readHiringComplianceSettings(row?.config);
+      const parsed = hiringComplianceSettingsSchema.safeParse({
+        selfIdentification: input.selfIdentification ?? current.selfIdentification,
+        notices: input.notices ?? current.notices,
+      });
+      if (!parsed.success) return null;
+      // The history is the server's: whatever the form sends back is dropped.
+      const ai = parsed.data.notices.aiInHiring;
+      ai.versions = nextNoticeVersions(current.notices.aiInHiring, ai, new Date());
+      const json = JSON.stringify(parsed.data);
+      await tx
+        .update(workspaceSettings)
+        .set({
           careerPageConfig: sql`jsonb_set(coalesce(${workspaceSettings.careerPageConfig}, '{}'::jsonb), '{compliance}', ${json}::jsonb, true)`,
           updatedAt: new Date(),
-        },
-      });
+        })
+        .where(eq(workspaceSettings.organizationId, workspaceId));
+      return parsed.data;
+    });
+    if (!saved) return { ok: false, error: t("invalidSettings") };
+    next = saved;
   } catch {
     return { ok: false, error: t("saveFailed") };
   }
@@ -127,4 +145,22 @@ export async function saveAccommodationContactAction(
   revalidatePath("/settings/hiring");
   revalidatePublicBoard(context.organization.slug);
   return { ok: true };
+}
+
+/**
+ * A first text for the AI notice, from how this workspace is set up. Nothing is
+ * saved: whoever asked edits it and turns it on.
+ */
+export async function draftAiNoticeAction(): Promise<string> {
+  const context = await requirePermission("settings:edit");
+  const t = await getTranslations("features.compliance.aiNotice");
+  const status = await getWorkspaceAiStatus(context.organization.id);
+  const usesAi = status.enabled && status.hasApiKey && status.encryptionReady && status.provider;
+  return aiNoticeSentences({
+    company: context.organization.name,
+    provider: usesAi ? (AI_PROVIDERS.find((entry) => entry.id === status.provider)?.label ?? status.provider) : null,
+    anonymized: status.resumeAnonymization,
+  })
+    .map((sentence) => t(sentence.key, "values" in sentence ? sentence.values : undefined))
+    .join(" ");
 }

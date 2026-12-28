@@ -28,6 +28,9 @@ export type ScoreFacts = {
   reviewedEvidenceCoverage: number | null;
 };
 
+/** `ai_evaluations.evaluation_status` of a score whose material is gone. */
+export const MATERIAL_CHANGED = "material_changed";
+
 export const UNREVIEWED = {
   reviewedAt: null,
   reviewedByName: null,

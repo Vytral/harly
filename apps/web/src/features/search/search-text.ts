@@ -1,14 +1,16 @@
 import "server-only";
 
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 
 import { db } from "@harly/db";
 
 /**
  * Keeps `candidates.search_text` (lower-cased skills, employers and titles from
- * the profile and its parsed resumes). Filled here rather than by each writer of
- * a profile; anonymizing and merging clear it, and those rows are never refilled.
+ * the profile and its parsed resumes). A cron fills it; whatever removes some of
+ * that rewrites it at once; anonymizing and merging clear it for good.
  */
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 const BATCH = 500;
 const MAX_BATCHES = 20;
@@ -37,6 +39,33 @@ const SEARCH_TEXT = sql.raw(`lower(coalesce((
 ), ''))`);
 
 /**
+ * Writes the text of these people from what they hold now. The rows are locked
+ * first (without blocking a new application that references them), so the statement that reads their resumes starts after anyone who held
+ * them has committed and cannot put back what that one removed.
+ */
+async function write(tx: Tx, ids: SQL, only: SQL = sql`true`): Promise<number> {
+  await tx.execute(sql`select 1 from candidates where id in (${ids}) order by id for no key update`);
+  const rows = await tx.execute(sql`
+    update candidates set search_text = ${SEARCH_TEXT}
+    where candidates.id in (${ids}) and candidates.anonymized_at is null and ${only}
+    returning candidates.id
+  `);
+  return rows.length;
+}
+
+const uuids = (ids: readonly string[]) => sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `);
+
+/**
+ * Call in the transaction that removes a resume or a profile entry, after it:
+ * what is gone stops being searchable when that commits.
+ */
+export async function rewriteSearchText(tx: Tx, workspaceId: string, candidateIds: readonly string[]): Promise<void> {
+  if (candidateIds.length === 0) return;
+  const own = sql`select id from candidates where workspace_id = ${workspaceId} and id in (${uuids(candidateIds)})`;
+  await write(tx, own);
+}
+
+/**
  * Fills rows that have no text yet, in short batches a cron can stop anywhere,
  * then rewrites those whose profile or resume changed since the last run of
  * `job` that reported `searchTextUpdated`.
@@ -47,30 +76,25 @@ export async function refreshCandidateSearchText(
 ): Promise<number> {
   let updated = 0;
   for (let run = 0; run < maxBatches; run += 1) {
-    const rows = await db.execute(sql`
-      with pending as (
-        select c.id from organization o
-        cross join lateral (
-          select id from candidates
-          where workspace_id = o.id and search_text is null
-            and deleted_at is null and anonymized_at is null
-          limit ${batch}
-          for update skip locked
-        ) c
+    const pending = (await db.execute(sql`
+      select c.id from organization o
+      cross join lateral (
+        select id from candidates
+        where workspace_id = o.id and search_text is null
+          and deleted_at is null and anonymized_at is null
         limit ${batch}
-      )
-      update candidates set search_text = ${SEARCH_TEXT}
-      from pending
-      where candidates.id = pending.id and candidates.search_text is null
-        and candidates.anonymized_at is null
-      returning candidates.id
-    `);
-    updated += rows.length;
-    if (rows.length < batch) break;
+      ) c
+      limit ${batch}
+    `)) as unknown as { id: string }[];
+    if (pending.length === 0) break;
+    updated += await db.transaction((tx) =>
+      write(tx, uuids(pending.map((row) => row.id)), sql`candidates.search_text is null`),
+    );
+    if (pending.length < batch) break;
   }
 
   // The margin covers rows written while the previous run was finishing.
-  const rewritten = await db.execute(sql`
+  const stale = (await db.execute(sql`
     with since as (
       select coalesce(
         (select max(created_at) from cron_runs where job = ${job} and counters ? 'searchTextUpdated'),
@@ -83,12 +107,14 @@ export async function refreshCandidateSearchText(
       union
       select candidate_id from candidate_files where updated_at > (select at from since)
     )
-    update candidates set search_text = ${SEARCH_TEXT}
-    from changed
-    where candidates.id = changed.id and candidates.search_text is not null
+    select candidates.id from candidates join changed on changed.id = candidates.id
+    where candidates.search_text is not null
       and candidates.deleted_at is null and candidates.anonymized_at is null
       and candidates.search_text is distinct from ${SEARCH_TEXT}
-    returning candidates.id
-  `);
-  return updated + rewritten.length;
+  `)) as unknown as { id: string }[];
+  for (let at = 0; at < stale.length; at += batch) {
+    const ids = uuids(stale.slice(at, at + batch).map((row) => row.id));
+    updated += await db.transaction((tx) => write(tx, ids, sql`candidates.search_text is not null`));
+  }
+  return updated;
 }

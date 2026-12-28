@@ -1,7 +1,9 @@
 "use client";
 
 import { Children, isValidElement, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { isUnmatched } from "../../portability/incomplete";
 
 type OptionProps = { value: string; disabled?: boolean; label?: string; children: ReactNode };
 
@@ -29,10 +31,13 @@ export function BuilderSelect({ value, onChange, children, className, ...accessi
   disabled?: boolean;
   "aria-label"?: string;
 }) {
+  const t = useTranslations("features.automations.portability");
   const encode = (value: string) => `option:${value}`;
+  // What an import could not fill reads as still to be chosen.
+  const missing = isUnmatched(value);
   return (
-    <Select value={encode(value)} onValueChange={(value) => onChange({ target: { value: value.slice(7) } })}>
-      <SelectTrigger className={className} disabled={accessibility.disabled} {...accessibility}><SelectValue /></SelectTrigger>
+    <Select value={missing ? "" : encode(value)} onValueChange={(value) => onChange({ target: { value: value.slice(7) } })}>
+      <SelectTrigger className={className} disabled={accessibility.disabled} {...accessibility}><SelectValue placeholder={missing ? t("choose") : undefined} /></SelectTrigger>
       <SelectContent position="popper" className="max-w-[min(420px,calc(100vw-24px))]">
         {renderOptions(children, encode)}
       </SelectContent>

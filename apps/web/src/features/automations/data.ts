@@ -428,8 +428,11 @@ export async function listPendingWorkflowApprovals(input: {
       }
       const policy = effectiveApprovalPolicy(node, row.inputSnapshot);
       if (!policy.eligibleActorIds.includes(actorId)) return [];
-      // Named from the record as it is now, and only for who may see it.
+      // Named from the record as it is now, and only for who may see it. An
+      // approver who cannot reach the record has nothing to decide; somebody who
+      // manages automations still sees that it waits.
       const subject = subjects.get(row.runId)!.subject;
+      if (subject.kind === "restricted" && !input.actor.permissions.includes("automations:manage")) return [];
       const candidateName = subject.kind === "record" ? (subject.candidate?.name ?? null) : null;
       return [
         {

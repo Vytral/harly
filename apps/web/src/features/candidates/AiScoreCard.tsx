@@ -210,6 +210,7 @@ function EvaluationFlags({ evaluation }: { evaluation: CandidateAiEvaluationItem
     <>
       {detail?.version != null ? <span className={flag}>{tv("criteriaVersion", { version: detail.version })}</span> : null}
       {detail?.newerVersion != null ? <span className={cn(flag, "border-dashed")}>{tv("olderCriteria", { version: detail.newerVersion })}</span> : null}
+      {evaluation.materialChanged ? <span className={cn(flag, "border-dashed")}>{tv("materialChanged")}</span> : null}
       {evaluation.requiresHumanReview && !evaluation.reviewedAt ? (
         <span className={cn(flag, "border-dashed")}>{tv("needsReview")}</span>
       ) : null}

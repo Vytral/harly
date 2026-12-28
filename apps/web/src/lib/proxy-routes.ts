@@ -4,6 +4,10 @@
  * it is unit-tested and walked against the app directory (proxy-routes.test.ts).
  */
 
+import { authEndpointPolicy } from "@harly/auth/endpoint-policy";
+
+import { isPrivateResumeStorageKey, isPublicUploadStorageKey } from "./upload-access";
+
 /**
  * Paths that skip the session check even though they sit under a prefix that
  * requires one (mostly `/api/*` routes that authenticate in the route), plus
@@ -157,6 +161,99 @@ export const NOINDEX_HEADER = "noindex, nofollow";
 // Security policy (IP allowlist, email domain, session risk, forced 2FA and
 // password change) for the staff areas that hold workspace data.
 export const PROTECTED_PATH_PREFIXES: readonly string[] = ["/dashboard", "/settings", "/account", "/people"];
+
+/**
+ * API routes that never act with the staff session: each authenticates its own
+ * way (API key, portal session, signed link, provider signature, cron secret)
+ * or is sign-in, health or public. The workspace security policy skips them.
+ */
+const NO_STAFF_SESSION_PREFIXES = [
+  "/api/auth",
+  "/api/cron",
+  "/api/demo",
+  "/api/health/live",
+  "/api/health/ready",
+  "/api/integrations/docuseal/webhook",
+  "/api/metrics",
+  "/api/native-sign",
+  "/api/passkey/login",
+  "/api/pdfjs",
+  "/api/portal",
+  "/api/public",
+  "/api/scim",
+  "/api/setup",
+  "/api/storage/upload",
+  "/api/updater",
+  "/api/v1",
+  "/api/webhooks",
+  "/api/workspaces/check-slug",
+];
+
+/** The same, for exact paths whose children do use the staff session. */
+const NO_STAFF_SESSION_PATHS = ["/api/health", "/api/storage/image"];
+
+/**
+ * Passkey enrolment and confirmation: a member who still has to set up a factor
+ * needs them, so only the IP, domain and session rules apply.
+ */
+const SETUP_PATHS = ["/api/passkey/register", "/api/passkey/authenticate"];
+
+/**
+ * Routes that serve either the staff or the candidate portal. With a portal
+ * cookie present the route decides: its staff side asks for the workspace,
+ * which applies the policy, and its portal side serves only that candidate.
+ */
+export const STAFF_OR_PORTAL_PATHS = ["/api/storage/file"];
+
+/**
+ * Route handlers that live among the staff pages and answer with data or a
+ * file, so they are refused like the ones under `/api`, not redirected.
+ */
+const STAFF_HANDLERS_AMONG_PAGES = [
+  /^\/dashboard\/candidates\/import\/[^/]+\/results\.csv$/,
+  /^\/dashboard\/review\/card$/,
+];
+
+/**
+ * How the workspace security policy applies to a route handler requested with a
+ * staff session cookie. Deny by default: an API route nobody listed gets the
+ * full policy. Pages are handled through PROTECTED_PATH_PREFIXES.
+ * "every-workspace": workspace administration names its workspace in the
+ * request, so no membership may be refused.
+ */
+export type StaffSessionPolicy = "full" | "setup" | "every-workspace" | "none";
+
+export function staffSessionPolicy(pathname: string): StaffSessionPolicy {
+  if (matchesPathPrefix(pathname, "/uploads")) {
+    return isPublicUpload(pathname) ? "none" : "full";
+  }
+  if (STAFF_HANDLERS_AMONG_PAGES.some((pattern) => pattern.test(pathname))) return "full";
+  // Approving an AI client acts with the staff session.
+  if (pathname === "/oauth/consent/decision") return "full";
+  if (!matchesPathPrefix(pathname, "/api")) return "none";
+
+  // Better Auth serves sign-in and sign-out here, and also account and
+  // workspace administration.
+  if (pathname.startsWith("/api/auth/")) {
+    const policy = authEndpointPolicy(pathname.slice("/api/auth".length));
+    if (policy !== "none") return policy;
+  }
+
+  if (NO_STAFF_SESSION_PATHS.includes(pathname)) return "none";
+  if (NO_STAFF_SESSION_PREFIXES.some((prefix) => matchesPathPrefix(pathname, prefix))) return "none";
+  return SETUP_PATHS.includes(pathname) ? "setup" : "full";
+}
+
+/** Workspace images and logos are served to anyone; no session is involved. */
+function isPublicUpload(pathname: string): boolean {
+  let key: string;
+  try {
+    key = decodeURIComponent(pathname.slice("/uploads/".length));
+  } catch {
+    return false;
+  }
+  return isPublicUploadStorageKey(key) && !isPrivateResumeStorageKey(key);
+}
 
 /** `/a` matches `/a` and `/a/b`, never `/ab`. */
 export function matchesPathPrefix(pathname: string, prefix: string): boolean {

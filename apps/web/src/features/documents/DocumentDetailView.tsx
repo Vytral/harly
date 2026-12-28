@@ -77,6 +77,7 @@ import {
   SendForSignatureDialog,
   VoidSignatureDialog,
 } from "./DocumentDetailDialogs";
+import { LegalHoldLiftDialog } from "./LegalHoldLiftDialog";
 import { DocumentFieldPlacementDialog } from "./DocumentFieldPlacementDialog";
 import {
   AccessDialog,
@@ -93,6 +94,7 @@ import {
   formatDocumentSize,
   isPreviewable,
   type DocumentDetailBundle,
+  type DocumentListItem,
 } from "./shared";
 
 const TONE_TO_PILL = {
@@ -225,7 +227,9 @@ export function DocumentDetailView({
   const state = documentStateMeta(document, tLabels);
   const isArchived = document.status === "archived";
   const activeHolds = document.legalHolds.filter((hold) => !hold.releasedAt);
-  const activeHold = activeHolds[0] ?? null;
+  // Released, yet still keeping the data: retention was never let apply.
+  const awaitingHolds = document.legalHolds.filter((hold) => hold.releasedAt && !hold.retentionResumedAt);
+  const [lifting, setLifting] = useState<DocumentListItem["legalHolds"][number] | null>(null);
 
   // A user can have the org-wide "manage documents" permission yet still be
   // narrowed out of THIS document by an explicit ACL rule — surface that
@@ -486,6 +490,11 @@ export function DocumentDetailView({
           {t("legalHoldBody", { reasons: activeHolds.map((hold) => hold.reason).join(" · ") })}
         </Callout>
       ) : null}
+      {awaitingHolds.length > 0 ? (
+        <Callout tone="info" icon={<Gavel />} title={t("releasedStillKeepsTitle")}>
+          {t("releasedStillKeepsBody")}
+        </Callout>
+      ) : null}
       {isArchived ? (
         <Callout tone="info" icon={<Archive />}>
           {t("archivedNotice")}
@@ -719,18 +728,40 @@ export function DocumentDetailView({
                   </a>
                 </Button>
                 {canManageThis ? (
-                  <Button size="sm" variant="outline" disabled={isArchived && !activeHold} onClick={() => setHoldOpen(true)}>
+                  <Button size="sm" variant="outline" onClick={() => setHoldOpen(true)}>
                     <Gavel />
-                    {activeHold ? t("releaseLegalHold") : t("placeLegalHold")}
+                    {t("placeLegalHold")}
                   </Button>
                 ) : null}
               </div>
-              {activeHolds.length > 0 ? (
+              {document.legalHolds.length > 0 ? (
                 <ul className="space-y-1.5 text-[12.5px] text-soft-ink">
-                  {activeHolds.map((hold) => (
-                    <li key={hold.id} className="rounded-[var(--radius-inner)] bg-card-inset px-3 py-2">
-                      {hold.reason}
-                      {hold.reference ? <span className="block text-quiet-mist">{t("holdReference", { reference: hold.reference })}</span> : null}
+                  {document.legalHolds.map((hold) => (
+                    <li key={hold.id} className="space-y-1 break-words rounded-[var(--radius-inner)] bg-card-inset px-3 py-2">
+                      <p className="text-near-ink">{hold.reason}</p>
+                      {hold.reference ? <p className="text-quiet-mist">{t("holdReference", { reference: hold.reference })}</p> : null}
+                      <p>
+                        {t("holdPlaced", {
+                          name: hold.placedByName ?? t("unknownMember"),
+                          date: formatDate(hold.placedAt, locale),
+                        })}
+                      </p>
+                      {hold.releasedAt ? (
+                        <>
+                          <p>
+                            {t("holdReleased", {
+                              name: hold.releasedByName ?? t("unknownMember"),
+                              date: formatDate(hold.releasedAt, locale),
+                            })}
+                          </p>
+                          {hold.releaseReason ? <p>{t("holdReleaseReason", { reason: hold.releaseReason })}</p> : null}
+                        </>
+                      ) : null}
+                      {canManageThis && !(hold.releasedAt && hold.retentionResumedAt) ? (
+                        <Button size="sm" variant="outline" onClick={() => setLifting(hold)}>
+                          {hold.releasedAt ? t("allowRetention") : t("releaseLegalHold")}
+                        </Button>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -746,7 +777,16 @@ export function DocumentDetailView({
       <SendForSignatureDialog data={data} document={document} open={sendSignOpen} onOpenChange={setSendSignOpen} />
       <DocumentFieldPlacementDialog document={document} open={nativeSendOpen} onOpenChange={setNativeSendOpen} />
       <VoidSignatureDialog document={document} signedCount={signedCount} open={voidOpen} onOpenChange={setVoidOpen} />
-      <LegalHoldDialog document={document} activeHold={activeHold} open={holdOpen} onOpenChange={setHoldOpen} />
+      <LegalHoldDialog document={document} open={holdOpen} onOpenChange={setHoldOpen} />
+      {lifting ? (
+        <LegalHoldLiftDialog
+          key={lifting.id}
+          holdId={lifting.id}
+          holdReason={lifting.reason}
+          alreadyReleased={lifting.releasedAt !== null}
+          onOpenChange={(open) => !open && setLifting(null)}
+        />
+      ) : null}
       <RecordOfflineSignatureDialog document={document} open={offlineOpen} onOpenChange={setOfflineOpen} />
     </div>
   );
