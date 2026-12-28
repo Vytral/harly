@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { sql } from "drizzle-orm";
 
 import { db, member, workflowDefinitions, workflowRuns } from "@harly/db";
@@ -113,8 +113,11 @@ describe.skipIf(!runPipelineIntegration)("legacy runs left behind by an earlier 
     const before = await notes();
     await retryRun(actor, { runId: old!.id });
     await cron();
+    // The job of another test file may be the one that runs it.
+    await vi.waitFor(async () => {
+      const [run] = await db.select().from(workflowRuns).where(sql`id = ${old!.id}`);
+      expect(run!.status).toBe("succeeded");
+    }, { timeout: 5_000 });
     expect(await notes()).toBe(before + 1);
-    const [run] = await db.select().from(workflowRuns).where(sql`id = ${old!.id}`);
-    expect(run!.status).toBe("succeeded");
   });
 });

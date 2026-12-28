@@ -224,7 +224,13 @@ describe.skipIf(!runPipelineIntegration)("search beyond contact details (databas
     expect(await text("Parsed")).toBe("fennelmark");
     expect(await text("Employed")).toBeNull();
     expect(await found("quorvex")).toEqual([]);
-    expect(await refreshCandidateSearchText(JOB)).toBe(0);
+    // Nothing is left to write here. The count is of the whole database, which
+    // other test files write to at the same time.
+    const versions = () =>
+      db.execute(sql`select id, xmin::text as version from candidates where workspace_id = ${fx.workspaceId} order by id`);
+    const settled = await versions();
+    await refreshCandidateSearchText(JOB);
+    expect([...(await versions())]).toEqual([...settled]);
   });
 
   it("fills the activity date in the same write as the text, once", async () => {
