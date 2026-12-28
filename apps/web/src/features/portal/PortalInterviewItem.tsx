@@ -1,10 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import Link from "next/link";
+import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
-import { CalendarPlus as CalendarPlusIcon, Download as DownloadSimpleIcon } from "lucide-react";
+import {
+  CalendarPlus as CalendarPlusIcon,
+  ClipboardList as ClipboardListIcon,
+  Download as DownloadSimpleIcon,
+} from "lucide-react";
 
 import {
   CheckCircleIcon,
@@ -71,17 +77,17 @@ let zoneSynced = false;
  * The server snapshot is a fixed placeholder, so hydration never mismatches;
  * React swaps in the local value right after.
  */
-function useLocal<T>(compute: () => T, placeholder: T): T {
+export function useLocal<T>(compute: () => T, placeholder: T): T {
   return useSyncExternalStore(noopSubscribe, compute, () => placeholder);
 }
 
-function timeRange(start: Date, durationMins: number, locale: string): string {
+export function timeRange(start: Date, durationMins: number, locale: string): string {
   const fmt = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
   const end = new Date(start.getTime() + durationMins * 60_000);
   return `${fmt.format(start)} – ${fmt.format(end)}`;
 }
 
-function zoneName(date: Date, locale: string): string {
+export function zoneName(date: Date, locale: string): string {
   return (
     new Intl.DateTimeFormat(locale, { timeZoneName: "short" })
       .formatToParts(date)
@@ -89,13 +95,13 @@ function zoneName(date: Date, locale: string): string {
   );
 }
 
-function meetingLink(interview: PortalInterviewItemData): string | null {
+export function meetingLink(interview: PortalInterviewItemData): string | null {
   if (interview.meetingUrl) return interview.meetingUrl;
   if (interview.location && /^https?:\/\//i.test(interview.location)) return interview.location;
   return null;
 }
 
-function address(interview: PortalInterviewItemData): string | null {
+export function address(interview: PortalInterviewItemData): string | null {
   if (!interview.location || /^https?:\/\//i.test(interview.location)) return null;
   return interview.location;
 }
@@ -128,18 +134,29 @@ function DateTile({ date, muted }: { date: Date; muted: boolean }) {
   );
 }
 
-function AddToCalendar({ interview, orgName }: { interview: PortalInterviewItemData; orgName: string }) {
-  const t = useTranslations("portal.interview");
-  const event: CalendarInterview = {
+/** Only what the page already shows: nothing internal can end up in the file. */
+export function portalCalendarEvent(
+  interview: PortalInterviewItemData,
+  orgName: string,
+  description: string,
+): CalendarInterview {
+  return {
     id: interview.id,
     title: `${interview.title} · ${orgName}`,
     start: interview.scheduledAt,
     durationMins: interview.durationMins,
     location: meetingLink(interview) ?? address(interview),
-    description: interview.interviewerName
-      ? t("with", { name: interview.interviewerName })
-      : t("withHiringTeam"),
+    description,
   };
+}
+
+export function AddToCalendar({ interview, orgName }: { interview: PortalInterviewItemData; orgName: string }) {
+  const t = useTranslations("portal.interview");
+  const event = portalCalendarEvent(
+    interview,
+    orgName,
+    interview.interviewerName ? t("with", { name: interview.interviewerName }) : t("withHiringTeam"),
+  );
 
   function downloadIcs() {
     const blob = new Blob([buildInterviewIcs(event)], { type: "text/calendar;charset=utf-8" });
@@ -177,7 +194,7 @@ function AddToCalendar({ interview, orgName }: { interview: PortalInterviewItemD
   );
 }
 
-function CandidateReplyActions({
+export function CandidateReplyActions({
   interview,
   onPanel,
   register,
@@ -353,6 +370,61 @@ function CandidateReplyActions({
   );
 }
 
+/** Sends the candidate's own zone once, so the next invitation and reminder use it. */
+export function useZoneSync() {
+  useEffect(() => {
+    if (zoneSynced) return;
+    zoneSynced = true;
+    try {
+      void syncCandidateTimeZoneAction({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+    } catch {
+      // The zone is a convenience; the page works without it.
+    }
+  }, []);
+}
+
+/** The move and cancel panels of one interview, and where focus goes after them. */
+export function useSelfServicePanel() {
+  const [panel, setPanel] = useState<SelfServicePanel>();
+  const [notice, setNotice] = useState<"moved" | "changed">();
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  const triggers = useRef<Partial<Record<"move" | "cancel", HTMLButtonElement | null>>>({});
+  const left = useRef<"move" | "cancel">(undefined);
+  // Back where the person was, once the panel is gone.
+  useEffect(() => {
+    if (panel) return;
+    if (notice) noticeRef.current?.focus();
+    else if (left.current) triggers.current[left.current]?.focus();
+    left.current = undefined;
+  }, [panel, notice]);
+  return {
+    panel,
+    notice,
+    noticeRef,
+    actions: {
+      register: (kind: "move" | "cancel", node: HTMLButtonElement | null) => {
+        triggers.current[kind] = node;
+      },
+      onPanel: (next: SelfServicePanel) => {
+        setNotice(undefined);
+        setPanel(next);
+      },
+    },
+    panelProps: (shown: SelfServicePanel) => ({
+      panel: shown,
+      onClose: () => {
+        left.current = shown.kind;
+        setPanel(undefined);
+      },
+      onDone: (outcome: "moved" | "changed" | "cancelled") => {
+        left.current = shown.kind;
+        setPanel(undefined);
+        if (outcome !== "cancelled") setNotice(outcome);
+      },
+    }),
+  };
+}
+
 export function PortalInterviewItem({
   interview,
   orgName,
@@ -366,32 +438,12 @@ export function PortalInterviewItem({
   const tBooking = useTranslations("features.scheduling.public");
   const locale = useLocale();
   const past = variant === "past";
-  const [panel, setPanel] = useState<SelfServicePanel>();
-  const [notice, setNotice] = useState<"moved" | "changed">();
-  const noticeRef = useRef<HTMLParagraphElement>(null);
-  const triggers = useRef<Partial<Record<"move" | "cancel", HTMLButtonElement | null>>>({});
-  const left = useRef<"move" | "cancel">(undefined);
-  // Back where the person was, once the panel is gone.
-  useEffect(() => {
-    if (panel) return;
-    if (notice) noticeRef.current?.focus();
-    else if (left.current) triggers.current[left.current]?.focus();
-    left.current = undefined;
-  }, [panel, notice]);
+  const { panel, notice, noticeRef, actions, panelProps } = useSelfServicePanel();
   const when = useLocal(
     () => `${timeRange(interview.scheduledAt, interview.durationMins, locale)} ${zoneName(interview.scheduledAt, locale)}`.trim(),
     "",
   );
-  // The candidate's own zone, so the next invitation and reminder use it.
-  useEffect(() => {
-    if (zoneSynced) return;
-    zoneSynced = true;
-    try {
-      void syncCandidateTimeZoneAction({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
-    } catch {
-      // The zone is a convenience; the page works without it.
-    }
-  }, []);
+  useZoneSync();
   const link = meetingLink(interview);
   const place = address(interview);
   const ModeIcon = interview.mode === "phone" ? PhoneIcon : interview.mode === "onsite" ? MapPinIcon : VideoCameraIcon;
@@ -454,16 +506,18 @@ export function PortalInterviewItem({
       ) : (
         <div className="flex flex-wrap items-center gap-2 sm:ml-auto sm:justify-end">
           {interview.status === "scheduled" ? (
-            <CandidateReplyActions
-              interview={interview}
-              register={(kind, node) => {
-                triggers.current[kind] = node;
-              }}
-              onPanel={(next) => {
-                setNotice(undefined);
-                setPanel(next);
-              }}
-            />
+            <CandidateReplyActions interview={interview} {...actions} />
+          ) : null}
+          {interview.status === "scheduled" ? (
+            <Button size="sm" variant="outline" asChild>
+              <Link
+                href={`/portal/interviews/${interview.id}` as Route}
+                aria-label={t("prepareLabel", { title: interview.title })}
+              >
+                <ClipboardListIcon />
+                {t("prepare")}
+              </Link>
+            </Button>
           ) : null}
           <AddToCalendar interview={interview} orgName={orgName} />
           {link ? (
@@ -497,20 +551,7 @@ export function PortalInterviewItem({
           {tBooking(notice === "moved" ? "movedNotice" : "changed")}
         </p>
       ) : null}
-      {panel && !past ? (
-        <PortalChangePanel
-          panel={panel}
-          onClose={() => {
-            left.current = panel.kind;
-            setPanel(undefined);
-          }}
-          onDone={(outcome) => {
-            left.current = panel.kind;
-            setPanel(undefined);
-            if (outcome !== "cancelled") setNotice(outcome);
-          }}
-        />
-      ) : null}
+      {panel && !past ? <PortalChangePanel {...panelProps(panel)} /> : null}
     </article>
   );
 }
