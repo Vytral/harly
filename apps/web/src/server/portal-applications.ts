@@ -82,7 +82,8 @@ export async function listPortalInterviews(input: {
         inArray(interviews.applicationId, [...input.applicationIds]),
       ),
     )
-    .orderBy(asc(interviews.scheduledAt));
+    // Two at the same time keep one order: the page must not shuffle between visits.
+    .orderBy(asc(interviews.scheduledAt), asc(interviews.createdAt), asc(interviews.id));
   if (rows.length === 0) return [];
 
   const events = await db

@@ -4,6 +4,7 @@ import { StatusRowSlot } from "@/features/integrations/ui/StatusRowSlot";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useConfirmDisconnect } from "@/features/workspaces/useConfirmDisconnect";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -17,7 +18,7 @@ import {
   InlineReveal,
 } from "@/features/workspaces/IntegrationDetailShell";
 import { StatCell } from "@/features/workspaces/settings-ui";
-import { DiscordLogo } from "@/components/ui/icons/brands";
+import { DiscordLogo, TheSvgLogo } from "@/components/ui/icons/brands";
 import {
   ArrowUpRightIcon,
   CircleAlertIcon,
@@ -38,29 +39,60 @@ import { useDirtyValues, useSafeRequest, useSafeToggle, useSafeTransition } from
 
 type EventOption = { value: string; label: string };
 
+type Provider = "discord" | "teams";
+
+function TeamsLogo({ className }: { className?: string }) {
+  return <TheSvgLogo slug="microsoft-teams" alt="Microsoft Teams" className={className} />;
+}
+
+const PROVIDERS = {
+  discord: {
+    name: "Discord",
+    Logo: DiscordLogo,
+    namespace: "features.workspaces.discordConnectPanel",
+    placeholder: "https://discord.com/api/webhooks/000/xxxx",
+    docs: "https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks",
+  },
+  teams: {
+    name: "Teams channel",
+    Logo: TeamsLogo,
+    namespace: "features.workspaces.teamsConnectPanel",
+    placeholder: "https://….environment.api.powerplatform.com/powerautomate/…",
+    docs: "https://support.microsoft.com/en-us/office/send-messages-in-teams-using-incoming-webhooks-323660ec-12ca-40b1-a1d3-a3df47e808c4",
+  },
+} as const;
+
+/** Stored provider names as shown to people. */
+const STORED_NAMES = { slack: "Slack", discord: "Discord", teams: "Microsoft Teams" } as const;
+
 /**
- * Discord notifications via incoming webhook. Rides the shared chat-settings
- * backend (chat* columns) with the provider locked to "discord" , Slack has
- * its own dedicated OAuth integration.
+ * A chat channel behind a webhook address (Discord or Teams). Both ride the
+ * shared chat-settings backend (chat* columns), which holds one address; Slack
+ * has its own dedicated OAuth integration.
  */
-export function DiscordConnectPanel({
+export function ChatWebhookPanel({
+  provider,
+  available,
   status,
   events,
   canEdit,
   tileSurface,
   description,
 }: {
+  provider: Provider;
+  /** False where this deployment cannot reach the provider at all. */
+  available: boolean;
   status: WorkspaceChatStatus;
   events: EventOption[];
   canEdit: boolean;
   tileSurface?: "light" | "dark";
   description: string;
 }) {
-  const t = useTranslations("features.workspaces.discordConnectPanel");
+  const { name, Logo, namespace } = PROVIDERS[provider];
+  const t = useTranslations(namespace);
   const router = useRouter();
-  // Only treat the shared chat config as "Discord connected" when the stored
-  // provider actually is discord.
-  const isConnected = status.hasWebhook && status.provider === "discord";
+  // The shared chat config is this channel only when the stored provider is.
+  const isConnected = status.hasWebhook && status.provider === provider;
   const [open, setOpen] = useState(isConnected);
   const [togglePending, startToggle] = useSafeToggle();
 
@@ -77,10 +109,10 @@ export function DiscordConnectPanel({
       const result = next
         ? await saveChatSettingsAction({
             enabled: true,
-            provider: "discord",
+            provider,
             events: status.events,
           })
-        : await disableChatAction();
+        : await disableChatAction(provider);
       if (!result.ok) {
         toast.error(result.error ?? t("updateFailed"));
         return;
@@ -93,14 +125,14 @@ export function DiscordConnectPanel({
   return (
     <div className="space-y-6">
       <IntegrationHeader
-        logo={DiscordLogo}
+        logo={Logo}
         tileSurface={tileSurface}
-        name="Discord"
+        name={name}
         description={description}
         statusLabel={statusLabel}
         statusTone={statusTone}
         action={
-          canEdit && status.encryptionReady ? (
+          canEdit && available && status.encryptionReady ? (
             <>
               <Button
                 variant={isConnected ? "outline" : "default"}
@@ -137,6 +169,12 @@ export function DiscordConnectPanel({
       />
       <StatusRowSlot />
 
+      {!available ? (
+        <p className="rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
+          {t("unavailable")}
+        </p>
+      ) : null}
+
       {!status.encryptionReady ? (
         <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
           <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
@@ -154,7 +192,7 @@ export function DiscordConnectPanel({
         <Card className="overflow-hidden p-0">
           <div className="grid grid-cols-1 divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0">
             <StatCell label={t("destination")}>
-              <DiscordLogo className="size-4" />
+              <Logo className="size-4" />
               {t("destinationValue")}
             </StatCell>
             <StatCell label={t("events")}>
@@ -168,9 +206,10 @@ export function DiscordConnectPanel({
         </Card>
       ) : null}
 
-      {canEdit ? (
+      {canEdit && available ? (
         <InlineReveal open={open}>
-          <DiscordConnectForm
+          <ChatWebhookForm
+            provider={provider}
             status={status}
             connected={isConnected}
             events={events}
@@ -182,12 +221,14 @@ export function DiscordConnectPanel({
   );
 }
 
-function DiscordConnectForm({
+function ChatWebhookForm({
+  provider,
   status,
   connected,
   events,
   onSaved,
 }: {
+  provider: Provider;
   status: WorkspaceChatStatus;
   connected: boolean;
   events: EventOption[];
@@ -204,7 +245,12 @@ function DiscordConnectForm({
   const [testing, startTest] = useSafeRequest();
   const [saving, startSave, saveFailure] = useSafeTransition();
   const [disconnecting, startDisconnect] = useSafeRequest();
-  const t = useTranslations("features.workspaces.discordConnectPanel");
+  const confirmDisconnect = useConfirmDisconnect();
+  const [replace, setReplace] = useState(false);
+  const { namespace, placeholder, docs } = PROVIDERS[provider];
+  const t = useTranslations(namespace);
+  // One address per workspace: saving here would drop the other channel's.
+  const other = status.hasWebhook && status.provider && status.provider !== provider ? STORED_NAMES[status.provider] : null;
 
   const markSaved = useDirtyValues([webhookUrl, selected, enabled]);
 
@@ -219,7 +265,7 @@ function DiscordConnectForm({
   function runTest() {
     startTest(async () => {
       const result = await sendTestChatAction({
-        provider: "discord",
+        provider,
         webhookUrl: webhookUrl || undefined,
       });
       if (!result.ok) {
@@ -234,8 +280,9 @@ function DiscordConnectForm({
     startSave(async () => {
       const result = await saveChatSettingsAction({
         enabled,
-        provider: "discord",
+        provider,
         webhookUrl: webhookUrl || undefined,
+        replace,
         events: selected,
       });
       if (!result.ok) {
@@ -248,9 +295,10 @@ function DiscordConnectForm({
     });
   }
 
-  function disconnect() {
+  async function disconnect() {
+    if (!(await confirmDisconnect(provider))) return;
     startDisconnect(async () => {
-      const result = await disableChatAction();
+      const result = await disableChatAction(provider);
       if (!result.ok) {
         toast.error(result.error ?? t("couldNotDisconnect"));
         return;
@@ -265,14 +313,14 @@ function DiscordConnectForm({
       <div className="mb-5 flex items-start justify-between gap-4">
         <div className="space-y-0.5">
           <h2 className="font-display text-base font-semibold tracking-tight">
-            {connected ? t("manageConnection") : t("connectDiscord")}
+            {connected ? t("manageConnection") : t("connectTitle")}
           </h2>
           <p className="text-sm text-muted-foreground">
             {t("webhookNote")}
           </p>
         </div>
         <a
-          href="https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks"
+          href={docs}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-near-ink transition-colors hover:text-near-ink-hover"
@@ -284,15 +332,15 @@ function DiscordConnectForm({
 
       <div className="space-y-5">
         <div className="space-y-2">
-          <Label htmlFor="discord-webhook">{t("webhookUrlLabel")}</Label>
+          <Label htmlFor={`${provider}-webhook`}>{t("webhookUrlLabel")}</Label>
           <SecretInput
-            id="discord-webhook"
+            id={`${provider}-webhook`}
             value={webhookUrl}
             onChange={(e) => setWebhookUrl(e.target.value)}
             placeholder={
               connected
                 ? t("webhookUrlStoredPlaceholder")
-                : "https://discord.com/api/webhooks/000/xxxx"
+                : placeholder
             }
             className="font-mono text-xs"
           />
@@ -300,6 +348,13 @@ function DiscordConnectForm({
             {t("webhookSetupHelp")}
           </p>
         </div>
+
+        {other ? (
+          <label className="flex items-start gap-2 rounded-[var(--radius-inner)] border border-warning-clay/30 bg-warning-clay/5 px-4 py-3 text-sm text-near-ink">
+            <input type="checkbox" className="mt-0.5 size-4 shrink-0" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
+            <span>{t("replaceOther", { other })}</span>
+          </label>
+        ) : null}
 
         <div className="space-y-2">
           <Label>{t("notifyOn")}</Label>
@@ -323,11 +378,11 @@ function DiscordConnectForm({
         </div>
 
         <SettingRow
-          htmlFor="discordconnectpanel-switch-1"
+          htmlFor="chatwebhookpanel-switch-1"
           className="rounded-[var(--radius-inner)] border border-hairline px-4 py-3"
           title={t("enableTitle")}
           description={t("enableDescription")}
-          control={<Switch id="discordconnectpanel-switch-1" checked={enabled} onCheckedChange={setEnabled} />}
+          control={<Switch id="chatwebhookpanel-switch-1" checked={enabled} onCheckedChange={setEnabled} />}
         />
       </div>
 
@@ -363,7 +418,7 @@ function DiscordConnectForm({
             )}
             {t("sendTest")}
           </Button>
-          <Button onClick={save} disabled={saving}>
+          <Button onClick={save} disabled={saving || Boolean(other && !replace)}>
             {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
             {t("save")}
           </Button>

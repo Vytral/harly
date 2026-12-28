@@ -6,6 +6,7 @@ import { providerStatusLabel, providerStatusTone } from "@/features/integrations
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useConfirmDisconnect } from "@/features/workspaces/useConfirmDisconnect";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -206,6 +207,7 @@ function TelegramConnectForm({
   const [testing, startTest] = useSafeRequest();
   const [saving, startSave, saveFailure] = useSafeTransition();
   const [disconnecting, startDisconnect] = useSafeRequest();
+  const confirmDisconnect = useConfirmDisconnect();
 
   const markSaved = useDirtyValues([botToken, chatId, selected, enabled]);
 
@@ -250,7 +252,8 @@ function TelegramConnectForm({
     });
   }
 
-  function disconnect() {
+  async function disconnect() {
+    if (!(await confirmDisconnect("telegram"))) return;
     startDisconnect(async () => {
       const result = await disconnectTelegramAction();
       if (!result.ok) {

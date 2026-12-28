@@ -1,3 +1,8 @@
+import { STAGE_KINDS } from "@harly/db/stage-kind";
+
+import { APPLICATION_STATUSES, CANDIDATE_SORTS, FOLLOW_UP_VALUES } from "@/features/filters/candidate-filter";
+
+import { queryFlag, repeated } from "./list-params";
 import { z } from "zod";
 import { httpUrlSchema } from "@harly/validators";
 import {
@@ -82,6 +87,29 @@ const candidateQuery = z.object({
   q: z.string().trim().min(1).max(100).optional(),
   updatedSince: z.iso.datetime({ offset: true }).optional(),
   tag: z.string().trim().min(1).max(120).optional(),
+  // The filters of the candidate directory. Values of one are OR'ed, filters AND'ed.
+  job: repeated(z.uuid()),
+  dept: repeated(z.string().trim().min(1).max(200)),
+  role: repeated(z.string().trim().min(1).max(200)),
+  stageKind: repeated(z.enum(STAGE_KINDS)),
+  stage: repeated(z.string().trim().min(1).max(200)),
+  status: repeated(z.enum(APPLICATION_STATUSES)),
+  owner: repeated(z.string().trim().min(1).max(200)),
+  source: repeated(z.string().trim().min(1).max(200)),
+  tagMode: z.enum(["any", "all"]).optional(),
+  skill: repeated(z.string().trim().min(1).max(200)),
+  reason: repeated(z.string().trim().min(1).max(200)),
+  appliedFrom: z.iso.date().optional(),
+  appliedTo: z.iso.date().optional(),
+  stageDaysOver: z.coerce.number().int().min(0).max(9999).optional(),
+  contactedBefore: z.iso.date().optional(),
+  followUp: z.enum(FOLLOW_UP_VALUES).optional(),
+  inPool: queryFlag,
+  referred: queryFlag,
+  mine: queryFlag,
+  stalled: queryFlag,
+  sort: z.enum(CANDIDATE_SORTS).optional(),
+  search: z.string().trim().min(1).max(100).optional(),
 });
 
 export const listCandidatesContract = defineContract({
@@ -90,7 +118,7 @@ export const listCandidatesContract = defineContract({
   operationId: "listCandidates",
   summary: "List candidates",
   description:
-    "`email` matches the whole address and `q` any part of the name, email or headline, both ignoring case. `tag` matches a tag label and also needs the `tags:read` scope. With `updatedSince` the list is ordered by last change, oldest first, instead of newest first; a `cursor` only works with the ordering that produced it.",
+    "`email` matches the whole address and `q` any part of the name, email or headline, both ignoring case. `tag` matches a tag label and also needs the `tags:read` scope. With `updatedSince` the list is ordered by last change, oldest first, instead of newest first; a `cursor` only works with the ordering that produced it. The other parameters filter as the candidate list in Harly does, for the member who created the key: filters on applications (and `sort=oldest`, `search`) also need `applications:read`, `followUp` and `stalled` need `tasks:read`, `inPool` needs `pool:read`, and `search` (names, contact details, job, tags, notes, skills and employers) needs `notes:read` and `tags:read`. With `tagMode`, `tag` may repeat and matches labels exactly. `sort` changes the order and cannot be combined with `updatedSince`.",
   tags: ["Candidates"],
   auth: { scopes: ["candidates:read"] },
   access: { records: "scoped" },

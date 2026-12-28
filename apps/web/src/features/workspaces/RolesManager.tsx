@@ -1,8 +1,11 @@
 "use client";
 
+import { SidePanel, SidePanelClose } from "@/components/ui/side-panel";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -17,7 +20,6 @@ import {
   type RoleScope,
   type Permission,
 } from "@/features/workspaces/permissions";
-import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import {
   LoaderCircleIcon,
   LockIcon,
@@ -32,7 +34,6 @@ import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetClose, SheetTrigger } from "@/components/ui/sheet";
 import {
   Select,
   SelectContent,
@@ -43,7 +44,7 @@ import {
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { cn } from "@/lib/utils";
 import { SaveError } from "@/components/ui/save-error";
-import { useDirtyValues, useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
+import { useDirtyState, useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 export type RoleSummary = {
   key: string;
@@ -105,22 +106,17 @@ export function RolesManager({ roles }: { roles: RoleSummary[] }) {
                 </div>
               </div>
 
-              <Sheet
+              <RoleEditor
+                mode={role.editable ? "edit" : "view"}
+                role={role}
                 open={editing?.key === role.key}
                 onOpenChange={(o) => setEditing(o ? role : null)}
-                mobilePresentation="bottom-on-mobile"
-              >
-                <SheetTrigger asChild>
+                trigger={
                   <Button variant="outline" size="sm" className="shrink-0">
                     {role.editable ? t("edit") : t("view")}
                   </Button>
-                </SheetTrigger>
-                <RoleEditor
-                  mode={role.editable ? "edit" : "view"}
-                  role={role}
-                  onDone={() => setEditing(null)}
-                />
-              </Sheet>
+                }
+              />
             </div>
 
             <div className="mt-4 space-y-1.5">
@@ -187,13 +183,19 @@ export function RolesManager({ roles }: { roles: RoleSummary[] }) {
 export function RoleEditor({
   mode,
   role,
-  onDone,
+  open,
+  onOpenChange,
+  trigger,
 }: {
   mode: "create" | "edit" | "view";
   role?: RoleSummary;
-  onDone: () => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  trigger: React.ReactNode;
 }) {
+  const onDone = () => onOpenChange(false);
   const t = useTranslations("features.workspaces.roleEditor");
+  const confirm = useConfirm();
   const router = useRouter();
   const readOnly = mode === "view";
   const [name, setName] = useState(role?.name ?? "");
@@ -210,7 +212,20 @@ export function RoleEditor({
   const [saving, startSave, saveFailure] = useSafeTransition();
   const [deleting, startDelete] = useSafeRequest();
 
-  useDirtyValues([name, [...selected].sort(), jobAccess, departments, regions]);
+  const [dirty, markClean] = useDirtyState([name, [...selected].sort(), jobAccess, departments, regions]);
+  // Every opening starts from the saved role, not from what was typed last time.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setName(role?.name ?? "");
+      setSelected(new Set(role?.permissions ?? []));
+      setJobAccess(role?.scope.jobAccess ?? "all");
+      setDepartments(role?.scope.departments.join(", ") ?? "");
+      setRegions(role?.scope.regions.join(", ") ?? "");
+      markClean();
+    }
+  }
 
   function toggle(key: Permission, on: boolean) {
     setSelected((prev) => {
@@ -243,8 +258,16 @@ export function RoleEditor({
     });
   }
 
-  function remove() {
+  async function remove() {
     if (!role) return;
+    const ok = await confirm({
+      tone: "destructive",
+      title: t("deleteTitle", { name: role.name }),
+      description: t("deleteBody"),
+      confirmLabel: t("delete"),
+      reversible: false,
+    });
+    if (!ok) return;
     startDelete(async () => {
       const result = await deleteCustomRole({ key: role.key });
       if (!result.ok) {
@@ -265,7 +288,12 @@ export function RoleEditor({
         : t("editRole", { name: role?.name ?? t("roleFallback") });
 
   return (
-    <DrawerLayout
+    <SidePanel
+      open={open}
+      onOpenChange={onOpenChange}
+      trigger={trigger}
+      dirty={dirty}
+      busy={saving || deleting}
       title={title}
       className="sm:max-w-2xl"
       description={
@@ -277,9 +305,9 @@ export function RoleEditor({
       }
       footer={
         readOnly ? (
-          <SheetClose asChild>
+          <SidePanelClose>
             <Button variant="outline">{t("close")}</Button>
-          </SheetClose>
+          </SidePanelClose>
         ) : (
           <>
             {mode === "edit" && role && !role.isBuiltin ? (
@@ -297,11 +325,11 @@ export function RoleEditor({
                 {t("delete")}
               </Button>
             ) : null}
-            <SheetClose asChild>
+            <SidePanelClose>
               <Button variant="outline" disabled={saving}>
                 {t("cancel")}
               </Button>
-            </SheetClose>
+            </SidePanelClose>
             <Button onClick={save} disabled={saving || name.trim().length < 2}>
               {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
               {t("save")}
@@ -391,6 +419,6 @@ export function RoleEditor({
         </div>
       </div>
   <SaveError failure={saveFailure} className="pt-3" />
-    </DrawerLayout>
+    </SidePanel>
   );
 }

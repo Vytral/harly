@@ -52,6 +52,8 @@ vi.mock("@/features/compliance/data", () => ({
 vi.mock("@/features/job-alerts/JobAlertSettingsCard", () => ({ JobAlertSettingsCard: card("JobAlerts") }));
 vi.mock("@/features/job-alerts/service", () => ({ countSubscribers: loads("subscribers", 0), jobAlertsEnabled: loads("alerts", false) }));
 vi.mock("@/lib/email", () => ({ getWorkspaceEmailSender: loads("sender", null) }));
+vi.mock("@/features/job-feed/JobFeedSettingsCard", () => ({ JobFeedSettingsCard: card("JobFeed") }));
+vi.mock("@/features/job-feed/settings", () => ({ getJobFeedSettings: loads("jobFeed", { enabled: false, url: "" }) }));
 
 vi.mock("@/features/compliance/HiringNoticesSettingsCard", () => ({ HiringNoticesSettingsCard: card("HiringNotices") }));
 vi.mock("@/features/compliance/SelfIdentificationSettingsCard", () => ({ SelfIdentificationSettingsCard: card("SelfIdentification") }));
@@ -84,7 +86,7 @@ const shown = async (page: () => Promise<ReactNode>, permissions: string[]) => {
   return cards(await page()).filter((name) => !name.startsWith("Moved"));
 };
 
-const HIRING = ["BlindFeedback", "RejectionReasons", "ReviewHold", "Gravatar", "ResumePhoto", "DefaultHours", "JobAlerts", "Accommodation"];
+const HIRING = ["BlindFeedback", "RejectionReasons", "ReviewHold", "Gravatar", "ResumePhoto", "DefaultHours", "JobAlerts", "JobFeed", "Accommodation"];
 
 describe("the hiring process page", () => {
   beforeEach(() => vi.clearAllMocks());

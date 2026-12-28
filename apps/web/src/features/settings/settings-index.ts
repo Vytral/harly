@@ -101,6 +101,7 @@ export const SETTINGS_ENTRIES: readonly SettingsEntry[] = [
   card("/settings/hiring", "rejection-reasons", "hiring.rejectionReasons", editsSettings),
   card("/settings/hiring", "review-hold", "hiring.reviewHold", editsSettings),
   card("/settings/hiring", "job-alerts", "hiring.jobAlerts", editsSettings),
+  card("/settings/hiring", "job-feed", "hiring.jobFeed", editsSettings),
   card("/settings/hiring", "gravatar", "hiring.gravatar", editsSettings),
   card("/settings/hiring", "resume-photo", "hiring.resumePhoto", editsSettings),
   card("/settings/hiring", "scheduling-default-hours", "hiring.defaultInterviewHours", editsSettings),

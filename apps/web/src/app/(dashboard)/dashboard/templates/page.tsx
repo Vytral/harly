@@ -11,13 +11,10 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function TemplatesPage() {
-  const workspace = await requirePagePermission("templates:manage");
+  await requirePagePermission("templates:manage");
   const templates = await listEmailTemplates();
 
   return (
-    <TemplatesManager
-      templates={templates}
-      workspaceName={workspace.organization.name}
-    />
+    <TemplatesManager templates={templates} />
   );
 }

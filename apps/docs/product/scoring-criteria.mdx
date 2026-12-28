@@ -198,4 +198,7 @@ discarding need `jobs:edit`.
   `POST /api/v1/jobs/{id}/criteria/publish` (`jobs:write`). Secret keys only.
 - MCP: `jobs_get_criteria`, `jobs_save_criteria_draft` and
   `jobs_publish_criteria`, which previews the changes until it is confirmed.
+- MCP: `candidates_compare` returns the comparison for applications of one job,
+  and `applications_record_decision` records a decision you state, against what
+  was compared. It moves and emails nobody.
 - Webhooks: `criteria.published` carries ids and the version number only.

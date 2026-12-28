@@ -38,7 +38,9 @@ vi.mock("@/lib/ssrf", async (original) => {
   const actual = await original<typeof import("@/lib/ssrf")>();
   return {
     ...actual,
-    safeFetchHttp: (url: string, init?: RequestInit) => (download.impl ?? actual.safeFetchHttp)(url, init),
+    // The source's API is the stubbed `fetch`; downloads go to `download` or the real guard.
+    safeFetchHttp: (url: string, init?: RequestInit) =>
+      new URL(url).hostname === "api.ashbyhq.com" ? fetch(url, init) : (download.impl ?? actual.safeFetchHttp)(url, init),
   };
 });
 

@@ -2,6 +2,7 @@ import "server-only";
 
 import { ProviderError, readJson, type ProviderHttp } from "./http";
 import type { ImportRow, SourceAdapter, SourcePerson } from "./types";
+import { id as recordId, records, text } from "./values";
 
 const API_URL = "https://api.ashbyhq.com";
 
@@ -23,30 +24,29 @@ type AshbyCandidate = {
   location?: { locationSummary?: string | null; locationComponents?: Array<{ name?: string }> | null } | null;
 };
 
-function text(value: unknown): string { return typeof value === "string" ? value.trim() : ""; }
 function splitName(name: string): [string, string] {
   const parts = name.split(/\s+/).filter(Boolean);
   return [parts[0] ?? "", parts.slice(1).join(" ")];
 }
 function contact(primary: ContactInfo | null | undefined, all: ContactInfo[] | undefined): string {
-  return [primary, ...(all ?? []).filter((item) => item.isPrimary), ...(all ?? [])].map((item) => text(item?.value)).find(Boolean) ?? "";
+  return [primary, ...records<ContactInfo>(all).filter((item) => item.isPrimary), ...records<ContactInfo>(all)].map((item) => text(item?.value)).find(Boolean) ?? "";
 }
 function location(value: AshbyCandidate["location"]): string {
-  return text(value?.locationSummary) || (value?.locationComponents ?? []).map((part) => text(part.name)).filter(Boolean).join(", ");
+  return text(value?.locationSummary) || records<{ name?: string }>(value?.locationComponents).map((part) => text(part.name)).filter(Boolean).join(", ");
 }
 function socialUrl(candidate: AshbyCandidate, type: "linkedin" | "github" | "website"): string {
-  return text(candidate.socialLinks?.find((link) => text(link.type).toLowerCase() === type)?.url);
+  return text(records<{ type?: string; url?: string }>(candidate.socialLinks).find((link) => text(link.type).toLowerCase() === type)?.url);
 }
 
 export function ashbyCandidateToImportRow(candidate: AshbyCandidate, rowNumber: number): ImportRow | null {
   const [firstName, lastName] = splitName(text(candidate.name));
   const email = contact(candidate.primaryEmailAddress, candidate.emailAddresses);
   if (!firstName || !lastName || !email) return null;
-  const tags = (candidate.tags ?? []).map((tag) => text(tag.title)).filter(Boolean);
+  const tags = records<{ title?: string }>(candidate.tags).map((tag) => text(tag.title)).filter(Boolean);
   const title = text(candidate.position);
   const company = text(candidate.company);
   const school = text(candidate.school);
-  const id = candidate.id ?? rowNumber;
+  const id = recordId(candidate.id) || rowNumber;
   return { rowNumber, values: {
     firstName, lastName, email, phone: contact(candidate.primaryPhoneNumber, candidate.phoneNumbers), location: location(candidate.location),
     linkedinUrl: socialUrl(candidate, "linkedin"), githubUrl: socialUrl(candidate, "github"), websiteUrl: socialUrl(candidate, "website"),
@@ -97,7 +97,7 @@ export const ashbySource: SourceAdapter = {
     const body = await call("candidate.list", apiKey, { limit: 100, ...(cursor ? { cursor } : {}) }, http);
     if (typeof body !== "object" || body === null || !Array.isArray((body as { results?: unknown }).results)) throw new ProviderError("Ashby returned an invalid candidate response.");
     const page = body as { results: AshbyCandidate[]; moreDataAvailable?: boolean; nextCursor?: string };
-    const ids = page.results.map((candidate) => text(candidate.id)).filter(Boolean);
+    const ids = records<AshbyCandidate>(page.results).map((candidate) => recordId(candidate.id)).filter(Boolean);
     const next = page.moreDataAvailable ? text(page.nextCursor) : "";
     if (page.moreDataAvailable && !next) throw new ProviderError("Ashby returned a page without its next cursor.");
     return { ids, next: next || null, unreadable: page.results.length - ids.length };

@@ -10,6 +10,7 @@ import {
   type InterviewTeamNoticeAction,
 } from "@harly/emails";
 
+import { teamEmailMask } from "@/features/comms/team-mask";
 import {
   interviewModeTitle,
   interviewTypeTitle,
@@ -29,6 +30,7 @@ import {
   APPLICATION_CLOSED_NOTE,
   applicationClosed,
   currentInterviewState,
+  interviewCandidateId,
 } from "./shared-interview";
 import { defineOutboxKind } from "./define";
 
@@ -109,9 +111,23 @@ export default defineOutboxKind({
     const duration = payload.durationMins
       ? `${payload.durationMins} min`
       : undefined;
+    const mask = await teamEmailMask({
+      workspaceId: row.workspaceId,
+      locale,
+      candidateId: await interviewCandidateId(row.workspaceId, payload.interviewId, database),
+      name: payload.candidateName,
+      database,
+    });
+    const candidateName = mask ? mask.hidden : payload.candidateName;
+    const notes = mask && payload.notes ? mask.scrub(payload.notes) : payload.notes;
+    // A link stays usable; a written place may name the person.
+    const location =
+      mask && payload.location && !/^https?:\/\//i.test(payload.location)
+        ? mask.scrub(payload.location)
+        : payload.location;
     const subject = interviewTeamNoticeSubject({
       action: payload.action,
-      candidateName: payload.candidateName,
+      candidateName,
       jobTitle: payload.jobTitle,
       locale,
     });
@@ -127,10 +143,10 @@ export default defineOutboxKind({
               uid: interviewIcsUid(payload.interviewId),
               method: payload.action === "canceled" ? "CANCEL" : "REQUEST",
               sequence: calendarSequence,
-              summary: `${interviewType} — ${payload.candidateName} (${payload.jobTitle})`,
+              summary: `${interviewType} — ${candidateName} (${payload.jobTitle})`,
               start: when,
               durationMins: payload.durationMins ?? 60,
-              location: payload.location,
+              location,
               organizer: {
                 email: payload.recipientEmail,
                 name: payload.companyName,
@@ -158,15 +174,15 @@ export default defineOutboxKind({
             hideBranding: branding.hideBranding,
             accentColor: branding.primaryColor ?? undefined,
             socialLinks: branding.socialLinks,
-            candidateName: payload.candidateName,
+            candidateName,
             jobTitle: payload.jobTitle,
             interviewType,
             when: whenLabel,
             mode,
-            location: payload.location,
+            location,
             duration,
             panel: payload.panel,
-            notes: payload.notes,
+            notes,
             candidateUrl: payload.candidateUrl,
           }),
           ...options(),

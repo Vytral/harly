@@ -168,6 +168,18 @@ export const INTEGRATION_CATALOG = [
     settingsActions: "chat-settings-actions.ts",
   },
   {
+    key: "teams",
+    name: "Microsoft Teams",
+    kind: "chat",
+    slugs: ["teams-notifications"],
+    slugsShareState: true,
+    configureHref: oauthPage("teams-notifications"),
+    permissions: manage,
+    auth: "webhook_url",
+    personal: false,
+    settingsActions: "chat-settings-actions.ts",
+  },
+  {
     key: "email",
     name: "Email sending",
     kind: "email",

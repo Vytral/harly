@@ -6,6 +6,7 @@ import {
   listTasksForApi,
   serializeTask,
 } from "@/features/tasks/service";
+import type { TaskDueValue, TaskKind } from "@/features/tasks/url-filters";
 import { resolveWorkspaceActorUserId } from "@/server/api/actor";
 import { buildRouteHandler } from "@/server/api/contracts";
 import {
@@ -30,6 +31,8 @@ export const GET = withApi(
       applicationId?: string;
       jobId?: string;
       interviewId?: string;
+      kind?: TaskKind[];
+      due?: TaskDueValue[];
     };
     const limit = q.limit ?? parseLimit(null);
     const rows = await listTasksForApi({
@@ -44,6 +47,8 @@ export const GET = withApi(
       applicationId: q.applicationId,
       jobId: q.jobId,
       interviewId: q.interviewId,
+      kind: q.kind,
+      due: q.due,
     });
     const { items, meta } = paginate(rows, limit, (task) => ({
       createdAt: task.createdAt.toISOString(),

@@ -26,7 +26,7 @@ test("global flags work before and after init and JSON stdout is a single docume
       target,
       "--dry-run",
       "--url",
-      "http://127.0.0.1:3000",
+      "https://careers.internal.example",
       "--proxy",
       "local",
       "--email",
@@ -45,7 +45,7 @@ test("global flags work before and after init and JSON stdout is a single docume
 });
 
 test("JSON failures are structured and never prompt", () => {
-  const result = run(["init", "--json", "--non-interactive", "--url", "http://127.0.0.1:3000", "--proxy", "local"]);
+  const result = run(["init", "--json", "--non-interactive", "--url", "https://careers.internal.example", "--proxy", "local"]);
   assert.equal(result.status, 2);
   const document = JSON.parse(result.stdout);
   assert.equal(document.schemaVersion, 1);
@@ -62,7 +62,7 @@ test("conflicting output aliases and sensitive flags fail with stable errors", (
     "--output-dir",
     "./two",
     "--url",
-    "http://127.0.0.1:3000",
+    "https://careers.internal.example",
     "--proxy",
     "local",
     "--email",
@@ -100,5 +100,14 @@ test("dry-run cloud prepare has no filesystem side effects", async () => {
     assert.deepEqual(document.note, "Secrets were not saved locally. Use --save-env to opt in.");
   } finally {
     await rm(parent, { recursive: true, force: true });
+  }
+});
+
+test("init never writes an installation the production image would refuse", () => {
+  for (const url of ["http://localhost:3000", "https://localhost", "http://careers.example.com", "https://127.0.0.1"]) {
+    for (const proxy of ["local", "external", "caddy"]) {
+      const result = run(["init", "--json", "--non-interactive", "--dry-run", "--url", url, "--proxy", proxy, "--email", "owner@example.com"]);
+      assert.equal(result.status, 2, `${proxy} accepted ${url}`);
+    }
   }
 });

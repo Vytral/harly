@@ -12,6 +12,8 @@ import { DefaultHoursCard } from "@/features/scheduling/DefaultHoursCard";
 import { InterviewTypesSettings } from "@/features/scheduling/InterviewTypesSettings";
 import { AccommodationContactSettingsCard } from "@/features/compliance/AccommodationContactSettingsCard";
 import { getAccommodationContact } from "@/features/compliance/data";
+import { JobFeedSettingsCard } from "@/features/job-feed/JobFeedSettingsCard";
+import { getJobFeedSettings } from "@/features/job-feed/settings";
 import { JobAlertSettingsCard } from "@/features/job-alerts/JobAlertSettingsCard";
 import { countSubscribers, jobAlertsEnabled } from "@/features/job-alerts/service";
 import { getWorkspaceEmailSender } from "@/lib/email";
@@ -45,7 +47,7 @@ export default async function HiringSettingsPage() {
   if (!canEdit) return <div className="space-y-6">{interviewTypes}</div>;
 
   const { branding } = await getWorkspaceSettingsData();
-  const [rejectionReasons, reviewHoldMinutes, defaultHours, accommodationContact, alertsOn, subscribers, sender, t] =
+  const [rejectionReasons, reviewHoldMinutes, defaultHours, accommodationContact, alertsOn, subscribers, sender, jobFeed, t] =
     await Promise.all([
       listRejectionReasons(context.organization.id, { includeArchived: true }),
       getReviewHoldSetting(context.organization.id),
@@ -54,6 +56,7 @@ export default async function HiringSettingsPage() {
       jobAlertsEnabled(context.organization.id),
       countSubscribers(context.organization.id),
       getWorkspaceEmailSender(context.organization.id),
+      getJobFeedSettings(context.organization.id),
       getTranslations("pages.settingsMoved"),
     ]);
 
@@ -78,6 +81,7 @@ export default async function HiringSettingsPage() {
       <DefaultHoursCard initial={defaultHours} />
       {interviewTypes}
       <JobAlertSettingsCard enabled={alertsOn} subscribers={subscribers} canEmail={sender !== null} />
+      <JobFeedSettingsCard enabled={jobFeed.enabled} url={jobFeed.url} />
       <AccommodationContactSettingsCard contact={accommodationContact} />
       {/* For one minor release, for whoever looks where these used to be. */}
       <MovedRow href="/settings/legal#hiring-notices">{t("hiringToLegal")}</MovedRow>

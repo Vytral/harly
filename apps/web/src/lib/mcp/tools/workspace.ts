@@ -71,11 +71,15 @@ const workspaceSearch = defineMcpTool({
   input: z.object({
     query: z.string().trim().min(2).max(200).describe("Text to look for: a person's name or email, a job title, a task title."),
     limitPerGroup: z.number().int().min(1).max(25).default(8).describe("Maximum hits per group (jobs, candidates, applications, tasks, people). Default 8."),
+    deep: z.boolean().default(false).describe("Also match tags, notes, skills and past employers of candidates."),
   }),
   async run(input, ctx) {
     const grantedScopes = getMcpActor()?.scopes ?? [];
     const actor = await resolveSearchActor();
-    const results = await searchWorkspaceForActor(actor, input.query, { limitPerGroup: input.limitPerGroup });
+    const results = await searchWorkspaceForActor(actor, input.query, {
+      limitPerGroup: input.limitPerGroup,
+      profile: input.deep,
+    });
     const groups: Record<string, unknown[]> = {};
     const hasMore: Record<string, boolean> = {};
     for (const [group, value] of Object.entries(results.groups)) {
@@ -88,6 +92,7 @@ const workspaceSearch = defineMcpTool({
         const base = {
           title: hit.primary,
           subtitle: hit.secondary,
+          ...(hit.matched?.length ? { matchedIn: hit.matched } : {}),
           url: `${ctx.appOrigin}${hit.href}`,
         };
         if (group === "applications") {

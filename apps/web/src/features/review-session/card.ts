@@ -242,7 +242,7 @@ export async function loadReviewCard(
             gt(interviews.scheduledAt, today.from),
           ),
         )
-        .orderBy(asc(interviews.scheduledAt)),
+        .orderBy(asc(interviews.scheduledAt), asc(interviews.createdAt), asc(interviews.id)),
       db
         .select({ actorId: activityEvents.actorId, actorName: user.name, at: activityEvents.createdAt })
         .from(activityEvents)

@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useMemo } from "react";
 import {
+  ChartColumn,
   ArrowDownRight,
   ArrowUpRight,
   Briefcase,
@@ -248,6 +249,7 @@ export function ReportsDashboard({ data, diversity = null, canViewCandidates = f
   canViewJobs?: boolean;
 }) {
   const t = useTranslations("features.reports.reportsDashboard");
+  const tEvaluation = useTranslations("features.evaluationMonitoring");
   const tStage = useTranslations("labels.reports.funnelStages");
   const tBucket = useTranslations("labels.reports.timeToHireBuckets");
   const labels = useEnumLabels();
@@ -429,6 +431,12 @@ export function ReportsDashboard({ data, diversity = null, canViewCandidates = f
             labelMap={Object.fromEntries(rangeOptions.map((o) => [o.value, o.label]))}
             allValue={String(comparison.rangeDays)}
           />
+          <Button asChild variant="outline">
+            <Link href="/dashboard/reports/evaluation">
+              <ChartColumn className="size-4" />
+              {tEvaluation("open")}
+            </Link>
+          </Button>
           <Button variant="outline" onClick={exportReportCsv}>
             <Download className="size-4" />
             {t("exportCsv")}
