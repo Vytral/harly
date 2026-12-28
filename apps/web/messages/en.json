@@ -5223,7 +5223,9 @@
           "noAccess": "{count, plural, one {# person could not open the record and was left out.} other {# people could not open the record and were left out.}}",
           "withheld": "{count, plural, one {# person did not get it: the text has private criteria or offer terms they may not see.} other {# people did not get it: the text has private criteria or offer terms they may not see.}}"
         },
-        "runExpired": "Not finished: this run was left waiting for more than three days, so Harly ended it without running the remaining steps. Retry it if it is still wanted."
+        "runExpired": "Not finished: this run was left waiting for more than three days, so Harly ended it without running the remaining steps. Retry it if it is still wanted.",
+        "parentMissing": "Not run: the run this came from no longer exists, so the chain cannot be checked.",
+        "chainLimit": "Not run: automations starting each other reached the limit of 50 runs in one chain."
       },
       "dryRunPanel": {
         "triggerLabel": "Trigger:",
@@ -5935,6 +5937,14 @@
           "expired": {
             "what": "The run was left unfinished for more than three days, so Harly ended it without doing the rest.",
             "fix": "Nothing more was sent. If it is still wanted, retry it."
+          },
+          "parentMissing": {
+            "what": "The run that caused this event no longer exists.",
+            "fix": "Nothing to do. Start the automation by hand if it is still needed."
+          },
+          "chainLimit": {
+            "what": "Automations kept starting each other.",
+            "fix": "Check which automations trigger each other and break the loop."
           }
         },
         "retry": {
@@ -13483,7 +13493,8 @@
           "not_open": "The invitation is no longer open. A booked interview is cancelled as an interview.",
           "already_open": "There is already another open invitation of this type.",
           "failed": "Something went wrong. Try again.",
-          "slot_taken": "One of the chosen times is no longer free. Check the available times again."
+          "slot_taken": "One of the chosen times is no longer free. Check the available times again.",
+          "type_in_use": "This interview type is the default on jobs you do not manage. Someone with access to every job has to change it."
         },
         "movedByCandidate": "{count, plural, one {Moved by the candidate # time} other {Moved by the candidate # times}}",
         "bookForThem": "Book for them",

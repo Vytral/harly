@@ -357,8 +357,6 @@ const audit = (ctx: SchedulingContext, action: string, id: string) =>
 
 export type CreateInvitationInput = {
   applicationId: string;
-  /** The automation run that invites, so what follows cannot start it again. */
-  automationRunId?: string;
   templateId?: string | null;
   /** Full booking rules; with a template and none given, its rules. */
   rules?: unknown;
@@ -367,12 +365,20 @@ export type CreateInvitationInput = {
   holdSlots?: boolean;
   /** Default true. False: the team copies the link. */
   sendEmail?: boolean;
+};
+
+/**
+ * What only server code may say about an invitation, such as the automation
+ * step. It is a separate argument so that no request body can carry it.
+ */
+export type InvitationOrigin = {
   /**
-   * An id the caller derives from one occurrence, such as an automation step.
-   * Repeating it returns that invitation, whatever happened to it since, and
-   * completes its email.
+   * An id the caller derives from one occurrence. Repeating it returns that
+   * invitation, whatever happened to it since, and completes its email.
    */
   id?: string;
+  /** The automation run that invites, so what follows cannot start it again. */
+  automationRunId?: string;
 };
 
 /**
@@ -382,10 +388,11 @@ export type CreateInvitationInput = {
 export async function createInvitation(
   ctx: SchedulingContext,
   input: CreateInvitationInput,
+  origin: InvitationOrigin = {},
 ): Promise<{ invitation: InvitationView; created: boolean; emailSent: boolean | null }> {
   const actor = await authorizeScheduling(ctx);
   const application = await applicationFor(actor, input.applicationId);
-  const [repeated] = input.id
+  const [repeated] = origin.id
     ? await db
         .select()
         .from(interviewInvitations)
@@ -393,7 +400,7 @@ export async function createInvitation(
           and(
             eq(interviewInvitations.workspaceId, ctx.workspaceId),
             eq(interviewInvitations.applicationId, application.id),
-            eq(interviewInvitations.id, input.id),
+            eq(interviewInvitations.id, origin.id),
           ),
         )
     : [];
@@ -436,7 +443,7 @@ export async function createInvitation(
     const [row] = await tx
       .insert(interviewInvitations)
       .values({
-        ...(input.id ? { id: input.id } : {}),
+        ...(origin.id ? { id: origin.id } : {}),
         workspaceId: ctx.workspaceId,
         applicationId: application.id,
         candidateId: application.candidateId,
@@ -449,7 +456,7 @@ export async function createInvitation(
       })
       .returning();
     if (input.holdSlots && offeredSlots) await holdOfferedSlots(tx, row!, rules, offeredSlots);
-    return { row: row!, event: await announce(tx, "interview_invitation.created", row!, ctx.actorUserId, input.automationRunId) };
+    return { row: row!, event: await announce(tx, "interview_invitation.created", row!, ctx.actorUserId, origin.automationRunId) };
   });
 
   let emailSent: boolean | null = null;

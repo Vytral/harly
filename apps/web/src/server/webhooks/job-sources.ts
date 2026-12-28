@@ -55,7 +55,7 @@ export const JOB_SOURCES: Record<WebhookEvent, JobSource> = {
   "task.created": "data",
   "task.updated": "data",
   "task.completed": "data",
-  "task.deleted": "data",
+  "task.deleted": "task",
   "task.due": "task",
   "document.signature_sent": "data",
   "document.signature_changed": "data",

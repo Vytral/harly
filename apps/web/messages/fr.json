@@ -5223,7 +5223,9 @@
           "noAccess": "{count, plural, one {# personne ne pouvait pas ouvrir le dossier et a été écartée.} other {# personnes ne pouvaient pas ouvrir le dossier et ont été écartées.}}",
           "withheld": "{count, plural, one {# personne ne l’a pas reçu : le texte contient des critères privés ou les conditions d’une offre qu’elle ne peut pas voir.} other {# personnes ne l’ont pas reçu : le texte contient des critères privés ou les conditions d’une offre qu’elles ne peuvent pas voir.}}"
         },
-        "runExpired": "Inachevée : cette exécution est restée en attente plus de trois jours ; Harly y a mis fin sans exécuter les étapes restantes. Relancez-la si vous en avez encore besoin."
+        "runExpired": "Inachevée : cette exécution est restée en attente plus de trois jours ; Harly y a mis fin sans exécuter les étapes restantes. Relancez-la si vous en avez encore besoin.",
+        "parentMissing": "Non exécutée : l’exécution à l’origine de l’événement n’existe plus, la chaîne ne peut donc pas être vérifiée.",
+        "chainLimit": "Non exécutée : des automatisations qui se déclenchent entre elles ont atteint la limite de 50 exécutions dans une même chaîne."
       },
       "dryRunPanel": {
         "triggerLabel": "Déclencheur :",
@@ -5935,6 +5937,14 @@
           "expired": {
             "what": "L’exécution est restée inachevée plus de trois jours ; Harly y a mis fin sans faire le reste.",
             "fix": "Rien d’autre n’a été envoyé. Si vous en avez encore besoin, relancez-la."
+          },
+          "parentMissing": {
+            "what": "L’exécution à l’origine de cet événement n’existe plus.",
+            "fix": "Rien à faire. Lancez l’automatisation à la main si elle est encore nécessaire."
+          },
+          "chainLimit": {
+            "what": "Des automatisations se déclenchaient sans cesse entre elles.",
+            "fix": "Vérifiez quelles automatisations se déclenchent mutuellement et cassez la boucle."
           }
         },
         "retry": {
@@ -13483,7 +13493,8 @@
           "not_open": "L’invitation n’est plus ouverte. Un entretien réservé s’annule comme un entretien.",
           "already_open": "Une autre invitation de ce type est déjà ouverte.",
           "failed": "Une erreur s’est produite. Réessayez.",
-          "slot_taken": "L’un des créneaux choisis n’est plus libre. Vérifiez à nouveau les disponibilités."
+          "slot_taken": "L’un des créneaux choisis n’est plus libre. Vérifiez à nouveau les disponibilités.",
+          "type_in_use": "Ce type d'entretien est celui par défaut sur des postes que vous ne gérez pas. Une personne ayant accès à tous les postes doit le modifier."
         },
         "movedByCandidate": "{count, plural, one {Déplacé # fois par la personne candidate} other {Déplacé # fois par la personne candidate}}",
         "bookForThem": "Réserver à sa place",

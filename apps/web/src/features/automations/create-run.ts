@@ -1,13 +1,14 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt, or, sql } from "drizzle-orm";
 
 import { applications, db, workflowRuns } from "@harly/db";
 
 import { stageEnteredAtSql } from "@/features/pipeline/sla-sql";
 
 import type { JsonValue } from "./definition/schema-v2";
+import { CHAIN_RUN_LIMIT, MAX_CHAIN_RUNS, PARENT_RUN_MISSING } from "./refusals";
 import { reserveRunAdmissionPolicy, type RunAdmissionReservation } from "./runtime/operational-policy";
 import type { WorkflowEvent } from "./schema";
 import type { ReentryPolicy } from "./time/config";
@@ -60,6 +61,7 @@ export type TriggeredRun = {
 export type CreatedRun =
   | { kind: "duplicate" }
   | { kind: "reentry" }
+  | { kind: "chain_limit" }
   | { kind: "created"; runId: string; deferUntil: Date | null; admission: RunAdmissionReservation | null };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -103,6 +105,22 @@ export async function createTriggeredRun(database: typeof db, input: TriggeredRu
         )
         .limit(1);
       if (existing) return { kind: "duplicate" } as const;
+    }
+    // Automations that start each other grow with every step: count the whole
+    // chain, one dispatcher at a time.
+    if (input.parent) {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`chain:${input.parent.rootRunId}`}, 0))`);
+      const [chain] = await tx
+        .select({ runs: sql<number>`count(*)::int` })
+        .from(workflowRuns)
+        .where(
+          and(
+            eq(workflowRuns.workspaceId, workspaceId),
+            or(eq(workflowRuns.rootRunId, input.parent.rootRunId), eq(workflowRuns.id, input.parent.rootRunId)),
+            sql`coalesce(${workflowRuns.error}, '') not in (${CHAIN_RUN_LIMIT}, ${PARENT_RUN_MISSING})`,
+          ),
+        );
+      if (chain!.runs >= MAX_CHAIN_RUNS) return { kind: "chain_limit" } as const;
     }
     if (
       workflow.reentryPolicy &&
@@ -204,7 +222,7 @@ export async function alreadyRan(
         eq(workflowRuns.workspaceId, workspaceId),
         eq(workflowRuns.workflowId, workflowId),
         eq(workflowRuns.applicationId, applicationId),
-        sql`${workflowRuns.error} is distinct from ${OCCURRENCE_GONE}`,
+        sql`coalesce(${workflowRuns.error}, '') not in (${OCCURRENCE_GONE}, ${CHAIN_RUN_LIMIT}, ${PARENT_RUN_MISSING})`,
         since,
       ),
     )

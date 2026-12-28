@@ -5223,7 +5223,9 @@
           "noAccess": "{count, plural, one {# persona no podía abrir el registro y quedó fuera.} other {# personas no podían abrir el registro y quedaron fuera.}}",
           "withheld": "{count, plural, one {# persona no lo recibió: el texto tiene criterios privados o condiciones de una oferta que no puede ver.} other {# personas no lo recibieron: el texto tiene criterios privados o condiciones de una oferta que no pueden ver.}}"
         },
-        "runExpired": "Sin terminar: esta ejecución estuvo más de tres días en espera, así que Harly la cerró sin ejecutar los pasos restantes. Reinténtala si aún la necesitas."
+        "runExpired": "Sin terminar: esta ejecución estuvo más de tres días en espera, así que Harly la cerró sin ejecutar los pasos restantes. Reinténtala si aún la necesitas.",
+        "parentMissing": "No se ejecutó: la ejecución de la que venía ya no existe, así que no se puede comprobar la cadena.",
+        "chainLimit": "No se ejecutó: las automatizaciones que se activan entre sí llegaron al límite de 50 ejecuciones en una cadena."
       },
       "dryRunPanel": {
         "triggerLabel": "Disparador:",
@@ -5935,6 +5937,14 @@
           "expired": {
             "what": "La ejecución quedó sin terminar más de tres días, así que Harly la cerró sin hacer el resto.",
             "fix": "No se envió nada más. Si aún la necesitas, reinténtala."
+          },
+          "parentMissing": {
+            "what": "La ejecución que causó este evento ya no existe.",
+            "fix": "No hay nada que hacer. Inicia la automatización a mano si aún hace falta."
+          },
+          "chainLimit": {
+            "what": "Las automatizaciones seguían activándose entre sí.",
+            "fix": "Revisa qué automatizaciones se activan entre sí y rompe el bucle."
           }
         },
         "retry": {
@@ -13483,7 +13493,8 @@
           "not_open": "La invitación ya no está abierta. Una entrevista reservada se cancela como entrevista.",
           "already_open": "Ya hay otra invitación abierta de este tipo.",
           "failed": "Algo ha fallado. Vuelve a intentarlo.",
-          "slot_taken": "Una de las horas elegidas ya no está libre. Vuelve a comprobar las horas disponibles."
+          "slot_taken": "Una de las horas elegidas ya no está libre. Vuelve a comprobar las horas disponibles.",
+          "type_in_use": "Este tipo de entrevista es el predeterminado en empleos que no gestionas. Tiene que cambiarlo alguien con acceso a todos los empleos."
         },
         "movedByCandidate": "{count, plural, one {Cambiada por el candidato # vez} other {Cambiada por el candidato # veces}}",
         "bookForThem": "Reservar en su nombre",

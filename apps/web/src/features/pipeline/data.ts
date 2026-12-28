@@ -25,6 +25,7 @@ import {
   jobStages,
   type StageKind,
 } from "@harly/db";
+import { hiddenScoreApplicationIds } from "@/features/evaluations/blind";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import {
   actorHasPermission,
@@ -562,7 +563,9 @@ export async function getPipelineSummary(jobId: string): Promise<PipelineSummary
       ),
     );
 
-  // Recommendation breakdown from AI evaluations for this job.
+  // Recommendation breakdown from AI evaluations for this job. Blind feedback:
+  // what a panelist may not see on an application is not counted for them either.
+  const hidden = [...(await hiddenScoreApplicationIds(actor))];
   const recRows = await db
     .select({
       recommendation: aiEvaluations.recommendation,
@@ -594,7 +597,12 @@ export async function getPipelineSummary(jobId: string): Promise<PipelineSummary
         isNull(candidates.deletedAt),
       ),
     )
-    .where(eq(aiEvaluations.workspaceId, workspace.id))
+    .where(
+      and(
+        eq(aiEvaluations.workspaceId, workspace.id),
+        hidden.length ? notInArray(aiEvaluations.applicationId, hidden) : undefined,
+      ),
+    )
     .groupBy(aiEvaluations.recommendation);
 
   const byRec: PipelineSummary["byRecommendation"] = {
