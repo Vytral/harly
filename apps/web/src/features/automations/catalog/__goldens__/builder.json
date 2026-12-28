@@ -373,6 +373,25 @@
           "kind": "stage"
         },
         {
+          "key": "candidateEmail",
+          "label": "Candidate email",
+          "kind": "select",
+          "options": [
+            {
+              "value": "rule",
+              "label": "Follow the stage rule"
+            },
+            {
+              "value": "send",
+              "label": "Send"
+            },
+            {
+              "value": "skip",
+              "label": "Do not send"
+            }
+          ]
+        },
+        {
           "key": "rejectionReasonCode",
           "label": "Rejection reason code",
           "kind": "text",

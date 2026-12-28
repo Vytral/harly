@@ -1,8 +1,8 @@
 import "server-only";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 
-import { applications, candidates, db, jobs, offers } from "@harly/db";
+import { applications, candidates, db, documentAssociations, jobs, offers } from "@harly/db";
 
 import {
   candidateScopeSql,
@@ -110,6 +110,33 @@ export async function visibleAssociationTargets(
   }
 
   return visible;
+}
+
+/**
+ * `visibleAssociationTargets` as a predicate over a `document_associations` row,
+ * for lists that filter in the database. Undefined for unrestricted actors.
+ */
+export function visibleAssociationSql(actor: WorkspaceSearchActor): SQL | undefined {
+  if (isUnrestrictedScope(actor.scope)) return undefined;
+  const target = documentAssociations.targetId;
+  const type = documentAssociations.targetType;
+  const onJob = and(eq(jobs.workspaceId, actor.workspaceId), jobScopeSql(actor));
+  return or(
+    eq(type, "workspace"),
+    and(
+      eq(type, "candidate"),
+      sql`exists (select 1 from ${candidates} where ${candidates.id} = ${target} and ${candidates.workspaceId} = ${actor.workspaceId} and ${candidateScopeSql(actor, candidates.id)})`,
+    ),
+    and(eq(type, "job"), sql`exists (select 1 from ${jobs} where ${jobs.id} = ${target} and ${onJob})`),
+    and(
+      eq(type, "application"),
+      sql`exists (select 1 from ${applications} inner join ${jobs} on ${jobs.id} = ${applications.jobId} where ${applications.id} = ${target} and ${applications.workspaceId} = ${actor.workspaceId} and ${onJob})`,
+    ),
+    and(
+      eq(type, "offer"),
+      sql`exists (select 1 from ${offers} inner join ${jobs} on ${jobs.id} = ${offers.jobId} where ${offers.id} = ${target} and ${offers.workspaceId} = ${actor.workspaceId} and ${onJob})`,
+    ),
+  );
 }
 
 /** Whether one association is inside the actor's scope, given the visible set. */

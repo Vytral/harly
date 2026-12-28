@@ -91,7 +91,51 @@ async function journey(world: World) {
   }
 }
 
+/**
+ * The confirmation email's withdraw link: the email and the page it opens. The
+ * button ends the application, which the portal's withdrawal surface already
+ * does once; `withdraw-link.integration.test.ts` presses it while held.
+ */
+async function withdrawJourney(world: World) {
+  const { like } = await import("drizzle-orm");
+  const { db, rateLimitBuckets } = await import("@harly/db");
+  const { enqueueEmailOutbox, processEmailOutbox } = await import("@/lib/email/outbox-processor");
+  const { toData } = await import("../compare");
+  const { host } = await import("../host");
+  const Page = (await import("@/app/(public)/c/[token]/page")).default;
+
+  await db.delete(rateLimitBuckets).where(like(rateLimitBuckets.key, "portal:link-open:%"));
+  const before = host.mailbox.length;
+  const id = await enqueueEmailOutbox(
+    world.workspaceId,
+    "application.received.candidate",
+    {
+      candidateEmail: world.email,
+      candidateFirstName: APPLICANT.firstName,
+      applicationId: world.ids.application,
+      jobTitle: "Backend Engineer",
+      workspaceName: "Northwind",
+    },
+    `withdraw-confirmation-${world.workspaceId}`,
+  );
+  await processEmailOutbox({ workspaceId: world.workspaceId, ids: [id] });
+  const sent = host.mailbox.slice(before).find((mail) => mail.workspaceId === world.workspaceId);
+  const mail = JSON.stringify(sent ? await toData(sent.options.react) : null);
+  const token = /(?<=\/c\/)[\w-]{43}/.exec(mail)?.[0] ?? "";
+  const hide = (value: unknown) => JSON.parse(JSON.stringify(value).replaceAll(token || "<none>", "<token>"));
+  const page = hide(await toData(await Page({ params: Promise.resolve({ token }), searchParams: Promise.resolve({}) })));
+  return { mail: hide(JSON.parse(mail)), page };
+}
+
 export const candidateLinkSurfaces: Surface[] = [
+  defineSurface({
+    name: "withdraw link in the confirmation email",
+    covers: { routes: ["(public)/c/[token]/page.tsx"], emails: ["application.received.candidate"] },
+    // Once told, the page says the application is closed.
+    reveals: "after",
+    acts: true,
+    observe: withdrawJourney,
+  }),
   defineSurface({
     name: "candidate links, first entry and the repeated application notice",
     covers: {

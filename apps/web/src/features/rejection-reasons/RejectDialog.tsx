@@ -29,6 +29,7 @@ import { SubjectRow } from "@/components/ui/subject-row";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { rejectApplicationsAction } from "@/features/candidates/actions";
+import { DecisionNoteField, useRecordDecisionNote } from "@/features/evaluations/compare/DecisionNote";
 import { RejectionEmailDelayField } from "@/features/email-outbox/RejectionEmailDelayField";
 import { useAdvanceAfterDecision } from "@/features/candidates/queue-navigation-context";
 import { useUndoRejection } from "@/features/candidates/use-application-decisions";
@@ -81,7 +82,7 @@ export function RejectDialog({
         if (!isPending) onOpenChange(next);
       }}
     >
-      <DialogContent size="lg" showCloseButton={!isPending}>
+      <DialogContent size="lg" showCloseButton={!isPending} className="grid-cols-[minmax(0,1fr)]">
         {/* Content unmounts when closed, so each open starts fresh. */}
         {targets.length > 0 ? (
           <RejectDialogBody
@@ -130,6 +131,8 @@ function RejectDialogBody({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reasonCode, setReasonCode] = useState("");
   const [note, setNote] = useState("");
+  const [rationale, setRationale] = useState("");
+  const recordDecisionNote = useRecordDecisionNote();
   const [sendEmail, setSendEmail] = useState(true);
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [emailDelayHours, setEmailDelayHours] = useState<RejectionEmailDelayHours>(0);
@@ -198,8 +201,15 @@ function RejectDialogBody({
           }
         : {}),
     };
+    // One person only: a shared reason for a group is not a decision about each.
+    const writeDown = () => {
+      if (!bulk) {
+        recordDecisionNote({ applicationId: first.applicationId, outcome: "do_not_proceed", rationale, rejectionReasonCode: reasonCode });
+      }
+    };
     if (onConfirm) {
       onConfirm(decision);
+      writeDown();
       onDone();
       return;
     }
@@ -212,6 +222,7 @@ function RejectDialogBody({
         setSubmitError(result.error ?? t("rejectFallback"));
         return;
       }
+      writeDown();
       const message = sendEmail
         ? copy.successMessage
         : t("successWithoutEmail", { message: copy.successMessage });
@@ -307,6 +318,10 @@ function RejectDialogBody({
             {t("noteHelp")}
           </p>
         </div>
+
+        {!bulk && data?.canRecordDecision ? (
+          <DecisionNoteField value={rationale} onChange={setRationale} disabled={isPending} />
+        ) : null}
 
         <div className="overflow-hidden rounded-[var(--radius-inner)] border border-hairline">
           <SettingRow

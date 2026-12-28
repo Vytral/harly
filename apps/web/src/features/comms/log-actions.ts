@@ -31,6 +31,8 @@ export type CommunicationPage = {
   /** Older email may be missing: still being linked, or queued before linking began. */
   coverage: { linking: boolean; completeSince: string | null };
   mayOpenDeliveryLog: boolean;
+  /** For the actions on a row, which check the permission again. */
+  workspaceId: string;
 };
 
 export async function listCandidateCommunicationsAction(
@@ -92,5 +94,6 @@ export async function listCandidateCommunicationsAction(
       completeSince: predates ? (coverage.since?.toISOString() ?? null) : null,
     },
     mayOpenDeliveryLog: actorHasPermission(actor, "settings:edit"),
+    workspaceId,
   };
 }

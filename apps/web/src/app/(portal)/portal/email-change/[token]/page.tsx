@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { readEmailChangeLink, type EmailChangeLink } from "@/features/portal/email-change";
 import { PortalEmailChangeConfirm } from "@/features/portal/PortalEmailChangeConfirm";
 import { clientIp, enforcePersistentRateLimit } from "@/server/api/ratelimit";
+import { CandidateLanguageSelector } from "@/i18n/LanguageSelector";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +60,9 @@ export default async function PortalEmailChangePage({ params }: { params: Promis
             company={link.company}
           />
         )}
+        <div className="flex justify-center">
+          <CandidateLanguageSelector />
+        </div>
       </div>
     </main>
   );

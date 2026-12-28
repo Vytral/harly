@@ -190,7 +190,9 @@ These answer for the member who created the key, as their screens do.
   `search` also looks in tags, notes, skills and past employers.
 - Some filters need the scope that could read what they reveal: application
   filters `applications:read`, `followUp` `tasks:read`, `inPool` `pool:read`,
-  `tag` `tags:read`, and `search` both `notes:read` and `tags:read`.
+  `tag` `tags:read`, and `search` `applications:read`, `notes:read` and
+  `tags:read`. `stalled` also needs `tasks:read`, and `sort=oldest`
+  `applications:read`.
 - `GET /applications` adds `stageKind`, `ownerId` and `appliedAfter`;
   `GET /tasks` adds `kind` and `due`.
 - `PUT` and `DELETE /applications/{id}/follow-up` set and cancel a follow-up.

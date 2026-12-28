@@ -89,6 +89,15 @@ remains locked.
   Recruiter.
 </Warning>
 
+## Remove a member
+
+**Remove** on a member ends their access and signs them out of this workspace.
+The shared invite link keeps working, so anyone who has it can join again: when
+the link is on and you may manage it, Harly offers to create a new one. Also
+review pending invitations, API keys and webhooks they created. **Suspended**
+and **Inactive** members are signed out as well. Someone without access who
+signs in is told they need an invitation.
+
 ## Permissions
 
 Permissions follow the pattern `resource:action`. The available permissions are:
@@ -190,7 +199,7 @@ is saving it.
 Another owner who still satisfies the rules can change them in **Settings →
 Security**. If the client address Harly sees is wrong, for example because of an
 extra proxy, set `TRUSTED_PROXY_IPS` and restart. Otherwise whoever operates the
-installation can lift the rules in the database:
+installation can lift the rules of that workspace in the database:
 
 ```bash
 docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
@@ -201,8 +210,12 @@ UPDATE workspace_settings SET
   security_ip_allowlist = '[]',
   security_allowed_domains = '[]',
   require_2fa = false,
-  security_require_passkey = false;
+  security_require_passkey = false
+WHERE organization_id = (SELECT id FROM organization WHERE slug = 'your-workspace');
 ```
+
+`SELECT name, slug FROM organization;` lists the workspaces. The answer must be
+`UPDATE 1`; with `UPDATE 0` the slug is wrong and nothing changed.
 
 An owner who lost their authenticator app and has no backup code also needs it
 removed. They can set it up again after signing in:

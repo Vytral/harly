@@ -65,7 +65,8 @@ export function normalizeFingerprintBody(body: string) {
   return body
     .replace(/\r\n?/g, "\n")
     .split("\n")
-    .map((line) => line.replace(/[ \t]+$/g, ""))
+    // Only from the start of a run of spaces, or each space is tried again.
+    .map((line) => line.replace(/(?<![ \t])[ \t]+$/g, ""))
     .join("\n")
     .trim();
 }

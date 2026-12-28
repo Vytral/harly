@@ -84,6 +84,8 @@ type OutboxRecord = {
   threadSubject: string | null;
   deliveryStatus: string | null;
   threadVisible: boolean | null;
+  cancelledBy: string | null;
+  cancelledAt: string | null;
 };
 
 const SUPPRESSION_NOTES = (["bounce", "complaint", "unsubscribe", "manual"] as const).map(suppressionNote);
@@ -203,6 +205,8 @@ export async function listCandidateCommunications(
         u.name as "actorName", move.surface,
         o.payload ->> 'recipientLocale' as locale, o.payload ->> 'subject' as subject,
         o.payload ->> 'stageName' as "stageName", o.payload ->> 'skipped' as skipped,
+        o.payload ->> 'cancelledAt' as "cancelledAt",
+        (select name from "user" where id = o.payload ->> 'cancelledBy') as "cancelledBy",
         copy.thread_id as "threadId", copy.subject as "threadSubject",
         copy.delivery_status as "deliveryStatus", copy.visible as "threadVisible"
       from email_outbox o
@@ -370,6 +374,8 @@ export async function listCandidateCommunications(
     subject: null,
     stageName: null,
     notice: null,
+    cancellable: false,
+    cancelled: null,
   };
 
   const items: Communication[] = [
@@ -393,6 +399,13 @@ export async function listCandidateCommunications(
         locale: row.locale,
         subject: private_ ? null : (row.threadSubject ?? row.subject),
         stageName: row.stageName,
+        // Only what "Don't send" stops: a rejection is stopped by reopening.
+        cancellable:
+          row.kind === "pipeline.stage" &&
+          (state === "scheduled" || state === "held") &&
+          actorHasPermission(actor, "candidates:move"),
+        cancelled:
+          state === "cancelled" && row.cancelledAt ? { by: row.cancelledBy, at: row.cancelledAt } : null,
         link: restrictedOffer
           ? null
           : row.threadId && row.threadVisible

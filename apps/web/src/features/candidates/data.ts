@@ -1,5 +1,7 @@
 import "server-only";
 
+import { forgetReadings, unreadableKeyOfFile } from "@/lib/resume/reading-status";
+import { importSystemName, shownSourceSql } from "@/features/applications/imported";
 import { resumeChangedSince } from "@/features/evaluations/resume-changed";
 import { MATERIAL_CHANGED } from "@/lib/evaluation/score-facts";
 import { WITHDRAW_REASONS } from "@/features/portal/withdraw-reasons";
@@ -34,6 +36,7 @@ import {
   applicationQuestions,
   candidates,
   candidateFiles,
+  rateLimitBuckets,
   candidateNotes,
   candidateReferrals,
   candidateTags,
@@ -119,6 +122,7 @@ import { cancelCalBooking } from "@/lib/cal/client";
 import { getWorkspaceEsignConfig } from "@/lib/esign/config";
 import { archiveSubmissionIdempotent } from "@/lib/esign/client";
 import { eraseStoredFiles } from "@/lib/storage-erase";
+import { seesPrivateCriteria } from "@/features/workspaces/connection-view";
 import { workspaceStorageKeyFromUrl } from "./lifecycle/storage-key";
 
 export { workspaceStorageKeyFromUrl };
@@ -501,7 +505,7 @@ export async function listCandidates() {
       applicationId: applications.id,
       applicationJobId: applications.jobId,
       applicationStatus: applications.status,
-      applicationSource: applications.source,
+      applicationSource: shownSourceSql(),
       appliedAt: applications.appliedAt,
       jobTitle: jobs.title,
       jobDepartment: jobs.department,
@@ -738,7 +742,7 @@ async function hydrateDirectoryRows(
       applicationId: latestApplication.id,
       applicationJobId: applications.jobId,
       applicationStatus: applications.status,
-      applicationSource: applications.source,
+      applicationSource: shownSourceSql(),
       appliedAt: applications.appliedAt,
       applicationOwnerId: applications.ownerId,
       applicationOwnerName: authUsers.name,
@@ -1067,7 +1071,7 @@ export async function getCandidateProfile(candidateId: string) {
       storedStageKind: jobStages.kind,
       status: applications.status,
       appliedAt: applications.appliedAt,
-      source: applications.source,
+      source: shownSourceSql(),
       rejectionReasonCode: applications.rejectionReasonCode,
       rejectionNote: applications.rejectionNote,
       rejectedAt: applications.rejectedAt,
@@ -1211,11 +1215,13 @@ export async function getCandidateProfile(candidateId: string) {
       parsedEducationItems: candidateFiles.parsedEducationItems,
       parsedAt: candidateFiles.parsedAt,
       createdAt: candidateFiles.createdAt,
+      readingStatus: rateLimitBuckets.count,
       uploadedByName: authUsers.name,
       uploadedByEmail: authUsers.email,
     })
     .from(candidateFiles)
     .leftJoin(authUsers, eq(authUsers.id, candidateFiles.uploadedById))
+    .leftJoin(rateLimitBuckets, eq(rateLimitBuckets.key, unreadableKeyOfFile))
     .where(
       and(
         eq(candidateFiles.workspaceId, workspace.id),
@@ -1267,7 +1273,7 @@ export async function getCandidateProfile(candidateId: string) {
     loadScorecardEdits(workspace.id, visibleScorecardRows.map((row) => row.id)),
     loadRubricVersions(workspace.id, visibleScorecardRows.map((row) => row.rubricId)),
   ]);
-  const seesPrivateCriteria = actor.permissions.includes("jobs:view");
+  const seesPrivate = seesPrivateCriteria(actor.permissions);
 
   const aiEvaluationRows = await db
     .select({
@@ -1568,16 +1574,23 @@ export async function getCandidateProfile(candidateId: string) {
         ),
       })
     : null;
-  const activity: CandidateActivityItem[] = visibleEvents.map((event) => {
+  // `application.imported` is for the record; the application's own entry in
+  // the timeline already says which system it came from.
+  const activity: CandidateActivityItem[] = visibleEvents.filter((event) => event.type !== "application.imported").map((event) => {
     const mapped = (() => {
     if (event.type === "application.created") {
       const jobTitle = applicationJobTitles.get(event.entityId) ?? tl("aJob");
       const source = textFromMetadata(event.metadata, "source");
+      const system = importSystemName(
+        candidateApplications.find((application) => application.id === event.entityId)?.source,
+      );
       return {
         id: event.id,
         type: event.type,
         label:
-          source === "csv_import"
+          system
+            ? tl("importedFrom", { system, job: jobTitle })
+            : source === "csv_import"
             ? tl("addedViaCsvImport", { job: jobTitle })
             : tl("appliedToJob", { job: jobTitle }),
         actorName: event.actorName,
@@ -2070,7 +2083,7 @@ export async function getCandidateProfile(candidateId: string) {
       comment: row.comment,
       stageName: row.stageName,
       interviewId: row.interviewId,
-      criteria: structuredEntries(row.criteria, seesPrivateCriteria),
+      criteria: structuredEntries(row.criteria, seesPrivate),
       criteriaVersion: row.rubricId ? (scorecardVersions.get(row.rubricId) ?? null) : null,
       editedAt: scorecardEdits.get(row.id)?.toISOString() ?? null,
       isMine: row.authorId === actor.userId,
@@ -2183,7 +2196,12 @@ export type TrashedCandidateItem = {
   deletion: (UnfinishedDeletion & { remaining: ExternalItem[] }) | null;
 };
 
-/** Candidates moved to the trash (soft-deleted), most recently deleted first. */
+/**
+ * Candidates moved to the trash (soft-deleted), most recently deleted first. A
+ * role limited to some jobs gets only the deletions of its own people that
+ * could not finish, and only when it may delete; the rest of the trash is for
+ * unrestricted roles.
+ */
 export async function listTrashedCandidates(): Promise<TrashedCandidateItem[]> {
   const { organization: workspace } = await getWorkspaceContext();
   const actor = await resolveSearchActor();
@@ -2211,8 +2229,9 @@ export async function listTrashedCandidates(): Promise<TrashedCandidateItem[]> {
 
   const mayDelete = (await getMemberPermissions(workspace.id, actor.userId)).includes("candidates:delete");
   const unfinished = await unfinishedDeletions(workspace.id, mayDelete ? rows.map((row) => row.id) : []);
+  const listed = isUnrestrictedScope(actor.scope) ? rows : rows.filter((row) => unfinished.has(row.id));
   return Promise.all(
-    rows.map(async (row) => {
+    listed.map(async (row) => {
       const state = unfinished.get(row.id);
       return {
         id: row.id,
@@ -2602,6 +2621,14 @@ export async function permanentlyDeleteCandidate(
       held = true;
       return [];
     }
+    // The rows cascade with the candidate; what was recorded about reading them does not.
+    await forgetReadings(
+      await tx
+        .select({ id: candidateFiles.id, contentHash: candidateFiles.contentHash })
+        .from(candidateFiles)
+        .where(and(eq(candidateFiles.workspaceId, workspace.id), eq(candidateFiles.candidateId, candidateId))),
+      tx,
+    );
     await redactHoldRecords(tx, workspace.id, documentIds, await personOf(tx, ref, [candidateId]));
     await detachLiftedHolds(tx, workspace.id, documentIds);
     await eraseDomains(tx, ref, payloads, { processedBy, now });

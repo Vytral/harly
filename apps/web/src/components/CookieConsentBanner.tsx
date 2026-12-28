@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Cookie, Shield, Info, X, ChevronDown, ChevronUp } from "lucide-react";
+import { X, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   OPEN_COOKIE_PREFERENCES_EVENT,
@@ -24,15 +24,13 @@ type Prefs = {
 const EXIT_MS = 200;
 
 const primaryButtonClass =
-  "inline-flex items-center justify-center rounded-xl bg-primary px-3.5 py-2.5 text-[13px] font-semibold text-primary-foreground shadow-sm transition-all hover:opacity-90 active:scale-[0.98]";
+  "inline-flex min-h-9 items-center justify-center rounded-lg bg-primary px-3 py-1.5 text-[13px] font-semibold text-primary-foreground transition-all hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card active:scale-[0.98]";
 
 interface CookiePanelProps {
-  title?: string;
   message?: string;
   acceptText?: string;
   necessaryText?: string;
   customizeText?: string;
-  icon?: "cookie" | "shield" | "info";
   className?: string;
   privacyHref?: string;
   cookieHref?: string;
@@ -115,12 +113,10 @@ function PrefRow({
 const CookiePanel = (props: CookiePanelProps) => {
   const t = useTranslations("ui.cookieConsentBanner");
   const {
-    title = t("title"),
     message = t("message"),
     acceptText = t("acceptAll"),
     necessaryText = t("necessaryOnly"),
     customizeText = t("customize"),
-    icon = "cookie",
     className,
     privacyHref = "/legal/privacy-policy",
     cookieHref = "/legal/cookie-policy",
@@ -249,7 +245,8 @@ const CookiePanel = (props: CookiePanelProps) => {
 
   if (!render) return null;
 
-  const IconEl = icon === "shield" ? Shield : icon === "info" ? Info : Cookie;
+  const policyLinkClass =
+    "font-medium text-foreground underline decoration-border underline-offset-2 transition-colors hover:text-foreground/80";
 
   return (
     <div
@@ -259,16 +256,14 @@ const CookiePanel = (props: CookiePanelProps) => {
       aria-label={t("dialogLabel")}
       aria-hidden={visible ? undefined : true}
       className={cn(
-        "fixed inset-x-4 bottom-[calc(1rem+var(--tabbar-offset,0px))] sm:inset-x-auto sm:right-6 sm:bottom-[calc(1.5rem+var(--tabbar-offset,0px))]",
-        "z-50 sm:w-[380px]",
+        "fixed inset-x-2 bottom-[calc(0.5rem+var(--tabbar-offset,0px))] z-50 sm:inset-x-4 sm:bottom-[calc(1rem+var(--tabbar-offset,0px))]",
         !visible && "pointer-events-none",
         careerMode,
       )}
     >
       <div
         className={cn(
-          "relative overflow-hidden rounded-[20px] border border-border bg-card p-6 shadow-[0_24px_70px_-20px_rgba(15,23,20,0.25)] dark:shadow-[0_24px_70px_-20px_rgba(0,0,0,0.6)]",
-          "flex flex-col",
+          "relative mx-auto max-h-[70dvh] max-w-5xl overflow-y-auto rounded-2xl border border-border bg-card p-3 shadow-[0_16px_50px_-20px_rgba(15,23,20,0.3)] dark:shadow-[0_16px_50px_-20px_rgba(0,0,0,0.6)]",
           // A transition (not a keyframe animation) so the closed state holds
           // until unmount instead of snapping back to full opacity.
           "transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none",
@@ -276,55 +271,62 @@ const CookiePanel = (props: CookiePanelProps) => {
           className,
         )}
       >
-        <button
-          type="button"
-          onClick={dismiss}
-          className="absolute right-4 top-4 inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={t("close")}
-        >
-          <X className="size-4" strokeWidth={2} aria-hidden="true" />
-        </button>
+        {/* One line where it fits; on phones the buttons sit under the text. */}
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-4">
+          <p className="min-w-0 flex-1 pr-9 text-[12.5px] leading-snug text-muted-foreground lg:pr-0">
+            {t.rich("policyLinks", {
+              message,
+              cookiePolicy: (chunks) => (
+                <a href={cookieHref} className={policyLinkClass}>
+                  {chunks}
+                </a>
+              ),
+              privacyPolicy: (chunks) => (
+                <a href={privacyHref} className={policyLinkClass}>
+                  {chunks}
+                </a>
+              ),
+            })}
+          </p>
 
-        <div className="flex flex-col items-start gap-3 pr-6">
-          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
-            <IconEl className="size-[18px]" strokeWidth={2} aria-hidden="true" />
-          </span>
-
-          <h2 className="text-[16px] font-semibold leading-tight text-foreground">
-            {title}
-          </h2>
+          <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:pr-9">
+            <button
+              type="button"
+              onClick={() => save(false)}
+              className="inline-flex min-h-9 flex-1 items-center justify-center rounded-lg border border-border bg-card px-3 py-1.5 text-[13px] font-medium text-foreground transition-all hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] sm:flex-none"
+            >
+              {necessaryText}
+            </button>
+            <button type="button" onClick={() => save(true)} className={cn(primaryButtonClass, "flex-1 sm:flex-none")}>
+              {acceptText}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowPrefs((open) => !open)}
+              className="inline-flex min-h-9 basis-full items-center justify-center gap-1 rounded-lg px-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:basis-auto"
+              aria-expanded={showPrefs}
+              aria-controls="cookie-preferences-inline"
+            >
+              {customizeText}
+              {showPrefs ? (
+                <ChevronUp className="size-3.5" strokeWidth={2.5} aria-hidden="true" />
+              ) : (
+                <ChevronDown className="size-3.5" strokeWidth={2.5} aria-hidden="true" />
+              )}
+            </button>
+          </div>
         </div>
-
-        <p className="mt-2 text-[13.5px] leading-relaxed text-muted-foreground">
-          {t.rich("policyLinks", {
-            message,
-            cookiePolicy: (chunks) => (
-              <a
-                href={cookieHref}
-                className="font-medium text-foreground underline decoration-border underline-offset-2 transition-colors hover:text-foreground/80"
-              >
-                {chunks}
-              </a>
-            ),
-            privacyPolicy: (chunks) => (
-              <a
-                href={privacyHref}
-                className="font-medium text-foreground underline decoration-border underline-offset-2 transition-colors hover:text-foreground/80"
-              >
-                {chunks}
-              </a>
-            ),
-          })}
-        </p>
 
         <div
           ref={prefsRef}
+          // Folded away, its switches must not be reachable by keyboard.
+          inert={!showPrefs}
           style={{ height: prefsHeight ? `${prefsHeight}px` : 0 }}
-          className="overflow-hidden transition-[height] duration-300 ease-out will-change-[height]"
+          className="overflow-hidden transition-[height] duration-300 ease-out motion-reduce:transition-none"
         >
           <div
             id="cookie-preferences-inline"
-            className="mt-1 flex flex-col divide-y divide-border border-t border-border"
+            className="mt-2 flex flex-col divide-y divide-border border-t border-border"
           >
             <PrefRow
               label={t("strictlyNecessary")}
@@ -342,51 +344,27 @@ const CookiePanel = (props: CookiePanelProps) => {
           </div>
         </div>
 
-        <div className="mt-5 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => save(false)}
-            className="inline-flex flex-1 items-center justify-center rounded-xl border border-border bg-card px-3.5 py-2.5 text-[13px] font-medium text-muted-foreground transition-all hover:bg-muted hover:text-foreground active:scale-[0.98]"
-          >
-            {necessaryText}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => save(true)}
-            className={cn(primaryButtonClass, "flex-1")}
-          >
-            {acceptText}
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setShowPrefs((open) => !open)}
-          className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
-          aria-expanded={showPrefs}
-          aria-controls="cookie-preferences-inline"
-        >
-          {customizeText}
-          {showPrefs ? (
-            <ChevronUp className="size-3.5" strokeWidth={2.5} aria-hidden="true" />
-          ) : (
-            <ChevronDown className="size-3.5" strokeWidth={2.5} aria-hidden="true" />
-          )}
-        </button>
-
         {showPrefs && (
           <button
             type="button"
             onClick={() => save(prefs.embeds)}
             className={cn(
               primaryButtonClass,
-              "mt-2 w-full animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none",
+              "mt-2 w-full animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none lg:ml-auto lg:flex lg:w-auto",
             )}
           >
             {t("savePreferences")}
           </button>
         )}
+
+        <button
+          type="button"
+          onClick={dismiss}
+          className="absolute right-2 top-2 inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:top-3"
+          aria-label={t("close")}
+        >
+          <X className="size-4" strokeWidth={2} aria-hidden="true" />
+        </button>
       </div>
     </div>
   );

@@ -69,7 +69,6 @@ const bundle = {
     canShare: true,
     canSetUpSigning: false,
     remoteSignEnabled: false,
-    associationOptions: [],
     esign: { connected: false, hasWebhookSecret: false },
   },
   document: archived,

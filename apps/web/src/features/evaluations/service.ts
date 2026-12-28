@@ -16,6 +16,7 @@ import {
   evaluationRubrics,
 } from "@harly/db";
 import { refreshReviewedScore } from "@/features/evaluations/score-facts";
+import { storable } from "@/lib/resume/storable";
 import { coverageOfCriteria } from "@/lib/evaluation/score-facts";
 import type { CandidateScore } from "@/lib/ai/schemas";
 import type { VerdictResult, EvaluationCriterion } from "@/lib/evaluation/verdicts";
@@ -282,8 +283,11 @@ async function ensureRubric(
 
 /** Persist the complete, reproducible evaluation atomically with its evidence. */
 export async function persistCandidateEvaluation(
-  input: PersistEvaluationInput,
+  given: PersistEvaluationInput,
 ) {
+  // A model can answer with a NUL or half a surrogate pair, which Postgres refuses.
+  const { database: executor, ...data } = given;
+  const input: PersistEvaluationInput = { ...storable(data), database: executor };
   const inputHash = hash(input.inputFingerprintSource);
   const outputHash = hash(input.result);
   const values = {

@@ -52,7 +52,8 @@ test(
       env: {
         ...process.env,
         HARLY_PROXY_MODE: "local",
-        HARLY_URL: `http://localhost:${port}`,
+        HARLY_URL: "https://careers.internal.example",
+        HARLY_PORT: String(port),
         HARLY_INITIAL_ADMIN_EMAIL: "owner@example.com",
         HARLY_ORGANIZATION: "Harly E2E",
         HARLY_RESOURCE_PROFILE: "compact",
@@ -90,7 +91,7 @@ test(
 
     const config = JSON.parse(await readFile(path.join(target, "harly.config.json"), "utf8"));
     assert.equal(config.proxyMode, "local");
-    assert.equal(config.publicUrl, `http://localhost:${port}`);
+    assert.equal(config.publicUrl, "https://careers.internal.example");
     assert.equal(config.image, "ghcr.io/vytral/harly:0.1.0");
     assert.equal(config.resourceProfile, "compact");
 

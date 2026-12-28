@@ -64,6 +64,8 @@ export default async function NoWorkspacePage() {
             {t.rich("inviteHelp", { email: session.user.email, strong: (chunks) => <span className="font-medium text-foreground">{chunks}</span> })}
           </p>
 
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">{t("removedHelp")}</p>
+
           <div className="mt-10 rounded-lg bg-muted px-4 py-3">
             <p className="text-xs text-muted-foreground">
               {t.rich("signedInAs", { email: session.user.email, strong: (chunks) => <span className="font-medium text-foreground">{chunks}</span> })}

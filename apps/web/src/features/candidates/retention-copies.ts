@@ -608,5 +608,5 @@ export async function clearCandidateCopies(
     person,
   );
   // The tables each domain of `lifecycle/` clears on its own.
-  await anonymizeDomains({ tx, workspaceId, candidateId, applicationIds, addresses, relatedIds });
+  await anonymizeDomains({ tx, workspaceId, candidateId, applicationIds, addresses, relatedIds, person });
 }

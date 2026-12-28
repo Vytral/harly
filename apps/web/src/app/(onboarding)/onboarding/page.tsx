@@ -70,14 +70,18 @@ export default async function OnboardingPage() {
     .limit(1);
   const onboardingCompletedAt = userRow?.onboardingCompletedAt ?? null;
 
-  // Already onboarded → into the app. The action that finishes onboarding also
-  // re-renders this page; redirecting then would skip the closing screen.
-  if (onboardingCompletedAt && !requestHeaders.has("next-action")) redirect("/dashboard");
-
   const context = await getWorkspaceContextOrNull({
     fallbackToFirstOrganization: true,
     enforcePolicy: false,
   });
+
+  // Already onboarded → into the app, if there is still a workspace to go to:
+  // a removed member would be sent back here forever. The action that finishes
+  // onboarding also re-renders this page; redirecting then would skip the
+  // closing screen.
+  if (onboardingCompletedAt && (context || isDemoMode()) && !requestHeaders.has("next-action")) {
+    redirect("/dashboard");
+  }
 
   const t = await getTranslations("pages.onboarding.page");
   const firstName = session.user.name?.split(" ")[0] ?? t("fallbackName");

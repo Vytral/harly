@@ -31,6 +31,9 @@ const mocks = vi.hoisted(() => {
   };
 });
 
+// Which names may be shown is read from the database; see team-mask.integration.test.ts.
+vi.mock("@/features/comms/team-mask", () => ({ teamEmailMask: async () => null }));
+
 vi.mock("@harly/db", () => {
   const makeQuery = () => {
     const q: Record<string, unknown> = {};

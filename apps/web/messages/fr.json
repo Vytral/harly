@@ -1737,7 +1737,8 @@
     "inviteHelp": "Cet espace Harly est déjà configuré. Demandez à un administrateur d'inviter <strong>{email}</strong> ; le lien vous attribuera le rôle approprié.",
     "signedInAs": "Connecté avec <strong>{email}</strong>",
     "signingOut": "Déconnexion…",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "removedHelp": "Vous aviez accès auparavant ? Un administrateur l’a retiré ou suspendu."
   },
   "accessSetup": {
     "visit": "Harly, visiter harly.dev",
@@ -2113,7 +2114,8 @@
       "sectionBenefits": "Avantages",
       "saveError": "Impossible d’enregistrer le poste. Réessayez.",
       "savedAsDraftNoPermission": "Enregistré comme brouillon. Vous n’avez pas l’autorisation de publier ; demandez à une personne qui l’a.",
-      "backToJob": "Poste"
+      "backToJob": "Poste",
+      "criteria": "Critères"
     },
     "table": {
       "search": "Rechercher des emplois…",
@@ -2913,7 +2915,8 @@
       "trashEmptyDescription": "Les candidatures supprimées apparaissent ici et peuvent être restaurées.",
       "emptyTitle": "Aucune candidature pour le moment",
       "emptyDescription": "Partagez votre page d’offres ou importez des candidatures depuis un autre ATS.",
-      "importCandidates": "Importer des candidats"
+      "importCandidates": "Importer des candidats",
+      "trashEmptyRestricted": "Pour votre rôle, seules les suppressions définitives de vos candidats qui n’ont pas pu aboutir figurent ici."
     },
     "directoryChrome": {
       "filters": "Filtres",
@@ -3900,7 +3903,8 @@
       "interviewKit": "Guide d'entretien",
       "automationRun": "Exécution d’automatisation",
       "accessExport": "Export pour une demande d'accès",
-      "jobCompare": "Comparer les candidats"
+      "jobCompare": "Comparer les candidats",
+      "evaluationReport": "Rapport d’évaluation"
     },
     "portalEmailChange": {
       "page": {
@@ -3999,6 +4003,23 @@
           "comment": "Quelque chose à ajouter ? (facultatif)",
           "commentNote": "L’équipe lit les commentaires tels quels et ce que vous écrivez peut vous identifier. N’indiquez pas de données personnelles."
         }
+      },
+      "withdraw": {
+        "validTitle": "Retirer ta candidature",
+        "validBody": "Cela clôt ta candidature au poste {job} chez {company} et annule les entretiens à venir.",
+        "validNote": "Tu ne peux pas annuler toi-même. Tu peux postuler à nouveau tant que le poste est ouvert.",
+        "submit": "Retirer ma candidature",
+        "doneTitle": "Ta candidature est retirée",
+        "doneBody": "Ta candidature au poste {job} chez {company} est close. Tu n’as rien d’autre à faire.",
+        "closedTitle": "Cette candidature est déjà close",
+        "closedBody": "Il n’y a rien à retirer pour le poste {job} chez {company}.",
+        "usedTitle": "Ce lien a déjà été utilisé",
+        "usedBody": "Chaque lien ne sert qu’une fois. Contacte {company} au sujet de ta candidature au poste {job}.",
+        "expiredTitle": "Ce lien a expiré",
+        "expiredBody": "Contacte {company} pour retirer ta candidature au poste {job}.",
+        "acceptedTitle": "Tu as accepté une offre",
+        "acceptedBody": "Pour changer cela, contacte {company} au sujet du poste {job}.",
+        "openPortal": "Ouvrir ta candidature"
       }
     },
     "notifications": {
@@ -4030,7 +4051,6 @@
   },
   "ui": {
     "cookieConsentBanner": {
-      "title": "Cookies sur ce site",
       "message": "Ce site n’utilise que les cookies nécessaires à son fonctionnement. Les vidéos, cartes et autres contenus intégrés par cette organisation restent désactivés tant que vous ne les autorisez pas.",
       "policyLinks": "{message} <cookiePolicy>Politique relative aux cookies</cookiePolicy> et <privacyPolicy>Politique de confidentialité</privacyPolicy>.",
       "acceptAll": "Tout accepter",
@@ -5177,7 +5197,8 @@
           },
           "noAccess": "{count, plural, one {# personne ne pouvait pas ouvrir le dossier et a été écartée.} other {# personnes ne pouvaient pas ouvrir le dossier et ont été écartées.}}",
           "withheld": "{count, plural, one {# personne ne l’a pas reçu : le texte contient des critères privés ou les conditions d’une offre qu’elle ne peut pas voir.} other {# personnes ne l’ont pas reçu : le texte contient des critères privés ou les conditions d’une offre qu’elles ne peuvent pas voir.}}"
-        }
+        },
+        "runExpired": "Inachevée : cette exécution est restée en attente plus de trois jours ; Harly y a mis fin sans exécuter les étapes restantes. Relancez-la si vous en avez encore besoin."
       },
       "dryRunPanel": {
         "triggerLabel": "Déclencheur :",
@@ -5885,6 +5906,10 @@
           "other": {
             "what": "L’étape a échoué.",
             "fix": "Vérifiez la fiche et les réglages de l’étape, puis relancez. Le code aide votre administrateur à le retrouver dans les journaux."
+          },
+          "expired": {
+            "what": "L’exécution est restée inachevée plus de trois jours ; Harly y a mis fin sans faire le reste.",
+            "fix": "Rien d’autre n’a été envoyé. Si vous en avez encore besoin, relancez-la."
           }
         },
         "retry": {
@@ -6572,6 +6597,7 @@
       },
       "CandidateFileUpload": {
         "copies": "{count, plural, one {# exemplaire} other {# exemplaires}}",
+        "couldNotBeRead": "Lecture impossible",
         "unknownSize": "Taille inconnue",
         "download": "Télécharger",
         "previewFor": "Aperçu de {file}",
@@ -8658,7 +8684,9 @@
           "archivedSkipped": "{archived} archivé(s), {skipped} ignoré(s) (conservation légale)"
         },
         "moreActions": "Plus d’actions",
-        "ownerLabel": "Propriétaire : {name}"
+        "ownerLabel": "Propriétaire : {name}",
+        "loadMore": "Charger plus",
+        "couldNotLoad": "Impossible de charger d’autres documents."
       },
       "documentsWorkspaceTabs": {
         "label": "Espace documents",
@@ -12376,7 +12404,13 @@
         "memberColumn": "Membre",
         "roleOf": "Rôle de {name}",
         "actionsColumn": "Actions",
-        "clearFilters": "Effacer les filtres"
+        "clearFilters": "Effacer les filtres",
+        "newInviteLinkTitle": "Créer un nouveau lien d’invitation ?",
+        "newInviteLinkBody": "Le lien d’invitation partagé fonctionne toujours. {name}, ou toute personne qui le possède, peut l’utiliser pour revenir.",
+        "newInviteLinkConfirm": "Créer un nouveau lien",
+        "newInviteLinkKeep": "Garder ce lien",
+        "newInviteLinkDone": "Nouveau lien créé. L’ancien ne fonctionne plus.",
+        "newInviteLinkFailed": "Impossible de créer un nouveau lien."
       },
       "modelCombobox": {
         "searchPlaceholder": "Rechercher un modèle ou saisir un identifiant…",
@@ -12885,6 +12919,49 @@
         "turnedOn": "Les agendas sont désormais consultés.",
         "turnedOff": "Les agendas ne sont plus consultés et ce qui a été lu est supprimé.",
         "failed": "Enregistrement impossible."
+      },
+      "disconnectConfirm": {
+        "confirm": "Déconnecter",
+        "captcha": {
+          "title": "Déconnecter CAPTCHA ?",
+          "body": "Les formulaires de candidature de cet espace ne demandent plus ce CAPTCHA. Les clés enregistrées sont conservées."
+        },
+        "discord": {
+          "title": "Déconnecter Discord ?",
+          "body": "Harly ne publie plus sur Discord. Le webhook enregistré est conservé."
+        },
+        "docuseal": {
+          "title": "Déconnecter DocuSeal ?",
+          "body": "Les offres ne peuvent plus être envoyées à signer via DocuSeal et repartent par e-mail. Harly n’est plus informé des documents déjà envoyés. L’adresse et les clés enregistrées sont supprimées."
+        },
+        "googleCalendar": {
+          "title": "Déconnecter Google ?",
+          "body": "Harly ne crée plus d’événements Google Agenda ni de liens Meet, et les changements apportés aux entretiens déjà planifiés n’arrivent plus chez Google."
+        },
+        "jitsi": {
+          "title": "Déconnecter Jitsi ?",
+          "body": "Les nouveaux entretiens n’ont pas de lien Jitsi. Les liens déjà envoyés continuent de fonctionner."
+        },
+        "microsoft": {
+          "title": "Déconnecter Microsoft ?",
+          "body": "Harly ne crée plus d’événements Outlook ni de réunions Teams, et les changements apportés aux entretiens déjà planifiés n’arrivent plus chez Microsoft. Les notifications Outlook s’arrêtent."
+        },
+        "slack": {
+          "title": "Déconnecter Slack ?",
+          "body": "Harly ne publie plus sur Slack. La connexion, le canal et les événements choisis sont supprimés."
+        },
+        "teams": {
+          "title": "Déconnecter les notifications Teams ?",
+          "body": "Harly ne publie plus dans le canal Teams. Le webhook enregistré est conservé."
+        },
+        "telegram": {
+          "title": "Déconnecter Telegram ?",
+          "body": "Harly n’envoie plus rien sur Telegram. Le jeton du bot, la conversation et les événements choisis sont supprimés."
+        },
+        "zoom": {
+          "title": "Déconnecter Zoom ?",
+          "body": "Harly ne crée plus de réunions Zoom, et les changements apportés aux entretiens déjà planifiés n’arrivent plus chez Zoom."
+        }
       }
     },
     "search": {
@@ -13223,7 +13300,7 @@
         },
         "share": {
           "label": "Autoriser Harly à vérifier quand je suis occupé dans mon agenda Google ou Outlook",
-          "hint": "Seuls le début et la fin sont lus. Désactivé, Harly n’utilise aucun de vos agendas pour proposer des créneaux aux candidats, y compris votre flux d’agenda privé. Les collègues qui vous planifient à la main sont toujours avertis par ce flux.",
+          "hint": "Seules les heures de début et de fin sont lues. Désactivée, cette option empêche Harly de lire votre agenda Google ou Outlook. Un flux d’agenda privé que vous avez ajouté reste utilisé ; retirez-le pour que cela cesse.",
           "workspaceOff": "Votre espace de travail ne consulte actuellement aucun agenda via sa connexion.",
           "notShared": "{name} ne partage pas son agenda."
         }
@@ -13396,7 +13473,9 @@
           "harly_only_unreadable": "agenda illisible : demandez à la personne de partager ses disponibilités avec le compte connecté ou d’ajouter un flux d’agenda",
           "held_back": "aucun créneau tant que l’agenda reste illisible"
         },
-        "calendarNotShared": "ne partage pas son agenda"
+        "calendarNotShared": "ne partage pas son agenda",
+        "movedSinceInvited": "A changé d’étape depuis l’envoi de cette invitation.",
+        "jobClosed": "Le poste est fermé : ce lien ne permet plus de réserver."
       },
       "dialog": {
         "tabsLabel": "Mode de planification",
@@ -15835,7 +15914,15 @@
         "application": "Ouvrir la candidature",
         "interview": "Ouvrir les entretiens",
         "offer": "Ouvrir les offres"
-      }
+      },
+      "cancel": "Annuler l’e-mail",
+      "cancelTitle": "Annuler cet e-mail ?",
+      "cancelBody": "La personne candidate ne recevra pas cette information d’étape. Son étape ne change pas.",
+      "cancelConfirm": "Annuler l’e-mail",
+      "keep": "Le conserver",
+      "cancelDone": "E-mail annulé",
+      "cancelledBy": "Annulé par {name} le {date}",
+      "cancelledOn": "Annulé le {date}"
     },
     "talentConsent": {
       "consentText": "{company} peut conserver mon profil et me contacter pour d’autres postes pendant {months, plural, one {# mois} other {# mois}}. Je peux retirer cet accord à tout moment.",
@@ -15938,6 +16025,61 @@
         "not_found": "Cette candidature n'est plus disponible.",
         "failed": "La décision n'a pas pu être enregistrée. Réessayez."
       }
+    },
+    "jobs": {
+      "criteriaPrompt": {
+        "title": "Décidez ce que vous allez évaluer",
+        "body": "Ce poste est publié sans critères : Harly note d’après ses mots-clés, son niveau et la formation.",
+        "action": "Définir les critères",
+        "dismiss": "Ignorer"
+      }
+    },
+    "decisionNote": {
+      "label": "Consigner votre décision (facultatif)",
+      "help": "Pourquoi vous avez décidé ainsi. Conservé avec la candidature pour votre équipe ; la personne candidate ne le voit jamais. Laissez vide pour ne rien consigner.",
+      "notRecorded": "C’est fait, mais la décision n’a pas été consignée. Vous pouvez le faire depuis Comparer.",
+      "notRecordedHidden": "C’est fait, mais la décision n’a pas été consignée : envoyez d’abord votre évaluation, puis consignez-la depuis Comparer."
+    },
+    "evaluationMonitoring": {
+      "title": "Comportement des évaluations",
+      "subtitle": "Totaux des évaluations automatiques d’un poste, par version des critères. Aucun chiffre portant sur moins de {min} personnes n’est affiché.",
+      "back": "Rapports",
+      "job": "Poste",
+      "show": "Afficher",
+      "emptyTitle": "Aucune évaluation à présenter pour le moment",
+      "emptyDescription": "Le rapport se remplit dès que des candidatures à un poste ont été évaluées.",
+      "heldBack": "{count, plural, one {# évaluation est écartée tant que vous n’avez pas envoyé votre propre avis.} other {# évaluations sont écartées tant que vous n’avez pas envoyé votre propre avis.}}",
+      "byVersion": "Par version des critères",
+      "version": "Version",
+      "versionName": "Version {version}",
+      "unpublished": "Sans critères publiés",
+      "evaluated": "Personnes évaluées",
+      "tooFew": "Moins de {min}",
+      "noScore": "Sans note",
+      "coverage": "Couverture moyenne des preuves",
+      "insufficient": "Preuves insuffisantes",
+      "agreement": "Accord avec les recruteurs en entretien",
+      "overridden": "Verdicts modifiés par une personne",
+      "byRules": "Notées par des règles fixes",
+      "fellBack": "Exécutions d’IA remplacées par les règles",
+      "scores": "Notes",
+      "verdictsTitle": "Verdicts par critère",
+      "criterion": "Critère",
+      "agreementHint": "L’accord compare rempli ou non rempli avec la note moyenne des intervieweurs pour le même critère, au-dessus ou au-dessous du milieu de l’échelle.",
+      "reviewsTitle": "Relectures par une personne",
+      "passTitle": "Jusqu’où est allée chaque recommandation",
+      "recommendation": "Recommandation",
+      "people": "Personnes",
+      "reachedInterview": "Arrivées en entretien",
+      "notShown": "Non affiché",
+      "disclaimer": "Ce sont des décomptes descriptifs, et non la constatation d’un biais ou de son absence. Un tiret signifie que le chiffre porterait sur moins de {min} personnes, ou permettrait d’en déduire un qui le ferait.",
+      "reviewKinds": {
+        "confirmed": "Confirmés",
+        "raised": "Relevés",
+        "lowered": "Abaissés",
+        "other": "Autre changement"
+      },
+      "open": "Comportement des évaluations"
     }
   },
   "labels": {
@@ -16245,7 +16387,8 @@
               "rejectionReasonCode": "Code du motif de refus",
               "rejectionNote": "Note de refus (interne)",
               "sendEmail": "Envoyer au candidat l’e-mail de refus",
-              "withoutOfferReason": "Motif d’embauche sans offre acceptée"
+              "withoutOfferReason": "Motif d’embauche sans offre acceptée",
+              "candidateEmail": "E-mail à la personne candidate"
             },
             "options": {
               "toStageKind": {
@@ -16257,6 +16400,11 @@
                 "rejected": "Refusé (refuse le candidat)",
                 "withdrawn": "Retiré",
                 "custom": "Personnalisé"
+              },
+              "candidateEmail": {
+                "rule": "Suivre la règle de l’étape",
+                "send": "Envoyer",
+                "skip": "Ne pas envoyer"
               }
             },
             "placeholders": {
@@ -17212,7 +17360,8 @@
         "interviewEffectsFailed": "La réservation n’a pas pu être finalisée",
         "offerRequestCreated": "Demande du candidat sur l’offre",
         "offerRequestAnswered": "Demande sur l’offre traitée",
-        "humanReviewRequested": "A demandé qu'une personne examine sa candidature"
+        "humanReviewRequested": "A demandé qu'une personne examine sa candidature",
+        "importedFrom": "Importé depuis {system} dans {job}"
       },
       "origin": {
         "review": "File de révision",
@@ -18292,6 +18441,22 @@
       "humanReviewRequested": {
         "title": "{job} : une personne demande un examen humain",
         "body": "Une tâche vous attend."
+      },
+      "evaluationRunFinished": {
+        "title": "Évaluation terminée pour {job}",
+        "body": "{count, plural, one {# candidature évaluée} other {# candidatures évaluées}}, {failed} en échec."
+      },
+      "importReadyToReview": {
+        "title": "Import prêt à vérifier",
+        "body": "{count, plural, one {# personne trouvée} other {# personnes trouvées}}. Rien n’est écrit tant que vous ne l’avez pas lancé."
+      },
+      "feedbackAllSubmitted": {
+        "title": "Tous les retours sont là pour {candidateName}",
+        "body": "Pour {job}."
+      },
+      "feedbackAllSubmittedHidden": {
+        "title": "Tous les retours sont là pour une candidature",
+        "body": "Pour {job}."
       }
     },
     "onboarding": {
@@ -18451,7 +18616,12 @@
         "direct_apply": "Candidature directe",
         "internal": "Interne",
         "email": "E-mail",
-        "event": "Événement"
+        "event": "Événement",
+        "ashby_import": "Importé depuis Ashby",
+        "greenhouse_import": "Importé depuis Greenhouse",
+        "join_import": "Importé depuis JOIN",
+        "lever_import": "Importé depuis Lever",
+        "workable_import": "Importé depuis Workable"
       }
     }
   },
@@ -19691,7 +19861,8 @@
           "invalidAnswer": "L’une des réponses d’auto-identification n’est pas une option valide."
         },
         "jobClosed": "Cette offre n’accepte plus de candidatures : rien n’a été envoyé.",
-        "formChanged": "Le formulaire a changé pendant que la page était ouverte : rien n’a été envoyé. Rechargez la page : votre saisie est conservée sur cet appareil, sauf si vous l’avez désactivé."
+        "formChanged": "Le formulaire a changé pendant que la page était ouverte : rien n’a été envoyé. Rechargez la page : votre saisie est conservée sur cet appareil, sauf si vous l’avez désactivé.",
+        "replyWithin": "{company} répond généralement sous {days, plural, one {# jour} other {# jours}}."
       },
       "validation": {
         "urlInvalid": "Saisissez une URL valide.",

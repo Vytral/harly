@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
-import { LanguageSelector } from "@/i18n/LanguageSelector";
+import { CandidateLanguageSelector } from "@/i18n/LanguageSelector";
 import { BookingPage } from "@/features/scheduling/BookingPage";
 import { loadPublicInvitation } from "@/features/scheduling/public";
 import { NOINDEX_METADATA } from "@/lib/seo/noindex";
@@ -22,7 +22,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ token
     <main className="min-h-screen bg-background px-4 py-6 sm:py-12">
       <div className="mx-auto w-full max-w-xl space-y-4">
         <div className="flex justify-end">
-          <LanguageSelector variant="compact" />
+          <CandidateLanguageSelector />
         </div>
         <BookingPage token={token} initial={invitation} />
       </div>

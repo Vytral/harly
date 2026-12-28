@@ -34,11 +34,12 @@ import { getTranslations } from "@/i18n/server";
 import { interpolateTemplate, interpolateTemplateHtml, type TemplateValues } from "@/features/email-templates/interpolate";
 import { templateHtmlToPlainText } from "@/features/email-templates/plain-text";
 import { sanitizeTemplateHtml } from "@/features/email-templates/template-html.server";
-import { actorHasPermission as viewerHasPermission, type WorkspaceSearchActor } from "@/features/search/scope";
+import type { WorkspaceSearchActor } from "@/features/search/scope";
 import { getWorkspaceCalStatus } from "@/lib/cal/config";
 import { getWorkspaceChatConfig } from "@/lib/notify/config";
 import { getWorkspaceSlackConfig } from "@/lib/slack/config";
 import { getWorkspaceTelegramConfig } from "@/lib/telegram/config";
+import { seesOfferTerms } from "@/features/workspaces/connection-view";
 
 import { ACTION_ENTRIES } from "../catalog/generated";
 import type { AutomationTarget } from "../catalog/define";
@@ -777,7 +778,7 @@ export async function explainAction(
     }
   }
 
-  const mayReadOffers = viewerHasPermission(env.viewer, "offers:manage");
+  const mayReadOffers = seesOfferTerms(env.viewer.permissions);
   let values: TemplateValues | null = env.synthetic;
   const templateValues = async () => {
     if (!values) {

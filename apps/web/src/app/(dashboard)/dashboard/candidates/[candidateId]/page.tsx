@@ -1,3 +1,4 @@
+import { UNREADABLE } from "@/lib/resume/reading-status";
 import type { Route } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -531,6 +532,7 @@ export default async function CandidateDetailPage({
                 ...file,
                 parsedSkills: Array.isArray(file.parsedSkills) ? file.parsedSkills : [],
                 parsedAt: file.parsedAt?.toISOString() ?? null,
+                unreadable: file.readingStatus === UNREADABLE,
                 createdAt: file.createdAt.toISOString(),
               }))}
               relatedDocuments={relatedDocuments}

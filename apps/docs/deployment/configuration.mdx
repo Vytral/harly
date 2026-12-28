@@ -152,6 +152,16 @@ anonymous `GetObject`, and public CDN origins. Harly serves resumes through an
 authenticated application route with `Cache-Control: private, no-store`; do not
 configure a public CDN path for `workspaces/*/resumes/*`.
 
+### Where pictures load from
+
+Harly sends a second, report-only Content-Security-Policy. It blocks nothing:
+the browser console shows what a stricter policy would refuse. For pictures
+(`img-src`) it lists this installation, the storage you configured above
+(`S3_PUBLIC_URL`, or the bucket's own address), Gravatar, GitHub, the profile
+picture hosts of the sign-in providers and the integration logos. Public career
+pages may show pictures from any `https` address, because a workspace can link
+its own.
+
 ## Scheduler and metrics
 
 The scheduler authenticates private cron routes using `CRON_SECRET`. Harly
@@ -191,6 +201,10 @@ override any value in `.env`.
 | `compact` | Free RAM < 3 GB | 1024 MB | 384 MB | 192 MB | 128 MB |
 | `standard` | Free RAM 3–5 GB | 1536 MB | 768 MB | 256 MB | 256 MB |
 | `performance` | Free RAM 5 GB or more | 3072 MB | 1536 MB | 512 MB | 256 MB |
+
+PDF and Word files are read one at a time in a separate process inside the app
+container, which is stopped when it passes 512 MB or 6 seconds. The file is
+then kept, but its text is not read.
 
 Override individual limits in `.env`:
 
