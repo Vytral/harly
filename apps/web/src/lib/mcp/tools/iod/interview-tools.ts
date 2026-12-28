@@ -29,10 +29,7 @@ import {
 } from "./format";
 import { queryInterviewById, queryInterviews, queryScorecards } from "./queries";
 import { operationPermission } from "@/features/workspaces/operation-permissions";
-import { SchedulingError } from "@/features/scheduling/access";
-import { createInvitation, listInvitations, revokeInvitation } from "@/features/scheduling/invitations";
-import type { InvitationView } from "@/features/scheduling/invitation-shared";
-import { listTemplates } from "@/features/scheduling/templates";
+import type { InvitationView, SchedulingErrorCode } from "@/features/scheduling/invitation-shared";
 
 const INTERVIEW_TYPES = ["screening", "culture_fit", "technical", "onsite", "final"] as const;
 const INTERVIEW_MODES = ["video", "phone", "onsite"] as const;
@@ -81,7 +78,7 @@ async function interviewAccessible(interviewId: string, permission: "interviews:
   }
 }
 
-const INVITATION_ERRORS: Record<SchedulingError["code"], [string, ConstructorParameters<typeof McpToolError>[1]]> = {
+const INVITATION_ERRORS: Record<SchedulingErrorCode, [string, ConstructorParameters<typeof McpToolError>[1]]> = {
   forbidden: ["Managing interviews is required.", "forbidden"],
   not_found: ["Not found.", "not_found"],
   invalid: ["Those times or rules are not valid.", "invalid_input"],
@@ -92,9 +89,23 @@ const INVITATION_ERRORS: Record<SchedulingError["code"], [string, ConstructorPar
   slot_taken: ["One of those times is no longer free.", "conflict"],
 };
 
-async function scheduling<T>(work: Promise<T>): Promise<T> {
+/**
+ * Loaded when a tool runs: listing the tools must not load the scheduling
+ * domain and its database tables.
+ */
+async function scheduling<T>(
+  work: (domain: {
+    invitations: typeof import("@/features/scheduling/invitations");
+    templates: typeof import("@/features/scheduling/templates");
+  }) => Promise<T>,
+): Promise<T> {
+  const [invitations, templates, { SchedulingError }] = await Promise.all([
+    import("@/features/scheduling/invitations"),
+    import("@/features/scheduling/templates"),
+    import("@/features/scheduling/access"),
+  ]);
   try {
-    return await work;
+    return await work({ invitations, templates });
   } catch (error) {
     if (error instanceof SchedulingError) throw new McpToolError(...INVITATION_ERRORS[error.code]);
     throw error;
@@ -609,7 +620,9 @@ export const interviewTools = [
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     input: z.object({}),
     async run(_input, ctx) {
-      const templates = await scheduling(listTemplates({ workspaceId: ctx.workspaceId, actorUserId: ctx.userId }));
+      const templates = await scheduling(({ templates: domain }) =>
+        domain.listTemplates({ workspaceId: ctx.workspaceId, actorUserId: ctx.userId }),
+      );
       return {
         interviewTypes: templates.map(({ id, name, rules }) => ({
           templateId: id,
@@ -637,8 +650,8 @@ export const interviewTools = [
       sendEmail: z.boolean().default(true).describe("False: the user shares the link from the candidate page."),
     }),
     async run(input, ctx) {
-      const { invitation, created, emailSent } = await scheduling(
-        createInvitation(
+      const { invitation, created, emailSent } = await scheduling(({ invitations }) =>
+        invitations.createInvitation(
           { workspaceId: ctx.workspaceId, actorUserId: ctx.userId },
           {
             applicationId: input.applicationId,
@@ -671,7 +684,9 @@ export const interviewTools = [
       applicationId: z.string().optional().describe("Only this application."),
     }),
     async run(input, ctx) {
-      const views = await scheduling(listInvitations({ workspaceId: ctx.workspaceId, actorUserId: ctx.userId }, input));
+      const views = await scheduling(({ invitations }) =>
+        invitations.listInvitations({ workspaceId: ctx.workspaceId, actorUserId: ctx.userId }, input),
+      );
       return { invitations: views.slice(0, 50).map(serializeInvitation), total: views.length };
     },
   }),
@@ -687,7 +702,9 @@ export const interviewTools = [
     input: z.object({ invitationId: idField("Invitation id", "interview_invitations_list") }),
     async run(input, ctx) {
       return serializeInvitation(
-        await scheduling(revokeInvitation({ workspaceId: ctx.workspaceId, actorUserId: ctx.userId }, input.invitationId)),
+        await scheduling(({ invitations }) =>
+          invitations.revokeInvitation({ workspaceId: ctx.workspaceId, actorUserId: ctx.userId }, input.invitationId),
+        ),
       );
     },
   }),

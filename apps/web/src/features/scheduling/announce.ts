@@ -3,7 +3,7 @@ import "server-only";
 import type { db } from "@harly/db";
 
 import { publishPersistedDomainEvents, type PersistedDomainEvent } from "@/server/events/emit";
-import { emitWebhookEvent, webhookOptionsAfterPersist } from "@/server/webhooks/emit";
+import { emitWebhookEvent } from "@/server/webhooks/emit";
 import { isWebhookEvent } from "@/server/webhooks/events";
 
 /**
@@ -19,7 +19,9 @@ export async function forwardInvitationEvents(
   for (const event of events) {
     if (!event.eventName.startsWith("interview_invitation.") || !isWebhookEvent(event.eventName)) continue;
     await emitWebhookEvent(event.workspaceId, event.eventName, event.payload, {
-      ...webhookOptionsAfterPersist(event),
+      skipDomainEvent: true,
+      eventId: event.eventId,
+      actorId: event.actorId,
       quiet: true,
       database,
     });
