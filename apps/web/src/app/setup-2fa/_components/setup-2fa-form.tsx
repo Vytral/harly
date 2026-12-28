@@ -7,6 +7,7 @@ import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "@/lib/notification-island/toast";
 import { copyText } from "@/lib/utils";
+import { PasskeyQuickSetup } from "@/features/security/PasskeyQuickSetup";
 
 import { authClient } from "@harly/auth/client";
 import { Button } from "@/components/ui/button";
@@ -173,6 +174,8 @@ export function Setup2FAForm() {
           {isPending && <SpinnerIcon className="mr-1.5 size-4" />}
           {t("continue")}
         </Button>
+        {/* Members who sign in by email link or SSO may have no password. */}
+        <PasskeyQuickSetup />
       </div>
     );
   }
