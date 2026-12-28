@@ -20,13 +20,21 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { setLocale } from "./actions";
+import { setCandidateLocale, setLocale } from "./actions";
 import { localeNativeNames, locales } from "./config";
 
 const names: Record<string, string> = localeNativeNames;
 
 export function LanguageSelector({ variant = "card" }: { variant?: "card" | "compact" }) {
-  return variant === "compact" ? <CompactLanguageSelector /> : <LanguageCard />;
+  return variant === "compact" ? <CompactLanguageSelector save={setLocale} /> : <LanguageCard />;
+}
+
+/**
+ * The same control on the portal and on pages opened from a personal link.
+ * `collapse` leaves the icon alone on phones, for a header with little room.
+ */
+export function CandidateLanguageSelector({ collapse = false }: { collapse?: boolean }) {
+  return <CompactLanguageSelector save={setCandidateLocale} collapse={collapse} />;
 }
 
 /**
@@ -34,7 +42,13 @@ export function LanguageSelector({ variant = "card" }: { variant?: "card" | "com
  * language icon, the current language and its chevron, opening a short menu.
  * The language applies as soon as it is picked.
  */
-function CompactLanguageSelector() {
+function CompactLanguageSelector({
+  save,
+  collapse = false,
+}: {
+  save: (locale: string) => Promise<void>;
+  collapse?: boolean;
+}) {
   const t = useTranslations("language");
   const locale = useLocale();
   const router = useRouter();
@@ -46,7 +60,7 @@ function CompactLanguageSelector() {
     setError(false);
     startTransition(async () => {
       try {
-        await setLocale(next);
+        await save(next);
         router.refresh();
       } catch {
         setError(true);
@@ -63,7 +77,7 @@ function CompactLanguageSelector() {
           className="group inline-flex h-8 items-center gap-1.5 rounded-full border border-hairline bg-pure-snow/70 pl-2.5 pr-2 text-small font-medium text-soft-ink transition-colors hover:border-mist-border hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-mist-border data-[state=open]:text-near-ink disabled:opacity-60"
         >
           <Languages className="size-4" aria-hidden />
-          <span>{names[locale] ?? locale}</span>
+          <span className={collapse ? "max-sm:hidden" : undefined}>{names[locale] ?? locale}</span>
           <ChevronDown
             className="size-3.5 transition-transform group-data-[state=open]:rotate-180"
             aria-hidden

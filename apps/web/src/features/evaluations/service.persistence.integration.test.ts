@@ -170,6 +170,22 @@ integration("evaluation persistence round trip", () => {
     expect((revisions.at(-1)?.snapshot as { score?: number }).score).toBe(77);
   });
 
+  it("saves what a model answered with characters the database refuses", async () => {
+    fixture ??= await createPipelineFixture();
+    const stage = Object.values(fixture.stages)[0];
+    const { applicationId, candidateId } = await fixture.addApplication({ stageId: stage!.id });
+    const { base, result } = evaluationInput({ id: applicationId, workspaceId: fixture.workspaceId, candidateId, jobId: fixture.jobId });
+
+    const saved = await persistCandidateEvaluation({
+      ...base,
+      result: { ...result, summary: "Solid\u0000 work \ud800here", strengths: ["Py\u0000thon"] },
+      candidateFactsSnapshot: { schemaVersion: 2, rawText: "Py\u0000thon" },
+    });
+
+    const [row] = await db.select().from(aiEvaluations).where(eq(aiEvaluations.id, saved.id));
+    expect(row).toMatchObject({ summary: "Solid work here", strengths: ["Python"] });
+  });
+
   it("records one timeline entry per distinct evaluation, with the stored score", async () => {
     fixture ??= await createPipelineFixture();
     const stage = Object.values(fixture.stages)[0];

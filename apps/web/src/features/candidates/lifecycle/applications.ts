@@ -1,4 +1,13 @@
+import "server-only";
+
+import { and, asc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
+
 import {
+  applicationAnswers,
+  applicationQuestions,
+  applications,
+  applicationStageHistory,
+  db,
   interviewFeedbackRequests,
   interviewParticipants,
   interviews,
@@ -6,16 +15,9 @@ import {
   jobStages,
   offerApprovals,
   offers,
-  applicationStageHistory,
-  applications,
 } from "@harly/db";
+
 import { tableSection } from "./access-section";
-import "server-only";
-
-import { and, eq, inArray, sql } from "drizzle-orm";
-
-import { applicationAnswers, applicationQuestions, db } from "@harly/db";
-
 import { byRetention, cascade, excluded, handled, type CandidateLifecycle } from "./contract";
 
 const FOLLOWS = excluded("has no candidate column: it moves with its application");
@@ -52,7 +54,7 @@ export const applicationsLifecycle: CandidateLifecycle = {
       merge: handled,
       anonymize: byRetention,
       erase: cascade("interviews_candidate_id_candidates_id_fk"),
-      export: excluded("internal record; the candidate's invitations are exported"),
+      export: handled,
       accessExport: handled,
     },
     interview_syncs: {
@@ -115,7 +117,24 @@ export const applicationsLifecycle: CandidateLifecycle = {
         (select count(*) from moved_interviews) as interviews
     `);
   },
-  async export({ workspaceId, applicationIds, applications: visible }) {
+  async export({ workspaceId, candidateId, applicationIds, applications: visible }) {
+    // Of the team's interview records, only what the candidate said themselves.
+    const asked = await db
+      .select({
+        applicationId: interviews.applicationId,
+        confirmedAt: interviews.candidateConfirmedAt,
+        rescheduleRequestedAt: interviews.rescheduleRequestedAt,
+        rescheduleRequestNote: interviews.rescheduleRequestNote,
+      })
+      .from(interviews)
+      .where(
+        and(
+          eq(interviews.workspaceId, workspaceId),
+          eq(interviews.candidateId, candidateId),
+          or(isNotNull(interviews.candidateConfirmedAt), isNotNull(interviews.rescheduleRequestedAt)),
+        ),
+      )
+      .orderBy(asc(interviews.createdAt), asc(interviews.id));
     const answers = applicationIds.length
       ? await db
           .select({
@@ -147,6 +166,7 @@ export const applicationsLifecycle: CandidateLifecycle = {
       byApplication.set(answer.applicationId, list);
     }
     return {
+      interviewResponses: asked,
       applications: visible.map((application) => ({
         ...application,
         // Internal: the portal names a step by what it means, never by its id.

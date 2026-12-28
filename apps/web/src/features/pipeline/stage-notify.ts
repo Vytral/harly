@@ -246,6 +246,7 @@ export async function cancelScheduledStageEmail(input: {
     .set({
       status: "cancelled",
       lastError: CANCELLED_BY_TEAM_NOTE,
+      payload: stoppedBy(input.actor.userId),
       nextRetryAt: null,
       updatedAt: new Date(),
     })
@@ -274,6 +275,10 @@ export async function cancelScheduledStageEmail(input: {
 }
 
 const CANCELLED_BY_TEAM_NOTE = "Cancelled by a teammate before it was sent.";
+
+/** Kept on the row, so the communications log can say who stopped it and when. */
+const stoppedBy = (userId: string | null | undefined) =>
+  sql`coalesce(${emailOutbox.payload}, '{}'::jsonb) || jsonb_build_object('cancelledBy', ${userId ?? null}::text, 'cancelledAt', ${new Date().toISOString()}::text)`;
 
 /**
  * "Don't send" for the emails of one move, by the ids the move returned. All or
@@ -323,6 +328,7 @@ export async function cancelMoveEmails(input: {
     .set({
       status: "cancelled",
       lastError: CANCELLED_BY_TEAM_NOTE,
+      payload: stoppedBy(actor.userId),
       nextRetryAt: null,
       updatedAt: new Date(),
     })

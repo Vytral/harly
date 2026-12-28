@@ -39,6 +39,7 @@ export type WithdrawResult =
     };
 
 type Reader = Pick<typeof db, "select">;
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** Off unless the workspace chose it (unset reads as before 0.7: off). */
 export async function candidateWithdrawalEnabled(workspaceId: string): Promise<boolean> {
@@ -110,7 +111,7 @@ async function candidateSigned(
   return Boolean(row);
 }
 
-async function ownApplication(principal: PortalPrincipal, applicationId: string) {
+export async function ownApplication(principal: PortalPrincipal, applicationId: string) {
   const [row] = await db
     .select({
       id: applications.id,
@@ -146,16 +147,29 @@ async function ownApplication(principal: PortalPrincipal, applicationId: string)
   return row ?? null;
 }
 
+type Application = NonNullable<Awaited<ReturnType<typeof ownApplication>>>;
+type Refusal = Extract<WithdrawResult, { ok: false }>;
+
+export type PreparedWithdrawal = {
+  principal: PortalPrincipal;
+  application: Application;
+  reasonCode: WithdrawReason | null;
+  note: string;
+};
+
+type Applied =
+  | { result: WithdrawResult; followUp?: undefined }
+  | { result: WithdrawResult; followUp: () => Promise<void> };
+
 /**
- * The candidate takes their application back. Upcoming interviews are cancelled,
- * an open offer is closed, queued email and waiting automation steps stop. Only
- * the company can reopen it. A rejection they have not been told about is
- * treated like any application in progress: same checks, same answer.
+ * What a withdrawal asks before its transaction: the workspace's choice, whose
+ * application it is, what they see of it, their daily limit and what the
+ * signature provider says. A result means there is nothing to apply.
  */
-export async function withdrawOwnApplication(
+export async function prepareWithdrawal(
   principal: PortalPrincipal,
   input: { applicationId: string; reasonCode: WithdrawReason | null; note: string },
-): Promise<WithdrawResult> {
+): Promise<PreparedWithdrawal | WithdrawResult> {
   const { workspaceId, candidateId } = principal;
   const { applicationId, reasonCode } = input;
   const note = input.note.replaceAll("\u0000", "").trim().slice(0, WITHDRAW_NOTE_MAX_LENGTH);
@@ -183,80 +197,94 @@ export async function withdrawOwnApplication(
     if (signature === "signed") return { ok: false, reason: "signing" };
     if (signature === "unknown") return { ok: false, reason: "try_again" };
   }
+  return { principal, application, reasonCode, note };
+}
 
-  type Outcome =
-    | { result: WithdrawResult; applied?: undefined }
-    | { result: WithdrawResult; applied: AppliedTransition; rejectionPending: boolean };
-  let outcome: Outcome;
+/**
+ * The withdrawal itself, in the caller's transaction. `followUp` tells the team
+ * and runs the transition's effects: call it once that transaction committed.
+ */
+export async function applyWithdrawal(
+  tx: Tx,
+  { principal, application, reasonCode, note }: PreparedWithdrawal,
+): Promise<Applied> {
+  const { workspaceId } = principal;
+  const applicationId = application.id;
+  const refuse = (reason: Refusal["reason"]): Applied => ({ result: { ok: false, reason } });
+  const [locked] = await tx
+    .select({ status: applications.status })
+    .from(applications)
+    .where(and(eq(applications.id, applicationId), eq(applications.workspaceId, workspaceId)))
+    .for("update");
+  if (!locked) return refuse("unavailable");
+  if (locked.status === "withdrawn") return { result: { ok: true } };
+  const rejectionPending =
+    locked.status === "rejected" &&
+    (await rejectionNotices(workspaceId, [applicationId], tx)).get(applicationId)?.held === true;
+  if (locked.status !== "active" && !rejectionPending) return refuse("changed");
+  if (await hasAcceptedOffer(workspaceId, applicationId, tx)) return refuse("accepted_offer");
+  const envelopes = (await sentOffers(workspaceId, applicationId, tx)).flatMap((offer) =>
+    offer.signatureEnvelopeRefId ? [offer.signatureEnvelopeRefId] : [],
+  );
+  if (await candidateSigned(workspaceId, envelopes, application.email, tx)) return refuse("signing");
+
+  const applied = await applyTransitionInTx(tx, {
+    workspaceId,
+    applicationId,
+    actorUserId: null,
+    transition: { kind: "withdraw" },
+    source: { surface: "portal" },
+    extras: {
+      activity: {
+        via: "candidate",
+        ...(reasonCode ? { reasonCode } : {}),
+        ...(note ? { note } : {}),
+        ...(rejectionPending ? { rejectionPending: true } : {}),
+      },
+      withdrawnPayload: { via: "candidate", reasonCode },
+    },
+  });
+  await cancelPendingApplicationEmails(
+    {
+      workspaceId,
+      applicationId,
+      kinds: [...APPLICATION_STATE_EMAIL_KINDS, "automation.email"],
+      note: "Cancelled: the candidate withdrew the application.",
+    },
+    tx,
+  );
+  return {
+    result: { ok: true },
+    followUp: async () => {
+      await tellTheTeam(principal, application, applied, rejectionPending).catch((error) =>
+        log.error({ error, applicationId }, "the team could not be told about a withdrawal"),
+      );
+      await finishTransitionEffects({ workspaceId, actorUserId: null, effects: [applied.effects] });
+    },
+  };
+}
+
+/**
+ * The candidate takes their application back. Upcoming interviews are cancelled,
+ * an open offer is closed, queued email and waiting automation steps stop. Only
+ * the company can reopen it. A rejection they have not been told about is
+ * treated like any application in progress: same checks, same answer.
+ */
+export async function withdrawOwnApplication(
+  principal: PortalPrincipal,
+  input: { applicationId: string; reasonCode: WithdrawReason | null; note: string },
+): Promise<WithdrawResult> {
+  const prepared = await prepareWithdrawal(principal, input);
+  if ("ok" in prepared) return prepared;
+  let applied: Applied;
   try {
-    outcome = await withConcurrencyRetry(() =>
-      db.transaction(async (tx): Promise<Outcome> => {
-        const [locked] = await tx
-          .select({ status: applications.status })
-          .from(applications)
-          .where(and(eq(applications.id, applicationId), eq(applications.workspaceId, workspaceId)))
-          .for("update");
-        if (!locked) return { result: { ok: false, reason: "unavailable" } };
-        if (locked.status === "withdrawn") return { result: { ok: true } };
-        const rejectionPending =
-          locked.status === "rejected" &&
-          (await rejectionNotices(workspaceId, [applicationId], tx)).get(applicationId)?.held === true;
-        if (locked.status !== "active" && !rejectionPending) {
-          return { result: { ok: false, reason: "changed" } };
-        }
-        if (await hasAcceptedOffer(workspaceId, applicationId, tx)) {
-          return { result: { ok: false, reason: "accepted_offer" } };
-        }
-        const envelopes = (await sentOffers(workspaceId, applicationId, tx)).flatMap((offer) =>
-          offer.signatureEnvelopeRefId ? [offer.signatureEnvelopeRefId] : [],
-        );
-        if (await candidateSigned(workspaceId, envelopes, application.email, tx)) {
-          return { result: { ok: false, reason: "signing" } };
-        }
-
-        const applied = await applyTransitionInTx(tx, {
-          workspaceId,
-          applicationId,
-          actorUserId: null,
-          transition: { kind: "withdraw" },
-          source: { surface: "portal" },
-          extras: {
-            activity: {
-              via: "candidate",
-              ...(reasonCode ? { reasonCode } : {}),
-              ...(note ? { note } : {}),
-              ...(rejectionPending ? { rejectionPending: true } : {}),
-            },
-            withdrawnPayload: { via: "candidate", reasonCode },
-          },
-        });
-        await cancelPendingApplicationEmails(
-          {
-            workspaceId,
-            applicationId,
-            kinds: [...APPLICATION_STATE_EMAIL_KINDS, "automation.email"],
-            note: "Cancelled: the candidate withdrew the application.",
-          },
-          tx,
-        );
-        return { result: { ok: true }, applied, rejectionPending };
-      }),
-    );
+    applied = await withConcurrencyRetry(() => db.transaction((tx) => applyWithdrawal(tx, prepared)));
   } catch (error) {
     if (error instanceof OfferSigningRevocationError) return { ok: false, reason: "try_again" };
     throw error;
   }
-  if (!outcome.applied) return outcome.result;
-
-  await tellTheTeam(principal, application, outcome.applied, outcome.rejectionPending).catch((error) =>
-    log.error({ error, applicationId }, "the team could not be told about a withdrawal"),
-  );
-  await finishTransitionEffects({
-    workspaceId,
-    actorUserId: null,
-    effects: [outcome.applied.effects],
-  });
-  return outcome.result;
+  await applied.followUp?.();
+  return applied.result;
 }
 
 /** The owner and the interviewers, else the job's hiring team. */

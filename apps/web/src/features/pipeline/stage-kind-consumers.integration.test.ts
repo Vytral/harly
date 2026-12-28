@@ -10,6 +10,7 @@ import {
   jobStages,
   member,
   offers,
+  workspaceSettings,
   type JobStage,
 } from "@harly/db";
 
@@ -66,6 +67,7 @@ import { createJob } from "@/features/jobs/data";
 import { decideOfferForApi } from "@/features/offers/service";
 import { getPipelineData } from "@/features/pipeline/data";
 import { updateApplicationStatus } from "@/features/pipeline/actions";
+import { sendPipelineEmails } from "@/features/pipeline/emails";
 import { allowAllActor } from "@/test-support/transition-actor";
 
 async function stagesOf(jobId: string) {
@@ -501,6 +503,46 @@ describe.skipIf(!runPipelineIntegration)("stage kind consumers", () => {
       const app = await applicationOf(applicationId);
       expect(app.currentStageId).toBe(other.stages.hired!.id);
       expect(app.status).toBe("hired");
+    });
+  });
+
+  describe("move_stage and the candidate email", () => {
+    const move = async (candidateEmail?: "rule" | "send" | "skip") => {
+      const { applicationId } = await fx.addApplication({ stageId: fx.stages.applied!.id });
+      const result = await getActionHandler("move_stage")!.run(
+        { toStageId: fx.stages.interview!.id, ...(candidateEmail ? { candidateEmail } : {}) },
+        automationContext(applicationId),
+      );
+      const queued = vi
+        .mocked(sendPipelineEmails)
+        .mock.calls.flatMap(([, emails]) => emails)
+        .filter((email) => email.type === "stage" && email.applicationId === applicationId);
+      return { success: result.success, emails: queued.length, stageId: (await applicationOf(applicationId)).currentStageId };
+    };
+    const stageUpdates = (notifyCandidates: boolean) =>
+      db.update(jobStages).set({ emailConfig: { candidateUpdatesEnabled: notifyCandidates } }).where(eq(jobStages.id, fx.stages.interview!.id));
+
+    it("follows the rule unless the step says, and says goes both ways", async () => {
+      await stageUpdates(true);
+      expect((await move()).emails).toBe(1);
+      expect((await move("rule")).emails).toBe(1);
+      expect((await move("skip")).emails).toBe(0);
+      await stageUpdates(false);
+      expect((await move()).emails).toBe(0);
+    });
+
+    it("cannot send above a rule of never, and moves nobody then", async () => {
+      await stageUpdates(true);
+      await db
+        .insert(workspaceSettings)
+        .values({ organizationId: fx.workspaceId, stageEmailPolicy: "never" })
+        .onConflictDoUpdate({ target: workspaceSettings.organizationId, set: { stageEmailPolicy: "never" } });
+      try {
+        expect(await move("send")).toMatchObject({ success: false, emails: 0, stageId: fx.stages.applied!.id });
+        expect(await move("skip")).toMatchObject({ success: true, emails: 0, stageId: fx.stages.interview!.id });
+      } finally {
+        await db.update(workspaceSettings).set({ stageEmailPolicy: null }).where(eq(workspaceSettings.organizationId, fx.workspaceId));
+      }
     });
   });
 

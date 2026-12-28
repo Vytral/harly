@@ -35,6 +35,8 @@ function useNotice(detail: RunDetail): string | null {
     [REJECTION_HOLD_CODES.candidateWithdrew]: "rejectionHold.candidateWithdrew",
     // Kept in sync with `dispatch.ts`, which is server-only.
     WORKFLOW_DEFINITION_UNREADABLE: "unreadableDefinition",
+    // Kept in sync with `legacy-expiry.ts`, which is server-only.
+    RUN_EXPIRED: "runExpired",
     // Kept in sync with `create-run.ts`, which is server-only.
     OCCURRENCE_GONE: "occurrenceGone",
     // Kept in sync with `runtime/wait-until.ts`.

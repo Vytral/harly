@@ -1,5 +1,6 @@
 import "server-only";
 
+import { announceImportReady } from "@/features/comms/milestones";
 import { createHash, randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, isNotNull, isNull, lt, lte, notInArray, or, sql } from "drizzle-orm";
 
@@ -238,6 +239,7 @@ async function detailStep(
 
 async function finishFetch(context: Context, run: ImportRun): Promise<Step> {
   const options = run.options as { autoStart?: boolean; includeResumes?: boolean };
+  let found: number | null = null;
   await db.transaction(async (tx) => {
     const locked = await lockRun(tx, run.id, context.worker, "fetching");
     const counts = await countsOf(locked, tx);
@@ -258,7 +260,12 @@ async function finishFetch(context: Context, run: ImportRun): Promise<Step> {
             },
       )
       .where(eq(importRuns.id, run.id));
+    if (!unreadable && !options.autoStart) found = counts.pending;
   });
+  const userId = actorOf(run);
+  if (found !== null && userId) {
+    await announceImportReady({ workspaceId: run.workspaceId, runId: run.id, userId, found });
+  }
   return "more";
 }
 

@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 
 import {
+  activityEvents,
   applications,
   candidateDeletionJobs,
   candidates,
@@ -189,6 +190,16 @@ async function commitInTx(
       { ...ref, entity: "application", externalId: applicationKey, recordType: "application", recordId: created.application.id },
     ])
     .onConflictDoNothing();
+
+  // The record says where it came from, not only that it was a file.
+  await tx.insert(activityEvents).values({
+    workspaceId: run.workspaceId,
+    actorId: input.actorId,
+    entityType: "application",
+    entityId: created.application.id,
+    type: "application.imported",
+    metadata: { source: run.source, channel: "csv_import", jobId: input.jobId, runId: run.id },
+  });
 
   const [fingerprint] = await fingerprints(tx, run.workspaceId, [{ candidateId, applicationId: created.application.id }]);
   const wantsFile =

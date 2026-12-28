@@ -1,4 +1,4 @@
-import { Button, Section, Text } from "react-email";
+import { Button, Link, Section, Text } from "react-email";
 
 import { emailTranslator } from "../i18n";
 import { WorkspaceLayout } from "./WorkspaceLayout";
@@ -19,6 +19,10 @@ export type ApplicationReceivedCandidateProps = {
   profileUrl?: string;
   /** `portalUrl` signs the reader in, once. */
   signsIn?: boolean;
+  /** Opens the page where the application can be withdrawn. */
+  withdrawUrl?: string;
+  /** Set only where the company promises an answer within so many days. */
+  responseDays?: number;
 };
 
 export function applicationReceivedCandidateSubject({
@@ -42,6 +46,8 @@ export function ApplicationReceivedCandidate({
   portalUrl,
   profileUrl,
   signsIn,
+  withdrawUrl,
+  responseDays,
 }: ApplicationReceivedCandidateProps) {
   const t = emailTranslator(locale);
   return (
@@ -66,6 +72,11 @@ export function ApplicationReceivedCandidate({
       <Text className="text-[14px] leading-[1.5] font-inter text-fg-2 m-0 mb-4">
         {t("applicationCandidate.thanks")}
       </Text>
+      {responseDays ? (
+        <Text className="text-[14px] leading-[1.5] font-inter text-fg-2 m-0 mb-4">
+          {t("applicationCandidate.replyWithin", { company: companyName, days: responseDays })}
+        </Text>
+      ) : null}
       {portalUrl ? (
         <Section className="mt-2">
           <Button
@@ -103,6 +114,13 @@ export function ApplicationReceivedCandidate({
           </Button>
           <EmailFallbackLink url={jobBoardUrl} locale={locale} />
         </Section>
+      ) : null}
+      {withdrawUrl ? (
+        <Text className="text-[13px] leading-[1.5] font-inter text-fg-3 m-0 mt-5">
+          <Link href={withdrawUrl} className="text-fg-3 underline">
+            {t("applicationCandidate.withdraw")}
+          </Link>
+        </Text>
       ) : null}
     </WorkspaceLayout>
   );

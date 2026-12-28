@@ -95,7 +95,9 @@
     "thanks": "Agradecemos pelo tempo dedicado à candidatura.",
     "application": "Revisar sua candidatura",
     "profile": "Completar seu perfil",
-    "jobs": "Ver outras vagas"
+    "jobs": "Ver outras vagas",
+    "withdraw": "Retirar esta candidatura",
+    "replyWithin": "A {company} costuma responder em até {days, plural, one {# dia} other {# dias}}."
   },
   "applicationRecruiter": {
     "subject": "{candidate} se candidatou para {job}",
@@ -402,6 +404,7 @@
       "interview_invitation_expired": "O link de reserva expirou sem uso",
       "interview_effects_failed": "Falha ao preparar a entrevista",
       "interview_calendar_unreadable": "Não foi possível ler o feed de agenda",
+      "interview_interviewer_unavailable": "Um entrevistador não está mais disponível",
       "update": "Novidade",
       "automation_team_notice": "Recado de uma automação",
       "automation_failing": "Uma automação continua falhando",
@@ -409,7 +412,10 @@
       "automation_approval_requested": "Uma automação está esperando sua aprovação",
       "automation_approval_expiring": "Uma aprovação de automação vence em breve",
       "integration_needs_reconnect": "Uma integração precisa de atenção",
-      "candidate_request": "Perguntou sobre a proposta"
+      "candidate_request": "Perguntou sobre a proposta",
+      "import_ready_to_review": "Importação pronta para revisar",
+      "evaluation_run_finished": "Avaliação concluída",
+      "feedback_all_submitted": "Todo o feedback chegou"
     }
   },
   "interviewInvitationReminder": {
