@@ -41,8 +41,12 @@ vi.mock("@/features/workspaces/permissions-server", async (importOriginal) => {
 
 import { deleteMeeting } from "@/lib/zoom/client";
 
-import { confirmRemovedByHandAction, permanentlyDeleteCandidateAction } from "./actions";
-import { enqueueCandidateDeletionJob, forgetCandidateDeletion, unfinishedDeletions } from "./deletion-jobs";
+import {
+  confirmRemovedByHandAction,
+  permanentlyDeleteCandidateAction,
+  restoreCandidateAction,
+} from "./actions";
+import { unfinishedDeletions } from "./deletion-jobs";
 import { confirmRemovedByHand, remainingExternalItems } from "./external-events";
 
 const PROVIDERS = ["google_calendar", "outlook_calendar", "teams", "zoom", "cal"] as const;
@@ -222,15 +226,16 @@ describe.skipIf(!runPipelineIntegration)("deleting a candidate whose meetings ar
 
   it("forgets the old attempt of a restored person, never a privacy request", async () => {
     const { candidateId } = await person([]);
-    await enqueueCandidateDeletionJob({ workspaceId: fx.workspaceId, candidateId, requestedBy: "a" });
-    await enqueueCandidateDeletionJob({
-      workspaceId: fx.workspaceId,
-      candidateId: (await person([])).candidateId,
-      requestedBy: "a",
-      requestId: crypto.randomUUID(),
-      requestType: "dsar_erasure",
-    });
-    await forgetCandidateDeletion(fx.workspaceId, candidateId);
+    await db.insert(candidateDeletionJobs).values(
+      (["candidate_delete", "dsar_erasure"] as const).map((requestType) => ({
+        workspaceId: fx.workspaceId,
+        candidateId,
+        requestType,
+        requestedBy: "a",
+        status: "failed",
+      })),
+    );
+    expect(await restoreCandidateAction(candidateId)).toEqual({ success: true });
     const jobs = await db.select().from(candidateDeletionJobs).where(eq(candidateDeletionJobs.workspaceId, fx.workspaceId));
     expect(jobs.map((job) => job.requestType)).toEqual(["dsar_erasure"]);
   });
