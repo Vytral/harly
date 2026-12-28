@@ -2903,7 +2903,8 @@
       "trashEmptyDescription": "Los candidatos que elimines aparecerán aquí y podrás restaurarlos.",
       "emptyTitle": "Aún no hay candidatos",
       "emptyDescription": "Comparte tu bolsa de trabajo pública o importa candidatos desde otro ATS.",
-      "importCandidates": "Importar candidatos"
+      "importCandidates": "Importar candidatos",
+      "trashEmptyRestricted": "Para tu rol, aquí solo aparecen las eliminaciones definitivas de tus candidatos que no pudieron terminar."
     },
     "directoryChrome": {
       "filters": "Filtros",

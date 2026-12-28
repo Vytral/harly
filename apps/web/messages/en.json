@@ -2903,7 +2903,8 @@
       "trashEmptyDescription": "Candidates you delete show up here and can be restored.",
       "emptyTitle": "No candidates yet",
       "emptyDescription": "Share your public job board or import candidates from another ATS.",
-      "importCandidates": "Import candidates"
+      "importCandidates": "Import candidates",
+      "trashEmptyRestricted": "For your role, only permanent deletions of your people that could not finish are listed here."
     },
     "directoryChrome": {
       "filters": "Filters",

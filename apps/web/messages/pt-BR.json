@@ -2903,7 +2903,8 @@
       "trashEmptyDescription": "Candidatos excluídos aparecem aqui e podem ser restaurados.",
       "emptyTitle": "Ainda não há candidatos",
       "emptyDescription": "Compartilhe seu mural público de vagas ou importe candidatos de outro ATS.",
-      "importCandidates": "Importar candidatos"
+      "importCandidates": "Importar candidatos",
+      "trashEmptyRestricted": "Para a sua função, aqui aparecem somente as exclusões definitivas dos seus candidatos que não puderam ser concluídas."
     },
     "directoryChrome": {
       "filters": "Filtros",

@@ -2903,7 +2903,8 @@
       "trashEmptyDescription": "Les candidatures supprimées apparaissent ici et peuvent être restaurées.",
       "emptyTitle": "Aucune candidature pour le moment",
       "emptyDescription": "Partagez votre page d’offres ou importez des candidatures depuis un autre ATS.",
-      "importCandidates": "Importer des candidats"
+      "importCandidates": "Importer des candidats",
+      "trashEmptyRestricted": "Pour votre rôle, seules les suppressions définitives de vos candidats qui n’ont pas pu aboutir figurent ici."
     },
     "directoryChrome": {
       "filters": "Filtres",

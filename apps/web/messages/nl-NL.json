@@ -2903,7 +2903,8 @@
       "trashEmptyDescription": "Verwijderde kandidaten verschijnen hier en kunnen worden hersteld.",
       "emptyTitle": "Nog geen kandidaten",
       "emptyDescription": "Deel je openbare vacaturepagina of importeer kandidaten vanuit een ander ATS.",
-      "importCandidates": "Kandidaten importeren"
+      "importCandidates": "Kandidaten importeren",
+      "trashEmptyRestricted": "Voor jouw rol staan hier alleen definitieve verwijderingen van je kandidaten die niet konden worden afgerond."
     },
     "directoryChrome": {
       "filters": "Filters",

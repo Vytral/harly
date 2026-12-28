@@ -211,6 +211,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Disconnecting an integration now asks first and says what stops working.
 - With review without names on, email sent to the team at once no longer names the candidate: new applications, interview notices and their calendar file, requests for other times and automation emails to a teammate.
 - Refusing that Harly reads your Google or Outlook calendar no longer stops your private calendar feed from being used when times are offered.
+- A role limited to some jobs that may delete candidates now sees, in the trash, the permanent deletions of its own people that could not finish.
 
 ### Fixed
 

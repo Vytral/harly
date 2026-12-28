@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { applications, candidates, db } from "@harly/db";
+import { applications, candidateDeletionJobs, candidates, customRoles, db } from "@harly/db";
 
 import {
   createAuthorizationFixture,
@@ -30,7 +30,7 @@ vi.mock("@/features/workspaces/context", () => ({
   getWorkspaceContextOrNull: vi.fn(async () => null),
 }));
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import {
   listTrashedCandidates,
@@ -85,12 +85,34 @@ describe.skipIf(!runPipelineIntegration)("trashed candidates respect candidate s
     await fx?.cleanup();
   });
 
-  it("lists only trashed candidates inside the caller's scope for a scoped caller", async () => {
+  it("shows a scoped caller only the unfinished deletions of their own people, and only if they may delete", async () => {
+    const stuckOnA = await trashedCandidate("StuckA", fx.jobA, fx.stagesA.screening!.id);
+    const jobs = await db
+      .insert(candidateDeletionJobs)
+      .values(
+        [stuckOnA, trashedOnB].map((candidateId) => ({
+          workspaceId: fx.workspaceId,
+          candidateId,
+          requestedBy: "auth@example.test",
+          status: "failed" as const,
+        })),
+      )
+      .returning({ id: candidateDeletionJobs.id });
+    const role = and(eq(customRoles.workspaceId, fx.workspaceId), eq(customRoles.key, fx.roleKeys.scoped));
+    const [{ permissions }] = await db.select({ permissions: customRoles.permissions }).from(customRoles).where(role);
     actAs("scoped");
-    const ids = (await listTrashedCandidates()).map((row) => row.id);
-    expect(ids).toContain(trashedOnA);
-    expect(ids).not.toContain(trashedOnB);
-    expect(ids).not.toContain(trashedUnlinked);
+    try {
+      await db.update(customRoles).set({ permissions: [...permissions.filter((p) => p !== "candidates:delete"), "candidates:delete"] }).where(role);
+      const rows = await listTrashedCandidates();
+      expect(rows.map((row) => row.id)).toEqual([stuckOnA]);
+      expect(rows[0]!.deletion?.state).toBe("retrying");
+
+      await db.update(customRoles).set({ permissions: permissions.filter((p) => p !== "candidates:delete") }).where(role);
+      expect(await listTrashedCandidates()).toEqual([]);
+    } finally {
+      await db.update(customRoles).set({ permissions }).where(role);
+      for (const job of jobs) await db.delete(candidateDeletionJobs).where(eq(candidateDeletionJobs.id, job.id));
+    }
   });
 
   it("lists every trashed candidate in the workspace for an unrestricted caller", async () => {

@@ -2903,7 +2903,8 @@
       "trashEmptyDescription": "Gelöschte Kandidat:innen erscheinen hier und können wiederhergestellt werden.",
       "emptyTitle": "Noch keine Kandidat:innen",
       "emptyDescription": "Teile deine öffentliche Jobseite oder importiere Kandidat:innen aus einem anderen ATS.",
-      "importCandidates": "Kandidaten importieren"
+      "importCandidates": "Kandidaten importieren",
+      "trashEmptyRestricted": "Für deine Rolle stehen hier nur endgültige Löschungen deiner Bewerbenden, die nicht abgeschlossen werden konnten."
     },
     "directoryChrome": {
       "filters": "Filter",
