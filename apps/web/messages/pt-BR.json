@@ -10546,6 +10546,7 @@
         "title": "Voltar para a 0.6",
         "description": "Prepare os dados antes de instalar uma versão 0.6. Apenas as credenciais de importação são apagadas, e atualizar de novo restaura tudo.",
         "prepared": "Preparado para a 0.6. As tarefas agendadas estão pausadas. Instale agora a versão anterior ou desfaça a preparação para continuar nesta.",
+        "nothingToChange": "Nada mudaria. Os dados já servem para a 0.6.",
         "check": "Ver o que mudaria",
         "prepare": "Preparar para a 0.6",
         "confirm": "Confirmar: pausar tarefas e preparar",
@@ -12762,6 +12763,7 @@
       "empty": {
         "title": "Ainda não há critérios",
         "body": "Até você publicar algum, o Harly pontua esta vaga pelas palavras-chave, nível e formação. Estes são os critérios que ele deduz:",
+        "bodyNothingDerived": "O Harly não conseguiu deduzir nenhum critério desta vaga: ela não tem palavras-chave, nível de experiência nem formação. Escreva os critérios aqui ou adicione essas informações à vaga.",
         "useImplicit": "Começar por estes"
       },
       "drag": "Arrastar para reordenar {name}",
@@ -17901,6 +17903,7 @@
         "eraseBusy": "Uma automação ainda está em execução para este candidato. Tente novamente em alguns minutos.",
         "signatureProviderUnreachable": "Não foi possível acessar o provedor de assinatura externo. Tente novamente.",
         "cancelSignatureFailed": "Não foi possível cancelar todas as solicitações de assinatura externas. Tente novamente.",
+        "cancelZoomFailed": "O Zoom não cancelou a reunião da entrevista, por isso o candidato não foi excluído. Verifique a conexão com o Zoom em Configurações, Integrações, e tente novamente.",
         "cancelInterviewFailed": "Não foi possível cancelar todos os recursos de entrevista externos. Tente novamente.",
         "candidateHired": "Um candidato contratado não pode ser movido para a lixeira."
       },

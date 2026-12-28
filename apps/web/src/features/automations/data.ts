@@ -8,6 +8,7 @@ import {
   desc,
   eq,
   inArray,
+  gt,
   isNull,
   lt,
   or,
@@ -59,7 +60,7 @@ import { errorText } from "./activity/error-text";
 import { checkRunAgain, isFailed, lockRun, replayWouldRepeat, retryEventId, retryRefused } from "./activity/retry";
 import { resolveRunSubjects } from "./activity/subjects";
 import type { CompiledPlan } from "./definition/compile";
-import { activationOnResume, reactivateTimeWorkflows } from "./time/activation";
+import { activationOnResume, listenFromNow } from "./time/activation";
 
 /**
  * Automations data layer (§3.1). All queries are workspace-scoped: every read
@@ -254,6 +255,40 @@ export async function getWorkspaceAutomationPolicy(
   return serializeWorkspaceAutomationPolicy(policy);
 }
 
+/**
+ * Until 0.6.4 an event during a pause created a run that waited for the end of
+ * it. A workspace that upgrades while paused may hold many: they have not
+ * started, and are closed instead of running all at once.
+ */
+async function cancelRunsCreatedWhilePaused(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  workspaceId: string,
+  pausedAt: Date,
+): Promise<void> {
+  await tx
+    .update(workflowRuns)
+    .set({
+      status: "cancelled",
+      logicalStatus: sql`case when ${workflowRuns.engineVersion} = 2 then 'cancelled' else ${workflowRuns.logicalStatus} end`,
+      error: "WORKSPACE_PAUSED",
+      cancelRequestedAt: sql`now()`,
+      cancelledAt: sql`now()`,
+      finishedAt: sql`now()`,
+      updatedAt: sql`now()`,
+    })
+    .where(
+      and(
+        eq(workflowRuns.workspaceId, workspaceId),
+        eq(workflowRuns.status, "running"),
+        gt(workflowRuns.startedAt, pausedAt),
+        isNull(workflowRuns.lockedAt),
+        // Nothing of it has run.
+        sql`not exists (select 1 from "workflow_run_steps" s where s."run_id" = "workflow_runs"."id")`,
+        sql`not exists (select 1 from "workflow_node_executions" n where n."run_id" = "workflow_runs"."id")`,
+      ),
+    );
+}
+
 export async function setWorkspaceAutomationEnabled(input: {
   workspaceId: string;
   actorId: string;
@@ -269,28 +304,31 @@ export async function setWorkspaceAutomationEnabled(input: {
     .insert(workspaceAutomationPolicies)
     .values({ workspaceId: input.workspaceId })
     .onConflictDoNothing();
-  const now = new Date();
-  // Before the switch turns on, so no scan sees the old line.
-  if (input.enabled) {
-    const [before] = await db
-      .select({ enabled: workspaceAutomationPolicies.enabled })
+  const policy = await db.transaction(async (tx) => {
+    const [before] = await tx
+      .select({ enabled: workspaceAutomationPolicies.enabled, pausedAt: workspaceAutomationPolicies.pausedAt })
       .from(workspaceAutomationPolicies)
       .where(eq(workspaceAutomationPolicies.workspaceId, input.workspaceId))
-      .limit(1);
-    if (before && !before.enabled) await reactivateTimeWorkflows(db, input.workspaceId);
-  }
-  const [policy] = await db
-    .update(workspaceAutomationPolicies)
-    .set({
-      enabled: input.enabled,
-      pausedAt: input.enabled ? null : now,
-      pausedById: input.enabled ? null : input.actorId,
-      pauseReason: input.enabled ? null : reason,
-      updatedById: input.actorId,
-      updatedAt: now,
-    })
-    .where(eq(workspaceAutomationPolicies.workspaceId, input.workspaceId))
-    .returning();
+      .for("update");
+    if (input.enabled && before && !before.enabled) {
+      await listenFromNow(tx, input.workspaceId);
+      if (before.pausedAt) await cancelRunsCreatedWhilePaused(tx, input.workspaceId, before.pausedAt);
+    }
+    const [row] = await tx
+      .update(workspaceAutomationPolicies)
+      .set({
+        enabled: input.enabled,
+        // The database clock, as the events and runs these are compared with.
+        pausedAt: input.enabled ? null : before && !before.enabled ? before.pausedAt : sql`now()`,
+        pausedById: input.enabled ? null : input.actorId,
+        pauseReason: input.enabled ? null : reason,
+        updatedById: input.actorId,
+        updatedAt: sql`now()`,
+      })
+      .where(eq(workspaceAutomationPolicies.workspaceId, input.workspaceId))
+      .returning();
+    return row;
+  });
   if (!policy) throw ApiError.notFound(t("workspaceNotFound"));
   return serializeWorkspaceAutomationPolicy(policy);
 }

@@ -44,7 +44,10 @@ export async function findDueWorkflowRuns(
         // callback is best-effort; the scheduler must still discover it if
         // that callback was lost after the domain transaction committed.
         or(
-          lte(workflowRuns.nextAttemptAt, now),
+          // Runs are dated by the database, waits and retries by either clock.
+          // A database a little ahead of this process must not hold a new run
+          // back until the next tick.
+          lte(workflowRuns.nextAttemptAt, sql`greatest(${now.toISOString()}::timestamptz, clock_timestamp())`),
           and(
             eq(workflowRuns.engineVersion, 2),
             eq(workflowRuns.logicalStatus, "waiting"),

@@ -85,7 +85,7 @@ test("Home says what needs me, and each number opens those records", async ({ pa
     await expect(interviewRow).toBeVisible();
     const promised = Number(await interviewRow.locator("span.tabular-nums").first().textContent());
     // By keyboard: the link is reachable and named after its row.
-    const open = interviewRow.getByRole("link", { name: /interviews today/ });
+    const open = interviewRow.getByRole("link", { name: /interviews? today/ });
     await open.focus();
     await expect(open).toBeFocused();
     await page.keyboard.press("Enter");

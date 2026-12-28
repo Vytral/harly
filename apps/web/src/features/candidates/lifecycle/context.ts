@@ -6,12 +6,13 @@ import {
   applications,
   candidateFiles,
   candidates,
-  documentAssociations,
   documentRequests,
   documents,
+  offers,
 } from "@harly/db";
 
 import { addressesOnlyOf } from "../retention-copies";
+import { candidateDocumentIds as filedDocumentIds } from "../retention-documents";
 import type { CandidateRef, Executor } from "./contract";
 
 export async function applicationIdsOf(executor: Executor, ref: CandidateRef): Promise<string[]> {
@@ -40,27 +41,20 @@ export async function addressesWithOwn(executor: Executor, ref: CandidateRef): P
   return [...new Set([...(own ? [own.email.toLowerCase()] : []), ...only])];
 }
 
-/** Documents associated with the candidate or one of their applications. */
+/**
+ * Documents filed under the candidate, an application or (and nowhere else) an
+ * offer of theirs: the same ones retention takes.
+ */
 export async function associatedDocumentIds(
   executor: Executor,
   ref: CandidateRef,
   applicationIds: readonly string[],
 ): Promise<string[]> {
-  const targets = (type: string, ids: readonly string[]) =>
-    and(eq(documentAssociations.targetType, type), inArray(documentAssociations.targetId, [...ids]));
-  const rows = await executor
-    .select({ documentId: documentAssociations.documentId })
-    .from(documentAssociations)
-    .where(
-      and(
-        eq(documentAssociations.workspaceId, ref.workspaceId),
-        or(
-          targets("candidate", [ref.candidateId]),
-          applicationIds.length > 0 ? targets("application", applicationIds) : undefined,
-        ),
-      ),
-    );
-  return [...new Set(rows.map((row) => row.documentId).filter((id): id is string => Boolean(id)))];
+  const offerRows = await executor
+    .select({ id: offers.id })
+    .from(offers)
+    .where(and(eq(offers.workspaceId, ref.workspaceId), eq(offers.candidateId, ref.candidateId)));
+  return filedDocumentIds(executor, ref, { applicationIds, offerIds: offerRows.map((row) => row.id) });
 }
 
 /**

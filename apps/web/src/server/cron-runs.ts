@@ -2,6 +2,7 @@ import "server-only";
 
 import { cronRuns, db } from "@harly/db";
 import { randomUUID } from "node:crypto";
+import { isDatabaseError, withoutQuotedValues } from "@/lib/sanitize-error";
 import { recordCronRun } from "@/server/observability/metrics";
 import { sanitizeCronErrorText, type CronRunStatus } from "@/server/cron-status";
 
@@ -12,7 +13,9 @@ export { normalizeCronRunStatus } from "@/server/cron-status";
 export function sanitizeCronError(error: unknown): string {
   const message =
     error instanceof Error
-      ? error.message
+      ? isDatabaseError(error)
+        ? withoutQuotedValues(error.message)
+        : error.message
       : typeof error === "string"
         ? error
         : "unknown error";

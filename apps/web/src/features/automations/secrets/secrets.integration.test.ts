@@ -44,7 +44,11 @@ import {
 } from "./data";
 
 const tag = randomUUID().slice(0, 8);
-const CANARY = `canary-${tag}-Zq81xK`;
+// Other suites keep canaries of their own in the same database, so this run's
+// marker is unique from its first character.
+const CANARY = `~${tag}-canary-Zq81x`;
+/** Short enough to catch a value cut off by a preview limit. */
+const CANARY_START = CANARY.slice(0, 7);
 
 function httpGraph(url: string, body = "{{secrets.API_TOKEN}}"): WorkflowGraphV2 {
   return {
@@ -363,8 +367,8 @@ describe.skipIf(!runPipelineIntegration)("automation secrets (database)", () => 
     const stored = await databaseText();
     expect(stored).toContain("[secret]");
     expect(stored).not.toContain(CANARY);
-    expect(stored).not.toContain("canary-");
-    expect(logged.join("\n")).not.toContain("canary-");
+    expect(stored).not.toContain(CANARY_START);
+    expect(logged.join("\n")).not.toContain(CANARY_START);
 
     const secret = await current("API_TOKEN");
     const usage = await listSecretUsage(actor(admin), secret.id);
