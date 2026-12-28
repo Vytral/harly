@@ -764,6 +764,7 @@
       "periodYear": "/ jaar",
       "periodMonth": "/ maand",
       "contextChanged": "Nu over {name}",
+      "removedByRetention": "This message was removed under data retention.",
       "mentionCandidate": "Kandidaat vermelden",
       "moreToolStatusesWithIssues": "{label} · {count} meer ({issues} met problemen)",
       "stepLine": "{step}: {title}",
@@ -3869,7 +3870,8 @@
         "close": "Sluiten",
         "recipeCount": "{count, plural, one {# recipe} other {# recipes}}",
         "noRecipesTitle": "No automations yet",
-        "browseTemplates": "Browse templates"
+        "browseTemplates": "Browse templates",
+        "deadCondition": "Has a condition that can never work as written. Open it to fix it."
       },
       "PendingApprovalsPanel": {
         "needsApproval": "Wacht op jouw goedkeuring",
@@ -4013,7 +4015,29 @@
         "candidateSource": "Bron van kandidaat",
         "scorePlaceholder": "Score (0 tot 100)",
         "listPlaceholder": "een, twee, drie",
-        "valuePlaceholder": "Waarde"
+        "valuePlaceholder": "Waarde",
+        "stageKinds": {
+          "applied": "Applied",
+          "screening": "Screening",
+          "interview": "Interview",
+          "offer": "Offer",
+          "hired": "Hired",
+          "rejected": "Rejected",
+          "withdrawn": "Withdrawn",
+          "custom": "Custom"
+        },
+        "anyStageOfKind": "Any stage of this kind",
+        "specificStage": "A specific job's stage",
+        "jobStage": "{job}: {stage}",
+        "deadField": {
+          "never": "{field} does not exist, so this condition can never match.",
+          "always": "{field} does not exist, so it is always empty and this condition always matches.",
+          "draftOnly": "Replacing changes the draft only. Check the value, then publish.",
+          "replace": "Use {field} instead",
+          "remove": "No field holds this information. Remove the condition or choose another field.",
+          "banner": "Some conditions use fields that do not exist: {fields}.",
+          "review": "Review"
+        }
       },
       "documentItemsEditor": {
         "hint": "Elk item wordt een portaalverzoek.",
@@ -4058,6 +4082,11 @@
         "cancelRun": "Run annuleren",
         "noStepsRecorded": "Geen stappen vastgelegd.",
         "attempts": "{count, plural, one {# poging vastgelegd} other {# pogingen vastgelegd}}",
+        "rejectionHold": {
+          "waiting": "Waiting until the candidate has been told about the rejection.",
+          "cancelled": "Not run: the rejection email was cancelled, so the candidate has not been told.",
+          "withdrawn": "Not run: the rejection was undone before the candidate was told."
+        },
         "statusNames": {
           "running": "bezig",
           "succeeded": "geslaagd",
@@ -9935,7 +9964,8 @@
         "enabled": "Resume photos enabled",
         "disabled": "Resume photos disabled",
         "title": "Use the photo in the resume",
-        "description": "When a candidate has not uploaded a photo, use the portrait found in their own resume (PDF or Word) as their picture. The image is read on your server and nothing is sent to third parties. Recruiters can remove or replace the photo at any time."
+        "description": "When a candidate has not uploaded a photo, use the portrait found in their own resume (PDF or Word) as their picture. The image is read on your server and nothing is sent to third parties. Recruiters can remove or replace the photo at any time.",
+        "unavailable": "Not available on Cloudflare Workers, which cannot process these images: candidates keep their initials or the photo you upload."
       },
       "harlySignConnectPanel": {
         "updateFailed": "Kon de instellingen voor handtekeningen bij aanbiedingen niet bijwerken.",
@@ -10111,14 +10141,14 @@
         "dataRetention": "Bewaartermijn gegevens",
         "dataRetentionDescription": "Hoelang kandidaatgegevens worden bewaard nadat het wervingsproces is afgerond.",
         "enforceTitle": "Automatisch toepassen",
-        "enforceDescription": "Als dit aan staat, anonimiseert een nachtelijke taak kandidaten die hun bewaartermijn hebben overschreden. Naam, contactgegevens en cv-gegevens worden verwijderd en hun documenten worden gewist. Aangenomen kandidaten en alles onder juridische bewaarplicht worden altijd overgeslagen. Pipelinegeschiedenis blijft bewaard voor statistieken. Dit staat standaard uit, dus de onderstaande maanden zijn adviserend tot je dit aanzet.",
+        "enforceDescription": "When on, a background job anonymizes candidates past their retention window. It erases their profile, résumé data and unsigned documents; documents somebody signed, and those of accepted offers, are kept. Candidates with an open or hired application, and anyone with a document that was ever under legal hold, are skipped. Pipeline history is kept for metrics. This is off by default, so the months below are advisory until you turn it on.",
         "applicantsMonths": "Sollicitanten (maanden)",
         "applicantsHelpEnforced": "Afgewezen kandidaten worden na deze periode geanonimiseerd.",
         "applicantsHelpPending": "Afgewezen kandidaten worden na deze periode geanonimiseerd zodra handhaving aan staat.",
         "talentPoolMonths": "Talentpool (maanden)",
         "talentPoolHelp": "Kandidaten die zich voor je talentpool hebben aangemeld. Vereist opnieuw toestemming.",
         "auditRetentionMonths": "Bewaartermijn auditlog (maanden)",
-        "auditRetentionHelp": "Auditbewijs wordt verwijderd door de beschermde nachtelijke bewaartaak. Minimaal 12 maanden.",
+        "auditRetentionHelp": "Audit evidence is pruned by the protected retention job. Minimum 12 months.",
         "consent": "Toestemming",
         "consentDescription": "Tekst naast het toestemmingsvakje op het sollicitatieformulier.",
         "consentCheckboxText": "Tekst toestemmingsvakje",
@@ -11483,7 +11513,7 @@
           },
           "screeningTaskOnStage": {
             "name": "Screeningstaak maken bij faseverandering",
-            "description": "Wanneer een sollicitatie naar Telefonische screening gaat, wijs je een screeningstaak toe aan de eigenaar."
+            "description": "When an application moves to a screening stage, create a screening task."
           },
           "tagVipCandidates": {
             "name": "Sterk passende kandidaten taggen",
@@ -11547,7 +11577,11 @@
         "scoreRejectionApprovalRequired": "An automation cannot reject an applicant or erase their data based on an evaluation score or recommendation without a person's approval. Add an approval step between the score and this action.",
         "actionUnavailable": "{action} is niet beschikbaar om uit te voeren.",
         "actionIssue": "Actie {index}: {message}",
-        "graphInvalid": "De workflowgraaf is ongeldig: {detail}"
+        "graphInvalid": "De workflowgraaf is ongeldig: {detail}",
+        "conditionFieldReplaced": "The condition field {field} does not exist. Use {replacement}.",
+        "conditionFieldUnknown": "The condition field {field} does not exist. Remove the condition.",
+        "conditionValueMissing": "Choose a value for the condition on {field}.",
+        "conditionOperatorUnsupported": "{field} is a list. Use an operator such as includes or is set."
       },
       "lifecycle": {
         "stages": {
@@ -12927,7 +12961,9 @@
           "wouldRunClock": "Zou hier worden uitgevoerd. De virtuele klok is {minutes} min. opgeschoven. Er is geen externe actie uitgevoerd.",
           "wouldRun": "Zou hier worden uitgevoerd. Er is geen externe actie uitgevoerd.",
           "actionUnavailable": "De grafiek bevat een actie die in deze runtime niet beschikbaar is.",
-          "sampleFilterMismatch": "Het voorbeeldevent is het triggerfilter niet gepasseerd."
+          "sampleFilterMismatch": "Het voorbeeldevent is het triggerfilter niet gepasseerd.",
+          "deadFieldNever": "{field} does not exist, so that condition never matches.",
+          "deadFieldAlways": "{field} does not exist, so that condition always matches."
         },
         "noCandidateToPreview": "Geen kandidaat gevonden om te bekijken.",
         "candidateNotFound": "Kandidaat niet gevonden.",
@@ -13618,6 +13654,7 @@
         "eraseStorageFailed": "Niet alle opgeslagen kandidaatbestanden konden worden gewist. Probeer het opnieuw.",
         "signatureProviderUnreachable": "De externe ondertekendienst is niet bereikbaar. Probeer het opnieuw.",
         "cancelSignatureFailed": "Niet alle externe ondertekenverzoeken konden worden geannuleerd. Probeer het opnieuw.",
+        "cancelZoomFailed": "Zoom did not cancel the interview's meeting, so the candidate was not deleted. Check the Zoom connection in Settings, Integrations, then try again.",
         "cancelInterviewFailed": "Niet alle externe gespreksbronnen konden worden geannuleerd. Probeer het opnieuw.",
         "candidateHired": "A hired candidate cannot be moved to the trash."
       },
