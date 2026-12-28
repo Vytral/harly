@@ -2047,7 +2047,10 @@
       "recruiter": "Recrutador",
       "unassigned": "Sem responsável",
       "hires": "{hired} de {openings}",
-      "hired": "{hired}/{openings} contratados"
+      "hired": "{hired}/{openings} contratados",
+      "tableLabel": "Vagas",
+      "couldNotLoad": "Não foi possível carregar mais vagas. Tente novamente.",
+      "noMatchesDescription": "Tente outra busca ou remova um filtro."
     },
     "list": {
       "title": "Vagas",
@@ -6995,17 +6998,25 @@
         "title": "Página de carreiras",
         "exit": "Sair",
         "viewLive": "Ver página publicada",
-        "publish": "Publicar alterações",
+        "publish": "Publicar",
         "publishing": "Publicando…",
-        "published": "Publicada",
-        "publishShortcutTitle": "Publicar alterações ({shortcut})",
-        "publishedJustNow": "Publicada agora mesmo",
+        "publishedJustNow": "Publicada agora",
         "status": {
           "never": "Ainda não publicada",
-          "dirty": "Alterações não publicadas",
+          "dirty": "Alterações não salvas",
+          "draft": "O rascunho tem alterações",
+          "saving": "Salvando…",
           "publishing": "Publicando…",
           "live": "No ar"
-        }
+        },
+        "saveDraft": "Salvar rascunho",
+        "saveShort": "Salvar",
+        "savingDraft": "Salvando…",
+        "saveShortcutTitle": "Salvar rascunho ({shortcut})",
+        "discard": "Descartar rascunho",
+        "preview": "Pré-visualizar",
+        "previewTitle": "Abre o rascunho em uma nova aba. O link expira em 24 horas.",
+        "savedJustNow": "Rascunho salvo"
       },
       "careerPageBuilder": {
         "devices": {
@@ -7015,7 +7026,7 @@
         },
         "devicePreview": "Prévia {device}",
         "deviceWidth": "{device} · {width}px",
-        "fixFields": "{count, plural, one {Corrija # campo para publicar} other {Corrija # campos para publicar}}",
+        "fixFields": "Corrija primeiro {count, plural, one {# campo} other {# campos}}",
         "published": "Publicada. Sua página está no ar.",
         "publishFailed": "Não foi possível publicar. Tente novamente.",
         "linkInactive": "Os links não funcionam na prévia",
@@ -7026,7 +7037,20 @@
         "previewMeta": "· {width}px de largura · links inativos",
         "viewLabel": "Visualizar",
         "edit": "Editar",
-        "previewSize": "Tamanho da prévia"
+        "previewSize": "Tamanho da prévia",
+        "draftSaved": "Rascunho salvo. A página publicada não mudou.",
+        "draftDiscarded": "Rascunho descartado. Você está editando a página publicada.",
+        "saveFailed": "Não foi possível salvar. Tente novamente.",
+        "popupBlocked": "Seu navegador bloqueou a aba de pré-visualização. Permita pop-ups do Harly e tente novamente.",
+        "discardTitle": "Descartar o rascunho?",
+        "discardDescription": "O editor volta para a página publicada. Os links de pré-visualização deste rascunho param de funcionar.",
+        "discardConfirm": "Descartar rascunho",
+        "keepEditing": "Continuar editando",
+        "conflictTitle": "A página mudou enquanto você editava",
+        "conflictDraftBy": "{name} salvou um rascunho em {date}. Nada seu foi salvo.",
+        "conflictOther": "Outra pessoa publicou ou descartou alterações. Nada seu foi salvo.",
+        "conflictOverwrite": "Substituir pela minha",
+        "conflictLoad": "Carregar a outra versão"
       },
       "ContrastNotice": {
         "useReadableShade": "Use um tom legível de {color}"
@@ -11259,7 +11283,7 @@
         "settingsSaved": "Configurações do Discord salvas",
         "couldNotDisconnect": "Não foi possível desconectar.",
         "disconnectedToast": "Notificações do Discord desativadas",
-        "sendTest": "Enviar teste",
+        "sendTest": "Enviar uma mensagem de teste",
         "save": "Salvar",
         "disconnect": "Desconectar"
       },
@@ -11325,8 +11349,6 @@
         "sendTestEmail": "Enviar e-mail de teste"
       },
       "esignConnectPanel": {
-        "connectionWorking": "A conexão com o DocuSeal está funcionando!",
-        "testFailed": "O teste de conexão com o DocuSeal falhou.",
         "connected": "Conectado",
         "notConnected": "Não conectado",
         "hideSettings": "Ocultar configurações",
@@ -11334,9 +11356,6 @@
         "connect": "Conectar",
         "encryptionWarning": "Não é possível armazenar o token da API do DocuSeal: o servidor não tem uma chave de criptografia válida. Corrija ou remova <code>AI_ENCRYPTION_KEY</code> (deve ser uma chave de 32 bytes em base64) ou defina <code>BETTER_AUTH_SECRET</code>.",
         "instance": "Instância",
-        "status": "Status",
-        "testing": "Testando…",
-        "testConnection": "Testar conexão",
         "editionNote": "Para enviar pelo Harly é necessário o DocuSeal Pro. Com a edição de código aberto, o teste de conexão funciona, mas o envio de propostas e documentos falha.",
         "webhook": "Webhook",
         "webhookInstructions": "Na sua instância do DocuSeal → Configurações → Webhooks, adicione este endpoint para os eventos <code>form.completed</code>, <code>form.declined</code> e <code>submission.*</code>. A URL contém apenas o seletor do espaço de trabalho.",
@@ -11366,8 +11385,6 @@
       "gcalConnectPanel": {
         "disconnected": "Google Agenda desconectado",
         "disconnectFailed": "Não foi possível desconectar.",
-        "connectionWorking": "A conexão está funcionando!",
-        "testFailed": "O teste de conexão falhou.",
         "connected": "Conectado",
         "disabled": "Desativado",
         "notConnected": "Não conectado",
@@ -11379,10 +11396,7 @@
         "account": "Conta",
         "calendar": "Agenda",
         "primaryCalendar": "Agenda principal",
-        "notSelected": "Não selecionada",
-        "status": "Status",
-        "testing": "Testando…",
-        "testConnection": "Testar conexão"
+        "notSelected": "Não selecionada"
       },
       "gcalConfigForm": {
         "couldNotLoadCalendars": "Não foi possível carregar as agendas.",
@@ -11400,8 +11414,6 @@
       "googleMeetConnectPanel": {
         "disconnected": "Google Meet desconectado",
         "disconnectFailed": "Não foi possível desconectar.",
-        "connectionWorking": "A conexão está funcionando!",
-        "testFailed": "O teste de conexão falhou.",
         "connected": "Conectado",
         "disabled": "Desativado",
         "notConnected": "Não conectado",
@@ -11414,9 +11426,6 @@
         "meet": "Meet",
         "ready": "Pronto",
         "notEnabled": "Não ativado",
-        "status": "Status",
-        "testing": "Testando…",
-        "testConnection": "Testar conexão",
         "description": "O Meet cria um link de vídeo para cada entrevista por vídeo agendada pelo Google Agenda. A escolha da agenda fica no cartão do Google Agenda.",
         "disconnect": "Desconectar",
         "manageCalendar": "Gerenciar agenda"
@@ -11745,7 +11754,10 @@
         "creating": "Criando…",
         "memberAdded": "{name} adicionado. Compartilhe a senha com segurança.",
         "createMemberFailed": "Não foi possível criar o membro.",
-        "memberColumn": "Membro"
+        "memberColumn": "Membro",
+        "roleOf": "Função de {name}",
+        "actionsColumn": "Ações",
+        "clearFilters": "Limpar filtros"
       },
       "modelCombobox": {
         "searchPlaceholder": "Buscar modelos ou digitar um ID…",
@@ -11765,19 +11777,14 @@
         "notConnected": "Não conectado",
         "disconnectFailed": "Não foi possível desconectar.",
         "disconnected": "Microsoft Teams desconectado",
-        "connectionWorking": "A conexão está funcionando!",
-        "connectionFailed": "O teste de conexão falhou.",
         "hideSettings": "Ocultar configurações",
         "manage": "Gerenciar",
         "connectMicrosoft": "Conectar Microsoft",
         "credentialsNotSet": "Credenciais não definidas",
         "credentialsHint": "Defina <code>MICROSOFT_CLIENT_ID</code> e <code>MICROSOFT_CLIENT_SECRET</code> no servidor para ativar o Microsoft Teams.",
         "accountLabel": "Conta",
-        "statusLabel": "Status",
         "ready": "Pronto",
         "notEnabled": "Não ativado",
-        "testing": "Testando…",
-        "testConnection": "Testar conexão",
         "teamsDescription": "O Teams cria um link de reunião para cada entrevista por vídeo agendada pelo Outlook. A seleção de calendário fica no cartão do Outlook.",
         "disconnect": "Desconectar",
         "manageCalendar": "Gerenciar calendário"
@@ -11837,7 +11844,7 @@
           "enableTitle": "Ativar",
           "enableDescription": "Quando desativado, nenhuma notificação é enviada.",
           "disconnect": "Desconectar",
-          "sendTest": "Enviar teste"
+          "sendTest": "Enviar um e-mail de teste"
         }
       },
       "portalAuthMethodsSection": {
@@ -12105,7 +12112,7 @@
         "whenOffNoPosts": "Quando desativado, nenhuma mensagem é publicada.",
         "disconnect": "Desconectar",
         "testSent": "Mensagem de teste enviada ao Slack!",
-        "sendTest": "Enviar teste",
+        "sendTest": "Enviar uma mensagem de teste",
         "save": "Salvar",
         "settingsSaved": "Configurações do Slack salvas",
         "recentDeliveries": "Entregas recentes",
@@ -12157,7 +12164,7 @@
         "whenOffNoMessages": "Quando desativado, nenhuma mensagem é enviada.",
         "testFailed": "Falha no teste.",
         "testSent": "Mensagem de teste enviada ao Telegram",
-        "sendTest": "Enviar teste",
+        "sendTest": "Enviar uma mensagem de teste",
         "save": "Salvar",
         "settingsSaved": "Configurações do Telegram salvas",
         "disconnected": "Telegram desconectado",
@@ -12167,8 +12174,6 @@
         "couldNotSave": "Não foi possível salvar.",
         "couldNotDisconnect": "Não foi possível desconectar.",
         "disconnected": "Zoom desconectado",
-        "connectionWorking": "A conexão com o Zoom está funcionando",
-        "connectionTestFailed": "Falha no teste de conexão com o Zoom.",
         "connected": "Conectado",
         "notConnected": "Não conectado",
         "manage": "Gerenciar",
@@ -12178,8 +12183,6 @@
         "account": "Conta",
         "dashboard": "Painel",
         "zoomProfile": "Perfil do Zoom",
-        "testing": "Testando…",
-        "testConnection": "Testar conexão",
         "disconnectZoom": "Desconectar o Zoom",
         "manageZoom": "Gerenciar o Zoom",
         "savedCredentialsDescription": "Suas credenciais estão salvas. Clique em Conectar para autorizar o Zoom ou cole novas credenciais para substituí-las.",
@@ -13340,7 +13343,7 @@
           "legacy": "Depende de onde a movimentação é feita. É assim que seu espaço de trabalho funciona hoje.",
           "ask": "Uma atualização só é enviada quando alguém escolhe enviar.",
           "automatic": "As movimentações enviam a atualização após uma breve espera.",
-          "never": "Nenhuma atualização de etapa é enviada."
+          "never": "Nenhuma atualização de etapa é enviada, e nenhuma vaga ou etapa pode enviá-la."
         },
         "legacyNotice": "Nenhuma regra foi escolhida para este espaço de trabalho. Nada muda até você escolher uma e salvar. Depois não será possível voltar para “Como antes”.",
         "delayLabel": "Esperar antes de enviar",
@@ -13375,7 +13378,7 @@
           "single": "Nada é enviado e nenhuma tela oferece o e-mail. O motivo aparece, com um link para quem pode mudar a regra.",
           "bulk": "Nada é enviado. A confirmação explica o motivo e não oferece o e-mail.",
           "automations": "As movimentações não enviam nada, e uma etapa de movimentação não pode contornar a regra.",
-          "api": "As movimentações não enviam nada. Um pedido para enviar a atualização é recusado."
+          "api": "As movimentações não enviam nada. Um pedido para enviar a atualização, ou para configurar uma vaga ou etapa para enviá-la, é recusado."
         },
         "always": {
           "forwardOnly": "Voltar um candidato para uma etapa anterior não envia nada.",
@@ -13384,7 +13387,7 @@
           "reopen": "Reabrir uma candidatura não envia nada, a menos que alguém escolha.",
           "assistant": "Movimentações feitas pelo assistente integrado não enviam nada sozinhas.",
           "sendStep": "Uma etapa “Enviar e-mail” de um fluxo é uma mensagem separada: esta regra não a impede.",
-          "scheduled": "Uma atualização que já aguarda envio sai mesmo que você mude a regra."
+          "scheduled": "Uma atualização que já está aguardando sai mesmo que você mude a regra, a menos que mude para “Nunca enviar”: aí ela não é enviada."
         },
         "rejections": {
           "title": "Reprovações",
@@ -13392,14 +13395,19 @@
           "hold": "Um e-mail de reprovação pode ser adiado. Até o prazo, o portal do candidato mostra a candidatura como antes e os e-mails de fluxos sobre ela também esperam. Reabrir a candidatura nesse período cancela o e-mail de reprovação.",
           "review": "{minutes, plural, =0 {E-mails de reprovação de uma sessão de avaliação são enviados na hora.} one {E-mails de reprovação de uma sessão de avaliação são retidos por # minuto.} other {E-mails de reprovação de uma sessão de avaliação são retidos por # minutos.}}",
           "notHeld": "Mensagens escritas por uma pessoa e e-mails de entrevista, proposta e assinatura não são retidos. Webhooks e notificações de chat para sua equipe não são adiados.",
-          "reviewLink": "Alterar a espera das sessões de avaliação"
+          "reviewLink": "Alterar a espera das sessões de avaliação",
+          "defaults": "Pela API e nos fluxos, reprovar uma candidatura envia o e-mail, salvo indicação em contrário. Mover para uma etapa de reprovação não envia nenhum, a menos que se peça."
         },
         "overrides": {
           "title": "Vagas e etapas com regra própria",
           "summary": "Usam regra própria: {stages, plural, =0 {nenhuma etapa} one {# etapa} other {# etapas}} e {jobs, plural, =0 {nenhuma vaga} one {# vaga} other {# vagas}}.",
-          "precedence": "A regra de uma etapa prevalece sobre a da vaga, e a da vaga sobre esta, inclusive quando esta é “Nunca enviar”. Elas são definidas nas etapas do pipeline da vaga.",
+          "precedence": "A regra de uma etapa prevalece sobre a da vaga, e a da vaga sobre esta, exceto “Nunca enviar”: se esta regra ou a de uma vaga disser isso, nada abaixo pode enviar. Elas são definidas nas etapas do pipeline da vaga.",
           "job": "Vaga inteira: {rule}",
-          "stage": "Etapa {stage}: {rule}"
+          "stage": "Etapa {stage}: {rule}",
+          "notInEffect": {
+            "workspace": "Sem efeito porque seu espaço de trabalho nunca envia.",
+            "job": "Sem efeito porque esta vaga nunca envia."
+          }
         },
         "sender": {
           "title": "Remetente dos e-mails para candidatos",
@@ -13433,12 +13441,19 @@
           "title": "Usar “{rule}” daqui em diante?",
           "ask": "Movimentações por API, MCP e automações deixarão de enviar e-mail aos candidatos. Não será possível voltar para “Como antes”.",
           "automatic": "Arrastar no quadro passará a enviar e-mails sem perguntar, e as confirmações começarão com o e-mail ligado. Movimentações por API, MCP e automações enviarão após a espera. Não será possível voltar para “Como antes”.",
-          "never": "Nenhuma atualização de etapa será enviada de lugar algum, a menos que uma vaga ou etapa tenha regra própria. Não será possível voltar para “Como antes”.",
+          "never": "Nenhuma atualização de etapa será enviada de lugar algum, nem por vagas e etapas com regra própria. Não será possível voltar para “Como antes”.",
           "confirm": "Mudar a regra"
         },
         "saved": "Configurações de e-mail para candidatos salvas.",
         "conflict": "Outra pessoa alterou estas configurações. Os valores atuais são mostrados; faça sua alteração novamente.",
-        "invalid": "Confira os valores e tente de novo."
+        "invalid": "Confira os valores e tente de novo.",
+        "notCovered": {
+          "title": "O que “Nunca enviar” não impede",
+          "rejections": "E-mails de reprovação, decididos em cada reprovação.",
+          "written": "Mensagens escritas por uma pessoa, inclusive e-mail para muitos candidatos.",
+          "transactional": "E-mails de entrevistas, propostas e assinaturas, a confirmação da candidatura e os links de acesso ao portal.",
+          "workflows": "Etapas “Enviar e-mail” e outras etapas de mensagem dos fluxos."
+        }
       },
       "stageRule": {
         "jobLabel": "E-mails de etapa nesta vaga",
@@ -13457,7 +13472,16 @@
           "load": "Não foi possível carregar as regras de e-mail das etapas.",
           "save": "Não foi possível salvar a regra. Tente de novo.",
           "conflict": "Outra pessoa alterou esta regra. A atual é mostrada."
-        }
+        },
+        "notInEffect": {
+          "workspace": "“{rule}” não tem efeito porque seu espaço de trabalho nunca envia.",
+          "job": "“{rule}” não tem efeito porque esta vaga nunca envia."
+        },
+        "limit": {
+          "workspace": "Seu espaço de trabalho nunca envia, então nada pode ser enviado aqui.",
+          "job": "Esta vaga nunca envia, então nada pode ser enviado aqui."
+        },
+        "workspaceLink": "Abrir a configuração do espaço de trabalho"
       },
       "movePreview": {
         "checking": "Verificando quem será avisado…",
@@ -18444,7 +18468,9 @@
         "noPermission": "Você não tem permissão para editar as configurações.",
         "demoDisabled": "Esta ação está desativada na demonstração.",
         "invalidFields": "Alguns campos são inválidos. Revise e tente novamente.",
-        "saveFailed": "Não foi possível salvar. Tente novamente."
+        "saveFailed": "Não foi possível salvar. Tente novamente.",
+        "noDraft": "Não há rascunho para pré-visualizar.",
+        "previewFailed": "Não foi possível criar a pré-visualização. Tente novamente."
       },
       "seo": {
         "boardTitleFallback": "Carreiras",

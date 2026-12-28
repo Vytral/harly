@@ -69,6 +69,7 @@ export const PUBLIC_PATHS = [
   // Candidate links that carry their own token; the page checks it.
   "/schedule",
   "/c",
+  "/preview",
 ];
 
 /**
@@ -121,13 +122,14 @@ export const NOINDEX_PATH_PREFIXES = [
   "/sign",
   "/schedule",
   "/c",
+  "/preview",
 ] as const;
 
 /**
  * Pages whose address is the credential: the URL must not leave in a Referer
  * header, and the response must not be kept by any cache.
  */
-export const TOKEN_LINK_PATH_PREFIXES = ["/schedule", "/c", "/portal/email-change"] as const;
+export const TOKEN_LINK_PATH_PREFIXES = ["/schedule", "/c", "/portal/email-change", "/preview"] as const;
 
 export function isTokenLinkPath(pathname: string): boolean {
   return TOKEN_LINK_PATH_PREFIXES.some((prefix) => matchesPathPrefix(pathname, prefix));

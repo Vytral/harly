@@ -25,6 +25,8 @@ export type RejectionHold =
 
 /** Lets the rejection email go out before whatever the automation does. */
 const EMAIL_GRACE_MS = 5 * 60_000;
+/** Nothing wakes a run when that email leaves, so once it is due it asks again this often. */
+const RECHECK_MS = 60_000;
 /** Stops a corrupt parent chain; dispatch limits real ones to fewer. */
 const MAX_ANCESTORS = 20;
 
@@ -223,8 +225,11 @@ export async function rejectionHold(request: {
     } else if (notice.email_status === "cancelled") {
       if (rejectionTold(notice) === "never") return { kind: "drop", code: REJECTION_HOLD_CODES.cancelled };
     } else {
-      const release = new Date(new Date(notice.notice_at).getTime() + EMAIL_GRACE_MS);
-      if (release > now && (!until || release > until)) until = release;
+      const due = new Date(notice.notice_at).getTime();
+      const release = due + EMAIL_GRACE_MS;
+      if (release <= now.getTime()) continue;
+      const next = Math.min(release, Math.max(due, now.getTime()) + RECHECK_MS);
+      if (!until || next > until.getTime()) until = new Date(next);
     }
   }
   return until ? { kind: "wait", until, code: REJECTION_HOLD_CODES.waiting } : null;

@@ -2047,7 +2047,10 @@
       "recruiter": "Recruiter",
       "unassigned": "Nicht zugewiesen",
       "hires": "{hired} von {openings}",
-      "hired": "{hired}/{openings} eingestellt"
+      "hired": "{hired}/{openings} eingestellt",
+      "tableLabel": "Jobs",
+      "couldNotLoad": "Weitere Jobs konnten nicht geladen werden. Versuch es noch einmal.",
+      "noMatchesDescription": "Versuch eine andere Suche oder entferne einen Filter."
     },
     "list": {
       "title": "Jobs",
@@ -6995,17 +6998,25 @@
         "title": "Karriereseite",
         "exit": "Beenden",
         "viewLive": "Live ansehen",
-        "publish": "Änderungen veröffentlichen",
+        "publish": "Veröffentlichen",
         "publishing": "Wird veröffentlicht…",
-        "published": "Veröffentlicht",
-        "publishShortcutTitle": "Änderungen veröffentlichen ({shortcut})",
         "publishedJustNow": "Gerade veröffentlicht",
         "status": {
           "never": "Noch nicht veröffentlicht",
-          "dirty": "Nicht veröffentlichte Änderungen",
+          "dirty": "Nicht gespeicherte Änderungen",
+          "draft": "Entwurf mit Änderungen",
+          "saving": "Wird gespeichert…",
           "publishing": "Wird veröffentlicht…",
           "live": "Live"
-        }
+        },
+        "saveDraft": "Entwurf speichern",
+        "saveShort": "Speichern",
+        "savingDraft": "Wird gespeichert…",
+        "saveShortcutTitle": "Entwurf speichern ({shortcut})",
+        "discard": "Entwurf verwerfen",
+        "preview": "Vorschau",
+        "previewTitle": "Öffnet den Entwurf in einem neuen Tab. Der Link läuft nach 24 Stunden ab.",
+        "savedJustNow": "Entwurf gespeichert"
       },
       "careerPageBuilder": {
         "devices": {
@@ -7015,9 +7026,9 @@
         },
         "devicePreview": "Vorschau {device}",
         "deviceWidth": "{device} · {width} px",
-        "fixFields": "{count, plural, one {# Feld} other {# Felder}} zum Veröffentlichen beheben",
-        "published": "Veröffentlicht. Deine Seite ist jetzt live.",
-        "publishFailed": "Veröffentlichen fehlgeschlagen. Versuch es erneut.",
+        "fixFields": "Korrigiere zuerst {count, plural, one {# Feld} other {# Felder}}",
+        "published": "Veröffentlicht. Deine Seite ist live.",
+        "publishFailed": "Veröffentlichen fehlgeschlagen. Versuch es noch einmal.",
         "linkInactive": "Links sind in der Vorschau nicht aktiv",
         "externalLinkDisabled": "Externe Links sind in der Vorschau deaktiviert",
         "jobPageNewTab": "Stellenseiten öffnen sich nach dem Veröffentlichen in einem neuen Tab.",
@@ -7026,7 +7037,20 @@
         "previewMeta": "· {width} px breit · Links sind inaktiv",
         "viewLabel": "Ansicht",
         "edit": "Bearbeiten",
-        "previewSize": "Vorschaugröße"
+        "previewSize": "Vorschaugröße",
+        "draftSaved": "Entwurf gespeichert. Die Live-Seite ist unverändert.",
+        "draftDiscarded": "Entwurf verworfen. Du bearbeitest die Live-Seite.",
+        "saveFailed": "Speichern fehlgeschlagen. Versuch es noch einmal.",
+        "popupBlocked": "Dein Browser hat den Vorschau-Tab blockiert. Erlaube Pop-ups für Harly und versuch es noch einmal.",
+        "discardTitle": "Entwurf verwerfen?",
+        "discardDescription": "Der Editor kehrt zur Live-Seite zurück. Vorschaulinks für diesen Entwurf funktionieren dann nicht mehr.",
+        "discardConfirm": "Entwurf verwerfen",
+        "keepEditing": "Weiter bearbeiten",
+        "conflictTitle": "Die Seite wurde geändert, während du sie bearbeitet hast",
+        "conflictDraftBy": "{name} hat am {date} einen Entwurf gespeichert. Von deinen Änderungen wurde nichts gespeichert.",
+        "conflictOther": "Jemand anderes hat Änderungen veröffentlicht oder verworfen. Von deinen Änderungen wurde nichts gespeichert.",
+        "conflictOverwrite": "Mit meiner ersetzen",
+        "conflictLoad": "Andere Version laden"
       },
       "ContrastNotice": {
         "useReadableShade": "Lesbaren Farbton {color} verwenden"
@@ -11259,7 +11283,7 @@
         "settingsSaved": "Discord-Einstellungen gespeichert",
         "couldNotDisconnect": "Konnte nicht getrennt werden.",
         "disconnectedToast": "Discord-Benachrichtigungen deaktiviert",
-        "sendTest": "Test senden",
+        "sendTest": "Testnachricht senden",
         "save": "Speichern",
         "disconnect": "Trennen"
       },
@@ -11325,8 +11349,6 @@
         "sendTestEmail": "Test-E-Mail senden"
       },
       "esignConnectPanel": {
-        "connectionWorking": "Die DocuSeal-Verbindung funktioniert!",
-        "testFailed": "DocuSeal-Verbindungstest fehlgeschlagen.",
         "connected": "Verbunden",
         "notConnected": "Nicht verbunden",
         "hideSettings": "Einstellungen ausblenden",
@@ -11334,9 +11356,6 @@
         "connect": "Verbinden",
         "encryptionWarning": "Das DocuSeal-API-Token kann nicht gespeichert werden: Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne <code>AI_ENCRYPTION_KEY</code> (ein Base64-kodierter 32-Byte-Schlüssel) oder setze <code>BETTER_AUTH_SECRET</code>.",
         "instance": "Instanz",
-        "status": "Status",
-        "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen",
         "editionNote": "Zum Senden aus Harly brauchst du DocuSeal Pro. Mit der Open-Source-Edition gelingt der Verbindungstest, aber das Senden von Angeboten und Dokumenten schlägt fehl.",
         "webhook": "Webhook",
         "webhookInstructions": "Füge in deiner DocuSeal-Instanz unter Einstellungen → Webhooks diesen Endpunkt für die Ereignisse <code>form.completed</code>, <code>form.declined</code> und <code>submission.*</code> hinzu. Die URL enthält nur den Arbeitsbereichs-Selektor.",
@@ -11366,8 +11385,6 @@
       "gcalConnectPanel": {
         "disconnected": "Google Kalender getrennt",
         "disconnectFailed": "Konnte nicht getrennt werden.",
-        "connectionWorking": "Die Verbindung funktioniert!",
-        "testFailed": "Verbindungstest fehlgeschlagen.",
         "connected": "Verbunden",
         "disabled": "Deaktiviert",
         "notConnected": "Nicht verbunden",
@@ -11379,10 +11396,7 @@
         "account": "Konto",
         "calendar": "Kalender",
         "primaryCalendar": "Hauptkalender",
-        "notSelected": "Nicht ausgewählt",
-        "status": "Status",
-        "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen"
+        "notSelected": "Nicht ausgewählt"
       },
       "gcalConfigForm": {
         "couldNotLoadCalendars": "Kalender konnten nicht geladen werden.",
@@ -11400,8 +11414,6 @@
       "googleMeetConnectPanel": {
         "disconnected": "Google Meet getrennt",
         "disconnectFailed": "Konnte nicht getrennt werden.",
-        "connectionWorking": "Die Verbindung funktioniert!",
-        "testFailed": "Verbindungstest fehlgeschlagen.",
         "connected": "Verbunden",
         "disabled": "Deaktiviert",
         "notConnected": "Nicht verbunden",
@@ -11414,9 +11426,6 @@
         "meet": "Meet",
         "ready": "Bereit",
         "notEnabled": "Nicht aktiviert",
-        "status": "Status",
-        "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen",
         "description": "Meet erstellt für jedes über Google Kalender geplante Videointerview einen Videolink. Die Kalenderauswahl befindet sich auf der Karte Google Kalender.",
         "disconnect": "Trennen",
         "manageCalendar": "Kalender verwalten"
@@ -11745,7 +11754,10 @@
         "creating": "Wird angelegt…",
         "memberAdded": "{name} hinzugefügt. Teile das Passwort sicher mit der Person.",
         "createMemberFailed": "Mitglied konnte nicht angelegt werden.",
-        "memberColumn": "Mitglied"
+        "memberColumn": "Mitglied",
+        "roleOf": "Rolle von {name}",
+        "actionsColumn": "Aktionen",
+        "clearFilters": "Filter zurücksetzen"
       },
       "modelCombobox": {
         "searchPlaceholder": "Modelle suchen oder eine ID eingeben…",
@@ -11765,19 +11777,14 @@
         "notConnected": "Nicht verbunden",
         "disconnectFailed": "Trennen nicht möglich.",
         "disconnected": "Microsoft Teams getrennt",
-        "connectionWorking": "Verbindung funktioniert!",
-        "connectionFailed": "Verbindungstest fehlgeschlagen.",
         "hideSettings": "Einstellungen ausblenden",
         "manage": "Verwalten",
         "connectMicrosoft": "Microsoft verbinden",
         "credentialsNotSet": "Zugangsdaten nicht festgelegt",
         "credentialsHint": "Lege <code>MICROSOFT_CLIENT_ID</code> und <code>MICROSOFT_CLIENT_SECRET</code> auf dem Server fest, um Microsoft Teams zu aktivieren.",
         "accountLabel": "Konto",
-        "statusLabel": "Status",
         "ready": "Bereit",
         "notEnabled": "Nicht aktiviert",
-        "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen",
         "teamsDescription": "Teams erstellt für jedes über Outlook geplante Videointerview einen Meeting-Link. Die Kalenderauswahl findest du auf der Outlook-Karte.",
         "disconnect": "Trennen",
         "manageCalendar": "Kalender verwalten"
@@ -11837,7 +11844,7 @@
           "enableTitle": "Aktivieren",
           "enableDescription": "Wenn deaktiviert, werden keine Benachrichtigungen gesendet.",
           "disconnect": "Trennen",
-          "sendTest": "Test senden"
+          "sendTest": "Test-E-Mail senden"
         }
       },
       "portalAuthMethodsSection": {
@@ -12105,7 +12112,7 @@
         "whenOffNoPosts": "Wenn deaktiviert, werden keine Nachrichten gepostet.",
         "disconnect": "Trennen",
         "testSent": "Testnachricht an Slack gesendet!",
-        "sendTest": "Test senden",
+        "sendTest": "Testnachricht senden",
         "save": "Speichern",
         "settingsSaved": "Slack-Einstellungen gespeichert",
         "recentDeliveries": "Letzte Zustellungen",
@@ -12157,7 +12164,7 @@
         "whenOffNoMessages": "Wenn deaktiviert, werden keine Nachrichten gesendet.",
         "testFailed": "Test fehlgeschlagen.",
         "testSent": "Testnachricht an Telegram gesendet",
-        "sendTest": "Test senden",
+        "sendTest": "Testnachricht senden",
         "save": "Speichern",
         "settingsSaved": "Telegram-Einstellungen gespeichert",
         "disconnected": "Telegram getrennt",
@@ -12167,8 +12174,6 @@
         "couldNotSave": "Konnte nicht gespeichert werden.",
         "couldNotDisconnect": "Konnte nicht getrennt werden.",
         "disconnected": "Zoom getrennt",
-        "connectionWorking": "Zoom-Verbindung funktioniert",
-        "connectionTestFailed": "Zoom-Verbindungstest fehlgeschlagen.",
         "connected": "Verbunden",
         "notConnected": "Nicht verbunden",
         "manage": "Verwalten",
@@ -12178,8 +12183,6 @@
         "account": "Konto",
         "dashboard": "Dashboard",
         "zoomProfile": "Zoom-Profil",
-        "testing": "Wird getestet…",
-        "testConnection": "Verbindung testen",
         "disconnectZoom": "Zoom trennen",
         "manageZoom": "Zoom verwalten",
         "savedCredentialsDescription": "Deine Zugangsdaten sind gespeichert. Klicke auf Verbinden, um Zoom zu autorisieren, oder füge neue Zugangsdaten ein, um sie zu ersetzen.",
@@ -13340,7 +13343,7 @@
           "legacy": "Es hängt davon ab, wo verschoben wird. So arbeitet dein Arbeitsbereich heute.",
           "ask": "Ein Update wird nur gesendet, wenn jemand sich dafür entscheidet.",
           "automatic": "Verschiebungen senden das Update nach kurzer Wartezeit.",
-          "never": "Es wird kein Phasen-Update gesendet."
+          "never": "Es wird kein Phasen-Update gesendet, und keine Stelle oder Phase kann eines senden."
         },
         "legacyNotice": "Für diesen Arbeitsbereich wurde noch keine Regel gewählt. Nichts ändert sich, bis du eine wählst und speicherst. Danach ist „Wie bisher“ nicht mehr wählbar.",
         "delayLabel": "Wartezeit vor dem Senden",
@@ -13375,7 +13378,7 @@
           "single": "Es wird nichts gesendet und keine Ansicht bietet die E-Mail an. Der Grund wird genannt, mit einem Link für alle, die die Regel ändern dürfen.",
           "bulk": "Es wird nichts gesendet. Die Bestätigung nennt den Grund und bietet keine E-Mail an.",
           "automations": "Verschiebungen senden nichts, und ein Verschiebeschritt kann das nicht umgehen.",
-          "api": "Verschiebungen senden nichts. Eine Anfrage, das Update zu senden, wird abgelehnt."
+          "api": "Verschiebungen senden nichts. Eine Anfrage, das Update zu senden oder eine Stelle oder Phase darauf einzustellen, wird abgelehnt."
         },
         "always": {
           "forwardOnly": "Eine Verschiebung zurück sendet nichts.",
@@ -13384,7 +13387,7 @@
           "reopen": "Das Wiedereröffnen einer Bewerbung sendet nichts, außer jemand wählt es aus.",
           "assistant": "Verschiebungen durch den integrierten Assistenten senden von sich aus nichts.",
           "sendStep": "Ein Schritt „E-Mail senden“ in einem Workflow ist eine eigene Nachricht: Diese Regel hält ihn nicht auf.",
-          "scheduled": "Ein Update, das bereits auf den Versand wartet, geht auch dann raus, wenn du die Regel änderst."
+          "scheduled": "Ein bereits wartendes Update geht auch dann raus, wenn du die Regel änderst, außer du stellst sie auf „Nie senden“: Dann wird es nicht gesendet."
         },
         "rejections": {
           "title": "Absagen",
@@ -13392,14 +13395,19 @@
           "hold": "Eine Absage-E-Mail kann verzögert werden. Bis sie fällig ist, zeigt das Portal die Bewerbung unverändert an, und E-Mails aus Workflows dazu warten ebenfalls. Wird die Bewerbung in dieser Zeit wiedereröffnet, entfällt die Absage-E-Mail.",
           "review": "{minutes, plural, =0 {Absage-E-Mails aus einer Prüfsitzung werden sofort gesendet.} one {Absage-E-Mails aus einer Prüfsitzung werden # Minute zurückgehalten.} other {Absage-E-Mails aus einer Prüfsitzung werden # Minuten zurückgehalten.}}",
           "notHeld": "Von Personen geschriebene Nachrichten sowie E-Mails zu Gesprächen, Angeboten und Signaturen werden nicht zurückgehalten. Webhooks und Chat-Benachrichtigungen an dein Team werden nicht verzögert.",
-          "reviewLink": "Wartezeit der Prüfsitzung ändern"
+          "reviewLink": "Wartezeit der Prüfsitzung ändern",
+          "defaults": "Über die API und in Workflows sendet eine Absage die E-Mail, sofern nichts anderes angegeben ist. Das Verschieben in eine Absagephase sendet keine, sofern sie nicht verlangt wird."
         },
         "overrides": {
           "title": "Stellen und Phasen mit eigener Regel",
           "summary": "Eigene Regel: {stages, plural, =0 {keine Phase} one {# Phase} other {# Phasen}} und {jobs, plural, =0 {keine Stelle} one {# Stelle} other {# Stellen}}.",
-          "precedence": "Die Regel einer Phase hat Vorrang vor der ihrer Stelle, die der Stelle vor dieser hier, auch wenn hier „Nie senden“ gewählt ist. Eingestellt werden sie in den Pipeline-Phasen der Stelle.",
+          "precedence": "Die Regel einer Phase hat Vorrang vor der ihrer Stelle, die der Stelle vor dieser hier, außer bei „Nie senden“: Steht es hier oder bei einer Stelle, kann darunter nichts senden. Eingestellt werden sie in den Pipeline-Phasen der Stelle.",
           "job": "Ganze Stelle: {rule}",
-          "stage": "Phase {stage}: {rule}"
+          "stage": "Phase {stage}: {rule}",
+          "notInEffect": {
+            "workspace": "Ohne Wirkung, weil dein Arbeitsbereich nie sendet.",
+            "job": "Ohne Wirkung, weil diese Stelle nie sendet."
+          }
         },
         "sender": {
           "title": "Absender der E-Mails an Kandidaten",
@@ -13433,12 +13441,19 @@
           "title": "Ab jetzt „{rule}“ verwenden?",
           "ask": "Verschiebungen über API, MCP und Automatisierungen senden dann keine E-Mails mehr an Kandidaten. „Wie bisher“ ist danach nicht mehr wählbar.",
           "automatic": "Das Ziehen auf dem Board sendet dann ohne Rückfrage E-Mails, und Bestätigungen haben die E-Mail anfangs eingeschaltet. Verschiebungen über API, MCP und Automatisierungen senden nach der Wartezeit. „Wie bisher“ ist danach nicht mehr wählbar.",
-          "never": "Von nirgendwo wird mehr ein Phasen-Update gesendet, außer eine Stelle oder Phase hat eine eigene Regel. „Wie bisher“ ist danach nicht mehr wählbar.",
+          "never": "Von nirgendwo wird mehr ein Phasen-Update gesendet, auch nicht von Stellen und Phasen mit eigener Regel. „Wie bisher“ ist danach nicht mehr wählbar.",
           "confirm": "Regel ändern"
         },
         "saved": "Einstellungen für Kandidaten-E-Mails gespeichert.",
         "conflict": "Jemand anderes hat diese Einstellungen geändert. Die aktuellen Werte werden angezeigt; nimm deine Änderung erneut vor.",
-        "invalid": "Prüf die Werte und versuch es erneut."
+        "invalid": "Prüf die Werte und versuch es erneut.",
+        "notCovered": {
+          "title": "Was „Nie senden“ nicht aufhält",
+          "rejections": "Absage-E-Mails, über die bei jeder Absage entschieden wird.",
+          "written": "Nachrichten, die eine Person schreibt, auch E-Mails an viele Kandidaten.",
+          "transactional": "E-Mails zu Gesprächen, Angeboten und Signaturen, die Eingangsbestätigung und Anmeldelinks zum Portal.",
+          "workflows": "„E-Mail senden“ und andere Nachrichtenschritte in Workflows."
+        }
       },
       "stageRule": {
         "jobLabel": "Phasen-E-Mails für diese Stelle",
@@ -13457,7 +13472,16 @@
           "load": "Die E-Mail-Regeln der Phasen konnten nicht geladen werden.",
           "save": "Die Regel konnte nicht gespeichert werden. Versuch es erneut.",
           "conflict": "Jemand anderes hat diese Regel geändert. Die aktuelle wird angezeigt."
-        }
+        },
+        "notInEffect": {
+          "workspace": "„{rule}“ hat keine Wirkung, weil dein Arbeitsbereich nie sendet.",
+          "job": "„{rule}“ hat keine Wirkung, weil diese Stelle nie sendet."
+        },
+        "limit": {
+          "workspace": "Dein Arbeitsbereich sendet nie, also kann hier nichts gesendet werden.",
+          "job": "Diese Stelle sendet nie, also kann hier nichts gesendet werden."
+        },
+        "workspaceLink": "Einstellung des Arbeitsbereichs öffnen"
       },
       "movePreview": {
         "checking": "Wird geprüft, wer informiert wird…",
@@ -18444,7 +18468,9 @@
         "noPermission": "Du hast keine Berechtigung, die Einstellungen zu bearbeiten.",
         "demoDisabled": "Diese Aktion ist in der Demo deaktiviert.",
         "invalidFields": "Einige Felder sind ungültig. Prüfe sie und versuche es erneut.",
-        "saveFailed": "Konnte nicht gespeichert werden. Versuche es erneut."
+        "saveFailed": "Konnte nicht gespeichert werden. Versuche es erneut.",
+        "noDraft": "Es gibt keinen Entwurf für eine Vorschau.",
+        "previewFailed": "Die Vorschau konnte nicht erstellt werden. Versuch es noch einmal."
       },
       "seo": {
         "boardTitleFallback": "Karriere",

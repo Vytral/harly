@@ -13,6 +13,7 @@ import {
   recordIntegrationFailure,
   recordIntegrationSuccess,
 } from "@/features/integrations/health/repository";
+import { testLimitMessage } from "@/features/integrations/send-test-limit";
 import { logAuditEvent } from "@/lib/audit-log";
 import { createLogger } from "@/lib/logger";
 import { DEFAULT_JITSI_BASE_URL } from "@/lib/jitsi/config";
@@ -141,6 +142,8 @@ export async function testJitsiConnectionAction(input: {
 }): Promise<JitsiActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
+  const limited = await testLimitMessage(context.organization.id, "jitsi");
+  if (limited) return { ok: false, error: limited };
   await auditIntegration(context, "jitsi", "tested");
   const t = await getTranslations("server.workspaces.jitsiSettingsActions");
 

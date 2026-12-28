@@ -24,7 +24,12 @@ import {
   type CandidateEmailSettings,
   type StageEmailOverrides,
 } from "./email-rules-shared";
-import type { StageEmailMode } from "./policy";
+import {
+  isRuleInEffect,
+  neverSendsAbove,
+  type StageEmailMode,
+  type StageEmailSetting,
+} from "./policy";
 
 const MEANINGS = ["single", "bulk", "automations", "api"] as const;
 
@@ -103,6 +108,19 @@ function Choice({
       </span>
     </label>
   );
+}
+
+/** A stored rule that a level above, which never sends, keeps without effect. */
+function NotInEffect({
+  rule,
+  above,
+}: {
+  rule: StageEmailSetting;
+  above: "workspace" | "job" | null;
+}) {
+  const t = useTranslations("features.comms.candidateEmails.overrides");
+  if (!above || isRuleInEffect(rule, above)) return null;
+  return <span className="block text-muted-foreground">{t(`notInEffect.${above}`)}</span>;
 }
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -255,8 +273,19 @@ export function CandidateEmailsCard({
         </ul>
       </div>
 
+      {draft.mode === "never" ? (
+        <Group title={t("notCovered.title")}>
+          <ul className="list-disc space-y-1 pl-4 text-small text-soft-ink">
+            {(["rejections", "written", "transactional", "workflows"] as const).map((key) => (
+              <li key={key}>{t(`notCovered.${key}`)}</li>
+            ))}
+          </ul>
+        </Group>
+      ) : null}
+
       <Group title={t("rejections.title")}>
         <p className="text-small text-soft-ink">{t("rejections.separate")}</p>
+        <p className="text-small text-soft-ink">{t("rejections.defaults")}</p>
         <p className="text-small text-soft-ink">{t("rejections.hold")}</p>
         <p className="text-small text-soft-ink">{t("rejections.review", { minutes: holdMinutes })}</p>
         <p className="text-small text-soft-ink">{t("rejections.notHeld")}</p>
@@ -278,9 +307,20 @@ export function CandidateEmailsCard({
                   {job.title}
                 </Link>
                 <ul className="text-soft-ink">
-                  {job.rule ? <li>{t("overrides.job", { rule: rules(job.rule) })}</li> : null}
+                  {job.rule ? (
+                    <li>
+                      {t("overrides.job", { rule: rules(job.rule) })}
+                      <NotInEffect rule={job.rule} above={neverSendsAbove("job", { workspace: base.policy })} />
+                    </li>
+                  ) : null}
                   {job.stages.map((stage) => (
-                    <li key={stage.id}>{t("overrides.stage", { stage: stage.name, rule: rules(stage.rule) })}</li>
+                    <li key={stage.id}>
+                      {t("overrides.stage", { stage: stage.name, rule: rules(stage.rule) })}
+                      <NotInEffect
+                        rule={stage.rule}
+                        above={neverSendsAbove("stage", { workspace: base.policy, job: job.rule })}
+                      />
+                    </li>
                   ))}
                 </ul>
               </li>

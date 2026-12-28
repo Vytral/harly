@@ -2047,7 +2047,10 @@
       "recruiter": "Recruteur",
       "unassigned": "Non assigné",
       "hires": "{hired} sur {openings}",
-      "hired": "{hired}/{openings} embauchés"
+      "hired": "{hired}/{openings} embauchés",
+      "tableLabel": "Emplois",
+      "couldNotLoad": "Impossible de charger plus d’emplois. Réessayez.",
+      "noMatchesDescription": "Essayez une autre recherche ou retirez un filtre."
     },
     "list": {
       "title": "Emplois",
@@ -6995,17 +6998,25 @@
         "title": "Page carrière",
         "exit": "Quitter",
         "viewLive": "Voir en ligne",
-        "publish": "Publier les modifications",
+        "publish": "Publier",
         "publishing": "Publication…",
-        "published": "Publiée",
-        "publishShortcutTitle": "Publier les modifications ({shortcut})",
         "publishedJustNow": "Publiée à l’instant",
         "status": {
           "never": "Pas encore publiée",
-          "dirty": "Modifications non publiées",
+          "dirty": "Modifications non enregistrées",
+          "draft": "Le brouillon a des modifications",
+          "saving": "Enregistrement…",
           "publishing": "Publication…",
           "live": "En ligne"
-        }
+        },
+        "saveDraft": "Enregistrer le brouillon",
+        "saveShort": "Enregistrer",
+        "savingDraft": "Enregistrement…",
+        "saveShortcutTitle": "Enregistrer le brouillon ({shortcut})",
+        "discard": "Abandonner le brouillon",
+        "preview": "Aperçu",
+        "previewTitle": "Ouvre le brouillon dans un nouvel onglet. Le lien expire après 24 heures.",
+        "savedJustNow": "Brouillon enregistré"
       },
       "careerPageBuilder": {
         "devices": {
@@ -7015,9 +7026,9 @@
         },
         "devicePreview": "Aperçu {device}",
         "deviceWidth": "{device} · {width} px",
-        "fixFields": "{count, plural, one {Corrigez # champ} other {Corrigez # champs}} pour publier",
+        "fixFields": "Corrigez d’abord {count, plural, one {# champ} other {# champs}}",
         "published": "Publiée. Votre page est en ligne.",
-        "publishFailed": "Échec de la publication. Réessayez.",
+        "publishFailed": "Publication impossible. Réessayez.",
         "linkInactive": "Les liens ne sont pas cliquables dans l’aperçu",
         "externalLinkDisabled": "Les liens externes sont désactivés dans l’aperçu",
         "jobPageNewTab": "Les pages de postes s’ouvrent telles qu’elles sont publiées, dans un nouvel onglet.",
@@ -7026,7 +7037,20 @@
         "previewMeta": "· {width} px de large · liens inactifs",
         "viewLabel": "Affichage",
         "edit": "Modifier",
-        "previewSize": "Taille de l’aperçu"
+        "previewSize": "Taille de l’aperçu",
+        "draftSaved": "Brouillon enregistré. La page en ligne n’a pas changé.",
+        "draftDiscarded": "Brouillon abandonné. Vous modifiez la page en ligne.",
+        "saveFailed": "Enregistrement impossible. Réessayez.",
+        "popupBlocked": "Votre navigateur a bloqué l’onglet d’aperçu. Autorisez les fenêtres surgissantes pour Harly et réessayez.",
+        "discardTitle": "Abandonner le brouillon ?",
+        "discardDescription": "L’éditeur revient à la page en ligne. Les liens d’aperçu de ce brouillon cessent de fonctionner.",
+        "discardConfirm": "Abandonner le brouillon",
+        "keepEditing": "Continuer à modifier",
+        "conflictTitle": "La page a changé pendant que vous la modifiiez",
+        "conflictDraftBy": "{name} a enregistré un brouillon le {date}. Rien de votre travail n’a été enregistré.",
+        "conflictOther": "Quelqu’un d’autre a publié ou abandonné des modifications. Rien de votre travail n’a été enregistré.",
+        "conflictOverwrite": "Remplacer par la mienne",
+        "conflictLoad": "Charger l’autre version"
       },
       "ContrastNotice": {
         "useReadableShade": "Utilisez une teinte lisible : {color}"
@@ -11259,7 +11283,7 @@
         "settingsSaved": "Paramètres Discord enregistrés",
         "couldNotDisconnect": "Impossible de déconnecter.",
         "disconnectedToast": "Notifications Discord désactivées",
-        "sendTest": "Envoyer un test",
+        "sendTest": "Envoyer un message de test",
         "save": "Enregistrer",
         "disconnect": "Déconnecter"
       },
@@ -11325,8 +11349,6 @@
         "sendTestEmail": "Envoyer un e-mail de test"
       },
       "esignConnectPanel": {
-        "connectionWorking": "La connexion DocuSeal fonctionne !",
-        "testFailed": "Le test de connexion DocuSeal a échoué.",
         "connected": "Connecté",
         "notConnected": "Non connecté",
         "hideSettings": "Masquer les paramètres",
@@ -11334,9 +11356,6 @@
         "connect": "Connecter",
         "encryptionWarning": "Impossible d’enregistrer le jeton d’API DocuSeal : le serveur n’a pas de clé de chiffrement valide. Corrigez ou supprimez <code>AI_ENCRYPTION_KEY</code> (une clé de 32 octets encodée en base64) ou définissez <code>BETTER_AUTH_SECRET</code>.",
         "instance": "Instance",
-        "status": "Statut",
-        "testing": "Test en cours…",
-        "testConnection": "Tester la connexion",
         "editionNote": "L’envoi depuis Harly nécessite DocuSeal Pro. Avec l’édition open source, le test de connexion réussit, mais l’envoi des offres et des documents échoue.",
         "webhook": "Webhook",
         "webhookInstructions": "Dans votre instance DocuSeal → Paramètres → Webhooks, ajoutez ce point de terminaison pour les événements <code>form.completed</code>, <code>form.declined</code> et <code>submission.*</code>. L’URL ne contient que le sélecteur d’espace de travail.",
@@ -11366,8 +11385,6 @@
       "gcalConnectPanel": {
         "disconnected": "Google Agenda déconnecté",
         "disconnectFailed": "Impossible de déconnecter.",
-        "connectionWorking": "La connexion fonctionne !",
-        "testFailed": "Le test de connexion a échoué.",
         "connected": "Connecté",
         "disabled": "Désactivé",
         "notConnected": "Non connecté",
@@ -11379,10 +11396,7 @@
         "account": "Compte",
         "calendar": "Agenda",
         "primaryCalendar": "Agenda principal",
-        "notSelected": "Non sélectionné",
-        "status": "Statut",
-        "testing": "Test en cours…",
-        "testConnection": "Tester la connexion"
+        "notSelected": "Non sélectionné"
       },
       "gcalConfigForm": {
         "couldNotLoadCalendars": "Impossible de charger les agendas.",
@@ -11400,8 +11414,6 @@
       "googleMeetConnectPanel": {
         "disconnected": "Google Meet déconnecté",
         "disconnectFailed": "Impossible de déconnecter.",
-        "connectionWorking": "La connexion fonctionne !",
-        "testFailed": "Le test de connexion a échoué.",
         "connected": "Connecté",
         "disabled": "Désactivé",
         "notConnected": "Non connecté",
@@ -11414,9 +11426,6 @@
         "meet": "Meet",
         "ready": "Prêt",
         "notEnabled": "Non activé",
-        "status": "Statut",
-        "testing": "Test en cours…",
-        "testConnection": "Tester la connexion",
         "description": "Meet crée un lien vidéo pour chaque entretien vidéo planifié via Google Agenda. Le choix de l’agenda se fait sur la carte Google Agenda.",
         "disconnect": "Déconnecter",
         "manageCalendar": "Gérer l’agenda"
@@ -11745,7 +11754,10 @@
         "creating": "Création…",
         "memberAdded": "{name} ajouté. Communiquez-lui son mot de passe de manière sécurisée.",
         "createMemberFailed": "Impossible de créer le membre.",
-        "memberColumn": "Membre"
+        "memberColumn": "Membre",
+        "roleOf": "Rôle de {name}",
+        "actionsColumn": "Actions",
+        "clearFilters": "Effacer les filtres"
       },
       "modelCombobox": {
         "searchPlaceholder": "Rechercher un modèle ou saisir un identifiant…",
@@ -11765,19 +11777,14 @@
         "notConnected": "Non connecté",
         "disconnectFailed": "Impossible de déconnecter.",
         "disconnected": "Microsoft Teams déconnecté",
-        "connectionWorking": "La connexion fonctionne !",
-        "connectionFailed": "Échec du test de connexion.",
         "hideSettings": "Masquer les paramètres",
         "manage": "Gérer",
         "connectMicrosoft": "Connecter Microsoft",
         "credentialsNotSet": "Identifiants non définis",
         "credentialsHint": "Définissez <code>MICROSOFT_CLIENT_ID</code> et <code>MICROSOFT_CLIENT_SECRET</code> sur le serveur pour activer Microsoft Teams.",
         "accountLabel": "Compte",
-        "statusLabel": "Statut",
         "ready": "Prêt",
         "notEnabled": "Non activé",
-        "testing": "Test…",
-        "testConnection": "Tester la connexion",
         "teamsDescription": "Teams crée un lien de réunion pour chaque entretien vidéo planifié via Outlook. Le choix du calendrier se fait sur la carte Outlook.",
         "disconnect": "Déconnecter",
         "manageCalendar": "Gérer le calendrier"
@@ -11837,7 +11844,7 @@
           "enableTitle": "Activer",
           "enableDescription": "Désactivé, aucune notification n’est envoyée.",
           "disconnect": "Déconnecter",
-          "sendTest": "Envoyer un test"
+          "sendTest": "Envoyer un e-mail de test"
         }
       },
       "portalAuthMethodsSection": {
@@ -12105,7 +12112,7 @@
         "whenOffNoPosts": "Désactivé, aucun message n’est publié.",
         "disconnect": "Déconnecter",
         "testSent": "Message de test envoyé sur Slack !",
-        "sendTest": "Envoyer un test",
+        "sendTest": "Envoyer un message de test",
         "save": "Enregistrer",
         "settingsSaved": "Paramètres Slack enregistrés",
         "recentDeliveries": "Envois récents",
@@ -12157,7 +12164,7 @@
         "whenOffNoMessages": "Désactivé, aucun message n’est envoyé.",
         "testFailed": "Échec du test.",
         "testSent": "Message de test envoyé sur Telegram",
-        "sendTest": "Envoyer un test",
+        "sendTest": "Envoyer un message de test",
         "save": "Enregistrer",
         "settingsSaved": "Paramètres Telegram enregistrés",
         "disconnected": "Telegram déconnecté",
@@ -12167,8 +12174,6 @@
         "couldNotSave": "Enregistrement impossible.",
         "couldNotDisconnect": "Déconnexion impossible.",
         "disconnected": "Zoom déconnecté",
-        "connectionWorking": "La connexion à Zoom fonctionne",
-        "connectionTestFailed": "Échec du test de connexion à Zoom.",
         "connected": "Connecté",
         "notConnected": "Non connecté",
         "manage": "Gérer",
@@ -12178,8 +12183,6 @@
         "account": "Compte",
         "dashboard": "Tableau de bord",
         "zoomProfile": "Profil Zoom",
-        "testing": "Test en cours…",
-        "testConnection": "Tester la connexion",
         "disconnectZoom": "Déconnecter Zoom",
         "manageZoom": "Gérer Zoom",
         "savedCredentialsDescription": "Vos identifiants sont enregistrés. Cliquez sur Connecter pour autoriser Zoom, ou saisissez de nouveaux identifiants pour les remplacer.",
@@ -13340,7 +13343,7 @@
           "legacy": "Cela dépend de l'endroit d'où le déplacement est fait. C'est le fonctionnement actuel de votre espace de travail.",
           "ask": "Une mise à jour n'est envoyée que si quelqu'un le décide.",
           "automatic": "Les déplacements envoient la mise à jour après un court délai.",
-          "never": "Aucune mise à jour d'étape n'est envoyée."
+          "never": "Aucune mise à jour d'étape n'est envoyée, et aucun poste ni aucune étape ne peut en envoyer."
         },
         "legacyNotice": "Aucune règle n'a été choisie pour cet espace de travail. Rien ne change tant que vous n'en choisissez pas une et n'enregistrez pas. Ensuite, « Comme avant » ne sera plus disponible.",
         "delayLabel": "Délai avant l'envoi",
@@ -13375,7 +13378,7 @@
           "single": "Rien n'est envoyé et aucun écran ne propose l'e-mail. La raison est indiquée, avec un lien pour les personnes qui peuvent changer la règle.",
           "bulk": "Rien n'est envoyé. La confirmation explique pourquoi et ne propose pas d'e-mail.",
           "automations": "Les déplacements n'envoient rien, et une étape de déplacement ne peut pas passer outre.",
-          "api": "Les déplacements n'envoient rien. Une demande d'envoi est refusée."
+          "api": "Les déplacements n'envoient rien. Une demande d'envoi, ou de réglage d'un poste ou d'une étape pour envoyer, est refusée."
         },
         "always": {
           "forwardOnly": "Faire reculer un candidat n'envoie rien.",
@@ -13384,7 +13387,7 @@
           "reopen": "Rouvrir une candidature n'envoie rien, sauf si quelqu'un le choisit.",
           "assistant": "Les déplacements faits par l'assistant intégré n'envoient rien d'eux-mêmes.",
           "sendStep": "Une étape « Envoyer un e-mail » d'un workflow est un message distinct : cette règle ne l'arrête pas.",
-          "scheduled": "Une mise à jour déjà en attente d'envoi part même si vous changez la règle."
+          "scheduled": "Une mise à jour déjà en attente part même si vous changez la règle, sauf si vous choisissez « Ne jamais envoyer » : elle n'est alors pas envoyée."
         },
         "rejections": {
           "title": "Refus",
@@ -13392,14 +13395,19 @@
           "hold": "Un e-mail de refus peut être différé. Jusqu'à son échéance, le portail du candidat affiche la candidature comme avant et les e-mails de workflows qui la concernent attendent aussi. Rouvrir la candidature pendant ce temps annule l'e-mail de refus.",
           "review": "{minutes, plural, =0 {Les e-mails de refus d'une session d'examen sont envoyés immédiatement.} one {Les e-mails de refus d'une session d'examen sont retenus # minute.} other {Les e-mails de refus d'une session d'examen sont retenus # minutes.}}",
           "notHeld": "Les messages rédigés par une personne et les e-mails d'entretien, d'offre et de signature ne sont pas retenus. Les webhooks et les notifications de discussion à votre équipe ne sont pas différés.",
-          "reviewLink": "Modifier le délai des sessions d'examen"
+          "reviewLink": "Modifier le délai des sessions d'examen",
+          "defaults": "Par l'API et dans les workflows, refuser une candidature envoie l'e-mail sauf indication contraire. La déplacer vers une étape de refus n'en envoie aucun sauf si on le demande."
         },
         "overrides": {
           "title": "Postes et étapes avec leur propre règle",
           "summary": "Ont leur propre règle : {stages, plural, =0 {aucune étape} one {# étape} other {# étapes}} et {jobs, plural, =0 {aucun poste} one {# poste} other {# postes}}.",
-          "precedence": "La règle d'une étape l'emporte sur celle de son poste, et celle du poste sur celle-ci, même quand celle-ci est « Ne jamais envoyer ». Elles se règlent dans les étapes du pipeline du poste.",
+          "precedence": "La règle d'une étape l'emporte sur celle de son poste, et celle du poste sur celle-ci, sauf « Ne jamais envoyer » : si cette règle ou celle d'un poste le dit, rien en dessous ne peut envoyer. Elles se règlent dans les étapes du pipeline du poste.",
           "job": "Tout le poste : {rule}",
-          "stage": "Étape {stage} : {rule}"
+          "stage": "Étape {stage} : {rule}",
+          "notInEffect": {
+            "workspace": "Sans effet, car votre espace de travail n'envoie jamais.",
+            "job": "Sans effet, car ce poste n'envoie jamais."
+          }
         },
         "sender": {
           "title": "Expéditeur des e-mails aux candidats",
@@ -13433,12 +13441,19 @@
           "title": "Utiliser « {rule} » désormais ?",
           "ask": "Les déplacements par l'API, MCP et les automatisations n'écriront plus aux candidats. « Comme avant » ne sera plus disponible.",
           "automatic": "Glisser une carte sur le tableau enverra un e-mail sans demander, et les confirmations auront l'e-mail activé au départ. Les déplacements par l'API, MCP et les automatisations enverront après le délai. « Comme avant » ne sera plus disponible.",
-          "never": "Aucune mise à jour d'étape ne sera envoyée, sauf si un poste ou une étape a sa propre règle. « Comme avant » ne sera plus disponible.",
+          "never": "Aucune mise à jour d'étape ne sera envoyée, pas même par les postes et étapes qui ont leur propre règle. « Comme avant » ne sera plus disponible.",
           "confirm": "Changer la règle"
         },
         "saved": "Réglages des e-mails aux candidats enregistrés.",
         "conflict": "Quelqu'un d'autre a modifié ces réglages. Les valeurs actuelles sont affichées ; refaites votre modification.",
-        "invalid": "Vérifiez les valeurs et réessayez."
+        "invalid": "Vérifiez les valeurs et réessayez.",
+        "notCovered": {
+          "title": "Ce que « Ne jamais envoyer » n'arrête pas",
+          "rejections": "Les e-mails de refus, qui se décident à chaque refus.",
+          "written": "Les messages rédigés par une personne, y compris les e-mails à plusieurs candidats.",
+          "transactional": "Les e-mails d'entretien, d'offre et de signature, la confirmation de candidature et les liens de connexion au portail.",
+          "workflows": "Les étapes « Envoyer un e-mail » et les autres étapes de message des workflows."
+        }
       },
       "stageRule": {
         "jobLabel": "E-mails d'étape pour ce poste",
@@ -13457,7 +13472,16 @@
           "load": "Les règles d'e-mail d'étape n'ont pas pu être chargées.",
           "save": "La règle n'a pas pu être enregistrée. Réessayez.",
           "conflict": "Quelqu'un d'autre a modifié cette règle. La règle actuelle est affichée."
-        }
+        },
+        "notInEffect": {
+          "workspace": "« {rule} » est sans effet, car votre espace de travail n'envoie jamais.",
+          "job": "« {rule} » est sans effet, car ce poste n'envoie jamais."
+        },
+        "limit": {
+          "workspace": "Votre espace de travail n'envoie jamais : rien ne peut être envoyé ici.",
+          "job": "Ce poste n'envoie jamais : rien ne peut être envoyé ici."
+        },
+        "workspaceLink": "Ouvrir le réglage de l'espace de travail"
       },
       "movePreview": {
         "checking": "Vérification des personnes prévenues…",
@@ -18444,7 +18468,9 @@
         "noPermission": "Vous n’avez pas l’autorisation de modifier les paramètres.",
         "demoDisabled": "Cette action est désactivée dans la démo.",
         "invalidFields": "Certains champs sont invalides. Vérifiez-les et réessayez.",
-        "saveFailed": "Impossible d’enregistrer. Réessayez."
+        "saveFailed": "Impossible d’enregistrer. Réessayez.",
+        "noDraft": "Il n’y a aucun brouillon à afficher.",
+        "previewFailed": "Impossible de créer l’aperçu. Réessayez."
       },
       "seo": {
         "boardTitleFallback": "Carrières",

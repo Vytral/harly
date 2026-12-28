@@ -584,7 +584,9 @@ API. A move into an offer stage stays quiet until an offer has been sent. It has
 no per-step switch; turn the stage's setting off to keep a workflow quiet. A
 [stage email rule](/product/candidates-and-pipeline#stage-email-rule) applies to
 workflows too, and a **Set status** step that reopens with `sendEmail` fails,
-changing nothing, where the rule is **Never**. Moves
+changing nothing, where the rule is **Never**. A workspace or job set to
+**Never** cannot be overridden by a stage, and an update already waiting is not
+sent. **Send email** steps and rejection emails are not part of the rule. Moves
 made by people in the dashboard are quiet unless they choose to email the
 candidate.
 
