@@ -452,5 +452,29 @@
       "manage": "Einstellungen ändern oder abmelden",
       "more": "{count, plural, one {Und # weitere neue Stelle} other {Und # weitere neue Stellen}}"
     }
+  },
+  "candidateCare": {
+    "consentConfirmed": {
+      "subject": "{company} behält dich im Blick",
+      "heading": "Wir behalten dich im Blick",
+      "body": "Du hast zugestimmt, dass {company} dein Profil bis zum {date} behält und dich zu anderen Stellen kontaktiert.",
+      "button": "Meine Einwilligung widerrufen",
+      "note": "Du musst nichts weiter tun. Der Knopf ist da, falls du es dir anders überlegst."
+    },
+    "consentReminder": {
+      "subject": "Soll {company} dein Profil behalten?",
+      "heading": "Deine Einwilligung läuft bald aus",
+      "body": "Sie endet am {date}. Verlängere sie, wenn {company} dich weiter zu anderen Stellen kontaktieren soll.",
+      "button": "Verlängern",
+      "withdraw": "Stattdessen jetzt widerrufen",
+      "note": "Wenn du nichts tust, endet sie an diesem Datum."
+    },
+    "survey": {
+      "subject": "Wie lief deine Bewerbung bei {company}?",
+      "heading": "Drei kurze Fragen",
+      "body": "{company} möchte wissen, wie du den Ablauf erlebt hast. Deine Antworten werden nicht mit deinem Namen verknüpft.",
+      "button": "Antworten",
+      "note": "Die Antwort ist freiwillig. Dies ist die einzige E-Mail dazu."
+    }
   }
 }

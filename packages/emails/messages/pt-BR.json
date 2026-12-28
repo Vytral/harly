@@ -452,5 +452,29 @@
       "manage": "Alterar preferências ou cancelar",
       "more": "{count, plural, one {E mais # vaga nova} other {E mais # vagas novas}}"
     }
+  },
+  "candidateCare": {
+    "consentConfirmed": {
+      "subject": "{company} vai lembrar de você",
+      "heading": "Vamos lembrar de você",
+      "body": "Você concordou que a {company} mantenha seu perfil e entre em contato sobre outras vagas até {date}.",
+      "button": "Retirar meu consentimento",
+      "note": "Não precisa fazer mais nada. O botão fica aqui caso mude de ideia."
+    },
+    "consentReminder": {
+      "subject": "A {company} pode manter seu perfil?",
+      "heading": "Seu consentimento está para terminar",
+      "body": "Termina em {date}. Renove se quiser que a {company} continue entrando em contato sobre outras vagas.",
+      "button": "Renovar",
+      "withdraw": "Prefiro retirar agora",
+      "note": "Se não fizer nada, termina nessa data."
+    },
+    "survey": {
+      "subject": "Como foi sua candidatura na {company}?",
+      "heading": "Três perguntas rápidas",
+      "body": "A {company} gostaria de saber como foi o processo para você. Suas respostas não são ligadas ao seu nome.",
+      "button": "Responder",
+      "note": "Responder é opcional. Este é o único e-mail sobre isso."
+    }
   }
 }

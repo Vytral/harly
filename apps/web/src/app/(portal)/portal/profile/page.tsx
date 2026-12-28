@@ -7,6 +7,8 @@ import { redirectToPortalLogin } from "@/lib/portal-login-redirect";
 import { candidates, db, dsarRequests } from "@harly/db";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { PortalShell } from "@/features/portal/PortalShellServer";
+import { TalentConsentCard } from "@/features/talent-consent/TalentConsentCard";
+import { consentOffer, liveConsent } from "@/features/talent-consent/service";
 import { PortalProfileForm } from "@/features/portal/PortalProfileForm";
 import { PortalEmailLanguagePreference } from "@/features/portal/PortalEmailLanguagePreference";
 import { PortalAvatarEdit } from "@/features/portal/PortalAvatarEdit";
@@ -83,6 +85,11 @@ export default async function PortalProfilePage({
     pendingEmailChange(session),
   ]);
 
+  const [consentAsked, consent] = await Promise.all([
+    consentOffer(session.workspaceId),
+    liveConsent(session.workspaceId, session.candidateId),
+  ]);
+
   const fullName = `${candidate.firstName ?? ""} ${candidate.lastName ?? ""}`.trim();
 
   return (
@@ -146,7 +153,10 @@ export default async function PortalProfilePage({
           highlightSetup={setup === "password"}
           continueTo={setup === "password" ? portalDestination(next) : null}
         />
-        <PortalPrivacyControls erasureRequest={erasureRequest ?? null} />
+        <TalentConsentCard offer={consentAsked} expiresAt={consent?.expiresAt.toISOString() ?? null} />
+        <div id="privacy">
+          <PortalPrivacyControls erasureRequest={erasureRequest ?? null} />
+        </div>
       </div>
     </PortalShell>
   );

@@ -13,8 +13,13 @@ vi.mock("@harly/db", () => ({
       Object.assign(async () => [{ locked: mocks.locked }], { release: mocks.release }),
   }),
 }));
+vi.mock("@/features/talent-consent/reminders", () => ({ remindExpiringConsents: async () => 0 }));
+vi.mock("@/features/survey/service", () => ({ sendDueSurveys: async () => 0, purgeOldSurveyResponses: async () => 0 }));
 vi.mock("@/features/portal/response-overdue", () => ({ notifyOverdueResponses: async () => 0 }));
-vi.mock("@/lib/logger", () => ({ getServerLogger: () => ({ warn: vi.fn(), error: vi.fn() }) }));
+vi.mock("@/lib/logger", () => ({
+  getServerLogger: () => ({ warn: vi.fn(), error: vi.fn() }),
+  createLogger: () => ({ warn: vi.fn(), error: vi.fn() }),
+}));
 vi.mock("@/server/cron-runs", () => ({
   startCronRun: vi.fn((job: string) => ({
     finish: (status: string) => mocks.finish(job, status),

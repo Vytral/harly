@@ -51,5 +51,7 @@ export const EXEMPT_EMAILS: Record<string, string> = {
   "portal.email.change": "About the address of the account; reads no application.",
   "privacy.request.received": "Receipt for the candidate's own request.",
   "job.alert.confirm": "To an address that typed itself into the career page; reads no candidate or application.",
+  "talent.consent.confirmed": "About the person's own consent; reads no application.",
+  "talent.consent.reminder": "About the person's own consent; reads no application.",
   "job.alert.digest": "Open jobs for a job alert subscriber; reads no candidate or application.",
 };

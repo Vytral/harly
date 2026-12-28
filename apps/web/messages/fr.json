@@ -1237,6 +1237,10 @@
           "dsar": {
             "title": "Demandes relatives aux données",
             "keywords": "droit d’accès, export de données, demande d’effacement, droit à l’oubli"
+          },
+          "followUp": {
+            "title": "Accord au vivier et enquête",
+            "keywords": "vivier, consentement, enquête, avis"
           }
         },
         "updates": {
@@ -3636,6 +3640,12 @@
           "partTime": "Temps partiel",
           "contract": "Contrat",
           "internship": "Stage"
+        },
+        "closure": {
+          "hired": "Bienvenue chez {company}. L’équipe vous contactera pour la suite.",
+          "openRoles": "Autres postes ouverts chez {company}",
+          "jobAlerts": "Recevoir les nouveaux postes par e-mail",
+          "deleteData": "Supprimer mes données"
         }
       }
     },
@@ -3674,7 +3684,7 @@
         "subtitleOpen": "{roles, plural, one {# poste ouvert} other {# postes ouverts}} dans {teams, plural, one {# équipe} other {# équipes}}. Postulez avec votre profil enregistré.",
         "subtitleEmpty": "Les nouveaux postes apparaissent ici dès leur ouverture.",
         "emptyTitle": "Aucun poste ouvert pour le moment",
-        "emptyDescription": "Revenez bientôt. Votre profil reste enregistré : postuler plus tard ne prend qu’une minute.",
+        "emptyDescription": "Revenez bientôt. Postuler plus tard prend une minute.",
         "otherDepartment": "Autre",
         "applied": "Postulé",
         "salary": {
@@ -3899,7 +3909,13 @@
         "doneBody": "Vous êtes connecté.",
         "signIn": "Se connecter",
         "open": "Voir vos candidatures",
-        "switchAccount": "Vous êtes connecté en tant que {email}. Si vous continuez, vous serez déconnecté de ce compte."
+        "switchAccount": "Vous êtes connecté en tant que {email}. Si vous continuez, vous serez déconnecté de ce compte.",
+        "renewedTitle": "Renouvelé",
+        "renewedBody": "Votre choix est enregistré et nous vous avons envoyé par e-mail le moyen de le retirer.",
+        "withdrawnTitle": "Accord retiré",
+        "withdrawnBody": "Votre accord a pris fin.",
+        "answeredTitle": "Merci",
+        "answeredBody": "Vos réponses ont été envoyées."
       },
       "firstEntry": {
         "validTitle": "Voir votre candidature",
@@ -3939,6 +3955,37 @@
         "expiredTitle": "Ce lien a expiré",
         "expiredBody": "Réabonnez-vous sur la page carrière pour en recevoir un nouveau.",
         "openBoard": "Voir les postes ouverts"
+      },
+      "talentConsent": {
+        "renewTitle": "Gardons-nous votre profil ?",
+        "renewNote": "Sans action de votre part, l’accord prend fin à sa date.",
+        "renew": "Oui, pour {months, plural, one {# mois} other {# mois}}",
+        "withdrawTitle": "Ne plus garder votre profil pour d’autres postes ?",
+        "withdrawBody": "{company} ne vous contactera plus pour d’autres postes. Cela ne supprime pas vos données.",
+        "withdraw": "Retirer mon accord",
+        "nothingTitle": "Il n’y a rien à retirer",
+        "nothingBody": "Vous n’avez aucun accord en cours avec {company}.",
+        "usedTitle": "Ce lien a déjà été utilisé",
+        "usedBody": "Votre choix a été enregistré.",
+        "expiredTitle": "Ce lien a expiré",
+        "expiredBody": "Rien n’a changé. Gérez cela depuis votre espace candidat chez {company} ou contactez-les."
+      },
+      "survey": {
+        "title": "Trois questions rapides",
+        "body": "{company} vous demande comment s’est passée votre candidature. Vos réponses ne sont pas liées à votre nom.",
+        "submit": "Envoyer mes réponses",
+        "fields": {
+          "rating": "Comment s’est passé le processus dans l’ensemble ?",
+          "ratingScale": "1 : très mauvais, 5 : très bon.",
+          "clarity": "Saviez-vous où vous en étiez ?",
+          "clarityOptions": {
+            "yes": "Oui",
+            "partly": "En partie",
+            "no": "Non"
+          },
+          "comment": "Quelque chose à ajouter ? (facultatif)",
+          "commentNote": "L’équipe lit les commentaires tels quels et ce que vous écrivez peut vous identifier. N’indiquez pas de données personnelles."
+        }
       }
     },
     "notifications": {
@@ -8920,7 +8967,7 @@
           "applicationRejection": {
             "name": "Refus de candidature",
             "subject": "Votre candidature pour '{{job_title}}'",
-            "body": "Bonjour '{{candidate_first_name}}',\n\nMerci de l’intérêt que vous portez au poste de '{{job_title}}' chez '{{company_name}}' et d’avoir pris le temps de postuler.\n\nAprès un examen attentif, nous avons décidé de poursuivre avec d’autres candidats dont l’expérience correspond davantage à nos besoins actuels.\n\nNous conserverons votre profil et vous encourageons à postuler aux prochaines offres qui pourraient mieux vous correspondre.\n\nNous vous souhaitons pleine réussite,\n'{{sender_name}}'"
+            "body": "Bonjour '{{candidate_first_name}}',\n\nMerci de l’intérêt que vous portez au poste de '{{job_title}}' chez '{{company_name}}' et d’avoir pris le temps de postuler.\n\nAprès un examen attentif, nous avons décidé de poursuivre avec d’autres candidats dont l’expérience correspond davantage à nos besoins actuels.\n\nN’hésitez pas à postuler à de prochaines offres.\n\nNous vous souhaitons pleine réussite,\n'{{sender_name}}'"
           },
           "offerExtended": {
             "name": "Offre envoyée",
@@ -15382,6 +15429,42 @@
         "interview": "Ouvrir les entretiens",
         "offer": "Ouvrir les offres"
       }
+    },
+    "talentConsent": {
+      "consentText": "{company} peut conserver mon profil et me contacter pour d’autres postes pendant {months, plural, one {# mois} other {# mois}}. Je peux retirer cet accord à tout moment.",
+      "card": {
+        "title": "Gardez-moi en tête",
+        "granted": "Vous avez donné votre accord jusqu’au {date}.",
+        "give": "Oui, gardez-moi en tête",
+        "renew": "Renouveler pour {months, plural, one {# mois} other {# mois}}",
+        "withdraw": "Retirer",
+        "saved": "Enregistré.",
+        "withdrawn": "Accord retiré."
+      },
+      "settings": {
+        "title": "Accord pour le vivier et enquête auprès des candidats",
+        "monthsLabel": "Durée de l’accord en mois",
+        "monthsHelp": "Vide : la question n’est pas posée aux candidats. Tant qu’un accord est valable, la conservation automatique n’anonymise pas la personne. À son expiration, vos durées s’appliquent de nouveau. Il n’empêche jamais une demande de suppression.",
+        "preview": "Les candidats voient ce texte dans leur langue :",
+        "surveyLabel": "Enquête à la fin d’une candidature",
+        "surveyHelp": "Un e-mail avec un lien, trois jours après un refus, un retrait ou une embauche visible par le candidat. Les réponses ne sont liées à personne et n’apparaissent que par groupes d’au moins cinq. Seules les issues à partir de maintenant sont concernées.",
+        "save": "Enregistrer",
+        "saved": "Enregistré",
+        "failed": "Impossible d’enregistrer."
+      }
+    },
+    "survey": {
+      "report": {
+        "title": "Enquête auprès des candidats",
+        "description": "Réponses anonymes. Un mois apparaît une fois terminé, et seulement par groupes d’au moins {minimum}.",
+        "empty": "Rien à afficher pour le moment : moins de {minimum} réponses sur les mois terminés.",
+        "figures": "{rating} sur 5 · {count, plural, one {# réponse} other {# réponses}}",
+        "clarity": "Savaient où ils en étaient : oui {yes}, en partie {partly}, non {no}",
+        "byMonth": "Par mois",
+        "byJob": "Par poste",
+        "comments": "{count, plural, one {# commentaire} other {# commentaires}}",
+        "commentsNote": "Un commentaire peut identifier son auteur par son contenu. N’essayez pas de deviner qui l’a écrit et n’agissez contre personne à cause de lui."
+      }
     }
   },
   "labels": {
@@ -17061,7 +17144,10 @@
         "interviewTimesNeeded": "Nouveaux créneaux nécessaires",
         "offerRequestAnswered": "Réponse à propos d’une offre",
         "jobAlertConfirm": "Confirmation d’alerte emploi",
-        "jobAlertDigest": "Alerte emploi"
+        "jobAlertDigest": "Alerte emploi",
+        "talentConsentConfirmed": "Accord au vivier confirmé",
+        "talentConsentReminder": "Rappel de l’accord",
+        "surveyInvitation": "Enquête candidat"
       },
       "summary": {
         "applicationFallback": "Candidature",
@@ -19759,6 +19845,11 @@
         "not_configured": "Aucun fournisseur d'IA n'est configuré.",
         "rate_limited": "Trop de demandes. Patientez quelques minutes."
       }
+    },
+    "talentConsent": {
+      "sessionExpired": "Votre session est terminée. Reconnectez-vous.",
+      "changed": "Le texte a changé. Relisez-le avant d’accepter.",
+      "failed": "Cela n’a pas fonctionné. Réessayez."
     }
   },
   "careerPagePresets": {

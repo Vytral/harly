@@ -7,6 +7,7 @@ export * from "./inbound/resend-events";
 export * from "./templates/ApplicationReceivedCandidate";
 export * from "./templates/ApplicationReceivedRecruiter";
 export * from "./templates/PortalMagicLink";
+export * from "./templates/CandidateCare";
 export * from "./templates/CandidatePortalNotice";
 export * from "./templates/JobAlert";
 export * from "./templates/PrivacyRequestReceived";

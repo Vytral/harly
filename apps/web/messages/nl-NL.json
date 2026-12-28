@@ -1237,6 +1237,10 @@
           "dsar": {
             "title": "Gegevensverzoeken",
             "keywords": "inzageverzoek, gegevens exporteren, verwijderverzoek, recht op vergetelheid"
+          },
+          "followUp": {
+            "title": "Toestemming en enquête",
+            "keywords": "talentpool, toestemming, enquête, feedback"
           }
         },
         "updates": {
@@ -3636,6 +3640,12 @@
           "partTime": "Deeltijd",
           "contract": "Contract",
           "internship": "Stage"
+        },
+        "closure": {
+          "hired": "Welkom bij {company}. Het team neemt contact op over de volgende stappen.",
+          "openRoles": "Andere openstaande functies bij {company}",
+          "jobAlerts": "Nieuwe vacatures per e-mail ontvangen",
+          "deleteData": "Mijn gegevens verwijderen"
         }
       }
     },
@@ -3674,7 +3684,7 @@
         "subtitleOpen": "{roles, plural, one {# open vacature} other {# open vacatures}} bij {teams, plural, one {# team} other {# teams}}. Solliciteer met je opgeslagen profiel.",
         "subtitleEmpty": "Nieuwe vacatures verschijnen hier zodra ze openstaan.",
         "emptyTitle": "Er zijn nu geen open vacatures",
-        "emptyDescription": "Kom snel terug. Je profiel blijft bewaard, dus later solliciteren kost maar een minuut.",
+        "emptyDescription": "Kom snel terug. Later solliciteren kost maar een minuut.",
         "otherDepartment": "Overig",
         "applied": "Gesolliciteerd",
         "salary": {
@@ -3899,7 +3909,13 @@
         "doneBody": "Je bent ingelogd.",
         "signIn": "Inloggen",
         "open": "Naar je sollicitaties",
-        "switchAccount": "Je bent ingelogd als {email}. Als je doorgaat, word je bij dat account uitgelogd."
+        "switchAccount": "Je bent ingelogd als {email}. Als je doorgaat, word je bij dat account uitgelogd.",
+        "renewedTitle": "Verlengd",
+        "renewedBody": "We hebben je keuze opgeslagen en je gemaild hoe je die intrekt.",
+        "withdrawnTitle": "Ingetrokken",
+        "withdrawnBody": "Je toestemming is beëindigd.",
+        "answeredTitle": "Bedankt",
+        "answeredBody": "Je antwoorden zijn verstuurd."
       },
       "firstEntry": {
         "validTitle": "Je sollicitatie bekijken",
@@ -3939,6 +3955,37 @@
         "expiredTitle": "Deze link is verlopen",
         "expiredBody": "Meld je opnieuw aan op de carrièrepagina voor een nieuwe.",
         "openBoard": "Bekijk openstaande vacatures"
+      },
+      "talentConsent": {
+        "renewTitle": "Zullen we je profiel bewaren?",
+        "renewNote": "Doe je niets, dan eindigt je toestemming gewoon op de datum.",
+        "renew": "Ja, voor {months, plural, one {# maand} other {# maanden}}",
+        "withdrawTitle": "Je profiel niet meer bewaren voor latere functies?",
+        "withdrawBody": "{company} benadert je niet meer over andere functies. Dit verwijdert je gegevens niet.",
+        "withdraw": "Mijn toestemming intrekken",
+        "nothingTitle": "Er valt niets in te trekken",
+        "nothingBody": "Je hebt geen geldige toestemming bij {company}.",
+        "usedTitle": "Deze link is al gebruikt",
+        "usedBody": "Je keuze is opgeslagen.",
+        "expiredTitle": "Deze link is verlopen",
+        "expiredBody": "Er is niets veranderd. Regel dit via het kandidatenportaal van {company} of vraag het hen."
+      },
+      "survey": {
+        "title": "Drie korte vragen",
+        "body": "{company} vraagt hoe je sollicitatie verliep. Je antwoorden worden niet aan je naam gekoppeld.",
+        "submit": "Antwoorden versturen",
+        "fields": {
+          "rating": "Hoe verliep het proces in het algemeen?",
+          "ratingScale": "1 is zeer slecht, 5 is zeer goed.",
+          "clarity": "Wist je waar je stond?",
+          "clarityOptions": {
+            "yes": "Ja",
+            "partly": "Deels",
+            "no": "Nee"
+          },
+          "comment": "Nog iets toe te voegen? (optioneel)",
+          "commentNote": "Het team leest opmerkingen zoals je ze schrijft, en de inhoud kan je verraden. Schrijf geen persoonlijke gegevens."
+        }
       }
     },
     "notifications": {
@@ -8920,7 +8967,7 @@
           "applicationRejection": {
             "name": "Afwijzing sollicitatie",
             "subject": "Je sollicitatie voor '{{job_title}}'",
-            "body": "Hoi '{{candidate_first_name}}',\n\nBedankt voor je interesse in de functie '{{job_title}}' bij '{{company_name}}' en dat je de tijd hebt genomen om te solliciteren.\n\nNa zorgvuldige overweging hebben we besloten verder te gaan met andere kandidaten wiens ervaring beter aansluit bij onze huidige behoeften.\n\nWe bewaren je profiel en moedigen je aan te solliciteren op toekomstige vacatures die misschien beter bij je passen.\n\nVeel succes!\n'{{sender_name}}'"
+            "body": "Hoi '{{candidate_first_name}}',\n\nBedankt voor je interesse in de functie '{{job_title}}' bij '{{company_name}}' en dat je de tijd hebt genomen om te solliciteren.\n\nNa zorgvuldige overweging hebben we besloten verder te gaan met andere kandidaten wiens ervaring beter aansluit bij onze huidige behoeften.\n\nJe bent altijd welkom om op toekomstige vacatures te solliciteren.\n\nVeel succes!\n'{{sender_name}}'"
           },
           "offerExtended": {
             "name": "Aanbod gedaan",
@@ -15382,6 +15429,42 @@
         "interview": "Gesprekken openen",
         "offer": "Aanbiedingen openen"
       }
+    },
+    "talentConsent": {
+      "consentText": "{company} mag mijn profiel {months, plural, one {# maand} other {# maanden}} bewaren en mij benaderen over andere functies. Ik kan dit op elk moment intrekken.",
+      "card": {
+        "title": "Houd mij in beeld",
+        "granted": "Je hebt hiermee ingestemd tot {date}.",
+        "give": "Ja, houd mij in beeld",
+        "renew": "Verlengen met {months, plural, one {# maand} other {# maanden}}",
+        "withdraw": "Intrekken",
+        "saved": "Opgeslagen.",
+        "withdrawn": "Ingetrokken."
+      },
+      "settings": {
+        "title": "Toestemming voor de talentpool en kandidatenenquête",
+        "monthsLabel": "Duur van de toestemming in maanden",
+        "monthsHelp": "Leeg: kandidaten wordt niets gevraagd. Zolang de toestemming geldt, anonimiseert het automatische bewaarbeleid deze persoon niet. Daarna gelden je normale termijnen weer. Het houdt nooit een verwijderverzoek tegen.",
+        "preview": "Kandidaten zien deze tekst in hun taal:",
+        "surveyLabel": "Enquête na afloop van een sollicitatie",
+        "surveyHelp": "Eén e-mail met een link, drie dagen na een afwijzing, intrekking of aanname die de kandidaat kan zien. Antwoorden zijn aan niemand gekoppeld en verschijnen alleen in groepen van minstens vijf. Alleen uitkomsten vanaf nu worden bevraagd.",
+        "save": "Opslaan",
+        "saved": "Opgeslagen",
+        "failed": "Opslaan is niet gelukt."
+      }
+    },
+    "survey": {
+      "report": {
+        "title": "Kandidatenenquête",
+        "description": "Anonieme antwoorden. Een maand verschijnt pas als die voorbij is, en alleen in groepen van minstens {minimum}.",
+        "empty": "Nog niets te tonen: minder dan {minimum} antwoorden uit afgelopen maanden.",
+        "figures": "{rating} van 5 · {count, plural, one {# antwoord} other {# antwoorden}}",
+        "clarity": "Wisten waar ze stonden: ja {yes}, deels {partly}, nee {no}",
+        "byMonth": "Per maand",
+        "byJob": "Per vacature",
+        "comments": "{count, plural, one {# opmerking} other {# opmerkingen}}",
+        "commentsNote": "Een opmerking kan door de inhoud de schrijver verraden. Probeer niet te achterhalen wie het schreef en onderneem daarom niets tegen iemand."
+      }
     }
   },
   "labels": {
@@ -17061,7 +17144,10 @@
         "interviewTimesNeeded": "Nieuwe tijden nodig",
         "offerRequestAnswered": "Antwoord over een aanbod",
         "jobAlertConfirm": "Bevestiging van vacaturemelding",
-        "jobAlertDigest": "Vacaturemelding"
+        "jobAlertDigest": "Vacaturemelding",
+        "talentConsentConfirmed": "Toestemming talentpool bevestigd",
+        "talentConsentReminder": "Herinnering toestemming",
+        "surveyInvitation": "Kandidatenenquête"
       },
       "summary": {
         "applicationFallback": "Sollicitatie",
@@ -19759,6 +19845,11 @@
         "not_configured": "Er is geen AI-aanbieder ingesteld.",
         "rate_limited": "Te veel verzoeken. Wacht een paar minuten."
       }
+    },
+    "talentConsent": {
+      "sessionExpired": "Je sessie is verlopen. Log opnieuw in.",
+      "changed": "De tekst is veranderd. Lees hem opnieuw voordat je instemt.",
+      "failed": "Dat is niet gelukt. Probeer het opnieuw."
     }
   },
   "careerPagePresets": {

@@ -1237,6 +1237,10 @@
           "dsar": {
             "title": "Solicitações de dados",
             "keywords": "direitos do titular, exportar dados, pedido de exclusão, direito ao esquecimento"
+          },
+          "followUp": {
+            "title": "Consentimento e pesquisa",
+            "keywords": "banco de talentos, consentimento, pesquisa, opinião"
           }
         },
         "updates": {
@@ -3636,6 +3640,12 @@
           "partTime": "Meio período",
           "contract": "Contrato",
           "internship": "Estágio"
+        },
+        "closure": {
+          "hired": "Boas-vindas à {company}. A equipe vai entrar em contato sobre os próximos passos.",
+          "openRoles": "Outras vagas abertas na {company}",
+          "jobAlerts": "Receber novas vagas por e-mail",
+          "deleteData": "Apagar meus dados"
         }
       }
     },
@@ -3674,7 +3684,7 @@
         "subtitleOpen": "{roles, plural, one {# vaga aberta} other {# vagas abertas}} em {teams, plural, one {# equipe} other {# equipes}}. Candidate-se com seu perfil salvo.",
         "subtitleEmpty": "Novas vagas aparecem aqui assim que forem abertas.",
         "emptyTitle": "Nenhuma vaga aberta no momento",
-        "emptyDescription": "Volte em breve. Seu perfil fica salvo, então candidatar-se depois leva um minuto.",
+        "emptyDescription": "Volte em breve. Candidatar-se depois leva um minuto.",
         "otherDepartment": "Outros",
         "applied": "Candidatura enviada",
         "salary": {
@@ -3899,7 +3909,13 @@
         "doneBody": "Você está conectado.",
         "signIn": "Entrar",
         "open": "Ir para suas candidaturas",
-        "switchAccount": "Você está conectado como {email}. Se continuar, sairá dessa conta."
+        "switchAccount": "Você está conectado como {email}. Se continuar, sairá dessa conta.",
+        "renewedTitle": "Renovado",
+        "renewedBody": "Salvamos sua escolha e enviamos por e-mail como retirá-la.",
+        "withdrawnTitle": "Retirado",
+        "withdrawnBody": "Seu consentimento foi encerrado.",
+        "answeredTitle": "Obrigado",
+        "answeredBody": "Suas respostas foram enviadas."
       },
       "firstEntry": {
         "validTitle": "Ver sua candidatura",
@@ -3939,6 +3955,37 @@
         "expiredTitle": "Este link expirou",
         "expiredBody": "Inscreva-se de novo na página de carreiras para receber outro.",
         "openBoard": "Ver vagas abertas"
+      },
+      "talentConsent": {
+        "renewTitle": "Podemos manter seu perfil?",
+        "renewNote": "Se você não fizer nada, o consentimento simplesmente termina na data.",
+        "renew": "Sim, por {months, plural, one {# mês} other {# meses}}",
+        "withdrawTitle": "Parar de manter seu perfil para outras vagas?",
+        "withdrawBody": "{company} não vai mais entrar em contato sobre outras vagas. Isso não apaga seus dados.",
+        "withdraw": "Retirar meu consentimento",
+        "nothingTitle": "Não há nada a retirar",
+        "nothingBody": "Você não tem consentimento vigente com {company}.",
+        "usedTitle": "Este link já foi usado",
+        "usedBody": "Sua escolha foi salva.",
+        "expiredTitle": "Este link expirou",
+        "expiredBody": "Nada mudou. Gerencie isso no portal do candidato da {company} ou pergunte a eles."
+      },
+      "survey": {
+        "title": "Três perguntas rápidas",
+        "body": "A {company} pergunta como foi sua candidatura. Suas respostas não são ligadas ao seu nome.",
+        "submit": "Enviar respostas",
+        "fields": {
+          "rating": "Como foi o processo no geral?",
+          "ratingScale": "1 é muito ruim, 5 é muito bom.",
+          "clarity": "Você sabia em que pé estava?",
+          "clarityOptions": {
+            "yes": "Sim",
+            "partly": "Em parte",
+            "no": "Não"
+          },
+          "comment": "Algo a acrescentar? (opcional)",
+          "commentNote": "A equipe lê os comentários como você escreve, e o que disser pode identificar você. Não escreva dados pessoais."
+        }
       }
     },
     "notifications": {
@@ -8920,7 +8967,7 @@
           "applicationRejection": {
             "name": "Recusa de candidatura",
             "subject": "Sobre sua candidatura para '{{job_title}}'",
-            "body": "Olá, '{{candidate_first_name}}',\n\nObrigado pelo seu interesse na vaga de '{{job_title}}' na '{{company_name}}' e por dedicar seu tempo à candidatura.\n\nApós uma análise cuidadosa, decidimos seguir com outros candidatos cuja experiência se alinha mais de perto às nossas necessidades atuais.\n\nManteremos seu perfil em nosso banco de talentos e incentivamos você a se candidatar a futuras vagas que possam se encaixar melhor.\n\nDesejamos muito sucesso,\n'{{sender_name}}'"
+            "body": "Olá, '{{candidate_first_name}}',\n\nObrigado pelo seu interesse na vaga de '{{job_title}}' na '{{company_name}}' e por dedicar seu tempo à candidatura.\n\nApós uma análise cuidadosa, decidimos seguir com outros candidatos cuja experiência se alinha mais de perto às nossas necessidades atuais.\n\nFique à vontade para se candidatar a futuras vagas.\n\nDesejamos muito sucesso,\n'{{sender_name}}'"
           },
           "offerExtended": {
             "name": "Proposta enviada",
@@ -15382,6 +15429,42 @@
         "interview": "Abrir entrevistas",
         "offer": "Abrir ofertas"
       }
+    },
+    "talentConsent": {
+      "consentText": "{company} pode manter meu perfil e entrar em contato sobre outras vagas por {months, plural, one {# mês} other {# meses}}. Posso retirar essa autorização quando quiser.",
+      "card": {
+        "title": "Lembre de mim",
+        "granted": "Você concordou com isso até {date}.",
+        "give": "Sim, lembre de mim",
+        "renew": "Renovar por {months, plural, one {# mês} other {# meses}}",
+        "withdraw": "Retirar",
+        "saved": "Salvo.",
+        "withdrawn": "Retirado."
+      },
+      "settings": {
+        "title": "Consentimento para o banco de talentos e pesquisa com candidatos",
+        "monthsLabel": "Duração do consentimento em meses",
+        "monthsHelp": "Em branco: os candidatos não são perguntados. Enquanto o consentimento valer, a retenção automática não anonimiza a pessoa. Quando vence, seus prazos voltam a valer. Nunca impede um pedido de exclusão.",
+        "preview": "Os candidatos veem este texto no idioma deles:",
+        "surveyLabel": "Pesquisa ao fim de uma candidatura",
+        "surveyHelp": "Um e-mail com um link, três dias depois de uma recusa, desistência ou contratação visível ao candidato. As respostas não são ligadas a ninguém e só aparecem em grupos de pelo menos cinco. Só se pergunta sobre resultados a partir de agora.",
+        "save": "Salvar",
+        "saved": "Salvo",
+        "failed": "Não foi possível salvar."
+      }
+    },
+    "survey": {
+      "report": {
+        "title": "Pesquisa com candidatos",
+        "description": "Respostas anônimas. Um mês aparece depois que termina, e só em grupos de pelo menos {minimum}.",
+        "empty": "Nada a mostrar ainda: menos de {minimum} respostas de meses encerrados.",
+        "figures": "{rating} de 5 · {count, plural, one {# resposta} other {# respostas}}",
+        "clarity": "Sabiam em que pé estavam: sim {yes}, em parte {partly}, não {no}",
+        "byMonth": "Por mês",
+        "byJob": "Por vaga",
+        "comments": "{count, plural, one {# comentário} other {# comentários}}",
+        "commentsNote": "Um comentário pode identificar o autor pelo que diz. Não tente descobrir quem escreveu nem aja contra ninguém por causa dele."
+      }
     }
   },
   "labels": {
@@ -17061,7 +17144,10 @@
         "interviewTimesNeeded": "Novos horários necessários",
         "offerRequestAnswered": "Resposta sobre uma proposta",
         "jobAlertConfirm": "Confirmação de alerta de vagas",
-        "jobAlertDigest": "Alerta de vagas"
+        "jobAlertDigest": "Alerta de vagas",
+        "talentConsentConfirmed": "Consentimento do banco confirmado",
+        "talentConsentReminder": "Lembrete do consentimento",
+        "surveyInvitation": "Pesquisa com o candidato"
       },
       "summary": {
         "applicationFallback": "Candidatura",
@@ -19759,6 +19845,11 @@
         "not_configured": "Nenhum provedor de IA está configurado.",
         "rate_limited": "Muitas solicitações. Aguarde alguns minutos."
       }
+    },
+    "talentConsent": {
+      "sessionExpired": "Sua sessão terminou. Entre novamente.",
+      "changed": "O texto mudou. Leia de novo antes de concordar.",
+      "failed": "Não deu certo. Tente de novo."
     }
   },
   "careerPagePresets": {

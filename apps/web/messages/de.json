@@ -1237,6 +1237,10 @@
           "dsar": {
             "title": "Datenanfragen",
             "keywords": "Auskunftsersuchen, Datenexport, Löschanfrage, Recht auf Vergessenwerden"
+          },
+          "followUp": {
+            "title": "Einwilligung und Umfrage",
+            "keywords": "talentpool, einwilligung, umfrage, feedback"
           }
         },
         "updates": {
@@ -3636,6 +3640,12 @@
           "partTime": "Teilzeit",
           "contract": "Vertrag",
           "internship": "Praktikum"
+        },
+        "closure": {
+          "hired": "Willkommen bei {company}. Das Team meldet sich zu den nächsten Schritten.",
+          "openRoles": "Weitere offene Stellen bei {company}",
+          "jobAlerts": "Neue Stellen per E-Mail erhalten",
+          "deleteData": "Meine Daten löschen"
         }
       }
     },
@@ -3674,7 +3684,7 @@
         "subtitleOpen": "{roles, plural, one {# offene Stelle} other {# offene Stellen}} in {teams, plural, one {# Team} other {# Teams}}. Bewirb dich mit deinem gespeicherten Profil.",
         "subtitleEmpty": "Neue Stellen erscheinen hier, sobald sie ausgeschrieben sind.",
         "emptyTitle": "Gerade keine offenen Stellen",
-        "emptyDescription": "Schau bald wieder vorbei. Dein Profil bleibt hinterlegt, damit du dich später in einer Minute bewerben kannst.",
+        "emptyDescription": "Schau bald wieder vorbei. Eine spätere Bewerbung dauert eine Minute.",
         "otherDepartment": "Sonstige",
         "applied": "Beworben",
         "salary": {
@@ -3899,7 +3909,13 @@
         "doneBody": "Du bist angemeldet.",
         "signIn": "Anmelden",
         "open": "Zu deinen Bewerbungen",
-        "switchAccount": "Du bist als {email} angemeldet. Wenn du fortfährst, wirst du von diesem Konto abgemeldet."
+        "switchAccount": "Du bist als {email} angemeldet. Wenn du fortfährst, wirst du von diesem Konto abgemeldet.",
+        "renewedTitle": "Verlängert",
+        "renewedBody": "Wir haben deine Wahl gespeichert und dir per E-Mail geschickt, wie du sie widerrufst.",
+        "withdrawnTitle": "Widerrufen",
+        "withdrawnBody": "Deine Einwilligung ist beendet.",
+        "answeredTitle": "Danke",
+        "answeredBody": "Deine Antworten wurden gesendet."
       },
       "firstEntry": {
         "validTitle": "Bewerbung ansehen",
@@ -3939,6 +3955,37 @@
         "expiredTitle": "Dieser Link ist abgelaufen",
         "expiredBody": "Melde dich auf der Karriereseite erneut an, um einen neuen zu erhalten.",
         "openBoard": "Offene Stellen ansehen"
+      },
+      "talentConsent": {
+        "renewTitle": "Sollen wir dein Profil behalten?",
+        "renewNote": "Wenn du nichts tust, endet deine Einwilligung einfach zum Datum.",
+        "renew": "Ja, für {months, plural, one {# Monat} other {# Monate}}",
+        "withdrawTitle": "Dein Profil nicht mehr für spätere Stellen behalten?",
+        "withdrawBody": "{company} kontaktiert dich nicht mehr zu anderen Stellen. Deine Daten werden dadurch nicht gelöscht.",
+        "withdraw": "Meine Einwilligung widerrufen",
+        "nothingTitle": "Es gibt nichts zu widerrufen",
+        "nothingBody": "Du hast bei {company} keine aktuelle Einwilligung.",
+        "usedTitle": "Dieser Link wurde schon verwendet",
+        "usedBody": "Deine Wahl wurde gespeichert.",
+        "expiredTitle": "Dieser Link ist abgelaufen",
+        "expiredBody": "Es wurde nichts geändert. Du kannst das im Bewerberportal von {company} verwalten oder dort nachfragen."
+      },
+      "survey": {
+        "title": "Drei kurze Fragen",
+        "body": "{company} fragt, wie deine Bewerbung lief. Deine Antworten werden nicht mit deinem Namen verknüpft.",
+        "submit": "Antworten senden",
+        "fields": {
+          "rating": "Wie war der Ablauf insgesamt?",
+          "ratingScale": "1 ist sehr schlecht, 5 ist sehr gut.",
+          "clarity": "Wusstest du, wo du stehst?",
+          "clarityOptions": {
+            "yes": "Ja",
+            "partly": "Teils",
+            "no": "Nein"
+          },
+          "comment": "Möchtest du etwas ergänzen? (optional)",
+          "commentNote": "Das Team liest Kommentare wortgetreu, und dein Text kann auf dich schließen lassen. Schreib keine persönlichen Angaben."
+        }
       }
     },
     "notifications": {
@@ -8920,7 +8967,7 @@
           "applicationRejection": {
             "name": "Absage",
             "subject": "Deine Bewerbung für '{{job_title}}'",
-            "body": "Hallo '{{candidate_first_name}}',\n\nvielen Dank für dein Interesse an der Stelle '{{job_title}}' bei '{{company_name}}' und dafür, dass du dir die Zeit für deine Bewerbung genommen hast.\n\nNach sorgfältiger Abwägung haben wir uns für andere Bewerberinnen und Bewerber entschieden, deren Erfahrung besser zu unseren aktuellen Anforderungen passt.\n\nWir behalten dein Profil im Blick und ermutigen dich, dich auf künftige Stellen zu bewerben, die besser zu dir passen könnten.\n\nAlles Gute für dich!\n'{{sender_name}}'"
+            "body": "Hallo '{{candidate_first_name}}',\n\nvielen Dank für dein Interesse an der Stelle '{{job_title}}' bei '{{company_name}}' und dafür, dass du dir die Zeit für deine Bewerbung genommen hast.\n\nNach sorgfältiger Abwägung haben wir uns für andere Bewerberinnen und Bewerber entschieden, deren Erfahrung besser zu unseren aktuellen Anforderungen passt.\n\nDu kannst dich gern auf künftige Stellen bewerben.\n\nAlles Gute für dich!\n'{{sender_name}}'"
           },
           "offerExtended": {
             "name": "Angebot",
@@ -15382,6 +15429,42 @@
         "interview": "Interviews öffnen",
         "offer": "Angebote öffnen"
       }
+    },
+    "talentConsent": {
+      "consentText": "{company} darf mein Profil {months, plural, one {# Monat} other {# Monate}} lang aufbewahren und mich zu anderen Stellen kontaktieren. Ich kann das jederzeit widerrufen.",
+      "card": {
+        "title": "Behalte mich im Blick",
+        "granted": "Du hast dem bis zum {date} zugestimmt.",
+        "give": "Ja, behalte mich im Blick",
+        "renew": "Um {months, plural, one {# Monat} other {# Monate}} verlängern",
+        "withdraw": "Widerrufen",
+        "saved": "Gespeichert.",
+        "withdrawn": "Widerrufen."
+      },
+      "settings": {
+        "title": "Talentpool-Einwilligung und Bewerberumfrage",
+        "monthsLabel": "Dauer der Einwilligung in Monaten",
+        "monthsHelp": "Leer: Bewerbende werden nicht gefragt. Solange eine Einwilligung gilt, anonymisiert die automatische Aufbewahrung diese Person nicht. Läuft sie ab, gelten wieder deine Fristen. Sie verhindert nie eine Löschanfrage.",
+        "preview": "Bewerbende sehen diesen Text in ihrer Sprache:",
+        "surveyLabel": "Umfrage nach Abschluss einer Bewerbung",
+        "surveyHelp": "Eine E-Mail mit Link, drei Tage nach einer für die Person sichtbaren Absage, einem Rückzug oder einer Einstellung. Antworten sind niemandem zugeordnet und erscheinen nur in Gruppen von mindestens fünf. Gefragt wird nur zu Ergebnissen ab jetzt.",
+        "save": "Speichern",
+        "saved": "Gespeichert",
+        "failed": "Konnte nicht gespeichert werden."
+      }
+    },
+    "survey": {
+      "report": {
+        "title": "Bewerberumfrage",
+        "description": "Anonyme Antworten. Ein Monat erscheint erst, wenn er vorbei ist, und nur in Gruppen von mindestens {minimum}.",
+        "empty": "Noch nichts anzuzeigen: weniger als {minimum} Antworten aus abgeschlossenen Monaten.",
+        "figures": "{rating} von 5 · {count, plural, one {# Antwort} other {# Antworten}}",
+        "clarity": "Kannten ihren Stand: ja {yes}, teils {partly}, nein {no}",
+        "byMonth": "Nach Monat",
+        "byJob": "Nach Stelle",
+        "comments": "{count, plural, one {# Kommentar} other {# Kommentare}}",
+        "commentsNote": "Ein Kommentar kann durch seinen Inhalt auf die Person schließen lassen. Versuche nicht herauszufinden, wer ihn schrieb, und handle deswegen gegen niemanden."
+      }
     }
   },
   "labels": {
@@ -17061,7 +17144,10 @@
         "interviewTimesNeeded": "Neue Termine nötig",
         "offerRequestAnswered": "Antwort zu einem Angebot",
         "jobAlertConfirm": "Bestätigung der Job-Benachrichtigungen",
-        "jobAlertDigest": "Job-Benachrichtigung"
+        "jobAlertDigest": "Job-Benachrichtigung",
+        "talentConsentConfirmed": "Talentpool-Einwilligung bestätigt",
+        "talentConsentReminder": "Erinnerung zur Einwilligung",
+        "surveyInvitation": "Bewerberumfrage"
       },
       "summary": {
         "applicationFallback": "Bewerbung",
@@ -19759,6 +19845,11 @@
         "not_configured": "Es ist kein KI-Anbieter eingerichtet.",
         "rate_limited": "Zu viele Anfragen. Warte ein paar Minuten."
       }
+    },
+    "talentConsent": {
+      "sessionExpired": "Deine Sitzung ist abgelaufen. Melde dich erneut an.",
+      "changed": "Der Text hat sich geändert. Lies ihn erneut, bevor du zustimmst.",
+      "failed": "Das hat nicht geklappt. Versuche es erneut."
     }
   },
   "careerPagePresets": {
