@@ -15,8 +15,9 @@
 //    are the same byte for byte, apart from the module numbers they require,
 //    are written once, with those passed in. Every module id keeps its own
 //    instance. A factory stays where it is if it reads anything declared around
-//    it other than an import, uses `eval`, `require` or a tagged template, or
-//    is an arrow using `this` or `arguments`.
+//    it other than an import of a `node:` module, uses `eval`, `require`,
+//    `import.meta`, a relative `import()` or a tagged template, or is an arrow
+//    using `this` or `arguments`.
 //    Checked: each template, filled with a copy's numbers, is that copy.
 //
 // It only reads and writes files under `.open-next`: no network, and the same
@@ -106,23 +107,64 @@ function takesFromOutside(node) {
 }
 
 /**
+ * What surrounds each factory and what each reads from outside, without
+ * analysing a whole bundle at once, which does not fit the build's memory: the
+ * bundle with its factories emptied tells the former, each factory on its own
+ * the latter.
+ */
+function factoryScopes(tree, factories) {
+  const saved = factories.map(({ body, params, expression }) => ({ body, params, expression }));
+  factories.forEach((node) => Object.assign(node, {
+    body: { type: "BlockStatement", body: [], start: node.body.start, end: node.body.end, range: node.body.range },
+    params: [],
+    expression: false,
+  }));
+  const outer = analyzeScopes(tree);
+  const around = new Map(factories.map((node) => [node, outer.acquire(node).upper]));
+  factories.forEach((node, index) => Object.assign(node, saved[index]));
+  return (node) => {
+    const { start, end, range } = node;
+    const statement = { type: "ExpressionStatement", expression: node, start, end, range };
+    const program = { type: "Program", sourceType: "module", body: [statement], start, end, range };
+    return { scopes: analyzeScopes(program), around: around.get(node) };
+  };
+}
+
+/** `import.meta`, or an `import()` that depends on the folder of the file it is in. */
+function dependsOnItsFile(node) {
+  let found = false;
+  walk(node, (child) => {
+    if (child.type === "MetaProperty" && child.meta.name === "import") found = true;
+    if (child.type === "ImportExpression") {
+      found ||= !(typeof child.source.value === "string" && child.source.value.startsWith("node:"));
+    }
+  });
+  return found;
+}
+
+/**
  * The imports a factory reads, which each bundle then passes to the shared copy
  * so that it keeps using its own. `null` when the factory cannot leave its
- * module: it reads something else declared around it, or uses `require` or
- * `eval`. A name declared in no enclosing scope is a global, the same from
- * every module. `wrappers` are the functions that already receive imports.
+ * module: it reads something else declared around it, uses `require` or `eval`,
+ * or depends on where its file is. Only Node's own modules are passed: they are
+ * passed as values, and another module's export can change afterwards. A name
+ * declared in no enclosing scope is a global, the same from every module.
+ * `wrappers` are the functions that already receive imports.
  */
-function importsOf(scopes, node, wrappers = new Set()) {
-  const scope = scopes.acquire(node);
-  if (!scope || takesFromOutside(node)) return null;
+function importsOf({ scopes, around }, node, wrappers = new Set()) {
+  if (takesFromOutside(node) || dependsOnItsFile(node)) return null;
   const imports = new Set();
-  for (const { identifier: { name }, resolved } of scope.through) {
+  for (const { identifier: { name } } of scopes.acquire(node).through) {
     if (name === "require" || name === "eval") return null;
-    if (!resolved) continue;
-    const [definition] = resolved.defs;
+    let scope = around;
+    while (scope && !scope.set.has(name)) scope = scope.upper;
+    if (!scope) continue;
+    const [definition] = scope.set.get(name).defs;
     if (definition?.type === "ImportBinding") {
+      const source = definition.parent.source.value;
+      if (!source.startsWith("node:")) return null;
       // `node:buffer` exports the very object that is the global `Buffer`.
-      if (name === "Buffer" && definition.parent.source.value === "node:buffer") continue;
+      if (name === "Buffer" && source === "node:buffer") continue;
     } else if (!(definition?.type === "Parameter" && wrappers.has(definition.node))) {
       return null;
     }
@@ -141,17 +183,21 @@ export function shareChunks(server, middleware) {
   const serverTree = parseModule(server);
   const middlewareTree = parseModule(middleware);
   const serverModules = commonJsModules(serverTree);
-  const scopes = { server: analyzeScopes(serverTree), middleware: analyzeScopes(middlewareTree) };
+  const pairs = [...commonJsModules(middlewareTree)]
+    .filter(([id]) => id.includes("/.next/server/chunks/") && serverModules.has(id))
+    .map(([id, property]) => [property, serverModules.get(id)]);
+  const scopes = {
+    middleware: factoryScopes(middlewareTree, pairs.map(([property]) => property.value)),
+    server: factoryScopes(serverTree, pairs.map(([, twin]) => twin.value)),
+  };
   const shared = [];
   const serverEdits = [];
   const middlewareEdits = [];
-  for (const [id, property] of commonJsModules(middlewareTree)) {
-    const twin = serverModules.get(id);
-    if (!id.includes("/.next/server/chunks/") || !twin) continue;
+  for (const [property, twin] of pairs) {
     const source = middleware.slice(property.value.start, property.value.end);
     // Both copies have to be able to leave, needing the same imports.
-    const uses = importsOf(scopes.middleware, property.value);
-    if (!uses || String(importsOf(scopes.server, twin.value)) !== String(uses)) continue;
+    const uses = importsOf(scopes.middleware(property.value), property.value);
+    if (!uses || String(importsOf(scopes.server(twin.value), twin.value)) !== String(uses)) continue;
     if (canonical(server.slice(twin.value.start, twin.value.end)) !== canonical(source)) continue;
     const name = `chunk${shared.length}`;
     shared.push(`export const ${name}=(${uses})=>function${source};`);
@@ -294,28 +340,32 @@ export function shareModules(files, { minimumLength = 300 } = {}) {
   files.forEach((code, file) => {
     assert(!code.includes("__harlyModule"), "the bundle already contains the template names.");
     const tree = parseModule(code);
-    const scopes = analyzeScopes(tree);
     // The shared chunks already take each bundle's imports as parameters.
     const wrappers = new Set(tree.body.flatMap((statement) => statement.declaration?.declarations ?? [])
       .filter(({ id }) => /^chunk\d+$/.test(id.name)).map(({ init }) => init));
+    const factories = [];
     walk(tree, (node) => {
       if (node.type !== "Property" || node.computed || node.method || typeof node.key.value !== "number") return;
       const { value } = node;
       if (!["ArrowFunctionExpression", "FunctionExpression"].includes(value.type) || value.params.length > 3) return;
-      if (value.end - value.start < minimumLength) return;
+      if (value.end - value.start >= minimumLength) factories.push(value);
+      return false;
+    });
+    const analyse = factoryScopes(tree, factories);
+    for (const value of factories) {
       const source = code.slice(value.start, value.end);
       // A tagged template is one object per place in the source, and the shared
       // copy would be one place.
-      if (source.includes("__harlyIds") || hasTaggedTemplate(value)) return;
-      const uses = importsOf(scopes, value, wrappers);
-      if (!uses) return;
-      const literals = moduleNumbers(scopes, value);
+      if (source.includes("__harlyIds") || hasTaggedTemplate(value)) continue;
+      const analysis = analyse(value);
+      const uses = importsOf(analysis, value, wrappers);
+      if (!uses) continue;
+      const literals = moduleNumbers(analysis.scopes, value);
       const key = JSON.stringify([replaceNumbers(source, value.start, literals, () => "\0"), uses]);
       const group = groups.get(key) ?? [];
       group.push({ file, source, start: value.start, end: value.end, literals, uses });
       groups.set(key, group);
-      return false;
-    });
+    }
   });
 
   const edits = files.map(() => []);

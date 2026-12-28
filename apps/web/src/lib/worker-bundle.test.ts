@@ -136,12 +136,12 @@ describe("shareModules", () => {
     return after;
   };
 
-  const importer = (dependency: number, local = "value") =>
-    `(a,b,c)=>{const ${local}=c(${dependency});b.read=()=>[${local}.name,100];${pad}}`;
+  const importer = (dependency: number) =>
+    `(a,b,c)=>{const value=c(${dependency});b.read=()=>[value.name,100];${pad}}`;
   const leaf = (name: string) => `(a,b,c)=>{b.name="${name}";}`;
 
   it("writes factories that differ only in their imports once, each with its own instance", () => {
-    const source = bundleOf({ 725: importer(1111), 900: importer(2222, "value2"), 1111: leaf("one"), 2222: leaf("two") });
+    const source = bundleOf({ 725: importer(1111), 900: importer(2222), 1111: leaf("one"), 2222: leaf("two") });
     const after = both(source, (require) => [require(725).read, require(900).read].map((read) => (read as () => unknown)()));
     expect(after).toMatchObject({ templates: 1, copies: 2 });
     const require = load(after.code);
@@ -193,6 +193,24 @@ describe("shareModules", () => {
     expect(result.copies).toBe(2);
     expect(result.shared).toContain("(__harlyIds,crypto)=>");
     expect(result.files[0]!("./s.mjs")).toContain("([1111],crypto)");
+  });
+
+  // The shared copy lives in another folder.
+  it("leaves a factory that depends on the file it is in", () => {
+    for (const body of ["b.v=import.meta.url;", 'b.v=()=>import("./side.mjs");', "b.v=(name)=>import(name);"]) {
+      const factory = (n: number) => `(a,b,c)=>{${body}b.id=()=>c(${n});${pad}}`;
+      expect(rewrite(bundleOf({ 725: factory(1111), 900: factory(2222) })).copies).toBe(0);
+    }
+    const own = (n: number) => `(a,b,c)=>{b.v=()=>import("node:fs");b.id=()=>c(${n});${pad}}`;
+    expect(shareModules([bundleOf({ 725: own(1111), 900: own(2222) })], { minimumLength: 100 }).copies).toBe(2);
+  });
+
+  // A value passed in would not change when the export does.
+  it("passes in only Node's own modules", () => {
+    const factory = (n: number) => `(a,b,c)=>{b.get=()=>[state,c(${n})];${pad}}`;
+    for (const statement of ['import{state}from"./live.mjs";', 'import state from"some-package";', 'import*as state from"async_hooks";']) {
+      expect(shareModules([`${statement}\n${bundleOf({ 725: factory(1111), 900: factory(2222) })}`], { minimumLength: 100 }).copies).toBe(0);
+    }
   });
 
   it("leaves a factory with a tagged template, which is one object per place", () => {
