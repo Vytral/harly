@@ -57,7 +57,12 @@ export type MovePreview = {
     masked: boolean;
   } | null;
   /** Notified inside Harly. `names` is null without permission to see members. */
-  team: { count: number; names: string[] | null };
+  team: {
+    count: number;
+    names: string[] | null;
+    /** Of those, how many the stage's team rule names. */
+    byRule: number;
+  };
 };
 
 /**

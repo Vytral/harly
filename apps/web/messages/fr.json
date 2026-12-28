@@ -10704,7 +10704,8 @@
           "skippedChanged": "{record} : modifié ou supprimé pendant l’usage de la version 0.6",
           "skippedErased": "{record} : le candidat a été effacé ou anonymisé",
           "skippedNewer": "{record} : une ligne plus récente a pris sa place",
-          "skippedParent": "{record} : l’élément parent a été supprimé"
+          "skippedParent": "{record} : l’élément parent a été supprimé",
+          "teamNotice": "La 0.6 ignore les règles d'équipe de {count, plural, one {# étape de pipeline} other {# étapes de pipeline}} : personne n'est prévenu à cause d'elles. Les règles sont conservées."
         }
       }
     },
@@ -13302,6 +13303,11 @@
           "written": "Les messages rédigés par une personne, y compris les e-mails à plusieurs candidats.",
           "transactional": "Les e-mails d'entretien, d'offre et de signature, la confirmation de candidature et les liens de connexion au portail.",
           "workflows": "Les étapes « Envoyer un e-mail » et les autres étapes de message des workflows."
+        },
+        "received": {
+          "title": "Confirmation de candidature",
+          "help": "L'e-mail qui confirme au candidat que sa candidature est arrivée. Avec le portail candidat, il contient aussi son accès.",
+          "repeat": "Une personne qui postule à nouveau au même poste reçoit toujours l'e-mail indiquant que sa candidature est déjà enregistrée."
         }
       },
       "stageRule": {
@@ -13379,7 +13385,8 @@
           "rejection_not_told": "son e-mail de refus a été annulé",
           "status_hidden": "cet espace de travail masque le statut aux candidats",
           "not_applicable": "rien ne change pour cette personne"
-        }
+        },
+        "teamByRule": "{count, plural, one {# d'entre eux à cause de la règle d'équipe de cette étape.} other {# d'entre eux à cause de la règle d'équipe de cette étape.}}"
       },
       "preferences": {
         "category": "De quoi il s’agit",
@@ -13520,6 +13527,24 @@
             "team": "Vous êtes informé parce que vous faites partie de l’équipe de recrutement."
           }
         }
+      },
+      "teamNotice": {
+        "legend": "Prévenir aussi l'équipe",
+        "internal": "Interne. Le candidat n'est jamais prévenu.",
+        "neverSend": "« Ne jamais envoyer » concerne les e-mails aux candidats. Cela n'arrête pas ceci.",
+        "owner": "Responsable de la candidature",
+        "team": "Toute l'équipe de recrutement",
+        "roles": {
+          "recruiter": "Recruteurs",
+          "hiring_manager": "Responsables du recrutement",
+          "interviewer": "Intervieweurs"
+        },
+        "members": "Membres",
+        "loading": "Chargement des membres…",
+        "loadFailed": "Impossible de charger les membres. Fermez puis rouvrez.",
+        "delivery": "Chaque personne reçoit un avis dans Harly et, sauf choix contraire de sa part, un e-mail. Quand beaucoup de personnes sont déplacées à la fois, un seul e-mail les liste. Seuls ceux qui peuvent voir le candidat sont prévenus, jamais la personne qui l'a déplacé.",
+        "noScheduler": "La tâche des e-mails d'équipe n'a encore jamais tourné : seul l'avis dans Harly arrive pour l'instant.",
+        "summary": "{count, plural, =0 {Prévenir aussi l'équipe : personne de plus} one {Prévenir aussi l'équipe : # choix} other {Prévenir aussi l'équipe : # choix}}"
       }
     },
     "evaluationView": {
@@ -18652,7 +18677,8 @@
         "kindChangeHistory": "Des candidatures sont déjà passées par cette étape, et les rapports s’appuient sur cet historique pour dater les embauches et les refus. Modifier son type vers un résultat final, ou depuis un résultat final, réécrirait cet historique. Créez une nouvelle étape du type souhaité et archivez celle-ci à la place.",
         "shapeNoActiveStage": "Le pipeline doit comporter au moins une étape active qui n’est ni pourvue, ni refusée, ni retirée, afin que les nouveaux candidats aient où entrer.",
         "shapeEmptyName": "Les noms d’étape ne peuvent pas être vides.",
-        "emailRuleChanged": "La règle d'e-mail de l'étape a changé pendant votre modification. Vérifiez-la et réessayez."
+        "emailRuleChanged": "La règle d'e-mail de l'étape a changé pendant votre modification. Vérifiez-la et réessayez.",
+        "teamNoticeChanged": "Les personnes prévenues à cette étape ont changé pendant votre modification. Vérifiez et réessayez."
       }
     },
     "mailbox": {

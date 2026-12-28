@@ -10704,7 +10704,8 @@
           "skippedChanged": "{record}: se cambió o se eliminó mientras se usaba 0.6",
           "skippedErased": "{record}: la persona candidata fue borrada o anonimizada",
           "skippedNewer": "{record}: una fila más reciente ocupó su lugar",
-          "skippedParent": "{record}: se eliminó el registro del que dependía"
+          "skippedParent": "{record}: se eliminó el registro del que dependía",
+          "teamNotice": "La 0.6 ignora las reglas de equipo de {count, plural, one {# etapa del pipeline} other {# etapas del pipeline}}: no se avisa a nadie por ellas. Las reglas se conservan."
         }
       }
     },
@@ -13302,6 +13303,11 @@
           "written": "Los mensajes que escribe una persona, incluido el correo a muchos candidatos.",
           "transactional": "Los correos de entrevistas, ofertas y firmas, la confirmación de la candidatura y los enlaces de acceso al portal.",
           "workflows": "Los pasos «Enviar correo» y otros pasos de mensajes de los flujos."
+        },
+        "received": {
+          "title": "Confirmación de candidatura",
+          "help": "El correo que avisa al candidato de que su candidatura ha llegado. Con el portal de candidatos, además incluye su acceso.",
+          "repeat": "A quien se vuelve a presentar al mismo empleo se le sigue avisando de que su candidatura ya está registrada."
         }
       },
       "stageRule": {
@@ -13379,7 +13385,8 @@
           "rejection_not_told": "se canceló su correo de rechazo",
           "status_hidden": "este espacio de trabajo oculta el estado a los candidatos",
           "not_applicable": "no le cambia nada"
-        }
+        },
+        "teamByRule": "{count, plural, one {# de ellas por la regla de equipo de esta etapa.} other {# de ellas por la regla de equipo de esta etapa.}}"
       },
       "preferences": {
         "category": "De qué trata",
@@ -13520,6 +13527,24 @@
             "team": "Recibes avisos porque estás en el equipo de contratación."
           }
         }
+      },
+      "teamNotice": {
+        "legend": "Avisar también al equipo",
+        "internal": "Interno. Nunca se avisa al candidato.",
+        "neverSend": "«No enviar nunca» se refiere a los correos a candidatos. No detiene esto.",
+        "owner": "Responsable de la candidatura",
+        "team": "Todo el equipo de contratación",
+        "roles": {
+          "recruiter": "Reclutadores",
+          "hiring_manager": "Responsables de contratación",
+          "interviewer": "Entrevistadores"
+        },
+        "members": "Miembros",
+        "loading": "Cargando miembros…",
+        "loadFailed": "No se pudieron cargar los miembros. Cierra y vuelve a abrir.",
+        "delivery": "Cada persona recibe un aviso en Harly y, salvo que haya elegido otra cosa, un correo. Al mover a muchas personas a la vez se envía un solo correo con la lista. Solo se avisa a quien puede ver al candidato, y nunca a quien lo movió.",
+        "noScheduler": "La tarea de correos al equipo aún no se ha ejecutado, así que por ahora solo llega el aviso en Harly.",
+        "summary": "{count, plural, =0 {Avisar también al equipo: a nadie más} one {Avisar también al equipo: # opción} other {Avisar también al equipo: # opciones}}"
       }
     },
     "evaluationView": {
@@ -18652,7 +18677,8 @@
         "kindChangeHistory": "Las postulaciones ya han avanzado por esta etapa, y los informes usan ese historial para fechar contrataciones y rechazos. Cambiar su tipo a un resultado final, o desde uno, lo reescribiría. Crea una etapa nueva del tipo que quieres y archiva esta en su lugar.",
         "shapeNoActiveStage": "El proceso necesita al menos una etapa activa que no sea de contratación, rechazo ni retirada, para que los nuevos candidatos tengan dónde entrar.",
         "shapeEmptyName": "Los nombres de etapa no pueden estar vacíos.",
-        "emailRuleChanged": "La regla de correo de la etapa cambió mientras editabas. Revísala e inténtalo de nuevo."
+        "emailRuleChanged": "La regla de correo de la etapa cambió mientras editabas. Revísala e inténtalo de nuevo.",
+        "teamNoticeChanged": "A quién se avisa en esta etapa cambió mientras editabas. Revísalo e inténtalo de nuevo."
       }
     },
     "mailbox": {

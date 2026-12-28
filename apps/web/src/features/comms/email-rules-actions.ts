@@ -35,7 +35,7 @@ export async function saveCandidateEmailSettingsAction(
   const result = await saveCandidateEmailSettings(context.organization.id, parsed.data);
   if (!result.ok) return { ok: false, error: "conflict", settings: result.settings };
 
-  const { policy, delayMinutes, senderMode, senderName } = result.changed;
+  const { policy, receivedEmail, delayMinutes, senderMode, senderName } = result.changed;
   if (Object.keys(result.changed).length > 0) {
     await logAuditEvent({
       workspaceId: context.organization.id,
@@ -46,6 +46,7 @@ export async function saveCandidateEmailSettingsAction(
       // Flat: the audit sanitizer drops deeper objects. The free-text name is not copied.
       metadata: {
         ...(policy ? { policyFrom: policy.from, policyTo: policy.to } : {}),
+        ...(receivedEmail ? { receivedEmailTo: receivedEmail.to } : {}),
         ...(delayMinutes ? { delayFrom: delayMinutes.from, delayTo: delayMinutes.to } : {}),
         ...(senderMode ? { senderModeFrom: senderMode.from, senderModeTo: senderMode.to } : {}),
         ...(senderName ? { senderNameChanged: true } : {}),

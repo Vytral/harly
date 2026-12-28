@@ -10704,7 +10704,8 @@
           "skippedChanged": "{record}: alterado ou removido enquanto se usava a 0.6",
           "skippedErased": "{record}: o candidato foi apagado ou anonimizado",
           "skippedNewer": "{record}: uma linha mais recente ocupou o lugar",
-          "skippedParent": "{record}: o item do qual dependia foi excluído"
+          "skippedParent": "{record}: o item do qual dependia foi excluído",
+          "teamNotice": "A 0.6 ignora as regras de equipe de {count, plural, one {# etapa do pipeline} other {# etapas do pipeline}}: ninguém é avisado por causa delas. As regras são mantidas."
         }
       }
     },
@@ -13302,6 +13303,11 @@
           "written": "Mensagens escritas por uma pessoa, inclusive e-mail para muitos candidatos.",
           "transactional": "E-mails de entrevistas, propostas e assinaturas, a confirmação da candidatura e os links de acesso ao portal.",
           "workflows": "Etapas “Enviar e-mail” e outras etapas de mensagem dos fluxos."
+        },
+        "received": {
+          "title": "Confirmação de candidatura",
+          "help": "O e-mail que avisa o candidato de que a candidatura chegou. Com o portal do candidato, ele também traz o acesso.",
+          "repeat": "Quem se candidata de novo à mesma vaga continua recebendo o aviso de que a candidatura já está registrada."
         }
       },
       "stageRule": {
@@ -13379,7 +13385,8 @@
           "rejection_not_told": "o e-mail de recusa foi cancelado",
           "status_hidden": "este espaço de trabalho oculta o status dos candidatos",
           "not_applicable": "nada muda para essa pessoa"
-        }
+        },
+        "teamByRule": "{count, plural, one {# delas por causa da regra de equipe desta etapa.} other {# delas por causa da regra de equipe desta etapa.}}"
       },
       "preferences": {
         "category": "Sobre o que é",
@@ -13520,6 +13527,24 @@
             "team": "Você recebe avisos porque está na equipe de contratação."
           }
         }
+      },
+      "teamNotice": {
+        "legend": "Avisar também a equipe",
+        "internal": "Interno. O candidato nunca é avisado.",
+        "neverSend": "“Nunca enviar” trata de e-mails a candidatos. Não impede isto.",
+        "owner": "Responsável pela candidatura",
+        "team": "Toda a equipe de contratação",
+        "roles": {
+          "recruiter": "Recrutadores",
+          "hiring_manager": "Gestores da vaga",
+          "interviewer": "Entrevistadores"
+        },
+        "members": "Membros",
+        "loading": "Carregando membros…",
+        "loadFailed": "Não foi possível carregar os membros. Feche e abra de novo.",
+        "delivery": "Cada pessoa recebe um aviso no Harly e, salvo se você tiver escolhido outra coisa, um e-mail. Ao mover muitas pessoas de uma vez, sai um único e-mail com a lista. Só é avisado quem pode ver o candidato, e nunca quem o moveu.",
+        "noScheduler": "A tarefa de e-mails da equipe ainda não foi executada, então por enquanto só chega o aviso no Harly.",
+        "summary": "{count, plural, =0 {Avisar também a equipe: ninguém a mais} one {Avisar também a equipe: # escolha} other {Avisar também a equipe: # escolhas}}"
       }
     },
     "evaluationView": {
@@ -18652,7 +18677,8 @@
         "kindChangeHistory": "As candidaturas já passaram por esta etapa, e os relatórios usam esse histórico para registrar contratações e rejeições. Mudar o tipo para um resultado final, ou dele, reescreveria esse histórico. Crie uma nova etapa do tipo desejado e arquive esta.",
         "shapeNoActiveStage": "O pipeline precisa de pelo menos uma etapa ativa que não seja contratação, rejeição ou desistência, para que novos candidatos tenham onde entrar.",
         "shapeEmptyName": "Nomes de etapa não podem ficar vazios.",
-        "emailRuleChanged": "A regra de e-mail da etapa mudou enquanto você editava. Confira e tente de novo."
+        "emailRuleChanged": "A regra de e-mail da etapa mudou enquanto você editava. Confira e tente de novo.",
+        "teamNoticeChanged": "Quem é avisado nesta etapa mudou enquanto você editava. Revise e tente de novo."
       }
     },
     "mailbox": {
