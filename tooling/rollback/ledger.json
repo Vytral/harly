@@ -59,6 +59,7 @@
   "interviews.buffer_before_mins": "ignored",
   "interviews.outlook_event_id": "ignored",
   "job_alert_subscriptions": "rule:forget",
+  "job_alert_subscriptions.sent_job_ids": "ignored",
   "job_stages.candidate_next_step": "ignored",
   "job_stages.candidate_response_days": "ignored",
   "job_stages.email_mode": "rule:stage_emails_off",
