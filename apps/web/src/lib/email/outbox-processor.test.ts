@@ -76,6 +76,10 @@ vi.mock("@harly/db", () => {
 });
 
 vi.mock("@/lib/email", () => ({ sendWorkspaceEmail: mocks.sendWorkspaceEmail }));
+// Delivery asks for the stage email rule; these cases have none.
+vi.mock("@/features/comms/settings", () => ({
+  readCommsSettings: async () => ({ stageEmailPolicy: null, stageModes: new Map() }),
+}));
 vi.mock("@/features/offers/events", () => ({
   persistOfferEvent: vi.fn(),
   publishOfferEvents: vi.fn(),

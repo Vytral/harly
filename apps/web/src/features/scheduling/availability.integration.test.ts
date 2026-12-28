@@ -290,9 +290,9 @@ describe.skipIf(!runPipelineIntegration)("interview availability (database)", ()
       expect(loaded.people.size).toBe(userIds.length);
       return queries;
     };
-    // The sixth looks for calendar feeds, once for everyone.
-    expect(await count(ids.slice(0, 2))).toBe(6);
-    expect(await count(ids)).toBe(6);
+    // The last two look for calendar feeds and connected calendar accounts, once for everyone.
+    expect(await count(ids.slice(0, 2))).toBe(7);
+    expect(await count(ids)).toBe(7);
     await expect(load([...ids, "one-more"])).rejects.toThrow(RangeError);
   });
 
@@ -419,6 +419,7 @@ describe.skipIf(!runPipelineIntegration)("interview availability (database)", ()
         maxPerDay: null,
         maxPerWeek: null,
         exceptions: [],
+        checkExternal: true,
       });
       const { people } = await load([interviewer], { workspaceId: other.workspaceId });
       expect(people.get(interviewer)!.busy).toEqual([]);

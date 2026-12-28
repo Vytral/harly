@@ -1,6 +1,6 @@
 "use client";
 
-import { IntegrationHealthNotice } from "@/features/integrations/health/ui/IntegrationHealthNotice";
+import { StatusRowSlot } from "@/features/integrations/ui/StatusRowSlot";
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { providerStatusLabel, providerStatusTone } from "@/features/integrations/health/connection-label";
 import { useState } from "react";
@@ -12,7 +12,6 @@ import {
   disconnectGCalAction,
   listGCalCalendarsAction,
   saveGCalSettingsAction,
-  testGCalConnectionAction,
   type GCalCalendar,
 } from "@/features/workspaces/gcal-settings-actions";
 import type { WorkspaceGCalStatus } from "@/lib/gcal/config";
@@ -24,12 +23,13 @@ import {
 import { StatCell } from "@/features/workspaces/settings-ui";
 import { GoogleCalendarLogo } from "@/components/ui/icons/brands";
 import {
-  BadgeCheckIcon,
   LoaderCircleIcon,
   SettingsIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Callout } from "@/components/ui/callout";
+import { MemberCalendarsSetting } from "@/features/workspaces/MemberCalendarsSetting";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -48,8 +48,14 @@ export function GCalConnectPanel({
   tileSurface,
   description,
   health,
+  outlookWrites,
+  readMembers,
 }: {
   health?: IntegrationHealthView;
+  /** Interview events go to Outlook, chosen there. */
+  outlookWrites: boolean;
+  /** Null while nobody has chosen whether to read interviewers' calendars. */
+  readMembers: boolean | null;
   status: WorkspaceGCalStatus;
   canEdit: boolean;
   workspaceId: string;
@@ -61,7 +67,6 @@ export function GCalConnectPanel({
   const isConnected = status.hasRefreshToken;
   const [open, setOpen] = useState(isConnected);
   const [disconnecting, startDisconnect] = useSafeRequest();
-  const [testing, startTest] = useSafeRequest();
 
   const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "success" : "neutral") : "neutral");
   const statusLabel = providerStatusLabel(health, isConnected
@@ -81,21 +86,6 @@ export function GCalConnectPanel({
       }
       toast.success(t("disconnected"));
       router.refresh();
-    });
-  }
-
-  function testConnection() {
-    startTest(async () => {
-      const result = await testGCalConnectionAction();
-      if (result.ok) {
-        toast.success(t("connectionWorking"));
-      } else {
-        toast.error(result.error ?? t("testFailed"));
-        // An invalid_grant clears the stored token server-side. Refresh here so
-        // the panel immediately changes from the stale connected state to the
-        // actionable Connect Google state.
-        router.refresh();
-      }
     });
   }
 
@@ -130,7 +120,7 @@ export function GCalConnectPanel({
           ) : null
         }
       />
-      {health ? <IntegrationHealthNotice health={health} reconnectHref={installUrl} /> : null}
+      <StatusRowSlot />
 
       {!status.hasCredentials && !isConnected ? (
         <IntegrationSetupGuide envVars={["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]} />
@@ -138,7 +128,7 @@ export function GCalConnectPanel({
 
       {isConnected ? (
         <Card className="overflow-hidden p-0">
-          <div className="grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="grid grid-cols-1 divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0">
             <StatCell label={t("account")}>
               <GoogleCalendarLogo className="size-4" />
               {status.accountEmail ?? t("notConnected")}
@@ -148,23 +138,16 @@ export function GCalConnectPanel({
                 ? t("primaryCalendar")
                 : status.calendarId ?? t("notSelected")}
             </StatCell>
-            <StatCell label={t("status")}>
-              <button
-                type="button"
-                onClick={testConnection}
-                disabled={testing}
-                className="flex items-center gap-1.5 text-sm font-medium text-near-ink hover:underline disabled:opacity-50"
-              >
-                {testing ? (
-                  <LoaderCircleIcon className="size-3.5 animate-spin" />
-                ) : (
-                  <BadgeCheckIcon className="size-3.5" />
-                )}
-                {testing ? t("testing") : t("testConnection")}
-              </button>
-            </StatCell>
           </div>
         </Card>
+      ) : null}
+
+      {isConnected ? (
+        <MemberCalendarsSetting value={readMembers} provider="gcal" canEdit={canEdit} />
+      ) : null}
+
+      {isConnected && outlookWrites ? (
+        <Callout tone="info">{t("outlookWrites")}</Callout>
       ) : null}
 
       {isConnected && canEdit ? (

@@ -9,20 +9,8 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FILTER_ALL } from "@/components/ui/data-table";
-import {
-  DataTableCard,
-  FilterBar,
-  FilterChip,
-  FilterCountButton,
-  SearchPill,
-  TotalLine,
-  dataTable,
-  dataTd,
-  dataTh,
-  DataTableRow,
-} from "@/components/ui/data-table";
-import { cn } from "@/lib/utils";
+import { DataTable, DataTableCard, TotalLine, type Column } from "@/components/ui/data-table";
+import { Filters, type FilterDef } from "@/components/ui/filters";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { StatusPill } from "@/components/ui/status-pill";
 import { personProfileHref } from "./href";
@@ -39,12 +27,16 @@ export type PersonListRow = {
   role: string;
 };
 
+type Key = "q" | "role" | "specialty";
+
 export function PeopleTable({ rows }: { rows: PersonListRow[] }) {
   const t = useTranslations("features.people.peopleTable");
   const tRoles = useTranslations("shell.userMenu.roles");
-  const [query, setQuery] = useState("");
-  const [role, setRole] = useState(FILTER_ALL);
-  const [specialty, setSpecialty] = useState(FILTER_ALL);
+  const router = useRouter();
+  const [values, setValues] = useState<Partial<Record<Key, string[]>>>({});
+  const query = values.q?.[0] ?? "";
+  const role = values.role?.[0];
+  const specialty = values.specialty?.[0];
 
   const roleOptions = useMemo(
     () => Array.from(new Set(rows.map((r) => r.role))).sort(),
@@ -58,9 +50,8 @@ export function PeopleTable({ rows }: { rows: PersonListRow[] }) {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return rows.filter((row) => {
-      if (role !== FILTER_ALL && row.role !== role) return false;
-      if (specialty !== FILTER_ALL && !row.specialties.includes(specialty))
-        return false;
+      if (role && row.role !== role) return false;
+      if (specialty && !row.specialties.includes(specialty)) return false;
       if (!q) return true;
       return (
         row.name.toLowerCase().includes(q) ||
@@ -74,139 +65,65 @@ export function PeopleTable({ rows }: { rows: PersonListRow[] }) {
   const showSpecialties = rows.some((row) => row.specialties.length > 0);
   const showTimezone = rows.some((row) => Boolean(row.timezone));
 
-  const filtersActive = Boolean(query) || role !== FILTER_ALL || specialty !== FILTER_ALL;
-  const activeCount = [role, specialty].filter((v) => v !== FILTER_ALL).length;
-  const clear = () => {
-    setQuery("");
-    setRole(FILTER_ALL);
-    setSpecialty(FILTER_ALL);
-  };
+  const roleLabel = (value: string) => (tRoles.has(value) ? tRoles(value) : value);
+  const filters: FilterDef<Key>[] = [];
+  if (roleOptions.length > 1) {
+    filters.push({
+      key: "role",
+      label: t("role"),
+      kind: "select",
+      options: roleOptions.map((value) => ({ value, label: roleLabel(value) })),
+    });
+  }
+  if (specialtyOptions.length > 0) {
+    filters.push({
+      key: "specialty",
+      label: t("specialty"),
+      kind: "select",
+      options: specialtyOptions.map((value) => ({ value, label: value })),
+    });
+  }
+  const clear = () => setValues({});
 
-  return (
-    <DataTableCard>
-      <FilterBar>
-        <SearchPill
-          value={query}
-          onChange={setQuery}
-          placeholder={t("searchPlaceholder")}
-          label={t("searchLabel")}
-        />
-        <FilterCountButton count={activeCount} onClear={clear} />
-        {roleOptions.length > 1 && (
-          <FilterChip
-            label={t("role")}
-            value={role}
-            onChange={setRole}
-            options={roleOptions}
-            labelMap={Object.fromEntries(
-              roleOptions.map((option) => [option, tRoles.has(option) ? tRoles(option) : option]),
-            )}
-          />
-        )}
-        {specialtyOptions.length > 0 && (
-          <FilterChip
-            label={t("specialty")}
-            value={specialty}
-            onChange={setSpecialty}
-            options={specialtyOptions}
-          />
-        )}
-      </FilterBar>
+  const href = (person: PersonListRow) => personProfileHref(person) as Route;
 
-      <TotalLine total={filtered.length} noun={t("nounSingular")} pluralNoun={t("nounPlural")} />
-
-      {filtered.length === 0 ? (
-        <EmptyState
-          variant="filtered"
-          icon={Search}
-          title={t("noMatchTitle")}
-          description={t("noMatchHelp")}
-          action={
-            filtersActive ? (
-              <Button variant="outline" size="sm" onClick={clear}>
-                {t("clearFilters")}
-              </Button>
-            ) : undefined
-          }
-        />
-      ) : (
-        <div className="relative overflow-x-auto">
-          <table className={dataTable}>
-            <thead>
-              <tr>
-                <th scope="col" className={dataTh}>{t("columnPerson")}</th>
-                <th scope="col" className={cn(dataTh, "hidden sm:table-cell")}>{t("role")}</th>
-                {showSpecialties ? (
-                  <th scope="col" className={cn(dataTh, "hidden md:table-cell")}>{t("columnSpecialties")}</th>
-                ) : null}
-                {showTimezone ? (
-                  <th scope="col" className={cn(dataTh, "hidden sm:table-cell")}>{t("columnTimezone")}</th>
-                ) : null}
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((person) => (
-                <PersonRow
-                  key={person.id}
-                  person={person}
-                  showSpecialties={showSpecialties}
-                  showTimezone={showTimezone}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </DataTableCard>
+  const identity = (person: PersonListRow) => (
+    <Link
+      href={href(person)}
+      className="group/name flex min-w-0 max-w-[360px] items-center gap-3 rounded-md py-2 outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+    >
+      <UserAvatar name={person.name} src={person.image} size="lg" className="size-10" />
+      <span className="min-w-0">
+        <span className="block truncate text-body font-medium text-near-ink group-hover/name:underline max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]">
+          {person.name}
+        </span>
+        <span className="block truncate text-caption text-soft-ink max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]">
+          {person.jobTitle ? `${person.jobTitle} · ${person.email}` : person.email}
+        </span>
+      </span>
+    </Link>
   );
-}
 
-function PersonRow({
-  person,
-  showSpecialties,
-  showTimezone,
-}: {
-  person: PersonListRow;
-  showSpecialties: boolean;
-  showTimezone: boolean;
-}) {
-  const t = useTranslations("features.people.peopleTable");
-  const tRoles = useTranslations("shell.userMenu.roles");
-  const router = useRouter();
-  const href = personProfileHref(person) as Route;
+  const rolePill = (person: PersonListRow) => (
+    <StatusPill tone="neutral" dot={false}>
+      {roleLabel(person.role)}
+    </StatusPill>
+  );
 
-  return (
-    <DataTableRow onActivate={() => router.push(href)} className="h-16">
-      <td className={cn(dataTd, "py-2")}>
-        <Link
-          href={href}
-          className="flex min-w-0 items-center gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
-        >
-          <UserAvatar name={person.name} src={person.image} size="lg" className="size-10" />
-          <span className="min-w-0">
-            <span className="block truncate text-body font-medium text-near-ink group-hover/row:underline">
-              {person.name}
-            </span>
-            <span className="block truncate text-caption text-soft-ink">
-              {person.jobTitle ? `${person.jobTitle} · ${person.email}` : person.email}
-            </span>
-          </span>
-        </Link>
-      </td>
-      <td className={cn(dataTd, "hidden sm:table-cell")}>
-        <StatusPill tone="neutral" dot={false}>
-          {tRoles.has(person.role) ? tRoles(person.role) : person.role}
-        </StatusPill>
-      </td>
-      {showSpecialties ? (
-      <td className={cn(dataTd, "hidden max-w-[260px] md:table-cell")}>
-        {person.specialties.length > 0 ? (
-          <span className="flex flex-wrap gap-1">
+  const columns: Column<PersonListRow>[] = [
+    { id: "person", header: t("columnPerson"), sortKey: "name", cell: identity },
+    { id: "role", header: t("role"), cell: rolePill },
+  ];
+  if (showSpecialties) {
+    columns.push({
+      id: "specialties",
+      header: t("columnSpecialties"),
+      priority: "lg",
+      cell: (person) =>
+        person.specialties.length > 0 ? (
+          <span className="flex max-w-[260px] flex-wrap gap-1">
             {person.specialties.slice(0, 3).map((item) => (
-              <span
-                key={item}
-                className="rounded-full bg-card-inset px-2 py-0.5 text-caption font-medium text-soft-ink"
-              >
+              <span key={item} className="rounded-full bg-card-inset px-2 py-0.5 text-caption font-medium text-soft-ink">
                 {item}
               </span>
             ))}
@@ -216,14 +133,63 @@ function PersonRow({
           </span>
         ) : (
           <span className="text-faint-ink">{t("none")}</span>
-        )}
-      </td>
-      ) : null}
-      {showTimezone ? (
-        <td className={cn(dataTd, "hidden whitespace-nowrap text-small text-soft-ink sm:table-cell")}>
+        ),
+    });
+  }
+  if (showTimezone) {
+    columns.push({
+      id: "timezone",
+      header: t("columnTimezone"),
+      priority: "md",
+      cell: (person) => (
+        <span className="whitespace-nowrap text-small text-soft-ink">
           {person.timezone ?? <span className="text-faint-ink">{t("none")}</span>}
-        </td>
-      ) : null}
-    </DataTableRow>
+        </span>
+      ),
+    });
+  }
+
+  return (
+    <DataTableCard>
+      <Filters
+        search={{ key: "q", label: t("searchLabel"), placeholder: t("searchPlaceholder"), debounceMs: 0 }}
+        filters={filters}
+        values={values}
+        onChange={(key, value) => setValues((current) => ({ ...current, [key]: value ?? undefined }))}
+        onClear={clear}
+      />
+
+      <TotalLine total={filtered.length} noun={t("nounSingular")} pluralNoun={t("nounPlural")} />
+
+      <DataTable
+        label={t("columnPerson")}
+        rows={filtered}
+        rowId={(person) => person.id}
+        rowLabel={(person) => person.name}
+        columns={columns}
+        // The server reads them by name; announced, not chosen.
+        sort={{ key: "name", dir: "asc" }}
+        onRowClick={(person) => router.push(href(person))}
+        renderMobileRow={(person) => (
+          <div className="min-w-0">
+            {identity(person)}
+            <p className="pb-1">{rolePill(person)}</p>
+          </div>
+        )}
+        empty={
+          <EmptyState
+            variant="filtered"
+            icon={Search}
+            title={t("noMatchTitle")}
+            description={t("noMatchHelp")}
+            action={
+              <Button variant="outline" size="sm" onClick={clear}>
+                {t("clearFilters")}
+              </Button>
+            }
+          />
+        }
+      />
+    </DataTableCard>
   );
 }

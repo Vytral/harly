@@ -32,6 +32,8 @@ type JobOption = {
 type AssignToJobModalProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Somebody was assigned; a cancelled dialog does not call it. */
+  onAssigned?: () => void;
   candidateId: string;
   candidateName: string;
   candidateEmail: string;
@@ -43,6 +45,7 @@ type AssignToJobModalProps = {
 export function AssignToJobModal({
   open,
   onOpenChange,
+  onAssigned,
   candidateId,
   candidateName,
   candidateEmail,
@@ -95,6 +98,7 @@ export function AssignToJobModal({
         }
         toast.success(t("assigned", { name: candidateName }));
       }
+      onAssigned?.();
       onOpenChange(false);
       setSelectedJobId(null);
       setSearch("");

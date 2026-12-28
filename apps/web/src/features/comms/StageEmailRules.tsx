@@ -1,11 +1,13 @@
 "use client";
 
 import { createContext, useContext, useEffect, useId, useState } from "react";
+import type { Route } from "next";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { loadStageEmailRulesAction, saveJobStageEmailRuleAction } from "./email-rules-actions";
 import { ruleInForce, STAGE_EMAIL_SETTINGS, type StageEmailRules } from "./email-rules-shared";
-import type { StageEmailSetting } from "./policy";
+import { isRuleInEffect, neverSendsAbove, type StageEmailSetting } from "./policy";
 
 /** What the stages of the open job inherit. Null until it is known. */
 export const StageEmailRulesContext = createContext<StageEmailRules | null>(null);
@@ -39,7 +41,7 @@ export function useJobStageEmailRules(jobId: string, open: boolean) {
     setError(null);
     try {
       const result = await saveJobStageEmailRuleAction({ jobId, from: rules.job, to });
-      setRules(result.rules);
+      setRules((current) => ({ ...current, ...result.rules }));
       if (!result.ok) setError("conflict");
     } catch {
       setError("save");
@@ -60,8 +62,11 @@ export function StageEmailRuleSelect({
   describedBy,
   onChange,
   id,
+  above,
 }: {
   id: string;
+  /** The level above that never sends: only "never" or inheriting can be chosen. */
+  above: "workspace" | "job" | null;
   value: StageEmailSetting | null;
   inherited: string;
   inheritLabel: "inheritJob" | "inheritWorkspace";
@@ -81,12 +86,45 @@ export function StageEmailRuleSelect({
       className="h-8 max-w-full min-w-0 rounded-[var(--radius-btn)] border border-input bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
     >
       <option value="">{t(inheritLabel, { rule: inherited })}</option>
-      {STAGE_EMAIL_SETTINGS.map((mode) => (
-        <option key={mode} value={mode}>
+      {STAGE_EMAIL_SETTINGS.filter(
+        // A stored looser rule stays readable, but cannot be chosen.
+        (mode) => isRuleInEffect(mode, above) || mode === value,
+      ).map((mode) => (
+        <option key={mode} value={mode} disabled={!isRuleInEffect(mode, above)}>
           {rules(mode)}
         </option>
       ))}
     </select>
+  );
+}
+
+/** Why a level offers fewer rules, and what a stored looser one is worth. */
+export function NeverAboveNote({
+  above,
+  value,
+  canChangeWorkspace,
+}: {
+  above: "workspace" | "job" | null;
+  value: StageEmailSetting | null;
+  canChangeWorkspace?: boolean;
+}) {
+  const t = useTranslations("features.comms.stageRule");
+  const rules = useTranslations("features.comms.rules");
+  if (!above) return null;
+  return (
+    <p className="text-xs text-muted-foreground">
+      {value && !isRuleInEffect(value, above)
+        ? t(`notInEffect.${above}`, { rule: rules(value) })
+        : t(`limit.${above}`)}
+      {above === "workspace" && canChangeWorkspace ? (
+        <>
+          {" "}
+          <Link href={"/settings/email" as Route} className="font-medium text-near-ink underline">
+            {t("workspaceLink")}
+          </Link>
+        </>
+      ) : null}
+    </p>
   );
 }
 
@@ -104,6 +142,7 @@ export function JobStageEmailRule({ state }: { state: ReturnType<typeof useJobSt
     ) : null;
   }
   const { mode, source } = ruleInForce(loaded);
+  const above = neverSendsAbove("job", loaded);
   return (
     <div className="space-y-1.5 rounded-[var(--radius-inner)] bg-card-inset px-3 py-2.5">
       <div className="flex flex-wrap items-center gap-2">
@@ -115,6 +154,7 @@ export function JobStageEmailRule({ state }: { state: ReturnType<typeof useJobSt
           value={loaded.job}
           inherited={rules(loaded.workspace ?? "legacy")}
           inheritLabel="inheritWorkspace"
+          above={above}
           disabled={saving}
           describedBy={`${id}-effective`}
           onChange={(to) => void save(to)}
@@ -123,6 +163,11 @@ export function JobStageEmailRule({ state }: { state: ReturnType<typeof useJobSt
       <p id={`${id}-effective`} aria-live="polite" className="text-xs text-muted-foreground">
         {t("inForce", { rule: rules(mode), source: t(`source.${source}`) })}
       </p>
+      <NeverAboveNote
+        above={above}
+        value={loaded.job}
+        canChangeWorkspace={loaded.canChangeWorkspace}
+      />
       {error ? (
         <p role="alert" className="text-xs text-destructive">
           {t(`errors.${error}`)}

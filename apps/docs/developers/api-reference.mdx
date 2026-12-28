@@ -245,6 +245,24 @@ that says nothing emails the candidate. `legacy` means nobody chose a rule.
 `{"rule": "never" | "ask" | "automatic" | null}`; `null` inherits. Both need the
 permission to edit the job. The workspace rule is set in **Settings → Email**.
 
+`never` is an upper limit. Under a workspace that never sends (or, for a stage, a
+job that never sends) only `"never"` or `null` can be set. Anything else fails
+with 422 and changes nothing:
+
+```json
+{
+  "error": {
+    "code": "unprocessable",
+    "message": "Stage emails are set to never send by the workspace, so this can only be \"never\" or null. Rule in force: never, from the workspace.",
+    "details": { "code": "stage_email_rule_not_allowed", "rule": "never", "source": "workspace" }
+  }
+}
+```
+
+A looser rule stored before is still returned in `jobRule` or `rule`, with
+`jobRuleInEffect` or `ruleInEffect` false and `effective` saying `never` and
+where from.
+
 ### Reject an application
 
 ```bash

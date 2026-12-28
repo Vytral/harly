@@ -602,7 +602,8 @@ describe.skipIf(!runPipelineIntegration)("human moves by surface (database)", ()
     expect((await preview([applicationId], to))!.ruleHref).toBe(`/dashboard/pipeline?jobId=${job.jobId}`);
     const noEdit = actor({ permissions: PERMISSIONS.filter((p) => p !== "jobs:edit") });
     expect((await preview([applicationId], { ...to, actor: noEdit }))!.ruleHref).toBeNull();
+    // A stage cannot loosen a job that never sends.
     await db.update(jobStages).set({ emailMode: "ask" }).where(eq(jobStages.id, job.stages.interview!.id));
-    expect((await preview([applicationId], to))!.mode).toBe("ask");
+    expect((await preview([applicationId], to))!.mode).toBe("never");
   });
 });
