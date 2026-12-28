@@ -1264,7 +1264,8 @@
         "stalled": "{count, plural, one {Person ohne Fortschritt und ohne Follow-up} other {Personen ohne Fortschritt und ohne Follow-up}}",
         "offerApprovals": "{count, plural, one {Angebot zur Freigabe} other {Angebote zur Freigabe}}",
         "jobApprovals": "{count, plural, one {Stelle zur Freigabe} other {Stellen zur Freigabe}}",
-        "tasks": "{count, plural, one {fällige Aufgabe} other {fällige Aufgaben}}"
+        "tasks": "{count, plural, one {fällige Aufgabe} other {fällige Aufgaben}}",
+        "offerRequests": "{count, plural, one {Angebot mit offener Anfrage} other {Angebote mit offenen Anfragen}}"
       },
       "actions": {
         "review": "Prüfen",
@@ -1276,7 +1277,8 @@
         "stalled": "Öffnen",
         "offerApprovals": "Freigeben",
         "jobApprovals": "Freigeben",
-        "tasks": "Ansehen"
+        "tasks": "Ansehen",
+        "offerRequests": "Antworten"
       },
       "today": {
         "title": "Deine Gespräche heute",
@@ -1542,6 +1544,47 @@
       "whenHeading": "Wann du Neues hörst",
       "expectBy": "{company} antwortet in der Regel innerhalb von {days, plural, one {# Tag} other {# Tagen}}. Neuigkeiten kommen voraussichtlich bis {date}.",
       "stillOpen": "Deine Bewerbung ist weiterhin offen. Neuigkeiten erscheinen auf dieser Seite."
+    },
+    "offerRequests": {
+      "askQuestion": "Eine Frage stellen",
+      "askTime": "Um mehr Zeit bitten",
+      "accept": "Ich möchte annehmen",
+      "acceptHint": "Sag dem Team, dass du annehmen möchtest. Es bestätigt das dann.",
+      "questionTitle": "Frage zu deinem Angebot",
+      "questionDescription": "Das Recruiting-Team liest deine Frage und antwortet hier und per E-Mail.",
+      "questionLabel": "Deine Frage",
+      "timeTitle": "Mehr Zeit für deine Antwort",
+      "timeDescription": "Die Frist ändert sich erst, wenn das Team zustimmt.",
+      "dayLabel": "Gewünschtes neues Datum",
+      "dayHelp": "Zwischen {min} und {max}.",
+      "reasonLabel": "Grund (optional)",
+      "acceptTitle": "Teile dem Team mit, dass du annehmen möchtest",
+      "acceptDescription": "Das ist weder eine Unterschrift noch ein Vertrag. Damit sagst du dem Team, dass du annehmen möchtest. Das Angebot gilt erst als angenommen, wenn das Team es bestätigt.",
+      "nameLabel": "Dein vollständiger Name",
+      "send": "Senden",
+      "sending": "Wird gesendet…",
+      "cancel": "Abbrechen",
+      "sent": "An das Team gesendet",
+      "listLabel": "Deine Anfragen zu diesem Angebot",
+      "kind": {
+        "deadline_extension": "Mehr Zeit bis {date}",
+        "offer_counter": "Deine Frage",
+        "offer_accept_intent": "Du möchtest annehmen"
+      },
+      "state": {
+        "open": "Das Team hat noch nicht geantwortet.",
+        "openDeadline": "Das Team hat noch nicht geantwortet. Die Frist ist weiterhin {date}.",
+        "approved": {
+          "deadline_extension": "Bewilligt. Dein Angebot zeigt die neue Frist.",
+          "offer_counter": "Das Team hat geantwortet.",
+          "offer_accept_intent": "Das Team hat deine Zusage bestätigt."
+        },
+        "declined": "Das Team konnte dem nicht zustimmen.",
+        "closed": "Geschlossen. Eine Antwort ist nicht mehr nötig."
+      },
+      "answerLabel": "Vom Team",
+      "expiredAskBody": "Die Frist ist abgelaufen. Du kannst das Team um eine neue bitten.",
+      "sendFailed": "Das Senden ist fehlgeschlagen. Versuche es erneut."
     }
   },
   "accessTwoFactor": {
@@ -8950,7 +8993,8 @@
           "withdrawn": "Zurückgezogen",
           "all": "Alle",
           "label": "Angebotsansichten",
-          "toApprove": "Wartet auf mich"
+          "toApprove": "Wartet auf mich",
+          "requests": "Anfragen"
         },
         "job": "Stelle",
         "owner": "Verantwortlich",
@@ -9004,6 +9048,35 @@
           "waiting": "Wartet auf Freigebende"
         },
         "emptyFilteredDescription": "Probiere eine andere Ansicht oder setze die Filter für Stelle und Verantwortliche zurück."
+      },
+      "requests": {
+        "title": "Anfragen der Person",
+        "kind": {
+          "deadline_extension": "Bittet um mehr Zeit bis {date}",
+          "offer_counter": "Frage zum Angebot",
+          "offer_accept_intent": "Möchte annehmen"
+        },
+        "typedName": "Eingegebener Name: {name}",
+        "status": {
+          "open": "Offen",
+          "approved": "Beantwortet",
+          "declined": "Abgelehnt",
+          "closed": "Geschlossen"
+        },
+        "decidedBy": "Von {name}",
+        "rejectionPending": "Diese Bewerbung ist abgelehnt, die Person weiß es noch nicht. Du kannst antworten oder ablehnen, aber weder verlängern noch bestätigen.",
+        "grant": "Mehr Zeit geben",
+        "reply": "Antworten",
+        "confirm": "Zusage bestätigen",
+        "refuse": "Ablehnen",
+        "grantDescription": "Die Antwortfrist wird auf den gewählten Tag verschoben (Zeitzone des Arbeitsbereichs). Die Person wird benachrichtigt.",
+        "replyDescription": "Die Person liest deine Nachricht im Portal und erhält sie per E-Mail.",
+        "confirmDescription": "Damit wird das Angebot als angenommen erfasst und die Person eingestellt, wie mit „Als angenommen markieren“.",
+        "dayLabel": "Neue Antwortfrist",
+        "messageLabel": "Nachricht an die Person",
+        "messageOptional": "Nachricht an die Person (optional)",
+        "cancel": "Abbrechen",
+        "done": "Antwort gesendet"
       }
     },
     "people": {
@@ -10545,6 +10618,7 @@
         "title": "Zurück zu 0.6",
         "description": "Bereite die Daten vor, bevor du eine 0.6-Version installierst. Gelöscht werden nur Import-Zugangsdaten; beim erneuten Aktualisieren wird alles wiederhergestellt.",
         "prepared": "Für 0.6 vorbereitet. Geplante Aufgaben sind angehalten. Installiere jetzt die ältere Version oder mach die Vorbereitung rückgängig, um bei dieser zu bleiben.",
+        "nothingToChange": "Es würde sich nichts ändern. Die Daten passen bereits zu 0.6.",
         "check": "Änderungen prüfen",
         "prepare": "Für 0.6 vorbereiten",
         "confirm": "Bestätigen: Aufgaben anhalten und vorbereiten",
@@ -10814,7 +10888,7 @@
         "showTeamDescription": "Zeigt Bewerbenden Namen, Rollen und Profilfotos der Mitglieder deines Arbeitsbereichs. Aus Datenschutzgründen standardmäßig aus.",
         "noSignInMethods": "Keine",
         "messagesTitle": "Fragen an das Team",
-        "messagesDescription": "Bewerbende können dir aus ihrer Bewerbung schreiben und deine Antworten dort lesen. Ist der E-Mail-Versand eingerichtet, werden Antworten auch per E-Mail gesendet.",
+        "messagesDescription": "Bewerbende können dir aus ihrer Bewerbung schreiben und deine Antworten dort lesen. Ist der E-Mail-Versand eingerichtet, werden Antworten auch per E-Mail gesendet. Außerdem können sie zu einem Angebot Fragen stellen, um mehr Zeit bitten und ohne elektronische Signatur mitteilen, dass sie annehmen möchten.",
         "responseDaysTitle": "Standard-Antwortzeit (Tage)",
         "responseDaysDescription": "Bewerbende erfahren, dass sie in dieser Zeit Neues erwarten können, sofern eine Phase nichts Eigenes festlegt. Leer lassen, um nichts zu versprechen.",
         "responseDaysSaved": "Antwortzeit gespeichert",
@@ -12724,7 +12798,7 @@
       "writeOwn": "Selbst schreiben",
       "discard": "Entwurf verwerfen",
       "discardTitle": "Diesen Entwurf verwerfen?",
-      "discardBody": "Nicht veröffentlichte Änderungen gehen verloren, auch die Ihrer Kolleginnen und Kollegen. Veröffentlichte Versionen bleiben.",
+      "discardBody": "Nicht veröffentlichte Änderungen gehen verloren, auch die deiner Kolleginnen und Kollegen. Veröffentlichte Versionen bleiben.",
       "retry": "Erneut versuchen",
       "saveFailed": "Der Entwurf wurde nicht gespeichert.",
       "saveOffline": "Der Entwurf wurde nicht gespeichert: du scheinst offline zu sein.",
@@ -12761,6 +12835,7 @@
       "empty": {
         "title": "Noch keine Kriterien",
         "body": "Solange du keine veröffentlichst, bewertet Harly diese Stelle anhand ihrer Schlüsselwörter, Erfahrungsstufe und Ausbildung. Daraus leitet es diese Kriterien ab:",
+        "bodyNothingDerived": "Harly konnte aus dieser Stelle keine Kriterien ableiten: Es fehlen Schlüsselwörter, Erfahrungsniveau und Ausbildung. Schreib die Kriterien hier oder ergänze diese Angaben bei der Stelle.",
         "useImplicit": "Damit beginnen"
       },
       "drag": "{name} zum Umsortieren ziehen",
@@ -15760,7 +15835,9 @@
         "interviewMovedByCandidate": "Von der Bewerbungsperson verschoben",
         "interviewCanceledByCandidate": "Von der Bewerbungsperson abgesagt",
         "interviewMovedFromTo": "{from} auf {to}",
-        "interviewEffectsFailed": "Buchung konnte nicht abgeschlossen werden"
+        "interviewEffectsFailed": "Buchung konnte nicht abgeschlossen werden",
+        "offerRequestCreated": "Anfrage zum Angebot erhalten",
+        "offerRequestAnswered": "Anfrage zum Angebot beantwortet"
       },
       "origin": {
         "review": "Prüf-Warteschlange",
@@ -16142,7 +16219,8 @@
         "interviewInvitation": "Buchungseinladung",
         "interviewReminder": "Gesprächserinnerung",
         "interviewLinkReady": "Gesprächslink verfügbar",
-        "interviewTimesNeeded": "Neue Termine nötig"
+        "interviewTimesNeeded": "Neue Termine nötig",
+        "offerRequestAnswered": "Antwort zu einem Angebot"
       },
       "summary": {
         "applicationFallback": "Bewerbung",
@@ -16789,6 +16867,18 @@
       "integrationFailing": {
         "title": "{integration, select, email {E-Mail-Versand} mailbox {Postfach} ai {KI-Anbieter} captcha {Bot-Schutz} other {{name}}} schlägt fehl",
         "body": "Die letzten Versuche von Harly haben nicht geklappt. In den Einstellungen siehst du, was zu tun ist."
+      },
+      "candidateAskedForTime": {
+        "title": "{name} bittet um mehr Zeit",
+        "body": "Angebot: {offerTitle}"
+      },
+      "candidateAskedAboutOffer": {
+        "title": "{name} hat eine Frage zum Angebot",
+        "body": "Angebot: {offerTitle}"
+      },
+      "candidateWantsToAccept": {
+        "title": "{name} möchte das Angebot annehmen",
+        "body": "Bestätige es beim Angebot: {offerTitle}"
       }
     },
     "onboarding": {
@@ -16915,6 +17005,10 @@
       "messageReceived": {
         "title": "Neue Nachricht von {company}",
         "body": "Öffne deine Bewerbung, um sie zu lesen."
+      },
+      "offerRequestAnswered": {
+        "title": "Das Team hat zu deinem Angebot geantwortet",
+        "body": "Öffne deine Bewerbung, um die Antwort zu {offerTitle} zu lesen."
       }
     },
     "enums": {
@@ -17774,6 +17868,7 @@
         "eraseBusy": "Für diese Person läuft noch eine Automatisierung. Versuche es in einigen Minuten erneut.",
         "signatureProviderUnreachable": "Der externe Signaturdienst ist nicht erreichbar. Bitte versuche es erneut.",
         "cancelSignatureFailed": "Nicht alle externen Signaturanfragen konnten abgebrochen werden. Bitte versuche es erneut.",
+        "cancelZoomFailed": "Zoom hat das Meeting des Interviews nicht abgesagt, daher wurde der Kandidat nicht gelöscht. Zoom-Verbindung unter Einstellungen, Integrationen prüfen und erneut versuchen.",
         "cancelInterviewFailed": "Nicht alle externen Ressourcen für das Vorstellungsgespräch konnten abgebrochen werden. Bitte versuche es erneut.",
         "candidateHired": "Ein eingestellter Kandidat kann nicht in den Papierkorb verschoben werden."
       },
@@ -18050,6 +18145,15 @@
         "confirm_invalid": "Dieser Link ist nicht mehr gültig.",
         "confirm_unavailable": "Diese Adresse kann für dein Konto nicht verwendet werden.",
         "confirm_signature_pending": "Ein Dokument wartet auf deine Unterschrift. Unterschreibe und bestätige dann erneut."
+      },
+      "offerRequests": {
+        "sessionExpired": "Deine Sitzung ist abgelaufen. Melde dich erneut an.",
+        "invalid": "Prüfe deine Eingabe und versuche es erneut.",
+        "failed": "Deine Anfrage konnte nicht gesendet werden. Versuche es erneut.",
+        "unavailable": "Das ist bei diesem Angebot nicht möglich.",
+        "changed": "Dein Angebot hat sich geändert. Lade die Seite neu.",
+        "date": "Wähle ein Datum im angezeigten Zeitraum.",
+        "rate_limited": "Du hast heute schon mehrere Anfragen gesendet. Versuche es morgen erneut."
       }
     },
     "applications": {
@@ -18310,6 +18414,20 @@
         "templateNotFound": "Diese Vorlage für Angebotsschreiben ist nicht verfügbar.",
         "supersedesInvalid": "Wähle ein abgelehntes, abgelaufenes oder zurückgezogenes Angebot dieser Bewerbung, das ersetzt werden soll.",
         "providerNotRevoked": "Das Angebot wurde zurückgezogen, aber die Unterschriftsanfrage bei DocuSeal konnte noch nicht storniert werden. Wir versuchen es weiter; eine verspätete Unterschrift wird ignoriert."
+      },
+      "requests": {
+        "invalid": "Prüfe die Antwort und versuche es erneut.",
+        "forbidden": "Du darfst diese Anfrage nicht beantworten.",
+        "notFound": "Anfrage nicht gefunden.",
+        "notOpen": "Diese Anfrage ist nicht mehr offen. Lade die Seite neu.",
+        "busy": "Jemand anderes beantwortet gerade diese Anfrage.",
+        "rejectionPending": "Diese Bewerbung ist abgelehnt und kann nicht verlängert oder bestätigt werden.",
+        "messageRequired": "Schreibe eine Nachricht an die Person.",
+        "dateRequired": "Wähle die neue Antwortfrist.",
+        "signed": "Die Person hat dieses Angebot bereits unterschrieben.",
+        "signingUnavailable": "Der Signaturstatus konnte nicht geprüft werden. Versuche es erneut.",
+        "expired": "Die Frist ist abgelaufen. Verlängere sie zuerst.",
+        "refused": "Das Angebot lässt diese Antwort nicht zu. Lade neu und prüfe das Angebot."
       }
     },
     "pool": {

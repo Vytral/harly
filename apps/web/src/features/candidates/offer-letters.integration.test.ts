@@ -223,6 +223,37 @@ describe.skipIf(!runPipelineIntegration)("offer letters belong to the person (da
     expect(erasedFiles()).not.toContain(shared.key);
   });
 
+  it.each(["completed", "declined", "sent"] as const)("deletes a person with a native request that is %s", async (status) => {
+    const person = await addPerson();
+    const letter = await addLetter(person, "offer_letter");
+    const [envelope] = await db
+      .insert(t.signatureEnvelopes)
+      .values({ workspaceId: fx.workspaceId, provider: "native", providerEnvelopeId: `native:${letter.id}`, kind: "offer", status, offerId: person.offerId, documentId: letter.id })
+      .returning();
+    await db.update(t.offers).set({ signatureEnvelopeRefId: envelope!.id }).where(eq(t.offers.id, person.offerId));
+    await db.update(t.candidates).set({ deletedAt: new Date() }).where(eq(t.candidates.id, person.id));
+
+    expect(await permanentlyDeleteCandidate(person.id, "system", fx.workspaceId)).toMatchObject({ ok: true });
+    expect(await left([letter])).toEqual([]);
+    expect(erasedFiles()).toContain(letter.key);
+  });
+
+  it("erases no file when DocuSeal cannot be reached and the deletion is refused", async () => {
+    const person = await addPerson();
+    const letter = await addLetter(person, "offer_letter");
+    const [envelope] = await db
+      .insert(t.signatureEnvelopes)
+      .values({ workspaceId: fx.workspaceId, provider: "docuseal", providerEnvelopeId: randomUUID(), kind: "offer", status: "sent", offerId: person.offerId })
+      .returning();
+    await db.update(t.offers).set({ signatureEnvelopeRefId: envelope!.id }).where(eq(t.offers.id, person.offerId));
+    await db.update(t.candidates).set({ deletedAt: new Date() }).where(eq(t.candidates.id, person.id));
+
+    // No DocuSeal connection in this workspace.
+    expect(await permanentlyDeleteCandidate(person.id, "system", fx.workspaceId)).toMatchObject({ ok: false });
+    expect(await left([letter])).toHaveLength(1);
+    expect(erasedFiles()).not.toContain(letter.key);
+  });
+
   it("does not delete a person whose offer letter is under legal hold", async () => {
     const person = await addPerson();
     const letter = await addLetter(person, "offer_letter");

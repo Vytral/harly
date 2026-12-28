@@ -1264,7 +1264,8 @@
         "stalled": "{count, plural, one {stalled person, no follow-up set} other {stalled people, no follow-up set}}",
         "offerApprovals": "{count, plural, one {offer to approve} other {offers to approve}}",
         "jobApprovals": "{count, plural, one {job to approve} other {jobs to approve}}",
-        "tasks": "{count, plural, one {task due} other {tasks due}}"
+        "tasks": "{count, plural, one {task due} other {tasks due}}",
+        "offerRequests": "{count, plural, one {offer with a candidate request} other {offers with candidate requests}}"
       },
       "actions": {
         "review": "Review",
@@ -1276,7 +1277,8 @@
         "stalled": "Open",
         "offerApprovals": "Approve",
         "jobApprovals": "Approve",
-        "tasks": "View"
+        "tasks": "View",
+        "offerRequests": "Answer"
       },
       "today": {
         "title": "Your interviews today",
@@ -1542,6 +1544,47 @@
       "whenHeading": "When you'll hear",
       "expectBy": "{company} usually replies within {days, plural, one {# day} other {# days}}. Expect news by {date}.",
       "stillOpen": "Your application is still open. Any update will appear on this page."
+    },
+    "offerRequests": {
+      "askQuestion": "Ask a question",
+      "askTime": "Ask for more time",
+      "accept": "I want to accept",
+      "acceptHint": "To accept, tell the team. They confirm it on their side.",
+      "questionTitle": "Ask about your offer",
+      "questionDescription": "The hiring team reads your question and answers here and by email.",
+      "questionLabel": "Your question",
+      "timeTitle": "Ask for more time to answer",
+      "timeDescription": "The deadline does not change until the team agrees.",
+      "dayLabel": "New date you are asking for",
+      "dayHelp": "Between {min} and {max}.",
+      "reasonLabel": "Reason (optional)",
+      "acceptTitle": "Tell the team you want to accept",
+      "acceptDescription": "This is not a signature or a contract. It tells the hiring team that you want to accept. The offer counts as accepted only once they confirm it.",
+      "nameLabel": "Your full name",
+      "send": "Send",
+      "sending": "Sending…",
+      "cancel": "Cancel",
+      "sent": "Sent to the hiring team",
+      "listLabel": "Your requests about this offer",
+      "kind": {
+        "deadline_extension": "More time until {date}",
+        "offer_counter": "Your question",
+        "offer_accept_intent": "You said you want to accept"
+      },
+      "state": {
+        "open": "The team has not answered yet.",
+        "openDeadline": "The team has not answered yet. The current deadline is still {date}.",
+        "approved": {
+          "deadline_extension": "Granted. Your offer shows the new deadline.",
+          "offer_counter": "The team replied.",
+          "offer_accept_intent": "The team confirmed your acceptance."
+        },
+        "declined": "The team could not agree to this.",
+        "closed": "Closed. It no longer needs an answer."
+      },
+      "answerLabel": "From the team",
+      "expiredAskBody": "The deadline has passed. You can ask the team for a new one.",
+      "sendFailed": "Your request could not be sent. Try again."
     }
   },
   "accessTwoFactor": {
@@ -9081,7 +9124,8 @@
           "withdrawn": "Withdrawn",
           "all": "All",
           "label": "Offer views",
-          "toApprove": "Waiting for me"
+          "toApprove": "Waiting for me",
+          "requests": "Candidate requests"
         },
         "job": "Job",
         "owner": "Owner",
@@ -9135,6 +9179,35 @@
           "waiting": "Waiting on approver"
         },
         "emptyFilteredDescription": "Try another view or clear the job and owner filters."
+      },
+      "requests": {
+        "title": "Candidate requests",
+        "kind": {
+          "deadline_extension": "Asks for more time, until {date}",
+          "offer_counter": "Question about the offer",
+          "offer_accept_intent": "Wants to accept"
+        },
+        "typedName": "Name they typed: {name}",
+        "status": {
+          "open": "Waiting",
+          "approved": "Answered",
+          "declined": "Refused",
+          "closed": "Closed"
+        },
+        "decidedBy": "By {name}",
+        "rejectionPending": "This application is rejected and the candidate has not been told yet. You can reply or refuse; you cannot extend or confirm.",
+        "grant": "Give more time",
+        "reply": "Reply",
+        "confirm": "Confirm acceptance",
+        "refuse": "Refuse",
+        "grantDescription": "The respond-by date moves to the day you choose (workspace time). The candidate is told.",
+        "replyDescription": "The candidate reads your message in the portal and receives it by email.",
+        "confirmDescription": "This records the offer as accepted and hires the candidate, the same as \"Mark accepted\".",
+        "dayLabel": "New respond-by date",
+        "messageLabel": "Message to the candidate",
+        "messageOptional": "Message to the candidate (optional)",
+        "cancel": "Cancel",
+        "done": "Answer sent"
       }
     },
     "people": {
@@ -10676,6 +10749,7 @@
         "title": "Going back to 0.6",
         "description": "Prepare the data before installing a 0.6 release. Nothing is deleted except import credentials, and upgrading again puts everything back.",
         "prepared": "Prepared for 0.6. Scheduled jobs are paused. Install the older release now, or undo the preparation to stay on this one.",
+        "nothingToChange": "Nothing would change. The data is already fine for 0.6.",
         "check": "Check what would change",
         "prepare": "Prepare for 0.6",
         "confirm": "Confirm: pause jobs and prepare",
@@ -10945,7 +11019,7 @@
         "showTeamDescription": "Show candidate-facing names, roles, and profile photos of your workspace members. Off by default for privacy.",
         "noSignInMethods": "None",
         "messagesTitle": "Questions to the team",
-        "messagesDescription": "Candidates can write to you from their application and read your replies there. Replies are also emailed when email sending is set up.",
+        "messagesDescription": "Candidates can write to you from their application and read your replies there. Replies are also emailed when email sending is set up. They can also ask about an offer, ask for more time and, without electronic signature, say they want to accept.",
         "responseDaysTitle": "Default response time (days)",
         "responseDaysDescription": "Candidates are told to expect news within this time, unless a stage sets its own. Leave empty to promise nothing.",
         "responseDaysSaved": "Response time saved",
@@ -12761,6 +12835,7 @@
       "empty": {
         "title": "No criteria yet",
         "body": "Until you publish some, Harly scores this job from its keywords, level and education. These are the criteria it derives:",
+        "bodyNothingDerived": "Harly could not derive any criteria from this job: it has no keywords, experience level or education to work from. Write them here, or add those to the job.",
         "useImplicit": "Start from these"
       },
       "drag": "Drag to reorder {name}",
@@ -15760,7 +15835,9 @@
         "interviewMovedByCandidate": "Candidate moved the interview",
         "interviewCanceledByCandidate": "Candidate cancelled the interview",
         "interviewMovedFromTo": "{from} to {to}",
-        "interviewEffectsFailed": "Booking could not be completed"
+        "interviewEffectsFailed": "Booking could not be completed",
+        "offerRequestCreated": "Candidate asked about the offer",
+        "offerRequestAnswered": "Offer request answered"
       },
       "origin": {
         "review": "Review queue",
@@ -16142,7 +16219,8 @@
         "interviewInvitation": "Booking invitation",
         "interviewReminder": "Interview reminder",
         "interviewLinkReady": "Interview link ready",
-        "interviewTimesNeeded": "Other times needed"
+        "interviewTimesNeeded": "Other times needed",
+        "offerRequestAnswered": "Answer about an offer"
       },
       "summary": {
         "applicationFallback": "Application",
@@ -16789,6 +16867,18 @@
       "integrationFailing": {
         "title": "{integration, select, email {Email sending} mailbox {Mailbox} ai {AI provider} captcha {Bot protection} other {{name}}} is failing",
         "body": "Harly's recent attempts did not work. See what to do in Settings."
+      },
+      "candidateAskedForTime": {
+        "title": "{name} asked for more time",
+        "body": "Offer: {offerTitle}"
+      },
+      "candidateAskedAboutOffer": {
+        "title": "{name} has a question about their offer",
+        "body": "Offer: {offerTitle}"
+      },
+      "candidateWantsToAccept": {
+        "title": "{name} wants to accept the offer",
+        "body": "Confirm it on the offer: {offerTitle}"
       }
     },
     "onboarding": {
@@ -16915,6 +17005,10 @@
       "messageReceived": {
         "title": "New message from {company}",
         "body": "Open your application to read it."
+      },
+      "offerRequestAnswered": {
+        "title": "The team answered about your offer",
+        "body": "Open your application to read the answer about {offerTitle}."
       }
     },
     "enums": {
@@ -17774,6 +17868,7 @@
         "eraseBusy": "An automation is still running for this candidate. Try again in a few minutes.",
         "signatureProviderUnreachable": "Could not reach the external signature provider. Please retry.",
         "cancelSignatureFailed": "Could not cancel every external signature request. Please retry.",
+        "cancelZoomFailed": "Zoom did not cancel the interview's meeting, so the candidate was not deleted. Check the Zoom connection in Settings, Integrations, then try again.",
         "cancelInterviewFailed": "Could not cancel every external interview resource. Please retry.",
         "candidateHired": "A hired candidate cannot be moved to the trash."
       },
@@ -18050,6 +18145,15 @@
         "confirm_invalid": "This link is no longer valid.",
         "confirm_unavailable": "This address cannot be used for your account.",
         "confirm_signature_pending": "A document is waiting for your signature. Sign it first, then confirm again."
+      },
+      "offerRequests": {
+        "sessionExpired": "Your session has ended. Sign in again.",
+        "invalid": "Check what you wrote and try again.",
+        "failed": "Your request could not be sent. Try again.",
+        "unavailable": "This is not available for this offer.",
+        "changed": "Your offer has changed. Reload the page to see how it stands.",
+        "date": "Choose a date within the range shown.",
+        "rate_limited": "You have sent several requests today. Try again tomorrow."
       }
     },
     "applications": {
@@ -18310,6 +18414,20 @@
         "templateNotFound": "That offer letter template isn't available.",
         "supersedesInvalid": "Pick a declined, expired or withdrawn offer of this application to replace.",
         "providerNotRevoked": "The offer was withdrawn, but the signing request at DocuSeal couldn't be cancelled yet. We'll keep retrying; a late signature will be ignored."
+      },
+      "requests": {
+        "invalid": "Check the answer and try again.",
+        "forbidden": "You do not have permission to answer this request.",
+        "notFound": "Request not found.",
+        "notOpen": "This request is no longer waiting. Reload to see how it stands.",
+        "busy": "Someone else is answering this request.",
+        "rejectionPending": "This application is rejected, so it cannot be extended or confirmed.",
+        "messageRequired": "Write a message to the candidate.",
+        "dateRequired": "Choose the new respond-by date.",
+        "signed": "The candidate has already signed this offer.",
+        "signingUnavailable": "The signature status could not be checked. Try again.",
+        "expired": "The deadline has passed. Give more time first.",
+        "refused": "The offer could not take this answer. Reload and check the offer."
       }
     },
     "pool": {
