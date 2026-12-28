@@ -34,6 +34,8 @@ jobs:
   # Publishing an unvalidated commit is how a broken build reaches `latest`.
   validate:
     uses: ./.github/workflows/ci.yml
+    with:
+      release: true
     secrets: inherit
 
   # The two architectures build in parallel on native runners (arm64 used to
