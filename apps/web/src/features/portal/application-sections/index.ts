@@ -4,6 +4,7 @@ import { interviewsSection } from "./interviews";
 import { messagesSection } from "./messages";
 import { offerSection } from "./offer";
 import { questionsSection } from "./questions";
+import { reviewSection } from "./review";
 import { statusSection } from "./status";
 import { updatesSection } from "./updates";
 import { withdrawSection } from "./withdraw";
@@ -31,5 +32,6 @@ export const portalApplicationSections = [
   detailsSection,
   updatesSection,
   questionsSection,
+  reviewSection,
   withdrawSection,
 ];

@@ -3877,7 +3877,8 @@
       "jobCriteria": "Beoordelingscriteria",
       "jobInterviewKits": "Interviewgidsen",
       "interviewKit": "Interviewgids",
-      "automationRun": "Uitvoering van automatisering"
+      "automationRun": "Uitvoering van automatisering",
+      "jobCompare": "Kandidaten vergelijken"
     },
     "portalEmailChange": {
       "page": {
@@ -10522,6 +10523,16 @@
         "done": "Je e-mailadres is nu {email}. Log daarmee in.",
         "signIn": "Inloggen",
         "used": "Al gedaan. Log bij {company} in met je nieuwe e-mailadres."
+      },
+      "PortalReview": {
+        "title": "Hoe je sollicitatie wordt beoordeeld",
+        "whenApplied": "Wat hier stond toen je solliciteerde",
+        "criteria": "Waarop de functie wordt beoordeeld",
+        "ask": "Vragen of een persoon mijn sollicitatie bekijkt",
+        "message": "Wat ze moeten weten (optioneel)",
+        "send": "Verzoek versturen",
+        "cancel": "Annuleren",
+        "requested": "Je hebt dit op {date} gevraagd. Het team is op de hoogte."
       }
     },
     "publicJob": {
@@ -14369,7 +14380,8 @@
         "unverifiable": "Het citaat kon niet worden gecontroleerd."
       },
       "criteriaWithheld": "Deze criteria zijn privé. Je ziet de score, maar niet elk oordeel.",
-      "materialChanged": "Profielen samengevoegd na de score: beoordeel opnieuw"
+      "materialChanged": "Profielen samengevoegd na de score: beoordeel opnieuw",
+      "resumeChanged": "Cv gewijzigd sinds de score"
     },
     "evaluationRuns": {
       "title": "Herbeoordeling",
@@ -15525,6 +15537,72 @@
         "application": "Sollicitatie openen",
         "interview": "Gesprekken openen",
         "offer": "Aanbiedingen openen"
+      }
+    },
+    "evaluationCompare": {
+      "title": "Kandidaten vergelijken",
+      "subtitle": "Criterium voor criterium. Niemand wordt gerangschikt; de beslissing leg je zelf vast.",
+      "compare": "Vergelijken",
+      "linkFromProfile": "Vergelijken en een beslissing vastleggen voor {job}",
+      "empty": "Niemand om te vergelijken. Kies maximaal vier personen in de pipeline van de vacature.",
+      "truncated": "Alleen de eerste {max} personen worden getoond.",
+      "mixedVersions": "Deze personen zijn beoordeeld met verschillende versies van de criteria. Hun scores zijn niet vergelijkbaar en herschreven criteria hebben eigen rijen.",
+      "tableLabel": "Vergelijkingstabel, horizontaal schuifbaar",
+      "caption": "{count, plural, one {# kandidaat} other {# kandidaten}} per criterium",
+      "criterion": "Criterium",
+      "candidateNumber": "Kandidaat {number}",
+      "hidden": "Scores en beoordelingen van anderen blijven verborgen tot je je eigen feedback hebt verstuurd.",
+      "notScored": "Niet beoordeeld",
+      "overall": "Algemene beoordelingen",
+      "overallBy": "{name}: {rating}",
+      "overallRatings": {
+        "strong": "sterk",
+        "mixed": "gemengd",
+        "weak": "zwak"
+      },
+      "noRatings": "Geen beoordelingen",
+      "private": "Privé",
+      "versions": "Formulering van versie {versions}",
+      "notInVersion": "Niet in hun versie van de criteria",
+      "automatic": "Automatisch",
+      "people": "Interviewers",
+      "reviewed": "door een persoon nagekeken",
+      "withheld": "Verborgen",
+      "noVerdict": "Geen oordeel",
+      "evidence": "Onderbouwing",
+      "ratingBy": "{name}: {rating} van 4",
+      "spread": "Beoordelingen ver uiteen",
+      "noCriteria": "Geen gepubliceerde criteria om op te vergelijken. Publiceer de criteria van de vacature en beoordeel deze personen.",
+      "decision": "Beslissing",
+      "noDecision": "Niets vastgelegd",
+      "record": "Beslissing vastleggen",
+      "correct": "Correctie toevoegen",
+      "recordFor": "Beslissing over {name}",
+      "recordOnly": "Hiermee leg je de beslissing en wat je zag vast. Niemand wordt verplaatst of afgewezen en er wordt niets verstuurd. Vermeldingen kunnen niet worden gewijzigd of verwijderd.",
+      "outcome": "Beslissing",
+      "choose": "Kies",
+      "outcomes": {
+        "advance": "Doorgaan",
+        "hold": "Aanhouden",
+        "do_not_proceed": "Niet doorgaan",
+        "hire": "Aannemen"
+      },
+      "reason": "Reden",
+      "rationale": "Waarom",
+      "save": "Beslissing opslaan",
+      "cancel": "Annuleren",
+      "recorded": "Beslissing vastgelegd",
+      "decidedBy": "{name}, {date}",
+      "formerMember": "Voormalig lid",
+      "seen": "Wat er te zien was",
+      "errors": {
+        "invalid": "Controleer het formulier en probeer het opnieuw.",
+        "rationale_required": "Schrijf waarom.",
+        "reason_required": "Kies een reden.",
+        "hidden": "Verstuur je eigen feedback voordat je beslist.",
+        "changed": "Er is iets veranderd sinds je dit opende. Kijk opnieuw en sla dan op.",
+        "not_found": "Die sollicitatie is niet meer beschikbaar.",
+        "failed": "De beslissing kon niet worden opgeslagen. Probeer het opnieuw."
       }
     }
   },
@@ -16821,7 +16899,8 @@
         "interviewMovedFromTo": "Van {from} naar {to}",
         "interviewEffectsFailed": "Boeking kon niet worden afgerond",
         "offerRequestCreated": "Kandidaat heeft iets gevraagd over het aanbod",
-        "offerRequestAnswered": "Verzoek over het aanbod beantwoord"
+        "offerRequestAnswered": "Verzoek over het aanbod beantwoord",
+        "humanReviewRequested": "Vroeg om beoordeling door een persoon"
       },
       "origin": {
         "review": "Beoordelingswachtrij",
@@ -17890,7 +17969,11 @@
         "title": "{name} wil het aanbod accepteren",
         "body": "Bevestig dit bij het aanbod: {offerTitle}"
       },
-      "hiddenName": "[naam verborgen]"
+      "hiddenName": "[naam verborgen]",
+      "humanReviewRequested": {
+        "title": "{job}: een kandidaat vraagt om beoordeling door een persoon",
+        "body": "Er staat een taak voor je klaar."
+      }
     },
     "onboarding": {
       "checklist": {
@@ -19242,7 +19325,9 @@
         "email_rate_limited": "Te veel pogingen. Probeer het later opnieuw.",
         "confirm_invalid": "Deze link is niet meer geldig.",
         "confirm_unavailable": "Dit adres kan niet voor je account worden gebruikt.",
-        "confirm_signature_pending": "Er wacht een document op je handtekening. Teken eerst en bevestig dan opnieuw."
+        "confirm_signature_pending": "Er wacht een document op je handtekening. Teken eerst en bevestig dan opnieuw.",
+        "reviewUnavailable": "Dit verzoek is niet mogelijk voor deze sollicitatie.",
+        "reviewRateLimited": "Vandaag te veel verzoeken. Probeer het morgen opnieuw."
       },
       "offerRequests": {
         "sessionExpired": "Je sessie is verlopen. Log opnieuw in.",

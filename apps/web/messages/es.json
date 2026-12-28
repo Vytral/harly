@@ -3877,7 +3877,8 @@
       "jobCriteria": "Criterios de puntuación",
       "jobInterviewKits": "Guías de entrevista",
       "interviewKit": "Guía de entrevista",
-      "automationRun": "Ejecución de automatización"
+      "automationRun": "Ejecución de automatización",
+      "jobCompare": "Comparar candidatos"
     },
     "portalEmailChange": {
       "page": {
@@ -10522,6 +10523,16 @@
         "done": "Tu correo ahora es {email}. Inicia sesión con él.",
         "signIn": "Iniciar sesión",
         "used": "Ya está hecho. Inicia sesión en {company} con tu nuevo correo."
+      },
+      "PortalReview": {
+        "title": "Cómo se revisa tu candidatura",
+        "whenApplied": "Qué decía cuando te postulaste",
+        "criteria": "Qué se valora en este puesto",
+        "ask": "Pedir que una persona revise mi candidatura",
+        "message": "Lo que quieras que sepan (opcional)",
+        "send": "Enviar solicitud",
+        "cancel": "Cancelar",
+        "requested": "Lo pediste el {date}. El equipo ya está avisado."
       }
     },
     "publicJob": {
@@ -14369,7 +14380,8 @@
         "unverifiable": "No se pudo comprobar la cita."
       },
       "criteriaWithheld": "Estos criterios son privados. Puedes ver la puntuación, pero no cada veredicto.",
-      "materialChanged": "Fichas fusionadas después de puntuar: vuelve a puntuar"
+      "materialChanged": "Fichas fusionadas después de puntuar: vuelve a puntuar",
+      "resumeChanged": "Currículum cambiado desde la puntuación"
     },
     "evaluationRuns": {
       "title": "Reevaluación",
@@ -15525,6 +15537,72 @@
         "application": "Abrir la candidatura",
         "interview": "Abrir entrevistas",
         "offer": "Abrir ofertas"
+      }
+    },
+    "evaluationCompare": {
+      "title": "Comparar candidatos",
+      "subtitle": "Criterio por criterio. Nadie queda ordenado; la decisión la anotas tú.",
+      "compare": "Comparar",
+      "linkFromProfile": "Comparar y anotar una decisión para {job}",
+      "empty": "No hay nadie que comparar. Elige hasta cuatro personas en el pipeline de la vacante.",
+      "truncated": "Solo se muestran las primeras {max} personas.",
+      "mixedVersions": "Estas personas se puntuaron con versiones distintas de los criterios. Sus puntuaciones no son comparables y los criterios reformulados tienen filas propias.",
+      "tableLabel": "Tabla comparativa, se desplaza en horizontal",
+      "caption": "{count, plural, one {# candidato} other {# candidatos}} por criterio",
+      "criterion": "Criterio",
+      "candidateNumber": "Candidato {number}",
+      "hidden": "Las puntuaciones y las valoraciones ajenas quedan ocultas hasta que envíes la tuya.",
+      "notScored": "Sin puntuar",
+      "overall": "Valoraciones generales",
+      "overallBy": "{name}: {rating}",
+      "overallRatings": {
+        "strong": "fuerte",
+        "mixed": "mixta",
+        "weak": "débil"
+      },
+      "noRatings": "Sin valoraciones",
+      "private": "Privado",
+      "versions": "Redacción de la versión {versions}",
+      "notInVersion": "No está en su versión de criterios",
+      "automatic": "Automático",
+      "people": "Entrevistadores",
+      "reviewed": "revisado por una persona",
+      "withheld": "Oculto",
+      "noVerdict": "Sin veredicto",
+      "evidence": "Evidencia",
+      "ratingBy": "{name}: {rating} de 4",
+      "spread": "Valoraciones muy distintas",
+      "noCriteria": "No hay criterios publicados para comparar. Publica los criterios de la vacante y puntúa a estas personas.",
+      "decision": "Decisión",
+      "noDecision": "Ninguna anotada",
+      "record": "Anotar decisión",
+      "correct": "Añadir una corrección",
+      "recordFor": "Decisión sobre {name}",
+      "recordOnly": "Esto anota la decisión y lo que viste. No mueve ni rechaza a nadie y no envía nada. Las anotaciones no se pueden editar ni borrar.",
+      "outcome": "Decisión",
+      "choose": "Elige",
+      "outcomes": {
+        "advance": "Avanzar",
+        "hold": "En espera",
+        "do_not_proceed": "No continuar",
+        "hire": "Contratar"
+      },
+      "reason": "Motivo",
+      "rationale": "Por qué",
+      "save": "Guardar decisión",
+      "cancel": "Cancelar",
+      "recorded": "Decisión anotada",
+      "decidedBy": "{name}, {date}",
+      "formerMember": "Antiguo miembro",
+      "seen": "Lo que se vio",
+      "errors": {
+        "invalid": "Revisa el formulario e inténtalo de nuevo.",
+        "rationale_required": "Escribe por qué.",
+        "reason_required": "Elige un motivo.",
+        "hidden": "Envía tu valoración antes de decidir.",
+        "changed": "Algo cambió desde que abriste esto. Revísalo y vuelve a guardar.",
+        "not_found": "Esa candidatura ya no está disponible.",
+        "failed": "No se pudo guardar la decisión. Inténtalo de nuevo."
       }
     }
   },
@@ -16821,7 +16899,8 @@
         "interviewMovedFromTo": "De {from} a {to}",
         "interviewEffectsFailed": "No se pudo completar la reserva",
         "offerRequestCreated": "El candidato preguntó por la oferta",
-        "offerRequestAnswered": "Solicitud sobre la oferta respondida"
+        "offerRequestAnswered": "Solicitud sobre la oferta respondida",
+        "humanReviewRequested": "Pidió que una persona revise su candidatura"
       },
       "origin": {
         "review": "Cola de revisión",
@@ -17890,7 +17969,11 @@
         "title": "{name} quiere aceptar la oferta",
         "body": "Confírmalo en la oferta: {offerTitle}"
       },
-      "hiddenName": "[nombre oculto]"
+      "hiddenName": "[nombre oculto]",
+      "humanReviewRequested": {
+        "title": "{job}: una persona candidata pide revisión humana",
+        "body": "Tienes una tarea."
+      }
     },
     "onboarding": {
       "checklist": {
@@ -19242,7 +19325,9 @@
         "email_rate_limited": "Demasiados intentos. Inténtalo más tarde.",
         "confirm_invalid": "Este enlace ya no es válido.",
         "confirm_unavailable": "Esta dirección no se puede usar en tu cuenta.",
-        "confirm_signature_pending": "Hay un documento esperando tu firma. Fírmalo y vuelve a confirmar."
+        "confirm_signature_pending": "Hay un documento esperando tu firma. Fírmalo y vuelve a confirmar.",
+        "reviewUnavailable": "Esta solicitud no está disponible para esta candidatura.",
+        "reviewRateLimited": "Demasiadas solicitudes hoy. Inténtalo mañana."
       },
       "offerRequests": {
         "sessionExpired": "Tu sesión ha terminado. Vuelve a iniciar sesión.",

@@ -14,6 +14,7 @@ import { clientIp, enforcePersistentRateLimit } from "@/server/api/ratelimit";
 
 import { availabilitySchema, saveAvailability } from "./availability";
 import { cancelEmailChange, confirmEmailChange, requestEmailChange } from "./email-change";
+import { requestHumanReview } from "./human-review";
 import { parseReplacedResume, replaceOwnResume } from "./resume";
 import { withdrawOwnApplication } from "./withdraw";
 import { WITHDRAW_REASONS } from "./withdraw-reasons";
@@ -167,4 +168,19 @@ export async function confirmEmailChangeAction(token: string): Promise<SelfServi
     log.error({ error }, "confirmEmailChangeAction failed");
     return { ok: false, error: t("failed") };
   }
+}
+
+const reviewSchema = z.object({ applicationId: z.uuid(), message: z.string().max(2000) });
+
+export async function requestHumanReviewAction(input: z.input<typeof reviewSchema>): Promise<SelfServiceResult> {
+  return signedIn(async (session) => {
+    const parsed = reviewSchema.safeParse(input);
+    if (!parsed.success) return { reason: "invalid" };
+    const result = await requestHumanReview(
+      { workspaceId: session.workspaceId, candidateId: session.candidateId },
+      parsed.data.applicationId,
+      parsed.data.message,
+    );
+    return result.ok ? null : { reason: result.reason === "rateLimited" ? "reviewRateLimited" : "reviewUnavailable" };
+  });
 }

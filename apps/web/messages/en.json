@@ -3877,7 +3877,8 @@
       "jobCriteria": "Scoring criteria",
       "jobInterviewKits": "Interview kits",
       "interviewKit": "Interview kit",
-      "automationRun": "Automation run"
+      "automationRun": "Automation run",
+      "jobCompare": "Compare candidates"
     },
     "portalEmailChange": {
       "page": {
@@ -10687,6 +10688,16 @@
         "done": "Your email is now {email}. Sign in with it.",
         "signIn": "Sign in",
         "used": "Already done. Sign in to {company} with your new email."
+      },
+      "PortalReview": {
+        "title": "How your application is reviewed",
+        "whenApplied": "What this said when you applied",
+        "criteria": "What the job is assessed on",
+        "ask": "Ask for a person to review my application",
+        "message": "Anything you want them to know (optional)",
+        "send": "Send request",
+        "cancel": "Cancel",
+        "requested": "You asked for this on {date}. The team has been told."
       }
     },
     "publicJob": {
@@ -14369,7 +14380,8 @@
         "unverifiable": "The quote could not be checked."
       },
       "criteriaWithheld": "These criteria are private. You can see the score, but not each verdict.",
-      "materialChanged": "Records merged since scoring: rate again"
+      "materialChanged": "Records merged since scoring: rate again",
+      "resumeChanged": "Resume changed since scoring"
     },
     "evaluationRuns": {
       "title": "Re-evaluation",
@@ -15525,6 +15537,72 @@
         "application": "Open the application",
         "interview": "Open interviews",
         "offer": "Open offers"
+      }
+    },
+    "evaluationCompare": {
+      "title": "Compare candidates",
+      "subtitle": "Criterion by criterion. Nobody is ranked; the decision is yours to write down.",
+      "compare": "Compare",
+      "linkFromProfile": "Compare and record a decision for {job}",
+      "empty": "Nobody to compare. Pick up to four people in the job's pipeline.",
+      "truncated": "Only the first {max} people are shown.",
+      "mixedVersions": "These people were scored on different criteria versions. Their scores are not comparable, and reworded criteria have their own rows.",
+      "tableLabel": "Comparison table, scrolls sideways",
+      "caption": "{count, plural, one {# candidate} other {# candidates}} by criterion",
+      "criterion": "Criterion",
+      "candidateNumber": "Candidate {number}",
+      "hidden": "Scores and others' ratings stay hidden until you send your own feedback.",
+      "notScored": "Not scored",
+      "overall": "Overall ratings",
+      "overallBy": "{name}: {rating}",
+      "overallRatings": {
+        "strong": "strong",
+        "mixed": "mixed",
+        "weak": "weak"
+      },
+      "noRatings": "No ratings",
+      "private": "Private",
+      "versions": "Wording of version {versions}",
+      "notInVersion": "Not in their criteria version",
+      "automatic": "Automatic",
+      "people": "Interviewers",
+      "reviewed": "reviewed by a person",
+      "withheld": "Hidden",
+      "noVerdict": "No verdict",
+      "evidence": "Evidence",
+      "ratingBy": "{name}: {rating} of 4",
+      "spread": "Ratings far apart",
+      "noCriteria": "No published criteria to compare on. Publish the job's criteria and rate these people.",
+      "decision": "Decision",
+      "noDecision": "None recorded",
+      "record": "Record decision",
+      "correct": "Add a correction",
+      "recordFor": "Decision about {name}",
+      "recordOnly": "This writes down the decision and what you saw. It does not move or reject anyone, and nothing is sent. Entries cannot be edited or removed.",
+      "outcome": "Decision",
+      "choose": "Choose",
+      "outcomes": {
+        "advance": "Advance",
+        "hold": "Hold",
+        "do_not_proceed": "Do not proceed",
+        "hire": "Hire"
+      },
+      "reason": "Reason",
+      "rationale": "Why",
+      "save": "Save decision",
+      "cancel": "Cancel",
+      "recorded": "Decision recorded",
+      "decidedBy": "{name}, {date}",
+      "formerMember": "Former member",
+      "seen": "What was seen",
+      "errors": {
+        "invalid": "Check the form and try again.",
+        "rationale_required": "Write why.",
+        "reason_required": "Choose a reason.",
+        "hidden": "Send your own feedback before deciding.",
+        "changed": "Something changed since you opened this. Look again, then save.",
+        "not_found": "That application is no longer available.",
+        "failed": "The decision could not be saved. Try again."
       }
     }
   },
@@ -16821,7 +16899,8 @@
         "interviewMovedFromTo": "{from} to {to}",
         "interviewEffectsFailed": "Booking could not be completed",
         "offerRequestCreated": "Candidate asked about the offer",
-        "offerRequestAnswered": "Offer request answered"
+        "offerRequestAnswered": "Offer request answered",
+        "humanReviewRequested": "Asked for a person to review their application"
       },
       "origin": {
         "review": "Review queue",
@@ -17890,7 +17969,11 @@
         "title": "{name} wants to accept the offer",
         "body": "Confirm it on the offer: {offerTitle}"
       },
-      "hiddenName": "[name hidden]"
+      "hiddenName": "[name hidden]",
+      "humanReviewRequested": {
+        "title": "{job}: a candidate asks for a person to review",
+        "body": "There is a task for you."
+      }
     },
     "onboarding": {
       "checklist": {
@@ -19242,7 +19325,9 @@
         "email_rate_limited": "Too many attempts. Try again later.",
         "confirm_invalid": "This link is no longer valid.",
         "confirm_unavailable": "This address cannot be used for your account.",
-        "confirm_signature_pending": "A document is waiting for your signature. Sign it first, then confirm again."
+        "confirm_signature_pending": "A document is waiting for your signature. Sign it first, then confirm again.",
+        "reviewUnavailable": "This request is not available for this application.",
+        "reviewRateLimited": "Too many requests today. Try again tomorrow."
       },
       "offerRequests": {
         "sessionExpired": "Your session has ended. Sign in again.",
