@@ -3,6 +3,7 @@ import "server-only";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 
 import {
+  activityEvents,
   applications,
   candidateFiles,
   db,
@@ -193,7 +194,7 @@ export const documentsLifecycle: CandidateLifecycle = {
     await tx.delete(savedSignatures).where(candidateSignatures({ workspaceId, candidateId }));
   },
   async export({ workspaceId, candidateId }) {
-    const [rows, sent] = await Promise.all([
+    const [rows, sent, attached] = await Promise.all([
       db
         .select({
           fileUrl: candidateFiles.fileUrl,
@@ -218,11 +219,29 @@ export const documentsLifecycle: CandidateLifecycle = {
         .select({ snapshot: applications.snapshot })
         .from(applications)
         .where(and(eq(applications.workspaceId, workspaceId), eq(applications.candidateId, candidateId))),
+      // Files a member attached, from the activity it leaves. The file itself
+      // loses its uploader when that account is deleted.
+      db
+        .select({ fileUrl: sql<string | null>`${activityEvents.metadata}->>'fileUrl'` })
+        .from(activityEvents)
+        .where(
+          and(
+            eq(activityEvents.workspaceId, workspaceId),
+            eq(activityEvents.entityType, "candidate"),
+            eq(activityEvents.entityId, candidateId),
+            eq(activityEvents.type, "file.uploaded"),
+            // The portal leaves the same activity for what the candidate uploads.
+            sql`${activityEvents.metadata}->>'via' is distinct from 'candidate'`,
+          ),
+        ),
     ]);
+    const ofTeam = new Set<unknown>(attached.map((row) => row.fileUrl));
     const resumes = new Set(sent.map((row) => (row.snapshot as { resumeUrl?: unknown } | null)?.resumeUrl));
     // What the person gave, and the resume of each application whoever added it.
     // Other files of the team may hold their opinion: left out, and counted.
-    const theirs = rows.filter((row) => row.uploadedById === null || resumes.has(row.fileUrl));
+    const theirs = rows.filter(
+      (row) => resumes.has(row.fileUrl) || (row.uploadedById === null && !ofTeam.has(row.fileUrl)),
+    );
     return { files: theirs.map((row) => row.file), filesNotIncluded: rows.length - theirs.length };
   },
 };

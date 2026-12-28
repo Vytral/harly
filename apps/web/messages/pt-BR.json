@@ -6748,17 +6748,25 @@
         "title": "Página de carreiras",
         "exit": "Sair",
         "viewLive": "Ver página publicada",
-        "publish": "Publicar alterações",
+        "publish": "Publicar",
         "publishing": "Publicando…",
-        "published": "Publicada",
-        "publishShortcutTitle": "Publicar alterações ({shortcut})",
-        "publishedJustNow": "Publicada agora mesmo",
+        "publishedJustNow": "Publicada agora",
         "status": {
           "never": "Ainda não publicada",
-          "dirty": "Alterações não publicadas",
+          "dirty": "Alterações não salvas",
+          "draft": "O rascunho tem alterações",
+          "saving": "Salvando…",
           "publishing": "Publicando…",
           "live": "No ar"
-        }
+        },
+        "saveDraft": "Salvar rascunho",
+        "saveShort": "Salvar",
+        "savingDraft": "Salvando…",
+        "saveShortcutTitle": "Salvar rascunho ({shortcut})",
+        "discard": "Descartar rascunho",
+        "preview": "Pré-visualizar",
+        "previewTitle": "Abre o rascunho em uma nova aba. O link expira em 24 horas.",
+        "savedJustNow": "Rascunho salvo"
       },
       "careerPageBuilder": {
         "devices": {
@@ -6768,7 +6776,7 @@
         },
         "devicePreview": "Prévia {device}",
         "deviceWidth": "{device} · {width}px",
-        "fixFields": "{count, plural, one {Corrija # campo para publicar} other {Corrija # campos para publicar}}",
+        "fixFields": "Corrija primeiro {count, plural, one {# campo} other {# campos}}",
         "published": "Publicada. Sua página está no ar.",
         "publishFailed": "Não foi possível publicar. Tente novamente.",
         "linkInactive": "Os links não funcionam na prévia",
@@ -6779,7 +6787,20 @@
         "previewMeta": "· {width}px de largura · links inativos",
         "viewLabel": "Visualizar",
         "edit": "Editar",
-        "previewSize": "Tamanho da prévia"
+        "previewSize": "Tamanho da prévia",
+        "draftSaved": "Rascunho salvo. A página publicada não mudou.",
+        "draftDiscarded": "Rascunho descartado. Você está editando a página publicada.",
+        "saveFailed": "Não foi possível salvar. Tente novamente.",
+        "popupBlocked": "Seu navegador bloqueou a aba de pré-visualização. Permita pop-ups do Harly e tente novamente.",
+        "discardTitle": "Descartar o rascunho?",
+        "discardDescription": "O editor volta para a página publicada. Os links de pré-visualização deste rascunho param de funcionar.",
+        "discardConfirm": "Descartar rascunho",
+        "keepEditing": "Continuar editando",
+        "conflictTitle": "A página mudou enquanto você editava",
+        "conflictDraftBy": "{name} salvou um rascunho em {date}. Nada seu foi salvo.",
+        "conflictOther": "Outra pessoa publicou ou descartou alterações. Nada seu foi salvo.",
+        "conflictOverwrite": "Substituir pela minha",
+        "conflictLoad": "Carregar a outra versão"
       },
       "ContrastNotice": {
         "useReadableShade": "Use um tom legível de {color}"
@@ -18197,7 +18218,9 @@
         "noPermission": "Você não tem permissão para editar as configurações.",
         "demoDisabled": "Esta ação está desativada na demonstração.",
         "invalidFields": "Alguns campos são inválidos. Revise e tente novamente.",
-        "saveFailed": "Não foi possível salvar. Tente novamente."
+        "saveFailed": "Não foi possível salvar. Tente novamente.",
+        "noDraft": "Não há rascunho para pré-visualizar.",
+        "previewFailed": "Não foi possível criar a pré-visualização. Tente novamente."
       },
       "seo": {
         "boardTitleFallback": "Carreiras",

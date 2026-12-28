@@ -6748,17 +6748,25 @@
         "title": "Página de empleo",
         "exit": "Salir",
         "viewLive": "Ver publicada",
-        "publish": "Publicar cambios",
+        "publish": "Publicar",
         "publishing": "Publicando…",
-        "published": "Publicada",
-        "publishShortcutTitle": "Publicar cambios ({shortcut})",
-        "publishedJustNow": "Publicada hace un momento",
+        "publishedJustNow": "Publicada ahora mismo",
         "status": {
           "never": "Aún sin publicar",
-          "dirty": "Cambios sin publicar",
+          "dirty": "Cambios sin guardar",
+          "draft": "El borrador tiene cambios",
+          "saving": "Guardando…",
           "publishing": "Publicando…",
-          "live": "En línea"
-        }
+          "live": "Publicada"
+        },
+        "saveDraft": "Guardar borrador",
+        "saveShort": "Guardar",
+        "savingDraft": "Guardando…",
+        "saveShortcutTitle": "Guardar borrador ({shortcut})",
+        "discard": "Descartar borrador",
+        "preview": "Vista previa",
+        "previewTitle": "Abre el borrador en una pestaña nueva. El enlace caduca en 24 horas.",
+        "savedJustNow": "Borrador guardado"
       },
       "careerPageBuilder": {
         "devices": {
@@ -6768,8 +6776,8 @@
         },
         "devicePreview": "Vista previa de {device}",
         "deviceWidth": "{device} · {width} px",
-        "fixFields": "Corrige {count, plural, one {# campo} other {# campos}} para publicar",
-        "published": "Publicada. Tu página ya está en línea.",
+        "fixFields": "Primero corrige {count, plural, one {# campo} other {# campos}}",
+        "published": "Publicada. Tu página está en línea.",
         "publishFailed": "No se pudo publicar. Inténtalo de nuevo.",
         "linkInactive": "Los enlaces no funcionan en la vista previa",
         "externalLinkDisabled": "Los enlaces externos están desactivados en la vista previa",
@@ -6779,7 +6787,20 @@
         "previewMeta": "· {width} px de ancho · los enlaces están inactivos",
         "viewLabel": "Ver",
         "edit": "Editar",
-        "previewSize": "Tamaño de la vista previa"
+        "previewSize": "Tamaño de la vista previa",
+        "draftSaved": "Borrador guardado. La página publicada no ha cambiado.",
+        "draftDiscarded": "Borrador descartado. Estás editando la página publicada.",
+        "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
+        "popupBlocked": "Tu navegador ha bloqueado la pestaña de vista previa. Permite las ventanas emergentes de Harly e inténtalo de nuevo.",
+        "discardTitle": "¿Descartar el borrador?",
+        "discardDescription": "El editor vuelve a la página publicada. Los enlaces de vista previa de este borrador dejan de funcionar.",
+        "discardConfirm": "Descartar borrador",
+        "keepEditing": "Seguir editando",
+        "conflictTitle": "La página ha cambiado mientras la editabas",
+        "conflictDraftBy": "{name} guardó un borrador el {date}. No se ha guardado nada tuyo.",
+        "conflictOther": "Otra persona ha publicado o descartado cambios. No se ha guardado nada tuyo.",
+        "conflictOverwrite": "Sustituir por la mía",
+        "conflictLoad": "Cargar su versión"
       },
       "ContrastNotice": {
         "useReadableShade": "Usar un tono legible {color}"
@@ -18197,7 +18218,9 @@
         "noPermission": "No tienes permiso para editar la configuración.",
         "demoDisabled": "Esta acción está desactivada en la demo.",
         "invalidFields": "Algunos campos no son válidos. Revísalos e inténtalo de nuevo.",
-        "saveFailed": "No se pudo guardar. Inténtalo de nuevo."
+        "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
+        "noDraft": "No hay ningún borrador que previsualizar.",
+        "previewFailed": "No se pudo crear la vista previa. Inténtalo de nuevo."
       },
       "seo": {
         "boardTitleFallback": "Empleo",

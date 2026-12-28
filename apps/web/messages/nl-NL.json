@@ -6748,17 +6748,25 @@
         "title": "Werkenbijpagina",
         "exit": "Sluiten",
         "viewLive": "Live bekijken",
-        "publish": "Wijzigingen publiceren",
+        "publish": "Publiceren",
         "publishing": "Publiceren…",
-        "published": "Gepubliceerd",
-        "publishShortcutTitle": "Wijzigingen publiceren ({shortcut})",
         "publishedJustNow": "Zojuist gepubliceerd",
         "status": {
           "never": "Nog niet gepubliceerd",
-          "dirty": "Niet-gepubliceerde wijzigingen",
+          "dirty": "Niet-opgeslagen wijzigingen",
+          "draft": "Concept heeft wijzigingen",
+          "saving": "Opslaan…",
           "publishing": "Publiceren…",
           "live": "Live"
-        }
+        },
+        "saveDraft": "Concept opslaan",
+        "saveShort": "Opslaan",
+        "savingDraft": "Opslaan…",
+        "saveShortcutTitle": "Concept opslaan ({shortcut})",
+        "discard": "Concept verwerpen",
+        "preview": "Voorbeeld",
+        "previewTitle": "Opent het concept in een nieuw tabblad. De link verloopt na 24 uur.",
+        "savedJustNow": "Concept opgeslagen"
       },
       "careerPageBuilder": {
         "devices": {
@@ -6768,9 +6776,9 @@
         },
         "devicePreview": "Voorbeeld: {device}",
         "deviceWidth": "{device} · {width}px",
-        "fixFields": "{count, plural, one {# veld} other {# velden}} oplossen om te publiceren",
+        "fixFields": "Corrigeer eerst {count, plural, one {# veld} other {# velden}}",
         "published": "Gepubliceerd. Je pagina staat live.",
-        "publishFailed": "Publiceren mislukt. Probeer het opnieuw.",
+        "publishFailed": "Publiceren is niet gelukt. Probeer het opnieuw.",
         "linkInactive": "Links werken niet in het voorbeeld",
         "externalLinkDisabled": "Externe links zijn uitgeschakeld in het voorbeeld",
         "jobPageNewTab": "Vacaturepagina's openen zoals gepubliceerd, in een nieuw tabblad.",
@@ -6779,7 +6787,20 @@
         "previewMeta": "· {width}px breed · links zijn inactief",
         "viewLabel": "Weergave",
         "edit": "Bewerken",
-        "previewSize": "Voorbeeldformaat"
+        "previewSize": "Voorbeeldformaat",
+        "draftSaved": "Concept opgeslagen. De live pagina is niet veranderd.",
+        "draftDiscarded": "Concept verworpen. Je bewerkt de live pagina.",
+        "saveFailed": "Opslaan is niet gelukt. Probeer het opnieuw.",
+        "popupBlocked": "Je browser heeft het voorbeeldtabblad geblokkeerd. Sta pop-ups toe voor Harly en probeer het opnieuw.",
+        "discardTitle": "Concept verwerpen?",
+        "discardDescription": "De editor gaat terug naar de live pagina. Voorbeeldlinks van dit concept werken niet meer.",
+        "discardConfirm": "Concept verwerpen",
+        "keepEditing": "Verder bewerken",
+        "conflictTitle": "De pagina is veranderd terwijl je haar bewerkte",
+        "conflictDraftBy": "{name} heeft op {date} een concept opgeslagen. Van jouw werk is niets opgeslagen.",
+        "conflictOther": "Iemand anders heeft wijzigingen gepubliceerd of verworpen. Van jouw werk is niets opgeslagen.",
+        "conflictOverwrite": "Vervangen door de mijne",
+        "conflictLoad": "Andere versie laden"
       },
       "ContrastNotice": {
         "useReadableShade": "Gebruik een leesbare tint {color}"
@@ -18197,7 +18218,9 @@
         "noPermission": "Je hebt geen recht om instellingen te wijzigen.",
         "demoDisabled": "Deze actie is uitgeschakeld in de demo.",
         "invalidFields": "Sommige velden zijn ongeldig. Controleer ze en probeer het opnieuw.",
-        "saveFailed": "Opslaan mislukt. Probeer het opnieuw."
+        "saveFailed": "Opslaan mislukt. Probeer het opnieuw.",
+        "noDraft": "Er is geen concept om te bekijken.",
+        "previewFailed": "Het voorbeeld kon niet worden gemaakt. Probeer het opnieuw."
       },
       "seo": {
         "boardTitleFallback": "Werken bij",

@@ -6748,17 +6748,25 @@
         "title": "Page carrière",
         "exit": "Quitter",
         "viewLive": "Voir en ligne",
-        "publish": "Publier les modifications",
+        "publish": "Publier",
         "publishing": "Publication…",
-        "published": "Publiée",
-        "publishShortcutTitle": "Publier les modifications ({shortcut})",
         "publishedJustNow": "Publiée à l’instant",
         "status": {
           "never": "Pas encore publiée",
-          "dirty": "Modifications non publiées",
+          "dirty": "Modifications non enregistrées",
+          "draft": "Le brouillon a des modifications",
+          "saving": "Enregistrement…",
           "publishing": "Publication…",
           "live": "En ligne"
-        }
+        },
+        "saveDraft": "Enregistrer le brouillon",
+        "saveShort": "Enregistrer",
+        "savingDraft": "Enregistrement…",
+        "saveShortcutTitle": "Enregistrer le brouillon ({shortcut})",
+        "discard": "Abandonner le brouillon",
+        "preview": "Aperçu",
+        "previewTitle": "Ouvre le brouillon dans un nouvel onglet. Le lien expire après 24 heures.",
+        "savedJustNow": "Brouillon enregistré"
       },
       "careerPageBuilder": {
         "devices": {
@@ -6768,9 +6776,9 @@
         },
         "devicePreview": "Aperçu {device}",
         "deviceWidth": "{device} · {width} px",
-        "fixFields": "{count, plural, one {Corrigez # champ} other {Corrigez # champs}} pour publier",
+        "fixFields": "Corrigez d’abord {count, plural, one {# champ} other {# champs}}",
         "published": "Publiée. Votre page est en ligne.",
-        "publishFailed": "Échec de la publication. Réessayez.",
+        "publishFailed": "Publication impossible. Réessayez.",
         "linkInactive": "Les liens ne sont pas cliquables dans l’aperçu",
         "externalLinkDisabled": "Les liens externes sont désactivés dans l’aperçu",
         "jobPageNewTab": "Les pages de postes s’ouvrent telles qu’elles sont publiées, dans un nouvel onglet.",
@@ -6779,7 +6787,20 @@
         "previewMeta": "· {width} px de large · liens inactifs",
         "viewLabel": "Affichage",
         "edit": "Modifier",
-        "previewSize": "Taille de l’aperçu"
+        "previewSize": "Taille de l’aperçu",
+        "draftSaved": "Brouillon enregistré. La page en ligne n’a pas changé.",
+        "draftDiscarded": "Brouillon abandonné. Vous modifiez la page en ligne.",
+        "saveFailed": "Enregistrement impossible. Réessayez.",
+        "popupBlocked": "Votre navigateur a bloqué l’onglet d’aperçu. Autorisez les fenêtres surgissantes pour Harly et réessayez.",
+        "discardTitle": "Abandonner le brouillon ?",
+        "discardDescription": "L’éditeur revient à la page en ligne. Les liens d’aperçu de ce brouillon cessent de fonctionner.",
+        "discardConfirm": "Abandonner le brouillon",
+        "keepEditing": "Continuer à modifier",
+        "conflictTitle": "La page a changé pendant que vous la modifiiez",
+        "conflictDraftBy": "{name} a enregistré un brouillon le {date}. Rien de votre travail n’a été enregistré.",
+        "conflictOther": "Quelqu’un d’autre a publié ou abandonné des modifications. Rien de votre travail n’a été enregistré.",
+        "conflictOverwrite": "Remplacer par la mienne",
+        "conflictLoad": "Charger l’autre version"
       },
       "ContrastNotice": {
         "useReadableShade": "Utilisez une teinte lisible : {color}"
@@ -18197,7 +18218,9 @@
         "noPermission": "Vous n’avez pas l’autorisation de modifier les paramètres.",
         "demoDisabled": "Cette action est désactivée dans la démo.",
         "invalidFields": "Certains champs sont invalides. Vérifiez-les et réessayez.",
-        "saveFailed": "Impossible d’enregistrer. Réessayez."
+        "saveFailed": "Impossible d’enregistrer. Réessayez.",
+        "noDraft": "Il n’y a aucun brouillon à afficher.",
+        "previewFailed": "Impossible de créer l’aperçu. Réessayez."
       },
       "seo": {
         "boardTitleFallback": "Carrières",

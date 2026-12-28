@@ -6748,17 +6748,25 @@
         "title": "Karriereseite",
         "exit": "Beenden",
         "viewLive": "Live ansehen",
-        "publish": "Änderungen veröffentlichen",
+        "publish": "Veröffentlichen",
         "publishing": "Wird veröffentlicht…",
-        "published": "Veröffentlicht",
-        "publishShortcutTitle": "Änderungen veröffentlichen ({shortcut})",
         "publishedJustNow": "Gerade veröffentlicht",
         "status": {
           "never": "Noch nicht veröffentlicht",
-          "dirty": "Nicht veröffentlichte Änderungen",
+          "dirty": "Nicht gespeicherte Änderungen",
+          "draft": "Entwurf mit Änderungen",
+          "saving": "Wird gespeichert…",
           "publishing": "Wird veröffentlicht…",
           "live": "Live"
-        }
+        },
+        "saveDraft": "Entwurf speichern",
+        "saveShort": "Speichern",
+        "savingDraft": "Wird gespeichert…",
+        "saveShortcutTitle": "Entwurf speichern ({shortcut})",
+        "discard": "Entwurf verwerfen",
+        "preview": "Vorschau",
+        "previewTitle": "Öffnet den Entwurf in einem neuen Tab. Der Link läuft nach 24 Stunden ab.",
+        "savedJustNow": "Entwurf gespeichert"
       },
       "careerPageBuilder": {
         "devices": {
@@ -6768,9 +6776,9 @@
         },
         "devicePreview": "Vorschau {device}",
         "deviceWidth": "{device} · {width} px",
-        "fixFields": "{count, plural, one {# Feld} other {# Felder}} zum Veröffentlichen beheben",
-        "published": "Veröffentlicht. Deine Seite ist jetzt live.",
-        "publishFailed": "Veröffentlichen fehlgeschlagen. Versuch es erneut.",
+        "fixFields": "Korrigiere zuerst {count, plural, one {# Feld} other {# Felder}}",
+        "published": "Veröffentlicht. Deine Seite ist live.",
+        "publishFailed": "Veröffentlichen fehlgeschlagen. Versuch es noch einmal.",
         "linkInactive": "Links sind in der Vorschau nicht aktiv",
         "externalLinkDisabled": "Externe Links sind in der Vorschau deaktiviert",
         "jobPageNewTab": "Stellenseiten öffnen sich nach dem Veröffentlichen in einem neuen Tab.",
@@ -6779,7 +6787,20 @@
         "previewMeta": "· {width} px breit · Links sind inaktiv",
         "viewLabel": "Ansicht",
         "edit": "Bearbeiten",
-        "previewSize": "Vorschaugröße"
+        "previewSize": "Vorschaugröße",
+        "draftSaved": "Entwurf gespeichert. Die Live-Seite ist unverändert.",
+        "draftDiscarded": "Entwurf verworfen. Du bearbeitest die Live-Seite.",
+        "saveFailed": "Speichern fehlgeschlagen. Versuch es noch einmal.",
+        "popupBlocked": "Dein Browser hat den Vorschau-Tab blockiert. Erlaube Pop-ups für Harly und versuch es noch einmal.",
+        "discardTitle": "Entwurf verwerfen?",
+        "discardDescription": "Der Editor kehrt zur Live-Seite zurück. Vorschaulinks für diesen Entwurf funktionieren dann nicht mehr.",
+        "discardConfirm": "Entwurf verwerfen",
+        "keepEditing": "Weiter bearbeiten",
+        "conflictTitle": "Die Seite wurde geändert, während du sie bearbeitet hast",
+        "conflictDraftBy": "{name} hat am {date} einen Entwurf gespeichert. Von deinen Änderungen wurde nichts gespeichert.",
+        "conflictOther": "Jemand anderes hat Änderungen veröffentlicht oder verworfen. Von deinen Änderungen wurde nichts gespeichert.",
+        "conflictOverwrite": "Mit meiner ersetzen",
+        "conflictLoad": "Andere Version laden"
       },
       "ContrastNotice": {
         "useReadableShade": "Lesbaren Farbton {color} verwenden"
@@ -18197,7 +18218,9 @@
         "noPermission": "Du hast keine Berechtigung, die Einstellungen zu bearbeiten.",
         "demoDisabled": "Diese Aktion ist in der Demo deaktiviert.",
         "invalidFields": "Einige Felder sind ungültig. Prüfe sie und versuche es erneut.",
-        "saveFailed": "Konnte nicht gespeichert werden. Versuche es erneut."
+        "saveFailed": "Konnte nicht gespeichert werden. Versuche es erneut.",
+        "noDraft": "Es gibt keinen Entwurf für eine Vorschau.",
+        "previewFailed": "Die Vorschau konnte nicht erstellt werden. Versuch es noch einmal."
       },
       "seo": {
         "boardTitleFallback": "Karriere",
