@@ -883,6 +883,10 @@
             "title": "Tipos de entrevista",
             "keywords": "plantilla de entrevista, programación, duración, panel, autoagenda"
           },
+          "jobAlerts": {
+            "title": "Alertas de empleo",
+            "keywords": "suscriptores, correo de vacantes nuevas, boletín de empleo, página de empleo"
+          },
           "accommodationContact": {
             "title": "Contacto para adaptaciones",
             "keywords": "adaptación, ajustes, accesibilidad, discapacidad, contacto"
@@ -3861,12 +3865,42 @@
         "closedTitle": "Esta oferta ya no admite candidaturas",
         "closedBody": "Tu borrador para {job} en {company} nunca se envió. Se borrará el {date}.",
         "closedSubmit": "Borrar el borrador ahora"
+      },
+      "jobAlert": {
+        "validTitle": "Confirma tus alertas de empleo",
+        "validBody": "Recibe un correo semanal cuando {company} tenga vacantes nuevas.",
+        "validNote": "Si no lo has pedido, cierra la página. No se enviará nada.",
+        "submit": "Confirmar",
+        "usedTitle": "Ya está confirmada",
+        "usedBody": "Tus alertas de empleo de {company} están activadas.",
+        "manage": "Cambiar preferencias",
+        "expiredTitle": "Este enlace ha caducado",
+        "expiredBody": "Suscríbete de nuevo en la página de empleo para recibir otro.",
+        "openBoard": "Ver vacantes abiertas"
       }
     },
     "notifications": {
       "title": "Notificaciones",
       "settings": "Elige qué te llega",
       "loading": "Cargando notificaciones"
+    },
+    "jobAlerts": {
+      "title": "Tus alertas de empleo",
+      "intro": "{company} escribe a {email} como mucho una vez a la semana cuando hay vacantes nuevas.",
+      "pending": "{email} aún no está confirmada. Usa el botón del correo de {company}.",
+      "confirmed": "Suscripción confirmada.",
+      "saved": "Preferencias guardadas.",
+      "chooseHint": "No elijas nada para recibir todas las vacantes nuevas.",
+      "departments": "Departamentos",
+      "locations": "Ubicaciones",
+      "save": "Guardar preferencias",
+      "unsubscribeHint": "Al darte de baja, las alertas paran de inmediato y tu dirección se borra de ellas.",
+      "unsubscribe": "Darme de baja",
+      "openBoard": "Ver vacantes abiertas",
+      "goneTitle": "Te has dado de baja",
+      "goneBody": "No se enviarán más alertas de empleo a esta dirección.",
+      "invalidTitle": "Este enlace no está activo",
+      "invalidBody": "No hay ninguna alerta asociada. Puedes suscribirte de nuevo en la página de empleo."
     },
     "portalInterviewPrep": {
       "title": "Preparación de la entrevista"
@@ -6528,7 +6562,27 @@
         "deleted": "Candidato eliminado definitivamente.",
         "deleteError": "No se pudo eliminar el candidato.",
         "confirmTitle": "¿Eliminar el candidato definitivamente?",
-        "confirmDescription": "“{name}” y todas sus postulaciones, notas, archivos y mensajes se eliminarán para siempre. Cualquier solicitud de borrado pendiente se marcará como cumplida. Esta acción no se puede deshacer."
+        "confirmDescription": "“{name}” y todas sus postulaciones, notas, archivos y mensajes se eliminarán para siempre. Cualquier solicitud de borrado pendiente se marcará como cumplida. Esta acción no se puede deshacer.",
+        "state": {
+          "retrying": "La eliminación no ha terminado. Harly sigue intentándolo.",
+          "blocked": "La eliminación está en pausa.",
+          "stopped": "Harly ha dejado de intentar eliminar a esta persona."
+        },
+        "remaining": "Todavía en otros servicios:",
+        "stillConnected": "conectado",
+        "connectedHint": "Harly elimina él mismo lo que está en un servicio conectado. Si no vas a reconectar uno que falla, desconéctalo antes en Ajustes > Integraciones.",
+        "tryAgain": "Reintentar",
+        "removedByHand": "Los he eliminado a mano",
+        "removedTitle": "¿Se han eliminado a mano?",
+        "removedDescription": "Harly no puede eliminarlos porque el servicio está desconectado. Comprueba que ya no existen y que las personas invitadas lo saben. Tu nombre y esta lista quedan en el registro de auditoría.",
+        "removalRecorded": "Registrado. Ya puedes eliminar al candidato.",
+        "providers": {
+          "google_calendar": "Google Calendar",
+          "outlook_calendar": "Outlook Calendar",
+          "teams": "Microsoft Teams",
+          "zoom": "Zoom",
+          "cal": "Cal.com"
+        }
       },
       "conversationThread": {
         "messageCount": "{count, plural, one {# mensaje} other {# mensajes}}",
@@ -14921,6 +14975,129 @@
         "attention": "Necesitaba atención",
         "recovered": "Vuelve a funcionar"
       }
+    },
+    "jobAlerts": {
+      "form": {
+        "title": "Recibe alertas de empleo",
+        "body": "Un correo a la semana cuando haya vacantes nuevas. Si no, nada.",
+        "email": "Correo electrónico",
+        "submit": "Suscribirme",
+        "sending": "Enviando…",
+        "choose": "Elegir departamentos o ubicaciones",
+        "chooseHint": "No elijas nada para recibir todas las vacantes nuevas.",
+        "departments": "Departamentos",
+        "locations": "Ubicaciones",
+        "sent": "Revisa tu correo. Si esta dirección puede recibir alertas, le hemos enviado un mensaje.",
+        "privacy": "Guardamos tu correo, tus preferencias y tu idioma solo para enviar estas alertas. Date de baja cuando quieras y se borran.",
+        "privacyLink": "Política de privacidad",
+        "inactive": "Vista previa: este formulario no funciona aquí.",
+        "errors": {
+          "invalid": "Escribe una dirección de correo válida.",
+          "captcha": "Completa la verificación e inténtalo de nuevo.",
+          "busy": "Demasiadas solicitudes. Inténtalo más tarde.",
+          "unavailable": "Las alertas de empleo no están disponibles ahora.",
+          "offline": "No se pudo enviar. Revisa tu conexión e inténtalo de nuevo."
+        }
+      },
+      "settings": {
+        "title": "Alertas de empleo",
+        "description": "Quien visite tu página de empleo puede pedir un correo semanal con las vacantes nuevas, tras confirmar su dirección.",
+        "subscribers": "{count, plural, one {# suscriptor confirmado.} other {# suscriptores confirmados.}}",
+        "needsEmail": "Configura primero un proveedor de correo. Hasta entonces no se muestra el formulario.",
+        "enabled": "Alertas de empleo activadas.",
+        "disabled": "Alertas de empleo desactivadas. No se enviará ninguna.",
+        "updateFailed": "No se pudo guardar. Inténtalo de nuevo."
+      }
+    },
+    "commsLog": {
+      "title": "Registro de comunicaciones",
+      "description": "Todo lo que se ha enviado a esta persona, lo que está por enviarse y lo que se decidió no enviar. Solo lo ve tu equipo.",
+      "filter": "Filtrar por candidatura",
+      "allApplications": "Todas las candidaturas",
+      "loading": "Cargando el registro de comunicaciones…",
+      "empty": "Todavía no se le ha enviado nada",
+      "emptyDescription": "Aquí aparecen los correos, los avisos del portal y las decisiones de no enviar.",
+      "showOlder": "Ver anteriores",
+      "count": "{count, plural, one {# entrada mostrada} other {# entradas mostradas}}",
+      "linking": "Aún se están vinculando los correos antiguos con cada persona. Puede que falten algunos.",
+      "completeSince": "Completo desde el {date}. Los correos anteriores solo aparecen cuando Harly pudo saber con certeza para quién eran.",
+      "heldNotice": "Esta persona todavía no sabe que ha sido descartada. Evita mencionarlo antes del {date}.",
+      "sendsAt": "Se envía el {date}",
+      "by": "Por {name}",
+      "openDeliveryLog": "Abrir el registro de entregas",
+      "kind": {
+        "message": "Mensaje",
+        "stage_email": "Correo de etapa",
+        "portal_notice": "Aviso del portal",
+        "application_received_candidate": "Candidatura recibida",
+        "application_repeated_candidate": "Aviso de candidatura repetida",
+        "pipeline_stage": "Cambio de etapa",
+        "pipeline_rejected": "Descarte",
+        "offer_extended": "Oferta",
+        "offer_reminder": "Recordatorio de oferta",
+        "offer_request_answered": "Respuesta sobre la oferta",
+        "offer_withdrawn": "Oferta retirada",
+        "interview_scheduled": "Convocatoria de entrevista",
+        "interview_rescheduled": "Entrevista reprogramada",
+        "interview_canceled": "Entrevista cancelada",
+        "interview_reminder": "Recordatorio de entrevista",
+        "interview_link_ready": "Enlace de la entrevista",
+        "interview_invitation": "Enlace para reservar",
+        "candidate_bulk": "Correo masivo",
+        "candidate_entry_link": "Enlace de acceso al portal",
+        "portal_email_change": "Cambio de correo",
+        "privacy_request_received": "Solicitud de privacidad recibida",
+        "automation_email": "Correo automático",
+        "native_signature_invitation": "Solicitud de firma",
+        "native_signature_notice": "Aviso de firma"
+      },
+      "state": {
+        "queued": "En cola",
+        "scheduled": "Programado",
+        "held": "Retenido",
+        "sent": "Enviado",
+        "bounced": "Rebotado",
+        "complained": "Marcado como spam",
+        "failed": "Falló",
+        "cancelled": "Cancelado",
+        "not_sent": "No enviado"
+      },
+      "reason": {
+        "policy_never": "La regla de correos de etapa es no enviar nunca.",
+        "stage_off": "Los avisos a candidatos están desactivados en esta etapa.",
+        "not_forward": "El cambio no avanzaba en el proceso.",
+        "offer_not_sent": "Todavía no se había enviado una oferta.",
+        "needs_choice": "Nadie eligió enviarlo.",
+        "caller_skipped": "Quien hizo el cambio eligió no enviarlo.",
+        "not_applicable": "Harly no envía correo para este tipo de cambio.",
+        "no_address": "No hay dirección de correo.",
+        "suppressed": "Esta dirección está en la lista de no enviar (baja, rebote o queja).",
+        "consent_ended": "Su consentimiento de la bolsa de talento ha terminado.",
+        "missing_value": "El mensaje usaba un dato que falta para esta persona.",
+        "unreachable": "No se le podía escribir (sin dirección, dado de baja o con un descarte pendiente).",
+        "rejection_pending": "Aún no había recibido un descarte, así que no se envió nada más.",
+        "sample": "Los datos de ejemplo nunca reciben correo.",
+        "superseded": "La candidatura volvió a cambiar antes del envío.",
+        "unknown_outcome": "El servidor de correo no confirmó si se entregó.",
+        "delivery_failed": "El proveedor de correo no lo aceptó."
+      },
+      "sender": {
+        "automation": "una automatización",
+        "api": "la API",
+        "mcp": "un cliente de IA (MCP)",
+        "assistant": "el asistente de Harly",
+        "system": "Harly"
+      },
+      "channel": {
+        "email": "Correo",
+        "portal": "Portal del candidato"
+      },
+      "open": {
+        "thread": "Abrir la conversación",
+        "application": "Abrir la candidatura",
+        "interview": "Abrir entrevistas",
+        "offer": "Abrir ofertas"
+      }
     }
   },
   "labels": {
@@ -16597,7 +16774,9 @@
         "interviewReminder": "Recordatorio de entrevista",
         "interviewLinkReady": "Enlace de entrevista listo",
         "interviewTimesNeeded": "Faltan horarios",
-        "offerRequestAnswered": "Respuesta sobre una oferta"
+        "offerRequestAnswered": "Respuesta sobre una oferta",
+        "jobAlertConfirm": "Confirmación de alertas de empleo",
+        "jobAlertDigest": "Alerta de empleo"
       },
       "summary": {
         "applicationFallback": "Postulación",
@@ -17761,7 +17940,9 @@
         "erasureNotReady": "Esta solicitud de eliminación todavía no está lista para procesarse.",
         "couldNotQueueErasure": "No se pudo programar la eliminación.",
         "erasureInProgressOrBlocked": "Esta eliminación ya se está procesando o está bloqueada.",
-        "erasureInProgress": "Esta eliminación ya se está procesando."
+        "erasureInProgress": "Esta eliminación ya se está procesando.",
+        "erasureKeepsTrying": "Harly seguirá intentándolo en segundo plano.",
+        "erasureStopped": "Harly ha dejado de intentarlo. Mira al candidato en la papelera."
       },
       "emailSettingsActions": {
         "encryptionNotConfiguredEmail": "El servidor no tiene una clave de cifrado válida. Corrige o elimina AI_ENCRYPTION_KEY, o define BETTER_AUTH_SECRET.",
@@ -18188,7 +18369,12 @@
         "bulkEmailNoRecipients": "Nadie en esta selección puede recibir el correo: son datos de muestra, cancelaron la suscripción o una variable no tiene valor para ellos.",
         "candidateInTrash": "Hay un candidato con este correo en la papelera.",
         "jobNotOpen": "Ese puesto no está abierto a postulaciones. Publícalo primero o añade al candidato sin puesto.",
-        "alreadyApplied": "Este candidato ya tiene una postulación activa a ese puesto."
+        "alreadyApplied": "Este candidato ya tiene una postulación activa a ese puesto.",
+        "deletionKeepsTrying": "Harly seguirá intentándolo en segundo plano.",
+        "deletionStopped": "Harly ha dejado de intentarlo. Mira al candidato en la papelera.",
+        "removalConnected": "Ese servicio está conectado, así que Harly tiene que eliminarlo. Desconéctalo antes si no se va a reconectar.",
+        "removalNotRecorded": "No se pudo anotar en el registro de auditoría, así que no se cambió nada.",
+        "removalNotFound": "Esa reunión o ese evento ya no figura. Recarga y vuelve a comprobar."
       },
       "validation": {
         "noteBodyRequired": "El texto de la nota es obligatorio.",

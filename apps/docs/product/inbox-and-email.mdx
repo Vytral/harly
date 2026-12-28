@@ -102,6 +102,40 @@ candidate can answer you. Candidates are skipped, and counted, when they are
 sample data, their address bounced or opted out, or a variable has no value for
 them (for example no job for `{{job_title}}`).
 
+## Did we tell them?
+
+Open a candidate and go to **Communication**. **Communication log** lists every
+email and portal notice, newest first, with its date, channel, sender, language
+and state: queued, scheduled, held back, sent, bounced, marked as spam, failed,
+cancelled or not sent. **Not sent** says why when Harly knows: the stage email
+rule, the choice made at the time, ended talent pool consent, a missing address,
+or the do-not-email list. Filter by application when there are several.
+
+- **Sent** means the email provider accepted it. Harly does not know whether it
+  was opened or read. A bounce or spam complaint appears only when your provider
+  reports it.
+- A message from a conversation is listed only when it was addressed to the
+  candidate, at their current or an earlier address, or written to them in
+  Harly. Mail between teammates in the same conversation is not. Mail where the
+  candidate was only in Cc is not listed, and neither is mail to a profile
+  address that belongs to your team.
+- A rejection that is waiting shows as **Held back**, with a warning above the
+  list. The candidate cannot see it, or this log: it is never part of the portal
+  or of the candidate's data download.
+- The log needs permission to view the candidate and follows job access.
+  Subjects of conversations you may not open, and offer subjects without an
+  offers permission, are left out. Message bodies are never shown here.
+- Failed emails are retried or cancelled from **Settings → Email → Delivery
+  log**, which needs permission to edit settings.
+
+Emails queued before 0.7.0 are linked in the background after the upgrade, only
+where the stored email names the record for certain. Old emails that carry just
+an address are not listed; those already filed in a conversation are. The log
+says from when it is complete.
+
+Not recorded: interview changes, offer withdrawals and automation steps where
+nobody was to be emailed.
+
 ## Email templates
 
 Templates for stage changes, rejections, offers and interviews replace the

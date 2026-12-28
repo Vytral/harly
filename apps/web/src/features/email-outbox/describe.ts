@@ -37,6 +37,8 @@ const KIND_KEYS: Record<string, string> = {
   "candidate.entry.link": "candidateFirstEntryLink",
   "application.draft.candidate": "applicationDraftLink",
   "team.digest": "teamDigest",
+  "job.alert.confirm": "jobAlertConfirm",
+  "job.alert.digest": "jobAlertDigest",
 };
 
 function text(payload: Record<string, unknown>, key: string): string | null {

@@ -22,6 +22,8 @@ vi.mock("@/server/cron-runs", () => ({
 }));
 
 vi.mock("@/features/candidate-links/service", () => ({ purgeCandidateLinks: async () => 0 }));
+vi.mock("@/features/job-alerts/service", () => ({ purgeUnconfirmedSubscriptions: async () => 0 }));
+vi.mock("@/features/job-alerts/digest", () => ({ queueJobAlertDigests: async () => ({ checked: 0, queued: 0 }) }));
 vi.mock("@/features/applications/drafts/server", () => ({
   purgeExpiredDrafts: async () => ({ drafts: 0, files: 0 }),
 }));

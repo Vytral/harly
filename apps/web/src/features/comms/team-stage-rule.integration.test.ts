@@ -306,7 +306,11 @@ describe.skipIf(!runPipelineIntegration)("telling the team when somebody enters 
       .where(and(eq(teamEmailQueue.userId, people.named), sql`${teamEmailQueue.dedupeKey} like ${`bulk-team:${operation!.id}:%`}`));
     // Queued for one email, not sent one by one.
     expect(lines).toHaveLength(apps.length);
-    expect(await db.select().from(emailOutbox).where(eq(emailOutbox.workspaceId, fx.workspaceId))).toHaveLength(0);
+    // (Another suite on this database may already have sent the batched one.)
+    const single = (await db.select().from(emailOutbox).where(eq(emailOutbox.workspaceId, fx.workspaceId))).filter(
+      (row) => row.kind !== "team.digest",
+    );
+    expect(single).toEqual([]);
   });
 
   async function call(handler: (request: Request, context?: unknown) => Promise<Response>, path: string, params: Record<string, string>, body?: unknown) {

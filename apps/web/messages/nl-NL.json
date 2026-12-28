@@ -883,6 +883,10 @@
             "title": "Gesprekstypen",
             "keywords": "gesprekssjabloon, planning, duur, panel, zelf boeken"
           },
+          "jobAlerts": {
+            "title": "Vacaturemeldingen",
+            "keywords": "abonnees, e-mail over nieuwe vacatures, carrièrepagina, nieuwsbrief"
+          },
           "accommodationContact": {
             "title": "Contact voor aanpassingen",
             "keywords": "aanpassing, toegankelijkheid, beperking, handicap, contact"
@@ -3861,12 +3865,42 @@
         "closedTitle": "Voor deze vacature kun je niet meer solliciteren",
         "closedBody": "Je concept voor {job} bij {company} is nooit verstuurd. Het wordt op {date} verwijderd.",
         "closedSubmit": "Concept nu verwijderen"
+      },
+      "jobAlert": {
+        "validTitle": "Bevestig je vacaturemeldingen",
+        "validBody": "Ontvang een wekelijkse e-mail als {company} nieuwe vacatures heeft.",
+        "validNote": "Heb je hier niet om gevraagd, sluit dan de pagina. Er wordt niets verstuurd.",
+        "submit": "Bevestigen",
+        "usedTitle": "Al bevestigd",
+        "usedBody": "Je vacaturemeldingen van {company} staan aan.",
+        "manage": "Voorkeuren wijzigen",
+        "expiredTitle": "Deze link is verlopen",
+        "expiredBody": "Meld je opnieuw aan op de carrièrepagina voor een nieuwe.",
+        "openBoard": "Bekijk openstaande vacatures"
       }
     },
     "notifications": {
       "title": "Meldingen",
       "settings": "Kies wat je ontvangt",
       "loading": "Meldingen laden"
+    },
+    "jobAlerts": {
+      "title": "Je vacaturemeldingen",
+      "intro": "{company} mailt {email} hoogstens één keer per week als er nieuwe vacatures zijn.",
+      "pending": "{email} is nog niet bevestigd. Gebruik de knop in de e-mail van {company}.",
+      "confirmed": "Aanmelding bevestigd.",
+      "saved": "Voorkeuren opgeslagen.",
+      "chooseHint": "Kies niets om over elke nieuwe vacature te horen.",
+      "departments": "Afdelingen",
+      "locations": "Locaties",
+      "save": "Voorkeuren opslaan",
+      "unsubscribeHint": "Als je je afmeldt, stoppen de meldingen meteen en wordt je adres eruit verwijderd.",
+      "unsubscribe": "Afmelden",
+      "openBoard": "Bekijk openstaande vacatures",
+      "goneTitle": "Je bent afgemeld",
+      "goneBody": "Er worden geen vacaturemeldingen meer naar dit adres gestuurd.",
+      "invalidTitle": "Deze link is niet actief",
+      "invalidBody": "Er zit geen melding achter. Je kunt je opnieuw aanmelden op de carrièrepagina."
     },
     "portalInterviewPrep": {
       "title": "Voorbereiding op het gesprek"
@@ -6528,7 +6562,27 @@
         "deleted": "Kandidaat permanent verwijderd.",
         "deleteError": "De kandidaat kon niet worden verwijderd.",
         "confirmTitle": "Kandidaat permanent verwijderen?",
-        "confirmDescription": "“{name}” en alle sollicitaties, notities, bestanden en berichten worden definitief verwijderd. Een openstaand verzoek tot wissing wordt als afgehandeld gemarkeerd. Dit kan niet ongedaan worden gemaakt."
+        "confirmDescription": "“{name}” en alle sollicitaties, notities, bestanden en berichten worden definitief verwijderd. Een openstaand verzoek tot wissing wordt als afgehandeld gemarkeerd. Dit kan niet ongedaan worden gemaakt.",
+        "state": {
+          "retrying": "Het verwijderen is niet voltooid. Harly blijft het proberen.",
+          "blocked": "Het verwijderen staat in de wacht.",
+          "stopped": "Harly probeert deze persoon niet meer te verwijderen."
+        },
+        "remaining": "Nog bij andere diensten:",
+        "stillConnected": "verbonden",
+        "connectedHint": "Wat bij een verbonden dienst staat, verwijdert Harly zelf. Ga je een dienst die niet werkt niet opnieuw koppelen, ontkoppel die dan eerst bij Instellingen > Integraties.",
+        "tryAgain": "Opnieuw proberen",
+        "removedByHand": "Ik heb ze handmatig verwijderd",
+        "removedTitle": "Zijn deze handmatig verwijderd?",
+        "removedDescription": "Harly kan ze niet verwijderen omdat de dienst ontkoppeld is. Controleer dat ze weg zijn en dat de genodigden het weten. Je naam en deze lijst komen in het auditlog.",
+        "removalRecorded": "Vastgelegd. Je kunt de kandidaat nu verwijderen.",
+        "providers": {
+          "google_calendar": "Google Calendar",
+          "outlook_calendar": "Outlook Calendar",
+          "teams": "Microsoft Teams",
+          "zoom": "Zoom",
+          "cal": "Cal.com"
+        }
       },
       "conversationThread": {
         "messageCount": "{count, plural, one {# bericht} other {# berichten}}",
@@ -14921,6 +14975,129 @@
         "attention": "Had aandacht nodig",
         "recovered": "Werkt weer"
       }
+    },
+    "jobAlerts": {
+      "form": {
+        "title": "Ontvang vacaturemeldingen",
+        "body": "Eén e-mail per week als er nieuwe vacatures zijn. Anders niets.",
+        "email": "E-mail",
+        "submit": "Aanmelden",
+        "sending": "Verzenden…",
+        "choose": "Kies afdelingen of locaties",
+        "chooseHint": "Kies niets om over elke nieuwe vacature te horen.",
+        "departments": "Afdelingen",
+        "locations": "Locaties",
+        "sent": "Kijk in je inbox. Als dit adres meldingen kan ontvangen, hebben we er een e-mail naartoe gestuurd.",
+        "privacy": "We bewaren je e-mailadres, je keuzes en je taal alleen om deze meldingen te sturen. Meld je op elk moment af en ze worden verwijderd.",
+        "privacyLink": "Privacybeleid",
+        "inactive": "Voorbeeld: dit formulier werkt hier niet.",
+        "errors": {
+          "invalid": "Vul een geldig e-mailadres in.",
+          "captcha": "Rond de controle af en probeer het opnieuw.",
+          "busy": "Te veel aanvragen. Probeer het later opnieuw.",
+          "unavailable": "Vacaturemeldingen zijn nu niet beschikbaar.",
+          "offline": "Verzenden mislukt. Controleer je verbinding en probeer het opnieuw."
+        }
+      },
+      "settings": {
+        "title": "Vacaturemeldingen",
+        "description": "Bezoekers van je carrièrepagina kunnen na bevestiging van hun adres een wekelijkse e-mail over nieuwe vacatures krijgen.",
+        "subscribers": "{count, plural, one {# bevestigde abonnee.} other {# bevestigde abonnees.}}",
+        "needsEmail": "Stel eerst een e-mailprovider in. Tot die tijd wordt het formulier niet getoond.",
+        "enabled": "Vacaturemeldingen staan aan.",
+        "disabled": "Vacaturemeldingen staan uit. Er wordt er geen verstuurd.",
+        "updateFailed": "Opslaan is niet gelukt. Probeer het opnieuw."
+      }
+    },
+    "commsLog": {
+      "title": "Communicatielogboek",
+      "description": "Alles wat aan deze kandidaat is verzonden, nog wordt verzonden of bewust niet is verzonden. Alleen je team ziet dit.",
+      "filter": "Filteren op sollicitatie",
+      "allApplications": "Alle sollicitaties",
+      "loading": "Communicatielogboek laden…",
+      "empty": "Er is nog niets aan deze kandidaat verzonden",
+      "emptyDescription": "E-mails, portaalmeldingen en besluiten om niets te sturen verschijnen hier.",
+      "showOlder": "Oudere tonen",
+      "count": "{count, plural, one {# item getoond} other {# items getoond}}",
+      "linking": "Oudere e-mails worden nog aan kandidaten gekoppeld. Sommige ontbreken misschien nog.",
+      "completeSince": "Volledig vanaf {date}. Oudere e-mails staan er alleen als Harly zeker wist voor wie ze waren.",
+      "heldNotice": "Deze kandidaat weet nog niet van een afwijzing. Noem die niet vóór {date}.",
+      "sendsAt": "Wordt verzonden op {date}",
+      "by": "Door {name}",
+      "openDeliveryLog": "Bezorglogboek openen",
+      "kind": {
+        "message": "Bericht",
+        "stage_email": "Fase-e-mail",
+        "portal_notice": "Portaalmelding",
+        "application_received_candidate": "Sollicitatie ontvangen",
+        "application_repeated_candidate": "Melding: al gesolliciteerd",
+        "pipeline_stage": "Fase-update",
+        "pipeline_rejected": "Afwijzing",
+        "offer_extended": "Aanbod",
+        "offer_reminder": "Herinnering aanbod",
+        "offer_request_answered": "Antwoord over het aanbod",
+        "offer_withdrawn": "Aanbod ingetrokken",
+        "interview_scheduled": "Uitnodiging voor gesprek",
+        "interview_rescheduled": "Gesprek verplaatst",
+        "interview_canceled": "Gesprek geannuleerd",
+        "interview_reminder": "Herinnering gesprek",
+        "interview_link_ready": "Gesprekslink",
+        "interview_invitation": "Boekingslink",
+        "candidate_bulk": "Bulk-e-mail",
+        "candidate_entry_link": "Aanmeldlink voor het portaal",
+        "portal_email_change": "Wijziging e-mailadres",
+        "privacy_request_received": "Privacyverzoek ontvangen",
+        "automation_email": "Automatische e-mail",
+        "native_signature_invitation": "Verzoek om te ondertekenen",
+        "native_signature_notice": "Melding over ondertekening"
+      },
+      "state": {
+        "queued": "In de wachtrij",
+        "scheduled": "Gepland",
+        "held": "Vastgehouden",
+        "sent": "Verzonden",
+        "bounced": "Onbestelbaar",
+        "complained": "Als spam gemeld",
+        "failed": "Mislukt",
+        "cancelled": "Geannuleerd",
+        "not_sent": "Niet verzonden"
+      },
+      "reason": {
+        "policy_never": "De regel voor fase-e-mails is nooit verzenden.",
+        "stage_off": "Updates aan kandidaten staan uit voor deze fase.",
+        "not_forward": "De verplaatsing ging niet vooruit in de pipeline.",
+        "offer_not_sent": "Er was nog geen aanbod verzonden.",
+        "needs_choice": "Niemand koos ervoor het te versturen.",
+        "caller_skipped": "Wie de wijziging deed, koos ervoor niets te sturen.",
+        "not_applicable": "Harly stuurt geen e-mail voor dit soort wijziging.",
+        "no_address": "Er is geen e-mailadres.",
+        "suppressed": "Dit adres staat op de blokkeerlijst (afmelding, bounce of klacht).",
+        "consent_ended": "De toestemming voor de talentpool is verlopen.",
+        "missing_value": "Het bericht gebruikte een gegeven dat bij deze persoon ontbreekt.",
+        "unreachable": "Deze persoon kon niet worden gemaild (geen adres, afgemeld of een openstaande afwijzing).",
+        "rejection_pending": "Een afwijzing had deze persoon nog niet bereikt, dus er is niets anders gestuurd.",
+        "sample": "Voorbeeldgegevens krijgen nooit e-mail.",
+        "superseded": "De sollicitatie wijzigde weer vóór verzending.",
+        "unknown_outcome": "De mailserver bevestigde de bezorging niet.",
+        "delivery_failed": "De e-mailprovider accepteerde het niet."
+      },
+      "sender": {
+        "automation": "een automatisering",
+        "api": "de API",
+        "mcp": "een AI-client (MCP)",
+        "assistant": "de Harly-assistent",
+        "system": "Harly"
+      },
+      "channel": {
+        "email": "E-mail",
+        "portal": "Kandidatenportaal"
+      },
+      "open": {
+        "thread": "Gesprek openen",
+        "application": "Sollicitatie openen",
+        "interview": "Gesprekken openen",
+        "offer": "Aanbiedingen openen"
+      }
     }
   },
   "labels": {
@@ -16597,7 +16774,9 @@
         "interviewReminder": "Gespreksherinnering",
         "interviewLinkReady": "Gesprekslink klaar",
         "interviewTimesNeeded": "Nieuwe tijden nodig",
-        "offerRequestAnswered": "Antwoord over een aanbod"
+        "offerRequestAnswered": "Antwoord over een aanbod",
+        "jobAlertConfirm": "Bevestiging van vacaturemelding",
+        "jobAlertDigest": "Vacaturemelding"
       },
       "summary": {
         "applicationFallback": "Sollicitatie",
@@ -17761,7 +17940,9 @@
         "erasureNotReady": "Dit verwijderingsverzoek is nog niet klaar om uit te voeren.",
         "couldNotQueueErasure": "Het verwijderen kon niet in de wachtrij worden gezet.",
         "erasureInProgressOrBlocked": "Deze verwijdering wordt al verwerkt of is geblokkeerd.",
-        "erasureInProgress": "Deze verwijdering wordt al verwerkt."
+        "erasureInProgress": "Deze verwijdering wordt al verwerkt.",
+        "erasureKeepsTrying": "Harly blijft het op de achtergrond proberen.",
+        "erasureStopped": "Harly is gestopt met proberen. Bekijk de kandidaat in de prullenbak."
       },
       "emailSettingsActions": {
         "encryptionNotConfiguredEmail": "De server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder AI_ENCRYPTION_KEY, of stel BETTER_AUTH_SECRET in.",
@@ -18188,7 +18369,12 @@
         "bulkEmailNoRecipients": "Niemand in deze selectie kan de e-mail ontvangen: het zijn voorbeeldgegevens, ze hebben zich afgemeld of een variabele heeft voor hen geen waarde.",
         "candidateInTrash": "Een kandidaat met dit e-mailadres zit in de prullenbak.",
         "jobNotOpen": "Die vacature staat niet open voor sollicitaties. Publiceer haar eerst, of voeg de kandidaat toe zonder vacature.",
-        "alreadyApplied": "Deze kandidaat heeft al een actieve sollicitatie voor die vacature."
+        "alreadyApplied": "Deze kandidaat heeft al een actieve sollicitatie voor die vacature.",
+        "deletionKeepsTrying": "Harly blijft het op de achtergrond proberen.",
+        "deletionStopped": "Harly is gestopt met proberen. Bekijk de kandidaat in de prullenbak.",
+        "removalConnected": "Die dienst is verbonden, dus Harly moet het zelf verwijderen. Ontkoppel die eerst als je niet opnieuw koppelt.",
+        "removalNotRecorded": "Dit kon niet in het auditlog worden vastgelegd, dus er is niets gewijzigd.",
+        "removalNotFound": "Die vergadering of afspraak staat niet meer in de lijst. Laad opnieuw en controleer."
       },
       "validation": {
         "noteBodyRequired": "Notitietekst is verplicht.",

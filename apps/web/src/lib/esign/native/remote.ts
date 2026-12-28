@@ -35,6 +35,7 @@ import { isSignableNativeFieldsSnapshot } from "./fields";
 import { workingDocumentKey } from "./working-pdf";
 import { buildInvitationPayload } from "./notices";
 import { DAY_MS, linkLifetimeDays } from "./link-lifetime";
+import { outboxSubjectColumns } from "@/lib/email/outbox-subject";
 
 export { linkLifetimeDays, MIN_EXPIRATION_DAYS, MAX_EXPIRATION_DAYS } from "./link-lifetime";
 
@@ -389,6 +390,7 @@ export async function createNativeSigningLink(input: {
         token: encryptedToken,
       },
       dedupeKey: `native-signature:${envelope.id}:${firstRecipient.id}`,
+      ...(await outboxSubjectColumns({ workspaceId: input.workspaceId, kind: "native.signature.invitation", payload: { recipientEmail: recipients[0].email }, dedupeKey: `native-signature:${envelope.id}` }, tx)),
       actorId: input.actorId,
     }).returning({ id: emailOutbox.id });
     if (!outbox) throw new Error("Could not queue signing invitation.");
@@ -559,6 +561,7 @@ async function queueReminder(
       reminderNumber,
     }),
     dedupeKey: input.eventKey,
+    ...(await outboxSubjectColumns({ workspaceId: candidate.workspaceId, kind: "native.signature.invitation", payload: { recipientEmail: candidate.recipientEmail }, dedupeKey: input.eventKey }, tx)),
     actorId: input.actorId ?? null,
   }).returning({ id: emailOutbox.id });
   if (!outbox) throw new Error("Could not queue native signature reminder.");

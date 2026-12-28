@@ -4,7 +4,7 @@ import "server-only";
  * A test of an automation that says what each step would do and why. It only
  * reads: no run, outbox row, limit, provider or AI call.
  */
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 
 import {
   db,
@@ -110,6 +110,23 @@ async function loadPublished(def: WorkflowDefinition) {
     engine: (def.engineVersion === 2 ? 2 : 1) as 1 | 2,
     createdById: version?.createdById ?? def.createdById,
   };
+}
+
+async function firstPublishedAt(def: WorkflowDefinition | null): Promise<Date | null> {
+  if (!def) return null;
+  const [row] = await db
+    .select({ at: workflowDefinitionVersions.publishedAt })
+    .from(workflowDefinitionVersions)
+    .where(
+      and(
+        eq(workflowDefinitionVersions.workspaceId, def.workspaceId),
+        eq(workflowDefinitionVersions.workflowId, def.id),
+        isNotNull(workflowDefinitionVersions.publishedAt),
+      ),
+    )
+    .orderBy(asc(workflowDefinitionVersions.publishedAt))
+    .limit(1);
+  return row?.at ?? null;
 }
 
 /** Everything a test is about: the event data and what conditions read. */
@@ -326,7 +343,8 @@ export async function testWorkflow(actor: WorkspaceSearchActor, input: TestInput
   if (policy && !policy.enabled) notices.push({ code: "workspace_paused" });
   if (def?.circuitOpenUntil && def.circuitOpenUntil > now) notices.push({ code: "circuit_open" });
   if (!(await resolveActorAccess(workspaceId, runAsId))) notices.push({ code: "creator_gone" });
-  const since = def?.timeActivatedAt ?? def?.publishedAt;
+  // As the dispatcher reads it: without an activation date, from the first version.
+  const since = def?.timeActivatedAt ?? (await firstPublishedAt(def)) ?? def?.publishedAt;
   if (subject.at && since && subject.at < since) notices.push({ code: "event_before_publication" });
   const rule = parseRunAgain(trigger.filter?.[RUN_AGAIN_KEY]);
   if (def && rule && applicationId && (await alreadyRan(db, workspaceId, def.id, applicationId, rule, now))) {

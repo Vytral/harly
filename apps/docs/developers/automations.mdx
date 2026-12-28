@@ -666,6 +666,9 @@ during a pause is not kept: no run starts for it, then or when you resume.
 
 - **All automations paused:** runs that had started stop at their next step and go on
   when you resume. One that was waiting for something goes on if it happened meanwhile.
+  Runs of an automation from before the visual builder that was not published again since
+  may stay "running" without continuing if they waited more than five minutes. Publish
+  the automation again so that this does not happen to its next runs.
 - **One automation paused:** its runs that had already started are not stopped. Cancel
   them from its activity if they must not finish.
 
