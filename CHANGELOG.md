@@ -251,6 +251,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- Building Harly yourself needs about half the memory it did: a production build peaks at about 4.3 GB, and fits in the image's build limit.
 - Merging or restoring a candidate no longer leaves interview links or reserved times that conflict with their other interviews.
 - The Documents page loads 50 documents at a time and filters on the server. With very large libraries it could exhaust the memory of the app.
 - Signing in with a password opens the page once. It could start opening before your workspace was chosen, and then load again.
