@@ -14396,6 +14396,8 @@
         "reauthRequired": "Confirmez votre identité avec une clé d’accès enregistrée, puis réessayez.",
         "ownersOnlySetting": "Seuls les propriétaires peuvent modifier ce paramètre.",
         "ownersOnlySecurityPolicy": "Seuls les propriétaires peuvent modifier la politique de sécurité.",
+        "allowlistExcludesYou": "Cette liste d’adresses IP autorisées n’inclut pas l’adresse depuis laquelle vous êtes connecté : l’enregistrer vous bloquerait l’accès. Ajoutez d’abord votre adresse.",
+        "domainsExcludeYou": "Ces domaines autorisés n’incluent pas votre propre adresse e-mail : les enregistrer vous bloquerait l’accès.",
         "failed": "Impossible d’enregistrer la modification. Réessayez.",
         "ownersOnlyOAuth": "Seuls les propriétaires peuvent configurer les fournisseurs OAuth.",
         "encryptionKeyMissing": "Le serveur n’a pas de clé de chiffrement valide. Corrigez ou supprimez AI_ENCRYPTION_KEY, ou définissez BETTER_AUTH_SECRET.",

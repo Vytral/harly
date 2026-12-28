@@ -20,7 +20,12 @@ import { requirePermission } from "@/features/workspaces/permissions-server";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import { createLogger } from "@/lib/logger";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
-import { normalizeSecurityPolicy } from "@/server/security/policy";
+import {
+  getTrustedClientIp,
+  isEmailDomainAllowed,
+  isIpAllowed,
+  normalizeSecurityPolicy,
+} from "@/server/security/policy";
 import { requireSensitiveReauth } from "@/server/security/reauth";
 import {
   LOGIN_METHODS,
@@ -112,6 +117,13 @@ export async function updateAdvancedSecurityPolicyAction(input: {
     if (roleKey !== "owner") throw new Error(t("ownersOnlySecurityPolicy"));
     await requireSensitiveReauth(user.id, organization.id);
     const policy = normalizeSecurityPolicy(input);
+    // Saving a rule that excludes its own author would lock them out of this page.
+    if (!isIpAllowed(getTrustedClientIp({ headers: await headers() }), policy.ipAllowlist)) {
+      return { ok: false, error: t("allowlistExcludesYou") };
+    }
+    if (!isEmailDomainAllowed(user.email, policy.allowedDomains)) {
+      return { ok: false, error: t("domainsExcludeYou") };
+    }
     await db.insert(workspaceSettings).values({
       organizationId: organization.id,
       securityIpAllowlist: policy.ipAllowlist,

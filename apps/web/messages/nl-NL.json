@@ -14396,6 +14396,8 @@
         "reauthRequired": "Bevestig je identiteit met een geregistreerde passkey en probeer het opnieuw.",
         "ownersOnlySetting": "Alleen eigenaren kunnen deze instelling wijzigen.",
         "ownersOnlySecurityPolicy": "Alleen eigenaren kunnen het beveiligingsbeleid wijzigen.",
+        "allowlistExcludesYou": "Deze lijst met toegestane IP-adressen bevat niet het adres waarmee je verbonden bent, dus als je die opslaat sluit je jezelf buiten. Voeg eerst je adres toe.",
+        "domainsExcludeYou": "Deze toegestane domeinen bevatten je eigen e-mailadres niet, dus als je ze opslaat sluit je jezelf buiten.",
         "failed": "De wijziging kon niet worden opgeslagen. Probeer het opnieuw.",
         "ownersOnlyOAuth": "Alleen eigenaren kunnen OAuth-providers configureren.",
         "encryptionKeyMissing": "De server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder AI_ENCRYPTION_KEY, of stel BETTER_AUTH_SECRET in.",

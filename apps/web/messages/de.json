@@ -14396,6 +14396,8 @@
         "reauthRequired": "Bestätige deine Identität mit einem registrierten Passkey und versuche es dann erneut.",
         "ownersOnlySetting": "Nur Inhaber:innen können diese Einstellung ändern.",
         "ownersOnlySecurityPolicy": "Nur Inhaber:innen können die Sicherheitsrichtlinie ändern.",
+        "allowlistExcludesYou": "Diese IP-Zulassungsliste enthält nicht die Adresse, von der aus du verbunden bist. Wenn du sie speicherst, sperrst du dich aus. Füge zuerst deine Adresse hinzu.",
+        "domainsExcludeYou": "Diese zugelassenen Domains enthalten nicht deine eigene E-Mail-Adresse. Wenn du sie speicherst, sperrst du dich aus.",
         "failed": "Die Änderung konnte nicht gespeichert werden. Versuche es erneut.",
         "ownersOnlyOAuth": "Nur Inhaber:innen können OAuth-Anbieter konfigurieren.",
         "encryptionKeyMissing": "Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne AI_ENCRYPTION_KEY oder setze BETTER_AUTH_SECRET.",

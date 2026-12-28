@@ -14396,6 +14396,8 @@
         "reauthRequired": "Confirme sua identidade com uma chave de acesso cadastrada e tente de novo.",
         "ownersOnlySetting": "Somente proprietários podem alterar esta configuração.",
         "ownersOnlySecurityPolicy": "Somente proprietários podem alterar a política de segurança.",
+        "allowlistExcludesYou": "Esta lista de IPs permitidos não inclui o endereço pelo qual você está conectado; salvá-la bloquearia o seu acesso. Adicione primeiro o seu endereço.",
+        "domainsExcludeYou": "Estes domínios permitidos não incluem o seu próprio e-mail; salvá-los bloquearia o seu acesso.",
         "failed": "Não foi possível salvar a alteração. Tente de novo.",
         "ownersOnlyOAuth": "Somente proprietários podem configurar provedores OAuth.",
         "encryptionKeyMissing": "O servidor não tem uma chave de criptografia válida. Corrija ou remova AI_ENCRYPTION_KEY, ou defina BETTER_AUTH_SECRET.",

@@ -168,6 +168,18 @@ Additional controls available in **Settings → Security** include passkeys,
 trusted email domains, IP allowlists, suspicious-session detection, and
 reauthentication windows for sensitive changes.
 
+These rules apply to everything a member does with their browser session: pages,
+actions, downloads and the data behind them. They do not apply to API keys, MCP
+connections, SCIM, webhooks, signing links or the candidate portal, which
+authenticate on their own; revoke a key or connection to cut its access. A
+download or live update that has already started finishes; the rules apply from
+the next request.
+
+Harly refuses an IP allowlist or a domain list that would exclude the owner who
+is saving it. If an earlier setting already locks every owner out, the operator
+can clear it in the database: set `security_ip_allowlist` and
+`security_allowed_domains` to `[]` in `workspace_settings`.
+
 <Note>
   Self-hosted deployments behind an external reverse proxy must set
   `TRUSTED_PROXY_IPS` for IP allowlists (and per-IP rate limits) to evaluate

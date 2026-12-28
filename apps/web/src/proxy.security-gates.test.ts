@@ -2,8 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const state = vi.hoisted(() => ({
-  results: [] as unknown[][],
-  calls: 0,
+  facts: [] as unknown[],
   fail: false,
 }));
 
@@ -34,15 +33,15 @@ vi.mock("@harly/db", () => {
   const table = new Proxy({}, { get: (_t, p) => String(p) });
   return {
     db: {
-      // proxy.ts issues the five lookups in a fixed order inside Promise.all.
       select: () => {
         if (state.fail) throw new Error("db unavailable");
-        return chain(state.results[state.calls++ % 5] ?? []);
+        return chain(state.facts);
       },
       delete: () => chain([]),
     },
     workspaceSettings: table,
     member: table,
+    organization: table,
     user: table,
     passkeys: table,
     session: table,
@@ -58,26 +57,20 @@ function setLookups(opts: {
   hasTwoFactor?: boolean;
   ipAllowlist?: string[];
 }) {
-  state.calls = 0;
-  state.results = [
-    [
-      {
-        require2fa: opts.require2fa ?? false,
-        ipAllowlist: opts.ipAllowlist ?? [],
-        allowedDomains: [],
-        requirePasskey: opts.requirePasskey ?? false,
-        riskDetectionEnabled: false,
-      },
-    ],
-    [{ role: "recruiter" }],
-    [
-      {
-        twoFactorEnabled: opts.hasTwoFactor ?? false,
-        mustChangePassword: opts.mustChangePassword ?? false,
-      },
-    ],
-    [],
-    [{ ipAddress: null, userAgent: null }],
+  state.facts = [
+    {
+      require2fa: opts.require2fa ?? false,
+      ipAllowlist: opts.ipAllowlist ?? [],
+      allowedDomains: [],
+      requirePasskey: opts.requirePasskey ?? false,
+      riskDetectionEnabled: false,
+      twoFactorEnabled: opts.hasTwoFactor ?? false,
+      mustChangePassword: opts.mustChangePassword ?? false,
+      passkeyId: null,
+      sessionId: "sess-1",
+      sessionIp: null,
+      sessionUserAgent: null,
+    },
   ];
 }
 
@@ -149,6 +142,33 @@ describe("proxy: setup gates on the security pages", () => {
     setLookups({ require2fa: true });
     const response = await proxy(request("/dashboard"));
     expect(redirectPath(response)).toBe("/setup-2fa");
+  });
+
+  it("does not exempt a form posted from /account without the action header", async () => {
+    setLookups({ require2fa: true });
+    const response = await proxy(request("/account", { method: "POST" }));
+    expect(redirectPath(response)).toBe("/setup-2fa");
+  });
+
+  it("marks only reads of the security pages as exempt, whatever the client sends", async () => {
+    setLookups({});
+    const forwarded = (response: Response) => response.headers.get("x-middleware-request-x-harly-setup-waiver");
+    const spoofed = { headers: { "x-harly-setup-waiver": "1" } };
+    expect(forwarded(await proxy(request("/settings/security")))).toBe("1");
+    for (const path of ["/dashboard", "/", "/jobs", "/portal/login"]) {
+      expect(forwarded(await proxy(request(path, spoofed))), path).toBeNull();
+    }
+  });
+
+  it("answers an API request with 503 when the policy lookup errors", async () => {
+    setLookups({});
+    state.fail = true;
+    try {
+      const response = await proxy(request("/api/notifications"));
+      expect(response.status).toBe(503);
+    } finally {
+      state.fail = false;
+    }
   });
 
   it("fails closed (503) when the policy lookup errors", async () => {

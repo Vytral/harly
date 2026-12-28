@@ -13,7 +13,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next-intl/server", async () => (await import("@/test-support/intl-server-mock")).intlServerMock);
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-forwarded-for": "10.1.2.3" }),
+}));
 vi.mock("drizzle-orm", () => ({
   and: (...a: unknown[]) => ({ and: a }),
   eq: (a: unknown, b: unknown) => ({ eq: [a, b] }),
@@ -137,6 +139,18 @@ describe("security actions", () => {
           securityReauthMinutes: 60,
         }),
       );
+    });
+
+    it("refuses an allowlist that excludes the owner's own address", async () => {
+      const result = await updateAdvancedSecurityPolicyAction({ ...input, ipAllowlist: ["192.0.2.0/24"] });
+      expect(result).toMatchObject({ ok: false, error: expect.stringContaining("lock you out") });
+      expect(mocks.insertValues).not.toHaveBeenCalled();
+    });
+
+    it("refuses allowed domains that exclude the owner's own email", async () => {
+      const result = await updateAdvancedSecurityPolicyAction({ ...input, allowedDomains: ["corp.test"] });
+      expect(result).toMatchObject({ ok: false, error: expect.stringContaining("lock you out") });
+      expect(mocks.insertValues).not.toHaveBeenCalled();
     });
 
     it("is owner-only and gated by reauth", async () => {

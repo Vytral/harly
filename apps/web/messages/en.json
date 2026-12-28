@@ -14396,6 +14396,8 @@
         "reauthRequired": "Confirm your identity with a registered passkey, then try again.",
         "ownersOnlySetting": "Only owners can change this setting.",
         "ownersOnlySecurityPolicy": "Only owners can change the security policy.",
+        "allowlistExcludesYou": "This IP allowlist does not include the address you are connected from, so saving it would lock you out. Add your address first.",
+        "domainsExcludeYou": "These allowed domains do not include your own email address, so saving them would lock you out.",
         "failed": "Could not save the change. Try again.",
         "ownersOnlyOAuth": "Only owners can configure OAuth providers.",
         "encryptionKeyMissing": "The server has no usable encryption key. Fix or remove AI_ENCRYPTION_KEY, or set BETTER_AUTH_SECRET.",
