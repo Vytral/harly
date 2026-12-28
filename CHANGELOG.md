@@ -15,6 +15,9 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **More webhook events,** each chosen per endpoint: interview invitations, document requests, feedback requests, approvals, imports, candidate messages, undelivered email, tasks that fall due, automations that fail or stop, and more. Existing endpoints receive none of them until you select them.
+- **Automations can be started by a candidate's message, a task or follow-up that falls due, or an email that could not be delivered.**
+- **API:** read imports and an application's evaluation; candidates carry their availability and until when they agreed to stay in the talent pool. Imports can be read over MCP too. Private criteria are included only for keys with `jobs:read` whose creator may see them.
 - **A notice when an interviewer can no longer attend.** The hiring team and the administrators are told about upcoming interviews whose interviewer was removed, deactivated or suspended. After upgrading, this includes interviews already scheduled.
 - A documentation page for administrators on the data that scheduling keeps, for how long and where it goes.
 - The confirmation email and the message after applying say how soon to expect an answer, where you set a response time.
@@ -252,6 +255,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- A candidate who edits their profile in the portal now notifies integrations and automations.
 - **Cloudflare Workers:** a scheduled job that fails without reporting it is now recorded and shown in the health checks.
 - Building Harly yourself needs about half the memory it did: a production build peaks at about 4.3 GB, and fits in the image's build limit.
 - Merging or restoring a candidate no longer leaves interview links or reserved times that conflict with their other interviews.
