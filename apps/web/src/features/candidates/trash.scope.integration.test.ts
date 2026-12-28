@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { applications, candidateDeletionJobs, candidates, customRoles, db } from "@harly/db";
+import { applications, candidateDeletionJobs, candidates, customRoles, db, member } from "@harly/db";
 
 import {
   createAuthorizationFixture,
@@ -102,6 +102,13 @@ describe.skipIf(!runPipelineIntegration)("trashed candidates respect candidate s
     const [stored] = await db.select({ permissions: customRoles.permissions }).from(customRoles).where(role);
     const permissions = stored!.permissions as string[];
     actAs("scoped");
+    await db.insert(member).values({
+      id: randomUUID(),
+      organizationId: fx.workspaceId,
+      userId: fx.users.scoped,
+      role: fx.roleKeys.scoped,
+      createdAt: new Date(),
+    });
     try {
       await db.update(customRoles).set({ permissions: [...permissions.filter((p) => p !== "candidates:delete"), "candidates:delete"] }).where(role);
       const rows = await listTrashedCandidates();
@@ -112,6 +119,7 @@ describe.skipIf(!runPipelineIntegration)("trashed candidates respect candidate s
       expect(await listTrashedCandidates()).toEqual([]);
     } finally {
       await db.update(customRoles).set({ permissions }).where(role);
+      await db.delete(member).where(eq(member.userId, fx.users.scoped));
       for (const job of jobs) await db.delete(candidateDeletionJobs).where(eq(candidateDeletionJobs.id, job.id));
     }
   });
