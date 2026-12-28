@@ -882,6 +882,10 @@
           "interviewTypes": {
             "title": "Gesprekstypen",
             "keywords": "gesprekssjabloon, planning, duur, panel, zelf boeken"
+          },
+          "accommodationContact": {
+            "title": "Contact voor aanpassingen",
+            "keywords": "aanpassing, toegankelijkheid, beperking, handicap, contact"
           }
         },
         "portal": {
@@ -1458,7 +1462,9 @@
       "rescheduleSend": "Verzoek versturen",
       "cancel": "Annuleren",
       "actionFailed": "Er is iets misgegaan. Probeer het opnieuw.",
-      "messageHeading": "Een bericht van het team"
+      "messageHeading": "Een bericht van het team",
+      "prepare": "Voorbereiden",
+      "prepareLabel": "{title} voorbereiden"
     },
     "profileCompletion": {
       "complete": "Je profiel is compleet.",
@@ -1585,6 +1591,26 @@
       "answerLabel": "Van het team",
       "expiredAskBody": "De deadline is verstreken. Je kunt het team om een nieuwe vragen.",
       "sendFailed": "Verzenden is mislukt. Probeer het opnieuw."
+    },
+    "interviewPrep": {
+      "back": "Terug naar je sollicitatie",
+      "companyFallback": "het bedrijf",
+      "date": "Datum en tijd",
+      "duration": "Duur",
+      "format": "Vorm",
+      "where": "Waar",
+      "people": "Met",
+      "zone": "Tijden worden getoond in je eigen tijdzone: {zone}",
+      "noLink": "De link voor de vergadering is nog niet beschikbaar.",
+      "moved": "Dit gesprek is verplaatst. Dit zijn de nieuwe datum en tijd.",
+      "whatToExpect": "Wat je kunt verwachten",
+      "states": {
+        "in_progress": "Dit gesprek is nu bezig.",
+        "past": "Dit gesprek is voorbij.",
+        "completed": "Dit gesprek is afgerond.",
+        "canceled": "Dit gesprek is geannuleerd.",
+        "no_show": "Dit gesprek is als gemist gemarkeerd."
+      }
     }
   },
   "accessTwoFactor": {
@@ -3841,6 +3867,9 @@
       "title": "Meldingen",
       "settings": "Kies wat je ontvangt",
       "loading": "Meldingen laden"
+    },
+    "portalInterviewPrep": {
+      "title": "Voorbereiding op het gesprek"
     }
   },
   "ui": {
@@ -12218,6 +12247,31 @@
           "disability": "Beperking",
           "veteranStatus": "Veteranenstatus"
         }
+      },
+      "accommodation": {
+        "heading": "Heb je een aanpassing nodig?",
+        "newTab": "(opent in een nieuw tabblad)",
+        "settings": {
+          "title": "Contact voor aanpassingen",
+          "description": "Waar kandidaten om een aanpassing vragen. Getoond op de pagina van hun gesprek en bij de melding over aanpassingen op het sollicitatieformulier.",
+          "hint": "Harly toont dit alleen. Het neemt geen verzoeken aan en bewaart er niets over. Laat leeg om niets te tonen.",
+          "text": "Tekst voor kandidaten",
+          "textPlaceholder": "Bijvoorbeeld: heb je voor je gesprek een aanpassing nodig, neem dan contact met ons op.",
+          "channel": "Contact via",
+          "channels": {
+            "none": "Geen link",
+            "email": "E-mail",
+            "phone": "Telefoon",
+            "url": "Webpagina"
+          },
+          "values": {
+            "email": "E-mailadres",
+            "phone": "Telefoonnummer",
+            "url": "Webadres (https)"
+          },
+          "saved": "Contact opgeslagen",
+          "saveFailed": "Het contact kon niet worden opgeslagen. Probeer het opnieuw."
+        }
       }
     },
     "scheduling": {
@@ -18842,7 +18896,12 @@
     "compliance": {
       "actions": {
         "invalidSettings": "Controleer de instellingen en probeer het opnieuw.",
-        "saveFailed": "De instellingen konden niet worden opgeslagen. Probeer het opnieuw."
+        "saveFailed": "De instellingen konden niet worden opgeslagen. Probeer het opnieuw.",
+        "accommodation": {
+          "email": "Vul een geldig e-mailadres in.",
+          "phone": "Vul een telefoonnummer in met alleen cijfers, spaties en + ( ) . -",
+          "url": "Vul een webadres in dat begint met https://."
+        }
       }
     },
     "comms": {

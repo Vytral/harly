@@ -882,6 +882,10 @@
           "interviewTypes": {
             "title": "Tipos de entrevista",
             "keywords": "modelo de entrevista, agendamento, duração, painel, autoagendamento"
+          },
+          "accommodationContact": {
+            "title": "Contato para adaptações",
+            "keywords": "adaptação, ajuste, acessibilidade, deficiência, contato"
           }
         },
         "portal": {
@@ -1458,7 +1462,9 @@
       "rescheduleSend": "Enviar pedido",
       "cancel": "Cancelar",
       "actionFailed": "Algo deu errado. Tente novamente.",
-      "messageHeading": "Um recado da equipe"
+      "messageHeading": "Um recado da equipe",
+      "prepare": "Preparar",
+      "prepareLabel": "Preparar {title}"
     },
     "profileCompletion": {
       "complete": "Seu perfil está completo.",
@@ -1585,6 +1591,26 @@
       "answerLabel": "Da equipe",
       "expiredAskBody": "O prazo terminou. Você pode pedir um novo à equipe.",
       "sendFailed": "Não foi possível enviar. Tente novamente."
+    },
+    "interviewPrep": {
+      "back": "Voltar para sua candidatura",
+      "companyFallback": "a empresa",
+      "date": "Data e hora",
+      "duration": "Duração",
+      "format": "Formato",
+      "where": "Local",
+      "people": "Com",
+      "zone": "Os horários aparecem no seu fuso horário: {zone}",
+      "noLink": "O link da reunião ainda não está disponível.",
+      "moved": "Esta entrevista foi remarcada. Estes são a nova data e o novo horário.",
+      "whatToExpect": "O que esperar",
+      "states": {
+        "in_progress": "Esta entrevista está acontecendo agora.",
+        "past": "Esta entrevista já passou.",
+        "completed": "Esta entrevista foi concluída.",
+        "canceled": "Esta entrevista foi cancelada.",
+        "no_show": "Esta entrevista foi marcada como não realizada."
+      }
     }
   },
   "accessTwoFactor": {
@@ -3841,6 +3867,9 @@
       "title": "Notificações",
       "settings": "Escolha o que chega até você",
       "loading": "Carregando notificações"
+    },
+    "portalInterviewPrep": {
+      "title": "Preparação para a entrevista"
     }
   },
   "ui": {
@@ -12218,6 +12247,31 @@
           "disability": "Deficiência",
           "veteranStatus": "Condição de veterano"
         }
+      },
+      "accommodation": {
+        "heading": "Precisa de uma adaptação?",
+        "newTab": "(abre em uma nova guia)",
+        "settings": {
+          "title": "Contato para adaptações",
+          "description": "Onde os candidatos pedem uma adaptação. Aparece na página da entrevista e junto ao aviso de adaptações no formulário de candidatura.",
+          "hint": "A Harly apenas mostra isto. Não recebe pedidos nem guarda nada sobre eles. Deixe vazio para não mostrar nada.",
+          "text": "Texto para os candidatos",
+          "textPlaceholder": "Por exemplo: se você precisar de uma adaptação para a entrevista, fale com a gente.",
+          "channel": "Contato por",
+          "channels": {
+            "none": "Sem link",
+            "email": "E-mail",
+            "phone": "Telefone",
+            "url": "Página da web"
+          },
+          "values": {
+            "email": "Endereço de e-mail",
+            "phone": "Número de telefone",
+            "url": "Endereço da web (https)"
+          },
+          "saved": "Contato salvo",
+          "saveFailed": "Não foi possível salvar o contato. Tente novamente."
+        }
       }
     },
     "scheduling": {
@@ -18842,7 +18896,12 @@
     "compliance": {
       "actions": {
         "invalidSettings": "Verifique as configurações e tente novamente.",
-        "saveFailed": "Não foi possível salvar as configurações. Tente novamente."
+        "saveFailed": "Não foi possível salvar as configurações. Tente novamente.",
+        "accommodation": {
+          "email": "Informe um endereço de e-mail válido.",
+          "phone": "Informe um número de telefone apenas com dígitos, espaços e + ( ) . -",
+          "url": "Informe um endereço que comece com https://."
+        }
       }
     },
     "comms": {

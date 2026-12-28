@@ -17,6 +17,7 @@ import {
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { PortalShell } from "@/features/portal/PortalShellServer";
 import { asCandidateSees } from "@/features/portal/rejection-visibility";
+import { getAccommodationContact } from "@/features/compliance/data";
 import { ApplyForm } from "@/features/applications/ApplyForm";
 import { getPortalJobApplicationContext } from "@/features/applications/data";
 import { readApplyProfile } from "@/features/portal/apply";
@@ -220,6 +221,7 @@ export default async function JobDetailPage({ params }: PageProps) {
               companyName={context.workspaceName}
               selfIdForm={context.selfIdForm}
               notices={context.notices}
+              accommodationContact={await getAccommodationContact(session.workspaceId)}
               legalConfigured={context.applicationConfig.legalConfigured}
               consentCheckboxText={context.consentCheckboxText}
               legalPages={context.legalPages}

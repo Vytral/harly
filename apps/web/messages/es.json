@@ -882,6 +882,10 @@
           "interviewTypes": {
             "title": "Tipos de entrevista",
             "keywords": "plantilla de entrevista, programación, duración, panel, autoagenda"
+          },
+          "accommodationContact": {
+            "title": "Contacto para adaptaciones",
+            "keywords": "adaptación, ajustes, accesibilidad, discapacidad, contacto"
           }
         },
         "portal": {
@@ -1458,7 +1462,9 @@
       "rescheduleSend": "Enviar solicitud",
       "cancel": "Cancelar",
       "actionFailed": "Algo salió mal. Inténtalo de nuevo.",
-      "messageHeading": "Un mensaje del equipo"
+      "messageHeading": "Un mensaje del equipo",
+      "prepare": "Preparar",
+      "prepareLabel": "Preparar {title}"
     },
     "profileCompletion": {
       "complete": "Tu perfil está completo.",
@@ -1585,6 +1591,26 @@
       "answerLabel": "Del equipo",
       "expiredAskBody": "La fecha límite ha pasado. Puedes pedir una nueva al equipo.",
       "sendFailed": "No se ha podido enviar. Inténtalo de nuevo."
+    },
+    "interviewPrep": {
+      "back": "Volver a tu candidatura",
+      "companyFallback": "la empresa",
+      "date": "Fecha y hora",
+      "duration": "Duración",
+      "format": "Formato",
+      "where": "Lugar",
+      "people": "Con",
+      "zone": "Las horas se muestran en tu zona horaria: {zone}",
+      "noLink": "El enlace de la reunión todavía no está disponible.",
+      "moved": "Esta entrevista se ha movido. Estas son la nueva fecha y hora.",
+      "whatToExpect": "Qué esperar",
+      "states": {
+        "in_progress": "Esta entrevista está en curso.",
+        "past": "Esta entrevista ya ha pasado.",
+        "completed": "Esta entrevista ha finalizado.",
+        "canceled": "Esta entrevista se ha cancelado.",
+        "no_show": "Esta entrevista se marcó como no asistida."
+      }
     }
   },
   "accessTwoFactor": {
@@ -3841,6 +3867,9 @@
       "title": "Notificaciones",
       "settings": "Elige qué te llega",
       "loading": "Cargando notificaciones"
+    },
+    "portalInterviewPrep": {
+      "title": "Preparación de la entrevista"
     }
   },
   "ui": {
@@ -12218,6 +12247,31 @@
           "disability": "Discapacidad",
           "veteranStatus": "Condición de veterano"
         }
+      },
+      "accommodation": {
+        "heading": "¿Necesitas una adaptación?",
+        "newTab": "(se abre en una pestaña nueva)",
+        "settings": {
+          "title": "Contacto para adaptaciones",
+          "description": "Dónde pueden pedir una adaptación los candidatos. Se muestra en la página de su entrevista y junto al aviso de adaptaciones del formulario de candidatura.",
+          "hint": "Harly solo lo muestra. No recibe solicitudes ni guarda nada sobre ellas. Déjalo vacío para no mostrar nada.",
+          "text": "Texto para los candidatos",
+          "textPlaceholder": "Por ejemplo: si necesitas una adaptación para tu entrevista, contáctanos.",
+          "channel": "Contacto por",
+          "channels": {
+            "none": "Sin enlace",
+            "email": "Correo",
+            "phone": "Teléfono",
+            "url": "Página web"
+          },
+          "values": {
+            "email": "Dirección de correo",
+            "phone": "Número de teléfono",
+            "url": "Dirección web (https)"
+          },
+          "saved": "Contacto guardado",
+          "saveFailed": "No se pudo guardar el contacto. Inténtalo de nuevo."
+        }
       }
     },
     "scheduling": {
@@ -18842,7 +18896,12 @@
     "compliance": {
       "actions": {
         "invalidSettings": "Revisa la configuración e inténtalo de nuevo.",
-        "saveFailed": "No se pudo guardar la configuración. Inténtalo de nuevo."
+        "saveFailed": "No se pudo guardar la configuración. Inténtalo de nuevo.",
+        "accommodation": {
+          "email": "Introduce una dirección de correo válida.",
+          "phone": "Introduce un número de teléfono solo con cifras, espacios y + ( ) . -",
+          "url": "Introduce una dirección web que empiece por https://."
+        }
       }
     },
     "comms": {
