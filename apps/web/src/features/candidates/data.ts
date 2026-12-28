@@ -2536,10 +2536,10 @@ export async function permanentlyDeleteCandidate(
     ];
     const results = await Promise.all(cancellations);
     if (results.some((result) => !result)) {
+      const [, , zoomCancelled] = results;
       return {
         ok: false,
-        error:
-          t("cancelInterviewFailed"),
+        error: zoomCancelled ? t("cancelInterviewFailed") : t("cancelZoomFailed"),
       } as const;
     }
   }

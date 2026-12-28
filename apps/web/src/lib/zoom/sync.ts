@@ -22,8 +22,8 @@ async function persistZoomMeeting(
   workspaceId: string,
   interviewId: string,
   result: { id: number; join_url: string },
-): Promise<void> {
-  await db
+): Promise<boolean> {
+  const rows = await db
     .update(interviews)
     .set({
       meetLink: result.join_url,
@@ -35,7 +35,9 @@ async function persistZoomMeeting(
         eq(interviews.workspaceId, workspaceId),
         activeCandidateForInterview(workspaceId),
       ),
-    );
+    )
+    .returning({ id: interviews.id });
+  return rows.length > 0;
 }
 
 type SyncInterviewToZoomParams = {
@@ -82,7 +84,11 @@ export async function syncInterviewToZoom(params: SyncInterviewToZoomParams) {
       result = recovered;
     }
 
-    await persistZoomMeeting(params.workspaceId, params.interviewId, result);
+    if (!(await persistZoomMeeting(params.workspaceId, params.interviewId, result))) {
+      // The candidate or the interview went away meanwhile: nothing would ever cancel it.
+      await deleteMeeting(params.workspaceId, String(result.id));
+      return null;
+    }
 
     return { joinUrl: result.join_url, meetingId: String(result.id) };
   } catch (error) {
