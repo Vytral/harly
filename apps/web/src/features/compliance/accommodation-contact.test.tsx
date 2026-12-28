@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from "next-intl";
-import { createElement } from "react";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -8,9 +8,11 @@ import { accommodationHref, readAccommodationContact, type AccommodationContact 
 import { AccommodationContactNote } from "./AccommodationContactNote";
 import { HiringNotices } from "./HiringNotices";
 
-const html = (element: ReturnType<typeof createElement>) =>
+const html = (element: ReactNode) =>
   renderToStaticMarkup(
-    createElement(NextIntlClientProvider, { locale: "en", messages: en, timeZone: "UTC", children: element }),
+    <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+      {element}
+    </NextIntlClientProvider>,
   );
 
 describe("the accommodation contact", () => {
@@ -48,7 +50,7 @@ describe("the accommodation contact", () => {
   const link: AccommodationContact = { text: "Ask us", channel: "url", value: "https://example.test/a" };
 
   it("opens a web page without handing over the portal page", () => {
-    const markup = html(createElement(AccommodationContactNote, { contact: link }));
+    const markup = html(<AccommodationContactNote contact={link} />);
     expect(markup).toContain('rel="noopener noreferrer"');
     expect(markup).toContain('target="_blank"');
     expect(markup).not.toMatch(/<(input|textarea|form|button)/);
@@ -56,13 +58,13 @@ describe("the accommodation contact", () => {
 
   it("sits under the accommodation notice and leaves the notice as it was", () => {
     const notices = [{ kind: "accommodation" as const, text: "We accommodate." }];
-    const without = html(createElement(HiringNotices, { notices }));
-    const withContact = html(createElement(HiringNotices, { notices, accommodationContact: link }));
+    const without = html(<HiringNotices notices={notices} />);
+    const withContact = html(<HiringNotices notices={notices} accommodationContact={link} />);
     expect(without).not.toContain("Need an adjustment?");
     expect(withContact).toContain("Need an adjustment?");
     expect(withContact).toContain(without.slice(0, without.indexOf("</div></aside>")));
     expect(
-      html(createElement(HiringNotices, { notices: [{ kind: "privacy", text: "x" }], accommodationContact: link })),
+      html(<HiringNotices notices={[{ kind: "privacy", text: "x" }]} accommodationContact={link} />),
     ).not.toContain("Need an adjustment?");
   });
 });
