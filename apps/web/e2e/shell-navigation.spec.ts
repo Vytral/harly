@@ -289,7 +289,8 @@ test.describe("shell navigation", () => {
         }),
       );
       await owner(page);
-      await page.getByRole("button", { name: /^Notifications/ }).click();
+      // The count arrives after hydration: a click before it would be lost.
+      await page.getByRole("button", { name: /^Notifications \(\d+ unread\)/ }).click();
       await expect(page.getByRole("dialog").getByText("[name hidden] applied", { exact: true }).first()).toBeVisible();
       await expect(page.getByRole("dialog")).not.toContainText(name);
       await page.goto("/dashboard/notifications");
