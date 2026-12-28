@@ -15,6 +15,9 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **Compare up to four candidates of a job, criterion by criterion,** with the automatic verdicts apart from the interviewers' ratings. Record a decision with its reason and what was on screen; it moves nobody and sends nothing.
+- **Candidates can see how their application is reviewed and ask for a person to review it,** in the portal of jobs that show the AI notice. The request becomes a task for the owner of the application.
+- Evaluations show when a newer resume arrived after scoring. The score stays.
 - The notice to applicants about AI can be drafted from your settings, and every version is kept with its date. Review the text before turning it on: Harly does not state that it meets any law.
 - **Guided recipes for automations.** Ten ready to use, such as offering interview times or chasing feedback: answer two to four questions, read in one sentence what it will do, test it and ask for approval in the same dialog. A recipe that needs something you have not set up says what.
 - **Settings → Legal** lists released legal holds that still wait for a decision on retention, and the record of holds whose documents have since been erased, with who lifted them, when and why.
