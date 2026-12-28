@@ -42,11 +42,13 @@ export function ApplicationReceivedRecruiter({
       <Text className="text-[14px] leading-[1.5] font-inter text-fg-2 m-0 mb-4">
         {t.rich("applicationRecruiter.body", { candidate: candidateName, job: jobTitle, strong: (chunks) => <span className="text-fg font-semibold">{chunks}</span> })}
       </Text>
-      <Text className="text-[13px] leading-[1.5] tracking-[-0.039px] font-inter text-fg-3 m-0 mb-4">
-        <Link href={`mailto:${candidateEmail}`} className="text-fg-3 no-underline">
-          {candidateEmail}
-        </Link>
-      </Text>
+      {candidateEmail ? (
+        <Text className="text-[13px] leading-[1.5] tracking-[-0.039px] font-inter text-fg-3 m-0 mb-4">
+          <Link href={`mailto:${candidateEmail}`} className="text-fg-3 no-underline">
+            {candidateEmail}
+          </Link>
+        </Text>
+      ) : null}
       <Section className="mt-3">
         <Button
           href={dashboardUrl}

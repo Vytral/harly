@@ -209,6 +209,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Secondary grey text, the error red and avatar colours are darker (lighter in
   dark mode) so they are readable against every background.
 - Disconnecting an integration now asks first and says what stops working.
+- With review without names on, email sent to the team at once no longer names the candidate: new applications, interview notices and their calendar file, requests for other times and automation emails to a teammate.
 
 ### Fixed
 
