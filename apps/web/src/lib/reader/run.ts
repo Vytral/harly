@@ -25,7 +25,8 @@ const log = createLogger("file-reader");
 
 export const READER_LIMITS = {
   memoryBytes: 512 * 1024 * 1024,
-  timeMs: 15_000,
+  // The largest ordinary resumes tried take under half a second.
+  timeMs: 6_000,
   /** Files waiting for their turn; beyond this they are not read now. */
   waiting: 24,
   pollMs: 25,

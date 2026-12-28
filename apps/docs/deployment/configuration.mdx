@@ -193,7 +193,7 @@ override any value in `.env`.
 | `performance` | Free RAM 5 GB or more | 3072 MB | 1536 MB | 512 MB | 256 MB |
 
 PDF and Word files are read one at a time in a separate process inside the app
-container, which is stopped when it passes 512 MB or 15 seconds. The file is
+container, which is stopped when it passes 512 MB or 6 seconds. The file is
 then kept, but its text is not read.
 
 Override individual limits in `.env`:
