@@ -15,6 +15,7 @@ const ADDED_QUERY_PARAMETERS: Record<string, string[]> = {
 };
 
 const ADDED_OPERATIONS = new Set<string>([
+  "getCandidateSurveySummary",
   "getCandidateFileContent",
   "uploadCandidateFile",
   "getApplicationAnswers",

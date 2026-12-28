@@ -15,7 +15,7 @@ import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import {
   COMMAND_MENU_TRIGGER_ID,
   CommandMenu,
-} from "@/components/dashboard/CommandMenu";
+} from "@/components/dashboard/CommandMenuLoader";
 import { NotificationIsland } from "@/components/dashboard/NotificationIsland";
 import { NotificationsBell } from "@/components/dashboard/NotificationsBell";
 import { QuickCreateButton, canQuickCreate } from "@/components/dashboard/QuickCreateMenu";

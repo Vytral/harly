@@ -136,7 +136,7 @@ work:
 | `job-expiry` | 15 minutes (closes open jobs whose apply-until date has passed and notifies the hiring team) |
 | `retention-enforcement` | 1 minute |
 | `task-reminders` | 15 minutes (one in-app reminder per task and due date) |
-| `candidate-deletions` | 1 minute (also fills the activity date of candidates after an upgrade) |
+| `candidate-deletions` | 1 minute (also fills the activity date of candidates after an upgrade, and indexes their skills and employers for search) |
 | `candidate-reconciliation` | daily |
 | `mail-reconciliation` | 1 minute |
 | `scheduled-reports` | 1 minute |
@@ -144,7 +144,7 @@ work:
 
 | `team-digests` | 5 minutes (sends the team's [batched and digest email](/product/team-email)) |
 | `mailbox-sync` | 2 minutes |
-| `candidate-care` | 1 hour; warns about passed response dates, deletes old candidate links, expired application drafts and [job alerts](/product/career-page#job-alerts) left unconfirmed for 48 hours, and queues the weekly job alert emails (at most 200 subscriptions checked a run, about 33,000 a week) |
+| `candidate-care` | 1 hour; warns about passed response dates, deletes old candidate links, expired application drafts and [job alerts](/product/career-page#job-alerts) left unconfirmed for 48 hours, and queues the weekly job alert emails (at most 200 subscriptions checked a run, about 33,000 a week), sends talent consent reminders and due candidate surveys. A step that fails does not stop the others |
 | `imports` | 30 seconds; advances candidate imports for about 22 seconds, erases import credentials past 72 hours and staged import data a week after a run ends |
 | `demo-reset` | 2 hours, only when `DEMO_MODE=true` |
 
@@ -349,6 +349,10 @@ source credentials are erased and not restored, and email held for more than thr
 review it in the delivery log. Unfinished imports are cancelled and their staged data erased; run them again after
 upgrading, and nothing is added twice. Restoring a backup instead loses everything recorded since it was taken.
 
+Preparing also clears the index of skills and employers that candidate search uses, so that nothing of it outlives an
+erasure made on 0.6. After the upgrade back, the `candidate-deletions` job builds it again, up to 10,000 candidates a
+minute.
+
 What is set aside includes candidate data, in the database schema `harly_rollback`. 0.6 does not include it in data
 exports. Erasing or anonymising a candidate, or deleting a workspace, removes theirs; anything about a person is deleted
 after 180 days. If you will not return to 0.7, run `harly downgrade discard`, or on a managed database
@@ -357,6 +361,10 @@ after 180 days. If you will not return to 0.7, run `harly downgrade discard`, or
 Paused or job-filtered webhook endpoints are turned off while on 0.6, which would otherwise send them everything:
 events that happen meanwhile are not queued for them. An endpoint in the middle of a secret rotation signs with the old
 secret until you upgrade again.
+
+A legal hold released on 0.7 protects again on 0.6 for as long as its document exists: 0.6 does not anonymise or
+delete the people behind it. 0.6 also cannot delete a document that ever had a legal hold: deleting it, alone or with
+others, fails with an error and nothing is removed. Delete it after upgrading again.
 
 Interview booking links do not work on 0.6: the candidate gets a page not found. Interviews already booked through them
 stay as ordinary interviews, and invitation emails still in the queue are held with the rest. After upgrading again the

@@ -15,4 +15,6 @@ begin
        + (select count(*) from domain_event_outbox t where event_name = 'candidate.merged' and to_jsonb(t)::text ~ gone)
     into left_over;
   if left_over > 0 then raise exception '% rows about erased people are back', left_over; end if;
+  select count(*) into left_over from candidates where anonymized_at is not null and search_text is not null;
+  if left_over > 0 then raise exception '% anonymised people still have searchable text', left_over; end if;
 end $$;

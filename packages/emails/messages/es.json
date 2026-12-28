@@ -404,6 +404,10 @@
       "interview_calendar_unreadable": "No se puede leer el calendario",
       "update": "Novedad",
       "automation_team_notice": "Aviso de una automatización para el equipo",
+      "automation_failing": "Una automatización sigue fallando",
+      "automation_needs_reconciliation": "Hay que revisar una ejecución de una automatización",
+      "automation_approval_requested": "Una automatización espera tu aprobación",
+      "automation_approval_expiring": "Una aprobación de automatización vence pronto",
       "integration_needs_reconnect": "Una integración necesita atención",
       "candidate_request": "Ha preguntado por su oferta"
     }
@@ -451,6 +455,30 @@
       "body": "Se han abierto en {company} desde tu última alerta.",
       "manage": "Cambiar preferencias o darte de baja",
       "more": "{count, plural, one {Y # vacante nueva más} other {Y # vacantes nuevas más}}"
+    }
+  },
+  "candidateCare": {
+    "consentConfirmed": {
+      "subject": "{company} te tendrá en cuenta",
+      "heading": "Te tendremos en cuenta",
+      "body": "Aceptaste que {company} conserve tu perfil y te contacte sobre otros puestos hasta el {date}.",
+      "button": "Retirar mi permiso",
+      "note": "No tienes que hacer nada más. El botón está aquí por si cambias de opinión."
+    },
+    "consentReminder": {
+      "subject": "¿Quieres que {company} conserve tu perfil?",
+      "heading": "Tu permiso está por terminar",
+      "body": "Termina el {date}. Renuévalo si quieres que {company} siga contactándote sobre otros puestos.",
+      "button": "Renovar",
+      "withdraw": "Prefiero retirarlo ahora",
+      "note": "Si no haces nada, termina en esa fecha."
+    },
+    "survey": {
+      "subject": "¿Cómo fue tu candidatura en {company}?",
+      "heading": "Tres preguntas cortas",
+      "body": "A {company} le gustaría saber cómo viviste el proceso. Tus respuestas no se vinculan a tu nombre.",
+      "button": "Responder",
+      "note": "Responder es opcional. Este es el único correo sobre esto."
     }
   }
 }

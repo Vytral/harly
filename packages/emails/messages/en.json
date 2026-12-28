@@ -404,6 +404,10 @@
       "interview_calendar_unreadable": "Calendar feed cannot be read",
       "update": "Update",
       "automation_team_notice": "A notice from an automation",
+      "automation_failing": "An automation keeps failing",
+      "automation_needs_reconciliation": "An automation run needs checking",
+      "automation_approval_requested": "An automation is waiting for your approval",
+      "automation_approval_expiring": "An automation approval expires soon",
       "integration_needs_reconnect": "An integration needs attention",
       "candidate_request": "Asked about their offer"
     }
@@ -451,6 +455,30 @@
       "body": "These opened at {company} since your last alert.",
       "manage": "Change preferences or unsubscribe",
       "more": "{count, plural, one {And # more new role} other {And # more new roles}}"
+    }
+  },
+  "candidateCare": {
+    "consentConfirmed": {
+      "subject": "{company} will keep you in mind",
+      "heading": "We will keep you in mind",
+      "body": "You agreed that {company} keeps your profile and contacts you about other roles until {date}.",
+      "button": "Withdraw my consent",
+      "note": "Nothing else to do. The button is here if you change your mind."
+    },
+    "consentReminder": {
+      "subject": "Should {company} keep your profile?",
+      "heading": "Your consent is about to end",
+      "body": "It ends on {date}. Renew it if you want {company} to keep contacting you about other roles.",
+      "button": "Renew",
+      "withdraw": "Withdraw now instead",
+      "note": "If you do nothing, it ends on that date."
+    },
+    "survey": {
+      "subject": "How did your application with {company} go?",
+      "heading": "Three short questions",
+      "body": "{company} would like to know how the process felt. Your answers are not linked to your name.",
+      "button": "Answer",
+      "note": "Answering is optional. This is the only email about it."
     }
   }
 }

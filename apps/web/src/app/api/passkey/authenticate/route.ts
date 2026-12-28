@@ -6,6 +6,7 @@ import {
 import { eq, and } from "drizzle-orm";
 import { db, member, passkeys } from "@harly/db";
 import { auth } from "@/lib/auth";
+import { refuseBlockedSession } from "@/server/security/refuse-blocked-session";
 import { createLogger } from "@/lib/logger";
 import { RP_ID, ORIGIN, storeChallenge, consumeChallenge } from "@/lib/passkey";
 import { issueReauthToken } from "@/server/security/reauth";
@@ -18,6 +19,8 @@ export async function GET(req: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const refusal = await refuseBlockedSession(session, req.headers);
+  if (refusal) return refusal;
 
   const userPasskeys = await db
     .select({ credentialId: passkeys.credentialId, transports: passkeys.transports })
@@ -50,6 +53,8 @@ export async function POST(req: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const refusal = await refuseBlockedSession(session, req.headers);
+  if (refusal) return refusal;
 
   const body = await req.json();
   const { challengeId, ...authenticationResponse } = body;

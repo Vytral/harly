@@ -17,6 +17,7 @@ const SOURCE = path.resolve(__dirname, "../..");
 const FORWARDED: Record<string, string> = {
   "server/notify/inbox.ts: event": "WEBHOOK_EVENTS",
   "features/offers/notify.ts: input.type": "callers of notifyOfferFollowers",
+  "features/automations/runtime/health.ts: input.type": "the four automation notices of that file; notify() refuses an unregistered one",
 };
 
 type Found = { file: string; value: string; dynamic: boolean };

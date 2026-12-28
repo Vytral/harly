@@ -1,5 +1,7 @@
 import "server-only";
 
+import { resumeChangedSince } from "@/features/evaluations/resume-changed";
+import { MATERIAL_CHANGED } from "@/lib/evaluation/score-facts";
 import { WITHDRAW_REASONS } from "@/features/portal/withdraw-reasons";
 import { portalMessagesEnabled } from "@/features/candidate-messages/portal-thread";
 import { readVerdictStatus, type Recommendation, type VerdictStatus } from "@/lib/evaluation/projection";
@@ -117,13 +119,15 @@ import { getWorkspaceCalConfig } from "@/lib/cal/config";
 import { cancelCalBooking } from "@/lib/cal/client";
 import { getWorkspaceEsignConfig } from "@/lib/esign/config";
 import { archiveSubmissionIdempotent } from "@/lib/esign/client";
-import { storage } from "@/lib/storage";
+import { eraseStoredFiles } from "@/lib/storage-erase";
 import { workspaceStorageKeyFromUrl } from "./lifecycle/storage-key";
 
 export { workspaceStorageKeyFromUrl };
 import { addressesWithOwn, candidateDocumentIds } from "./lifecycle/context";
 import { eraseDomains, eraseStorageKeys } from "./lifecycle/registry";
-import { findCandidatePayloads } from "./retention-copies";
+import { detachLiftedHolds, redactHoldRecords } from "./retention-holds";
+import { holdBlocks } from "./retention-rules";
+import { findCandidatePayloads, personOf } from "./retention-copies";
 import { CandidateBusyError } from "./retention-team-text";
 
 export type CandidateApplicationStatus =
@@ -276,6 +280,10 @@ export type CandidateAiEvaluationItem = {
   detail?: EvaluationDetail;
   confidence: number | null;
   requiresHumanReview: boolean;
+  /** The score was retired: the records it was scored on have since been merged. */
+  materialChanged: boolean;
+  /** A newer resume arrived after this was scored. */
+  resumeChanged: boolean;
   provider: string;
   modelId: string;
   score: number | null;
@@ -1273,6 +1281,7 @@ export async function getCandidateProfile(candidateId: string) {
       evidenceCoverage: aiEvaluations.evidenceCoverage,
       confidence: aiEvaluations.confidence,
       requiresHumanReview: aiEvaluations.requiresHumanReview,
+      evaluationStatus: aiEvaluations.evaluationStatus,
       provider: aiEvaluations.provider,
       modelId: aiEvaluations.modelId,
       score: aiEvaluations.score,
@@ -1307,9 +1316,10 @@ export async function getCandidateProfile(candidateId: string) {
   const shownEvaluationIds = aiEvaluationRows
     .map((row) => row.applicationId)
     .filter((id) => inProfileScope(id) && !hiddenEvaluations.has(id));
-  const [scoreFacts, evaluationDetails] = await Promise.all([
+  const [scoreFacts, evaluationDetails, newerResume] = await Promise.all([
     loadScoreFacts(workspace.id, shownEvaluationIds),
     loadEvaluationDetails(workspace.id, shownEvaluationIds, actor),
+    resumeChangedSince(workspace.id, shownEvaluationIds),
   ]);
 
   const tagRows = await db
@@ -1645,6 +1655,16 @@ export async function getCandidateProfile(candidateId: string) {
         id: event.id,
         type: event.type,
         label: tl("emailChanged"),
+        actorName: event.actorName,
+        createdAt: event.createdAt,
+      };
+    }
+
+    if (event.type === "application.human_review_requested") {
+      return {
+        id: event.id,
+        type: event.type,
+        label: tl("humanReviewRequested"),
         actorName: event.actorName,
         createdAt: event.createdAt,
       };
@@ -2077,6 +2097,8 @@ export async function getCandidateProfile(candidateId: string) {
       detail: evaluationDetails.get(row.applicationId),
       confidence: row.confidence,
       requiresHumanReview: row.requiresHumanReview,
+      materialChanged: row.evaluationStatus === MATERIAL_CHANGED,
+      resumeChanged: newerResume.has(row.applicationId),
       provider: row.provider,
       modelId: row.modelId,
       score: row.score,
@@ -2326,6 +2348,27 @@ export async function restoreCandidate(
   return { ok: true } as const;
 }
 
+/** Whether a legal hold still protects any of these documents. */
+async function blockedByHold(
+  executor: Pick<typeof db, "select">,
+  workspaceId: string,
+  documentIds: string[],
+): Promise<boolean> {
+  if (documentIds.length === 0) return false;
+  const [held] = await executor
+    .select({ id: documentLegalHolds.id })
+    .from(documentLegalHolds)
+    .where(
+      and(
+        eq(documentLegalHolds.workspaceId, workspaceId),
+        inArray(documentLegalHolds.documentId, documentIds),
+        holdBlocks('"document_legal_holds"'),
+      ),
+    )
+    .limit(1);
+  return Boolean(held);
+}
+
 /** Permanently delete a trashed candidate and all related records (cascade). */
 export async function permanentlyDeleteCandidate(
   candidateId: string,
@@ -2428,15 +2471,7 @@ export async function permanentlyDeleteCandidate(
           )
       : [];
 
-  const [heldDocument] =
-    uniqueDocumentIds.length > 0
-      ? await db
-          .select({ id: documentLegalHolds.id })
-          .from(documentLegalHolds)
-          .where(inArray(documentLegalHolds.documentId, uniqueDocumentIds))
-          .limit(1)
-      : [];
-  if (heldDocument) {
+  if (await blockedByHold(db, workspace.id, uniqueDocumentIds)) {
     return {
       ok: false,
       error: t("legalHoldBlocksErase"),
@@ -2549,21 +2584,11 @@ export async function permanentlyDeleteCandidate(
     }
   }
 
-  // Files last of what cannot be undone: everything that can still refuse the
-  // deletion has been asked, so a refusal never leaves a person without them.
-  const storageResults = await Promise.allSettled(
-    [...storageKeys].map((key) => storage.delete(key)),
-  );
-  if (storageResults.some((result) => result.status === "rejected")) {
-    return {
-      ok: false,
-      error: t("eraseStorageFailed"),
-    } as const;
-  }
-
   const payloads = (await findCandidatePayloads([ref])).get(candidateId)!;
 
   const now = new Date();
+  let held = false;
+  let storageFailed = false;
   const purge = db.transaction(async (tx) => {
     const trashed = and(
       eq(candidates.id, candidateId),
@@ -2573,13 +2598,32 @@ export async function permanentlyDeleteCandidate(
     // Restored or deleted since the checks above: leave everything as it is.
     const [locked] = await tx.select({ id: candidates.id }).from(candidates).where(trashed).for("update");
     if (!locked) return [];
+    // Placing a hold takes the same lock, so one placed since the check above is seen here.
+    const documentIds = await candidateDocumentIds(tx, ref, applicationIds);
+    if (await blockedByHold(tx, workspace.id, documentIds)) {
+      held = true;
+      return [];
+    }
+    await redactHoldRecords(tx, workspace.id, documentIds, await personOf(tx, ref, [candidateId]));
+    await detachLiftedHolds(tx, workspace.id, documentIds);
     await eraseDomains(tx, ref, payloads, { processedBy, now });
-    return tx.delete(candidates).where(trashed).returning({ id: candidates.id });
+    const rows = await tx.delete(candidates).where(trashed).returning({ id: candidates.id });
+    // Files last of what cannot be undone: everything that can still refuse the
+    // deletion has been asked, so a refusal never leaves a person without them.
+    if (!(await eraseStoredFiles([...storageKeys]))) {
+      storageFailed = true;
+      // Rolls the rows back, so the deletion can be retried.
+      tx.rollback();
+    }
+    return rows;
   });
   const [deleted] = await purge.catch((error: unknown) => {
     if (error instanceof CandidateBusyError) return [null];
+    if (storageFailed) return [];
     throw error;
   });
+  if (storageFailed) return { ok: false, error: t("eraseStorageFailed") } as const;
+  if (held) return { ok: false, error: t("legalHoldBlocksErase"), legalHold: true } as const;
   if (deleted === null) return { ok: false, error: t("eraseBusy") } as const;
 
   if (deleted) {

@@ -52,3 +52,16 @@ export function openPortalAccess() {
       ?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, 150);
 }
+
+/** The field a new note is written in: it lives on the Activity tab. */
+export const NOTE_FIELD_ID = "candidate-note-field";
+
+/** Switch to the notes and put the cursor in an empty note. Writes nothing. */
+export function openNote() {
+  writeProfileTab("activity");
+  window.setTimeout(() => {
+    const field = document.getElementById(NOTE_FIELD_ID);
+    field?.scrollIntoView({ behavior: "smooth", block: "center" });
+    field?.focus({ preventScroll: true });
+  }, 150);
+}

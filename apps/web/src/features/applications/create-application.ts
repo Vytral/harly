@@ -32,6 +32,7 @@ import { isJobOpenForApplications } from "@/features/jobs/visibility";
 import { normalizeJobApplicationConfig } from "@/features/jobs/config";
 import { lockApplicationPipelineOrder } from "@/features/applications/pipeline-order";
 import { resolveEntryStage } from "@/features/pipeline/stage-resolver";
+import { rewriteSearchText } from "@/features/search/search-text";
 import {
   verifyResumeUpload,
   type VerifiedResumeUpload,
@@ -55,6 +56,7 @@ import {
 } from "@/server/events/emit";
 import { emitWebhookEvent } from "@/server/webhooks/emit";
 import { resolveDefaultApplicationOwner } from "./default-owner";
+import { keepAlive } from "@harly/db/background";
 
 /**
  * The one way an application comes into existence. The hosted form, the public
@@ -299,7 +301,7 @@ function runAfterResponse(work: () => Promise<void>) {
     after(guarded);
   } catch {
     // No request scope (a script or a test): run it detached.
-    void guarded();
+    keepAlive(guarded(), "application follow-up");
   }
 }
 
@@ -875,6 +877,7 @@ async function writeBackToProfile(
     .update(candidates)
     .set({ ...next, updatedAt: new Date() })
     .where(and(eq(candidates.id, candidate.id), eq(candidates.workspaceId, candidate.workspaceId)));
+  if (next.experienceEntries) await rewriteSearchText(tx, candidate.workspaceId, [candidate.id]);
 }
 
 /**

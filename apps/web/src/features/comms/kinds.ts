@@ -189,8 +189,9 @@ export const NOTIFICATION_KINDS = {
       "offer.approval_requested",
       "offer.approval_approved",
       "offer.approval_rejected",
+      "automation.approval_requested",
+      "automation.approval_expiring",
     ],
-    planned: ["automation.approval_requested", "automation.approval_expiring"],
   }),
   documents_offers: kind({
     category: "documents_offers",
@@ -225,8 +226,6 @@ export const NOTIFICATION_KINDS = {
       "ai_budget_threshold",
       "integration.needs_reconnect",
       "webhook.paused",
-    ],
-    planned: [
       "automation.failing",
     ],
     inAppLocked: true,
@@ -235,11 +234,10 @@ export const NOTIFICATION_KINDS = {
   operations: kind({
     category: "delivery_privacy",
     audience: "explicit",
-    types: ["bulk.completed", "bulk.stopped", "import.finished"],
+    types: ["bulk.completed", "bulk.stopped", "import.finished", "automation.needs_reconciliation"],
     planned: [
       "evaluation_run_finished",
       "import.ready_to_review",
-      "automation.needs_reconciliation",
     ],
   }),
   /** "Notify the team" steps: a notice to the people the workflow names. */

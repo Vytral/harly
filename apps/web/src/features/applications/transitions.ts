@@ -25,6 +25,7 @@ import {
   type JobStage,
 } from "@harly/db";
 
+import { noteOutcomeForSurvey } from "@/features/survey/service";
 import {
   decideMany,
   type CandidateChoice,
@@ -759,6 +760,10 @@ async function applyToApplication(
     )
     .returning();
   if (!updated) throw new ConcurrencyConflictError();
+  // A sibling withdrawn because another application was hired is not an end of theirs.
+  if (statusChanged && !sibling) {
+    await noteOutcomeForSurvey(tx, ctx.workspaceId, application.id, nextStatus);
+  }
 
   // A scheduled stage email announces the stage being left: the next change
   // replaces it, so coming back later cannot send it after all.

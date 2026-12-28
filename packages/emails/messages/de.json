@@ -404,6 +404,10 @@
       "interview_calendar_unreadable": "Kalender-Feed nicht lesbar",
       "update": "Neuigkeit",
       "automation_team_notice": "Mitteilung einer Automatisierung",
+      "automation_failing": "Eine Automatisierung schlägt immer wieder fehl",
+      "automation_needs_reconciliation": "Ein Lauf einer Automatisierung muss geprüft werden",
+      "automation_approval_requested": "Eine Automatisierung wartet auf deine Freigabe",
+      "automation_approval_expiring": "Eine Freigabe einer Automatisierung läuft bald ab",
       "integration_needs_reconnect": "Eine Integration braucht Aufmerksamkeit",
       "candidate_request": "Anfrage zum Angebot"
     }
@@ -451,6 +455,30 @@
       "body": "Diese sind seit deiner letzten Benachrichtigung bei {company} dazugekommen.",
       "manage": "Einstellungen ändern oder abmelden",
       "more": "{count, plural, one {Und # weitere neue Stelle} other {Und # weitere neue Stellen}}"
+    }
+  },
+  "candidateCare": {
+    "consentConfirmed": {
+      "subject": "{company} behält dich im Blick",
+      "heading": "Wir behalten dich im Blick",
+      "body": "Du hast zugestimmt, dass {company} dein Profil bis zum {date} behält und dich zu anderen Stellen kontaktiert.",
+      "button": "Meine Einwilligung widerrufen",
+      "note": "Du musst nichts weiter tun. Der Knopf ist da, falls du es dir anders überlegst."
+    },
+    "consentReminder": {
+      "subject": "Soll {company} dein Profil behalten?",
+      "heading": "Deine Einwilligung läuft bald aus",
+      "body": "Die Einwilligung endet am {date}. Verlängere sie, wenn {company} dich weiter zu anderen Stellen kontaktieren soll.",
+      "button": "Verlängern",
+      "withdraw": "Stattdessen jetzt widerrufen",
+      "note": "Wenn du nichts tust, endet sie an diesem Datum."
+    },
+    "survey": {
+      "subject": "Wie lief deine Bewerbung bei {company}?",
+      "heading": "Drei kurze Fragen",
+      "body": "{company} möchte wissen, wie du den Ablauf erlebt hast. Deine Antworten werden nicht mit deinem Namen verknüpft.",
+      "button": "Antworten",
+      "note": "Die Antwort ist freiwillig. Dies ist die einzige E-Mail dazu."
     }
   }
 }

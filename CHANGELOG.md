@@ -15,6 +15,23 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- **Compare up to four candidates of a job, criterion by criterion,** with the automatic verdicts apart from the interviewers' ratings. Record a decision with its reason and what was on screen; it moves nobody and sends nothing.
+- **Candidates can see how their application is reviewed and ask for a person to review it,** in the portal of jobs that show the AI notice. The request becomes a task for the owner of the application.
+- Evaluations show when a newer resume arrived after scoring. The score stays.
+- **Keep me in mind.** Set a consent duration in **Settings → Legal** and candidates can agree to be contacted about later roles, renew or withdraw, in the portal or from an emailed link. While a consent is valid, automatic retention does not anonymize the person. Off until you set it.
+- **Candidate survey**, off by default: three questions after an application ends, answers kept apart from any person, shown in Reports and `GET /api/v1/candidate-survey/summary` only for finished months and in groups of at least five.
+- When an application ends, the portal shows other open roles, job alerts and a way to delete one's data.
+- The notice to applicants about AI can be drafted from your settings, and every version is kept with its date. Review the text before turning it on: Harly does not state that it meets any law.
+- **Guided recipes for automations.** Ten ready to use, such as offering interview times or chasing feedback: answer two to four questions, read in one sentence what it will do, test it and ask for approval in the same dialog. A recipe that needs something you have not set up says what.
+- **Settings → Legal** lists released legal holds that still wait for a decision on retention, and the record of holds whose documents have since been erased, with who lifted them, when and why.
+- **Duplicate, export and import automations.** The file holds no record ids, addresses or secrets. Importing always creates a draft, after you choose its stages, people and templates; it cannot be published while something is missing.
+- Compare two versions of an automation, or the draft with what is published, step by step.
+- **Search finds people by more than their name.** ⌘K and the candidate list also match tags, notes, skills, employers and job titles, and ⌘K says why each person matched.
+- Act on a search result without opening it: email, note, schedule, follow-up, move, owner, talent pool or assign to a job. Saved views open from ⌘K too.
+- **Automations tell you when they need somebody.** One notice when runs keep failing, one for a run whose outcome is unknown, and notices to approvers when a step waits for them and before it expires.
+- **Approvers no longer need permission to manage automations.** Anyone listed on an approval step who can open the record decides it under `/dashboard/approvals`.
+- **Change who an automation runs as,** with a warning when that member has left, is suspended or can no longer do its steps. Also in MCP (`automations_transfer_owner`).
+- The limits of each automation can be edited in the builder under **Advanced**.
 - **Testing an automation shows what each step would do and why,** for the draft or the published version, with a past event, a candidate or sample data: conditions one by one, dates, recipients and the text. A test sends, changes and spends nothing, and never calls the AI.
 - **"Why didn't it run?"** explains, for one candidate, why an automation did not start, and says so when the reason can no longer be known. It opens from the builder, the activity and the candidate's page.
 - **A way out when a disconnected provider blocks a permanent deletion.** The trash lists the meetings and events that remain, and whoever may delete the candidate can confirm that they removed them by hand. It is recorded in the audit log. A provider that is still connected has to remove them itself.
@@ -111,6 +128,15 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- The starting text for a rejection email no longer promises to keep the candidate's profile on file. Templates you saved are unchanged.
+- Merging two candidates retires the scores that no longer match the combined profile or resume. The earlier score stays in the history, and "Rate missing or outdated" includes them.
+- Recipes replace the starter templates of automations. Automations you already created are not changed.
+- The import preview of an automation shows its run limits, and conditions read by the name of their field.
+- **Lifting a legal hold lets the retention policy apply again.** Before confirming, Harly shows what would be erased or anonymized and when, and nothing happens during the next 24 hours, so it can be undone. Holds released before this version keep protecting the person until somebody confirms them in Settings → Legal.
+- **New database indexes** speed up boards, moves, the applications API, automation activity, notifications and search by location, phone or headline. The upgrade builds them in one step: with 200,000 candidates it took about 2 seconds, during which new applications wait.
+- The `candidate-deletions` job also prepares skills and employers for search, about 10,000 candidates a minute after upgrading. If you call the jobs with your own scheduler, keep it running.
+- Publishing a change to an automation that runs as another member is refused unless the author, the approver or the publisher can do what its steps do. Before, the change took that member's permissions whoever wrote it.
+- A suspended member, or one whose role cannot open the record, can no longer decide an approval.
 - **On phones, the main sections are in a bar at the bottom of the screen.** More holds Reports, the career page, templates, automations, documents and Settings, by permission. On tablets, Settings is in the header.
 - The dashboard appears without waiting for counts and notifications, and they never hold up a page.
 - Events skipped because automations were paused or had not started listening are recorded with their reason.
@@ -170,8 +196,14 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- Slow or unresponsive file storage can no longer keep a deletion or an anonymization waiting indefinitely.
+- The version history of an automation can be reached again, in the Versions tab of the builder.
+- Pressing Enter after changing a search opens the first result, not an item of the previous search.
+- Two people approving the same step at once no longer lose one of the votes, and the first of several required approvals is no longer answered with an error.
+- **Cloudflare Workers:** in-app notices and their emails, chat and calendar posts and automation triggers are no longer lost when they are still running as the page or API answer is sent.
 - Printing a page, such as an interview kit, leaves out the menus, and pages in dark mode print light.
 - Messages, save bars and bulk action bars no longer cover the navigation on phones.
+- **Members with an authenticator app can sign in with their password.** The sign-in page now asks for the code, or one of the backup codes. Earlier versions did not, so the sign-in could not be finished.
 - **Restoring a candidate cancels a permanent deletion that had not finished.** Before, moving the same person to the trash again could erase them without anybody asking.
 - Calls to Microsoft Teams, Google and Cal.com end after 10 seconds, and a meeting or booking that no longer exists does not block a deletion or mark the connection as failing.
 - Removing every guest of an interview clears the guest list in Google Calendar.
@@ -216,6 +248,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Candidate links are single-use, expire and are stored hashed. Turn off click tracking in your email provider, and limit who can read proxy logs that record addresses.
 - Import credentials are stored encrypted for at most 72 hours and erased as soon as they are not needed.
 - Failed automation steps no longer store query values or email addresses in their error text.
+- Workspace security settings are enforced more consistently for signed-in members, including on downloads, data requests and workspace administration. Update as soon as possible.
+- The AI assistant handles the content of messages more strictly.
 
 ## [0.6.5] - 2026-12-28
 

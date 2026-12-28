@@ -17,6 +17,7 @@ import { hiringTeamContracts } from "./hiring-team";
 import { rejectionReasonsContracts } from "./rejection-reasons";
 import { candidateEmailContracts } from "./candidate-email";
 import { teamNoticeContracts } from "./team-notice";
+import { candidateSurveyContracts } from "./candidate-survey";
 import type { RouteDefinition } from "./types";
 
 export const apiContracts: RouteDefinition[] = [
@@ -39,4 +40,5 @@ export const apiContracts: RouteDefinition[] = [
   ...rejectionReasonsContracts,
   ...candidateEmailContracts,
   ...teamNoticeContracts,
+  ...candidateSurveyContracts,
 ];

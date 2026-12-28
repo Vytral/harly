@@ -18,6 +18,8 @@ vi.mock("@/features/portal/PortalOfferSignCard", () => ({ PortalOfferSignCard: (
 vi.mock("@/features/portal/PortalInterviewItem", () => ({ PortalInterviewItem: () => <i data-part="interview" /> }));
 vi.mock("@/features/portal/PortalActivityTimeline", () => ({ PortalActivityTimeline: () => <i data-part="activity" /> }));
 vi.mock("@/features/portal/PortalStageProgress", () => ({ PortalStageProgress: () => <i data-part="progress" /> }));
+vi.mock("@/features/portal/human-review", () => ({ loadReviewPanel: async () => null }));
+vi.mock("@/features/portal/PortalReview", () => ({ PortalReviewRequest: () => null }));
 vi.mock("next/link", () => ({ default: () => null }));
 
 import type { CandidateVisible } from "@/features/portal/rejection-visibility";

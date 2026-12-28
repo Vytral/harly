@@ -4,6 +4,8 @@ import { and, inArray, sql, type AnyColumn, type SQL } from "drizzle-orm";
 
 import { candidates, db, talentConsents } from "@harly/db";
 
+import { consentIsLive } from "@/features/candidates/retention-rules";
+
 import type { PoolConsent } from "./url-filters";
 
 const theirs = (workspaceId: string, candidateId: AnyColumn) =>
@@ -13,7 +15,7 @@ const asked = (workspaceId: string, candidateId: AnyColumn) =>
   sql`exists (select 1 from ${talentConsents} where ${theirs(workspaceId, candidateId)})`;
 
 const current = (workspaceId: string, candidateId: AnyColumn) =>
-  sql`exists (select 1 from ${talentConsents} where ${theirs(workspaceId, candidateId)} and ${talentConsents.withdrawnAt} is null and ${talentConsents.supersededAt} is null and ${talentConsents.expiresAt} > now())`;
+  sql`exists (select 1 from ${talentConsents} where ${theirs(workspaceId, candidateId)} and ${consentIsLive('"talent_consents"')})`;
 
 export function consentSql(workspaceId: string, candidateId: AnyColumn, state: PoolConsent): SQL {
   if (state === "live") return current(workspaceId, candidateId);

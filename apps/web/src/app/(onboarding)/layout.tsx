@@ -15,6 +15,8 @@ export default async function OnboardingLayout({
 }) {
   const context = await getWorkspaceContextOrNull({
     fallbackToFirstOrganization: true,
+    // Name and logo only.
+    enforcePolicy: false,
   });
   const logo = context?.organization.logo;
   const orgName = context?.organization.name;
