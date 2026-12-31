@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserOrigin } from "@/lib/date-hydration";
 import { StatusRowSlot } from "@/features/integrations/ui/StatusRowSlot";
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { providerStatusLabel, providerStatusTone } from "@/features/integrations/health/connection-label";
@@ -233,6 +234,7 @@ export function OutlookConnectPanel({
 }
 
 function OutlookCredentialsForm({ onSaved }: { onSaved: () => void }) {
+  const origin = useBrowserOrigin();
   const t = useTranslations("features.workspaces.outlookConnectPanel");
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
@@ -256,10 +258,7 @@ function OutlookCredentialsForm({ onSaved }: { onSaved: () => void }) {
     });
   }
 
-  const redirectUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/api/integrations/outlook/callback`
-      : "";
+  const redirectUrl = origin ? `${origin}/api/integrations/outlook/callback` : "";
 
   return (
     <Card className="p-6">

@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { cn } from "@/lib/utils";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 export type TimelineTone = "neutral" | "success" | "warning" | "danger" | "signal";
 
@@ -62,6 +63,7 @@ export function Timeline({
   loading = false,
   headingLevel = 3,
 }: TimelineProps) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("ui.timeline");
   const locale = useLocale();
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
@@ -69,8 +71,8 @@ export function Timeline({
 
   if (items.length === 0 && !loading) return <>{empty}</>;
 
-  const absolute = mounted ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }) : null;
-  const day = mounted ? new Intl.DateTimeFormat(locale, { dateStyle: "full" }) : null;
+  const absolute = mounted ? new Intl.DateTimeFormat(locale, { timeZone: viewerZone, dateStyle: "medium", timeStyle: "short" }) : null;
+  const day = mounted ? new Intl.DateTimeFormat(locale, { timeZone: viewerZone, dateStyle: "full" }) : null;
   const dayKey = (at: string) => (mounted ? new Date(at).toDateString() : at.slice(0, 10));
   const Heading = `h${headingLevel}` as "h2" | "h3" | "h4";
 

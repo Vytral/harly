@@ -4,7 +4,7 @@ import { DecisionNoteField, useRecordDecisionNote } from "@/features/evaluations
 import { SidePanel, SidePanelClose } from "@/components/ui/side-panel";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Search } from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
 
@@ -56,6 +56,7 @@ export function OfferDrawer({
   /** Who the offer is for; accepted for callers that pass it. */
   subject?: { name: string; avatarUrl?: string | null; stageName?: string | null };
 }) {
+  const locale = useLocale();
   const t = useTranslations("features.offers.offerDrawer");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -322,7 +323,7 @@ export function OfferDrawer({
               {t("salaryRangeHint", {
                 range: [defaults.salaryRange.min, defaults.salaryRange.max]
                   .filter((value) => value !== null)
-                  .map((value) => new Intl.NumberFormat().format(value as number))
+                  .map((value) => new Intl.NumberFormat(locale).format(value as number))
                   .join(" – "),
               })}
             </p>

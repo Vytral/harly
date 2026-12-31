@@ -21,6 +21,7 @@ import {
   FileTextIcon,
   XCircleIcon,
 } from "@/components/ui/icons/phosphor";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 type PortalOffer = {
   id: string;
@@ -64,6 +65,7 @@ export function PortalOfferSignCard({
   signedPending,
   requests = null,
 }: Props) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("portal.offer");
   const tRequests = useTranslations("portal.offerRequests");
   const locale = useLocale();
@@ -78,7 +80,7 @@ export function PortalOfferSignCard({
   const awaitingProvider = offer.status === "sent" && verification !== "idle";
   const canSign = offer.signing !== "none";
   const comp = formatOfferComp(offer, locale);
-  const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "long" });
+  const dateFormat = new Intl.DateTimeFormat(locale, { timeZone: viewerZone, dateStyle: "long" });
   const terms = [
     ...(comp ? [{ label: t("termCompensation"), value: comp }] : []),
     ...(offer.equity ? [{ label: t("termEquity"), value: offer.equity }] : []),

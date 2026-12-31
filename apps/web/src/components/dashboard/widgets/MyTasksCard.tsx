@@ -80,7 +80,7 @@ export function MyTasksCard({
         {items.length > 0 ? (
           <ul className="flex-1 flex flex-col gap-0.5">
             {items.map((task) => {
-              const due = !task.dueDate ? null : task.dueState === "overdue" ? t("overdue") : task.dueState === "today" ? t("dueToday") : t("dueDate", { date: new Date(task.dueDate).toLocaleDateString(locale, { month: "short", day: "numeric" }) });
+              const due = !task.dueDate ? null : task.dueState === "overdue" ? t("overdue") : task.dueState === "today" ? t("dueToday") : t("dueDate", { date: new Date(task.dueDate).toLocaleDateString(locale, { timeZone: "UTC", month: "short", day: "numeric" }) });
               return (
                 <li
                   key={task.id}

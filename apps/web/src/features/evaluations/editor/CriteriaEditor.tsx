@@ -34,6 +34,7 @@ import { blankItem, toInput, toItem, weightShares, type EditorItem } from "./mod
 import { PreviewPanel } from "./PreviewPanel";
 import { PublishDialog } from "./PublishDialog";
 import { VersionsPanel } from "./VersionsPanel";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const AUTOSAVE_MS = 1200;
 
@@ -61,6 +62,7 @@ export function CriteriaEditor({
   canReadApplications: boolean;
   aiConfigured: boolean;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.criteriaEditor");
   const tName = useTranslations("features.criteriaEditor.defaultNames");
   const locale = useLocale();
@@ -324,7 +326,7 @@ export function CriteriaEditor({
             ? t("status.unsaved")
             : t("status.incomplete")
           : savedAt
-            ? t("status.savedAt", { time: new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(savedAt) })
+            ? t("status.savedAt", { time: new Intl.DateTimeFormat(locale, { timeZone: viewerZone, timeStyle: "short" }).format(savedAt) })
             : server.draft
               ? server.draft.updatedBy
                 ? t("status.draftBy", { name: server.draft.updatedBy.name })

@@ -10,8 +10,10 @@ import { Card } from "@/components/ui/card";
 import { formatDate } from "./DocumentShared";
 import type { HoldAwaitingRetention } from "./legal-hold-awaiting";
 import { LegalHoldLiftDialog } from "./LegalHoldLiftDialog";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 export function HoldsAwaitingRetentionCard({ holds }: { holds: HoldAwaitingRetention[] }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.documents.holdsAwaiting");
   const locale = useLocale();
   const [selected, setSelected] = useState<HoldAwaitingRetention | null>(null);
@@ -34,7 +36,7 @@ export function HoldsAwaitingRetentionCard({ holds }: { holds: HoldAwaitingReten
               </Link>
               <p className="text-soft-ink">
                 {t("released", {
-                  date: formatDate(hold.releasedAt, locale),
+                  date: formatDate(hold.releasedAt, locale, viewerZone),
                   name: hold.releasedByName ?? t("unknownPerson"),
                 })}
               </p>

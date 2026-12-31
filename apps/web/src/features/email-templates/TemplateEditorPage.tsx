@@ -44,6 +44,7 @@ import {
   type EmailTemplateVersionItem,
   type TemplateType,
 } from "@/features/email-templates/shared";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const MANUAL: TemplateType[] = ["general", "screening"];
 type TemplateVariable = ReturnType<typeof variablesForType>[number];
@@ -65,6 +66,7 @@ function normalizeTemplateBody(value: string) {
 }
 
 export function TemplateEditorPage({ template, workspaceName }: { template: EmailTemplateItem | null; workspaceName: string }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.emailTemplates.templateEditorPage");
   const tLabels = useTranslations("labels.emailTemplates");
   const router = useRouter();
@@ -301,7 +303,7 @@ export function TemplateEditorPage({ template, workspaceName }: { template: Emai
                 <ul className="mt-4 space-y-3">
                   {versions.map((version) => (
                     <li key={version.id} className="rounded-[var(--radius-card)] bg-pure-snow p-3 shadow-[var(--shadow-card)]">
-                      <p className="text-xs text-soft-ink">{new Intl.DateTimeFormat(uiLocale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(version.savedAt))}{version.savedByName ? ` · ${version.savedByName}` : ""}{version.locale ? ` · ${languageName(version.locale)}` : ""}</p>
+                      <p className="text-xs text-soft-ink">{new Intl.DateTimeFormat(uiLocale, { timeZone: viewerZone, dateStyle: "medium", timeStyle: "short" }).format(new Date(version.savedAt))}{version.savedByName ? ` · ${version.savedByName}` : ""}{version.locale ? ` · ${languageName(version.locale)}` : ""}</p>
                       <p className="mt-1 truncate text-sm font-medium">{version.subject}</p>
                       <Button className="mt-2" size="sm" variant="outline" onClick={() => restore(version)} disabled={pending}>{t("restore")}</Button>
                     </li>

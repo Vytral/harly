@@ -22,6 +22,7 @@ import {
   zoneName,
 } from "./PortalInterviewItem";
 import { PortalChangePanel } from "./PortalSelfScheduling";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -34,6 +35,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 
 /** One interview, everything needed to turn up: opened from "Prepare". */
 export function PortalInterviewPrep({ prep }: { prep: InterviewPrep }) {
+  const viewerZone = useViewerTimeZone();
   const { interview, state, orgName: name } = prep;
   const t = useTranslations("portal.interviewPrep");
   const tInterview = useTranslations("portal.interview");
@@ -45,7 +47,7 @@ export function PortalInterviewPrep({ prep }: { prep: InterviewPrep }) {
   const orgName = name ?? t("companyFallback");
   const live = state === "upcoming" || state === "in_progress";
   const date = useLocal(
-    () => new Intl.DateTimeFormat(locale, { dateStyle: "full" }).format(interview.scheduledAt),
+    () => new Intl.DateTimeFormat(locale, { timeZone: viewerZone, dateStyle: "full" }).format(interview.scheduledAt),
     "",
   );
   const time = useLocal(

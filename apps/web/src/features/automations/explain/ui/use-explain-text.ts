@@ -6,6 +6,7 @@ import { actionMeta, camelCase, operatorMeta } from "../../builder/catalog";
 import { CATALOG } from "../../catalog/generated/client";
 import type { ActionType } from "../../schema";
 import type { FoundValue, Reason } from "../types";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const DATE_PARAMS = new Set(["at", "event"]);
 const ISO = /^\d{4}-\d{2}-\d{2}T/;
@@ -13,11 +14,12 @@ const FILTER_KEYS = ["jobId", "toStageId", "toStageName", "toStageKind", "stageI
 
 /** Words for what the server explains with codes and ids. */
 export function useExplainText() {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.automations.explain");
   const tl = useTranslations("labels.automations");
   const locale = useLocale();
 
-  const date = (iso: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+  const date = (iso: string) => new Intl.DateTimeFormat(locale, { timeZone: viewerZone, dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
   const field = (id: string) => {
     const known = CATALOG.fields.some((entry) => `${entry.kind}.${entry.path}` === id);
     return known ? tl(`catalog.fields.${camelCase(id)}`) : id;

@@ -51,6 +51,7 @@ import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { cn } from "@/lib/utils";
 import { CompactScore, HiddenScore } from "@/features/evaluations/ui/ScoreSummary";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 /** The most people one "assign to job" request takes. */
 const MAX_ASSIGN = 50;
@@ -106,6 +107,7 @@ export function PoolView({
   canEdit,
   canEmail,
 }: PoolViewProps) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.pool.PoolView");
   const tFilter = useTranslations("features.candidateFilters");
   const tDirectory = useTranslations("candidates.table");
@@ -318,7 +320,7 @@ export function PoolView({
       priority: "md",
       cell: (candidate) => (
         <span className="whitespace-nowrap text-[13px] text-soft-ink" suppressHydrationWarning>
-          {new Date(candidate.addedAt).toLocaleDateString(locale)}
+          {new Date(candidate.addedAt).toLocaleDateString(locale, { timeZone: viewerZone })}
         </span>
       ),
     },

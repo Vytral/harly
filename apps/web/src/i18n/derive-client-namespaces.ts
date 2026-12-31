@@ -110,8 +110,22 @@ function load(file: string) {
   return found;
 }
 
+/** Every module the browser runs, among those these files render. */
+export function clientModules(): string[] {
+  const found = new Set<string>();
+  clientNamespaces([path.join(APP, "layout.tsx"), path.join(APP, "not-found.tsx"), ...pages(APP).flatMap((page) => [page, ...above(page)])], new Set(), found);
+  return [...found];
+}
+
+/** The layouts and boundaries around a page. */
+function above(page: string) {
+  const files: string[] = [];
+  for (let dir = path.dirname(page); dir !== APP; dir = path.dirname(dir)) files.push(...shellOf(dir));
+  return files;
+}
+
 /** Namespaces read by the client components these files render. */
-function clientNamespaces(entries: string[], problems: Set<string>) {
+function clientNamespaces(entries: string[], problems: Set<string>, modulesRun = new Set<string>()) {
   const seen = new Set<string>();
   const namespaces = new Set<string>();
   const stack = entries.map((file) => ({ file, client: false }));
@@ -125,6 +139,7 @@ function clientNamespaces(entries: string[], problems: Set<string>) {
     if (seen.has(key)) continue;
     seen.add(key);
     if (client) {
+      modulesRun.add(next.file);
       found.namespaces.forEach((namespace) => namespaces.add(namespace));
       found.problems.forEach((problem) => problems.add(`${path.relative(SRC, next.file)}: ${problem}`));
     }
@@ -157,7 +172,7 @@ export function deriveClientNamespaces() {
   const problems = new Set<string>();
   const unscoped: string[] = [];
   // What is drawn outside every scope: the root layout and the unknown address.
-  const above = new Set([path.join(APP, "layout.tsx"), path.join(APP, "not-found.tsx")]);
+  const outside = new Set([path.join(APP, "layout.tsx"), path.join(APP, "not-found.tsx")]);
   const scopes = new Map<string, Set<string>>();
   for (const page of pages(APP)) {
     const dirs: string[] = [];
@@ -171,13 +186,13 @@ export function deriveClientNamespaces() {
       continue;
     }
     const scope = load(path.join(dirs[at]!, "layout.tsx")).scope!;
-    dirs.slice(0, at).forEach((dir) => shellOf(dir).forEach((file) => above.add(file)));
+    dirs.slice(0, at).forEach((dir) => shellOf(dir).forEach((file) => outside.add(file)));
     const files = scopes.get(scope) ?? new Set<string>();
     scopes.set(scope, files);
     files.add(page);
     dirs.slice(at).forEach((dir) => shellOf(dir).forEach((file) => files.add(file)));
   }
-  const base = clientNamespaces([...above], problems);
+  const base = clientNamespaces([...outside], problems);
   const namespaces: Record<string, string[]> = { base: minimal(base) };
   for (const [scope, files] of [...scopes].sort(([a], [b]) => a.localeCompare(b))) {
     // A nested provider replaces the messages above it, so each carries the base.

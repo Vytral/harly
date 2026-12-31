@@ -64,6 +64,7 @@ import {
   type ReviewSource,
 } from "./shared";
 import { useReviewCards } from "./use-review-cards";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 /** Keys pressed this soon after a new person appears are meant for the last one. */
 const ARM_DELAY_MS = 400;
@@ -196,6 +197,7 @@ function ActiveSession({
   onExit: () => void;
   storageKey: string;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.reviewSession");
   const tStages = useTranslations("labels.pipeline.stages");
   const tStatus = useTranslations("features.reviewSession.status");
@@ -280,7 +282,7 @@ function ActiveSession({
       const sameDay = due.toDateString() === new Date().toDateString();
       parts.push(
         t("pill.sendsAt", {
-          time: new Intl.DateTimeFormat(locale, {
+          time: new Intl.DateTimeFormat(locale, { timeZone: viewerZone,
             ...(sameDay ? {} : { month: "short", day: "numeric" }),
             hour: "numeric",
             minute: "2-digit",

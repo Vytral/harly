@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserOrigin } from "@/lib/date-hydration";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -83,10 +84,8 @@ export function InviteLinkButton({
     inviteLink.role === "owner" ? defaultInvitableRole : inviteLink.role,
   );
 
-  const url =
-    inviteLink.token && typeof window !== "undefined"
-      ? `${window.location.origin}/join/${inviteLink.token}`
-      : null;
+  const origin = useBrowserOrigin();
+  const url = inviteLink.token && origin ? `${origin}/join/${inviteLink.token}` : null;
 
   function enable() {
     start(async () => {

@@ -31,6 +31,7 @@ import {
   type Decision,
   type DecisionOutcome,
 } from "./shared";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const chip = "inline-block rounded-full border border-dashed border-hairline px-2 py-0.5 text-[11px] font-semibold";
 
@@ -229,10 +230,11 @@ function CellView({ cell, hidden }: { cell: Cell | null; hidden: boolean }) {
 }
 
 function Decisions({ decisions }: { decisions: Decision[] }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.evaluationCompare");
   const locale = useLocale();
   if (decisions.length === 0) return <p className="text-xs text-soft-ink">{t("noDecision")}</p>;
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+  const date = new Intl.DateTimeFormat(locale, { timeZone: viewerZone, dateStyle: "medium", timeStyle: "short" });
   return (
     <ol className="space-y-2 text-xs" reversed>
       {decisions.map((decision, index) => (

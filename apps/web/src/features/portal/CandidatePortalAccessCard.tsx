@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { issueCandidatePortalCodeAction } from "@/features/portal/admin-actions";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/notification-island/toast";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 type Issued = { kind: "access" | "reset"; url: string; expiresAt: string };
 
@@ -14,6 +15,7 @@ type Issued = { kind: "access" | "reset"; url: string; expiresAt: string };
  * over by phone, chat or in person, for candidates who can't receive email.
  */
 export function CandidatePortalAccessCard({ candidateId }: { candidateId: string }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.portal.CandidatePortalAccessCard");
   const locale = useLocale();
   const [issued, setIssued] = useState<Issued | null>(null);
@@ -67,7 +69,7 @@ export function CandidatePortalAccessCard({ candidateId }: { candidateId: string
           >
             {issued.kind === "access" ? t("accessLink") : t("resetLink")}{" "}
             <span className="font-normal text-muted-foreground">
-              {t("expires", { date: new Date(issued.expiresAt).toLocaleString(locale) })}
+              {t("expires", { date: new Date(issued.expiresAt).toLocaleString(locale, { timeZone: viewerZone }) })}
             </span>
           </label>
           <div className="flex gap-2">

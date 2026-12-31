@@ -79,6 +79,7 @@ import {
   type DocumentLibrary,
   type DocumentListItem,
 } from "./shared";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 type SortKey = "updated" | "name" | "expires";
 type SortDir = "asc" | "desc";
@@ -115,6 +116,7 @@ function StateCell({ document }: { document: DocumentListItem }) {
 }
 
 function ExpiresCell({ document }: { document: DocumentListItem }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.documents.documentsHub");
   const tLabels = useTranslations("labels.documents");
   const locale = useLocale();
@@ -128,7 +130,7 @@ function ExpiresCell({ document }: { document: DocumentListItem }) {
       )}
       title={hint.days < 0 ? t("passedTitle", { label: hint.label }) : t("expiresTitle", { label: hint.label })}
     >
-      {formatDate(document.expiresAt, locale)}
+      {formatDate(document.expiresAt, locale, viewerZone)}
     </span>
   );
 }
@@ -244,6 +246,7 @@ export function DocumentsHub({
   linkedTarget: DocumentTarget | null;
   canManageTemplates?: boolean;
 }) {
+  const viewerZone = useViewerTimeZone();
   const router = useRouter();
   const confirm = useConfirm();
   const t = useTranslations("features.documents.documentsHub");
@@ -772,7 +775,7 @@ export function DocumentsHub({
                         <span className="block truncate text-sm font-medium text-near-ink">{document.name}</span>
                         <span className="mt-0.5 block truncate text-xs text-soft-ink">
                           {documentTypeLabel(document.mimeType, tLabels)} · {formatDocumentSize(document.sizeBytes)}
-                          <span className="md:hidden"> · {formatDate(document.updatedAt, locale)}</span>
+                          <span className="md:hidden"> · {formatDate(document.updatedAt, locale, viewerZone)}</span>
                         </span>
                       </span>
                     </Link>
@@ -791,7 +794,7 @@ export function DocumentsHub({
                     <span className="hidden text-xs text-soft-ink md:block">
                       <ExpiresCell document={document} />
                     </span>
-                    <span className="hidden text-xs text-soft-ink md:block">{formatDate(document.updatedAt, locale)}</span>
+                    <span className="hidden text-xs text-soft-ink md:block">{formatDate(document.updatedAt, locale, viewerZone)}</span>
                   </li>
                 );
               })}
@@ -847,7 +850,7 @@ export function DocumentsHub({
                   <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3">
                     <StateCell document={document} />
                     <span className="text-xs text-soft-ink">
-                      {document.expiresAt ? t("expiresOn", { date: formatDate(document.expiresAt, locale) }) : t("updatedOn", { date: formatDate(document.updatedAt, locale) })}
+                      {document.expiresAt ? t("expiresOn", { date: formatDate(document.expiresAt, locale, viewerZone) }) : t("updatedOn", { date: formatDate(document.updatedAt, locale, viewerZone) })}
                     </span>
                   </span>
                 </Link>

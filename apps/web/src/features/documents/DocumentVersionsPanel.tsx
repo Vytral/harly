@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/status-pill";
 import { formatDate } from "./DocumentShared";
 import { formatDocumentSize, type DocumentVersionItem } from "./shared";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 /** Every stored version, newest first, each with its own download. */
 export function DocumentVersionsPanel({
@@ -24,6 +25,7 @@ export function DocumentVersionsPanel({
   lockedReason: string | null;
   onUpload: () => void;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.documents.documentVersionsPanel");
   const locale = useLocale();
   return (
@@ -48,7 +50,7 @@ export function DocumentVersionsPanel({
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13.5px] font-medium text-near-ink">
-                {formatDate(version.createdAt, locale)}
+                {formatDate(version.createdAt, locale, viewerZone)}
                 {version.uploadedByName ? ` · ${version.uploadedByName}` : ""}
               </p>
               <p className="truncate text-[12px] text-soft-ink">

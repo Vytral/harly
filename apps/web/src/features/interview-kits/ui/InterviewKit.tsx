@@ -18,9 +18,11 @@ import { interviewTypeLabel } from "@/features/interviews/shared";
 import { cn } from "@/lib/utils";
 
 import { DelicateWarning } from "./KitQuestions";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 /** One interview's kit beside the resume. On a phone the two are tabs. */
 export function InterviewKit({ view, now }: { view: InterviewKitView; now: string }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.interviewKits.view");
   const ilt = useTranslations("labels.interviews");
   const locale = useLocale();
@@ -85,7 +87,7 @@ export function InterviewKit({ view, now }: { view: InterviewKitView; now: strin
               ].join(" · ")}
             </p>
             <p className="text-[13.5px] text-soft-ink">
-              {new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(
+              {new Intl.DateTimeFormat(locale, { timeZone: viewerZone, dateStyle: "medium", timeStyle: "short" }).format(
                 new Date(interview.scheduledAt),
               )}
               {" · "}

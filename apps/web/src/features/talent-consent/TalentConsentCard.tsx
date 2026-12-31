@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 
 import { giveTalentConsentAction, withdrawTalentConsentAction, type ConsentActionResult } from "./portal-actions";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 /** Ask, renew and withdraw, all one press. Nothing is selected until the candidate presses. */
 export function TalentConsentCard({
@@ -17,6 +18,7 @@ export function TalentConsentCard({
   offer: { months: number; text: string; textHash: string } | null;
   expiresAt: string | null;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.talentConsent.card");
   const locale = useLocale();
   const router = useRouter();
@@ -40,7 +42,7 @@ export function TalentConsentCard({
       </h2>
       {expiresAt ? (
         <p className="text-body text-soft-ink">
-          {t("granted", { date: new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(expiresAt)) })}
+          {t("granted", { date: new Intl.DateTimeFormat(locale, { timeZone: viewerZone, dateStyle: "long" }).format(new Date(expiresAt)) })}
         </p>
       ) : null}
       {offer ? <p className="break-words text-body text-soft-ink">{offer.text}</p> : null}

@@ -38,6 +38,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useRegisterDirty } from "@/components/ui/form-section";
 import { SaveError } from "@/components/ui/save-error";
 import { useSafeTransition } from "@/components/ui/use-safe-transition";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const PAGE_KEYS: LegalPageKey[] = [
   "privacyPolicy",
@@ -94,6 +95,7 @@ export function LegalSettings({
 }: {
   settings: LegalSettingsData;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.workspaces.legalSettingsCard");
   const locale = useLocale();
   const router = useRouter();
@@ -112,25 +114,29 @@ export function LegalSettings({
   const [auditRetentionMonths, setAuditRetentionMonths] = useState(settings.auditLogRetentionMonths);
   const [consentText, setConsentText] = useState(settings.consentCheckboxText ?? "");
 
-  // Legal pages , initialize from saved or draft
-  const [pages, setPages] = useState<Record<string, string>>(() => {
-    const draft = loadDraft();
-    if (draft && Object.keys(draft).length > 0) return draft;
-    return pagesToDraft(settings.legalPages);
-  });
+  // Legal pages: what is saved, then the browser's draft once it is read. The
+  // server has no draft, so reading it while drawing would not match.
+  const [pages, setPages] = useState<Record<string, string>>(() => pagesToDraft(settings.legalPages));
 
   const [activeTab, setActiveTab] = useState<LegalPageKey>("privacyPolicy");
   // Bumped whenever `pages` is replaced wholesale (template applied, draft discarded)
   // so the uncontrolled RichTextEditor remounts and picks up the new content.
   const [pagesVersion, setPagesVersion] = useState(0);
+  const [hasDraft, setHasDraft] = useState(false);
 
-  // Check for draft on mount
-  const [hasDraft, setHasDraft] = useState(() => {
-    const draft = loadDraft();
-    if (!draft || Object.keys(draft).length === 0) return false;
-    const saved = pagesToDraft(settings.legalPages);
-    return Object.keys(saved).some((k) => draft[k] !== saved[k]);
-  });
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const draft = loadDraft();
+      if (!draft || Object.keys(draft).length === 0) return;
+      const saved = pagesToDraft(settings.legalPages);
+      setPages(draft);
+      setPagesVersion((version) => version + 1);
+      setHasDraft(Object.keys(saved).some((key) => draft[key] !== saved[key]));
+    }, 0);
+    return () => window.clearTimeout(timer);
+    // The draft is read once: a refresh of the settings must not undo what is being typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Auto-save draft every 30 seconds
   useEffect(() => {
@@ -154,7 +160,7 @@ export function LegalSettings({
     const filled: Record<string, string> = {};
     for (const [key, raw] of Object.entries(template)) {
       let text = raw
-        .replaceAll("{{DATE}}", new Date().toLocaleDateString(locale, { year: "numeric", month: "long", day: "numeric" }))
+        .replaceAll("{{DATE}}", new Date().toLocaleDateString(locale, { timeZone: viewerZone, year: "numeric", month: "long", day: "numeric" }))
         .replaceAll("{{ENTITY_NAME}}", entityName || t("placeholders.companyName"))
         .replaceAll("{{ENTITY_ADDRESS}}", entityAddress || t("placeholders.companyAddress"))
         .replaceAll("{{ENTITY_EMAIL}}", entityEmail || t("placeholders.companyEmail"))

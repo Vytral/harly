@@ -5,6 +5,7 @@ import type { Route } from "next";
 import { useLocale, useTranslations } from "next-intl";
 
 import { SwitchRow } from "@/features/applications/SwitchRow";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 /** What a signed-in candidate is told about the parts of the form their profile fills. */
 
@@ -48,9 +49,10 @@ export function ProfileResume({
   onSkip?: () => void;
   onUse?: () => void;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.applications.profileReuse.resume");
   const locale = useLocale();
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(resume.uploadedAt);
+  const date = new Intl.DateTimeFormat(locale, { timeZone: viewerZone, dateStyle: "medium" }).format(resume.uploadedAt);
   if (onUse) {
     return (
       <div className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">

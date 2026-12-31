@@ -30,6 +30,7 @@ import {
   type FeedbackRow,
   type FeedbackView as View,
 } from "./shared";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const FILTER_KEYS = ["due", "job", "reviewer"] as const;
 const VIEW_KEY = ["view"] as const;
@@ -178,6 +179,7 @@ export function FeedbackView({
 }
 
 function Row({ row, view, userId }: { row: FeedbackRow; view: View; userId: string }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.feedback.row");
   const locale = useLocale();
   const router = useRouter();
@@ -191,7 +193,7 @@ function Row({ row, view, userId }: { row: FeedbackRow; view: View; userId: stri
   const reminders = sent?.count ?? row.reminderCount;
   const remind = sent ? "recently" : row.remind;
   const remindedAt = row.remindedAt;
-  const date = new Date(row.dueAt).toLocaleDateString(locale, { dateStyle: "medium" });
+  const date = new Date(row.dueAt).toLocaleDateString(locale, { timeZone: viewerZone, dateStyle: "medium" });
 
   function remindNow() {
     startTransition(async () => {
@@ -283,7 +285,7 @@ function Row({ row, view, userId }: { row: FeedbackRow; view: View; userId: stri
               {t("remind")}
             </Button>
             {remind !== "ready" ? (
-              <span id={hintId} className="text-xs text-soft-ink">
+              <span id={hintId} className="text-xs text-soft-ink" suppressHydrationWarning>
                 {remind === "spent"
                   ? t("spent")
                   : !sent && remindedAt

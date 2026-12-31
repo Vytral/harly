@@ -22,6 +22,7 @@ import {
   FileTextIcon,
   SpinnerIcon,
 } from "@/components/ui/icons/phosphor";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const ACCEPT = ".pdf,.doc,.docx,.png,.jpg,.jpeg,.gif,.webp";
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -87,6 +88,7 @@ export function PortalDocumentRequestsCard({
 }
 
 function RequestRow({ request }: { request: PortalDocumentRequestItem }) {
+  const viewerZone = useViewerTimeZone();
   const router = useRouter();
   const t = useTranslations("features.portal.PortalDocumentRequestsCard");
   const locale = useLocale();
@@ -221,7 +223,7 @@ function RequestRow({ request }: { request: PortalDocumentRequestItem }) {
             ) : null}
             {request.dueAt ? (
               <p className="mt-1.5 text-xs text-muted-foreground">
-                {t("due", { date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(request.dueAt)) })}
+                {t("due", { date: new Intl.DateTimeFormat(locale, { timeZone: viewerZone, dateStyle: "medium" }).format(new Date(request.dueAt)) })}
               </p>
             ) : null}
           </div>

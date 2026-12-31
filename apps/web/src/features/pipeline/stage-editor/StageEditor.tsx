@@ -1,5 +1,6 @@
 "use client";
 
+import { useViewerTimeZone } from "@/lib/date-hydration";
 import { Fragment, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
@@ -68,6 +69,7 @@ export function StageEditor({
   jobId: string;
   jobTitle: string;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.pipeline.StageEditor");
   const labels = useTranslations("labels.pipeline.stageEditor");
   const kindNames = useTranslations("labels.pipeline.stageKinds");
@@ -267,7 +269,7 @@ export function StageEditor({
                           <span className="text-xs text-muted-foreground">
                             {t("archivedStageMeta", {
                               kind: kindNames(stage.kind),
-                              date: stage.archivedAt ? formatShort(stage.archivedAt, locale) : "",
+                              date: stage.archivedAt ? formatShort(stage.archivedAt, locale, viewerZone) : "",
                             })}
                           </span>
                         </li>

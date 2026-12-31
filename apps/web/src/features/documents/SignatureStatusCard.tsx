@@ -35,6 +35,7 @@ import {
   type DocumentSignatureDetail,
   type DocumentSignerItem,
 } from "./shared";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const TONE_TO_PILL = {
   neutral: "neutral",
@@ -102,20 +103,20 @@ export function useSignerActions(document: DocumentListItem) {
   return { busyId, remind, copyLink };
 }
 
-function signerDetail(t: Translator, signer: DocumentSignerItem, locale: string) {
+function signerDetail(t: Translator, signer: DocumentSignerItem, locale: string, timeZone: string | undefined) {
   const parts: string[] = [];
-  if (signer.state === "signed" && signer.signedAt) parts.push(t("signedOn", { date: formatDate(signer.signedAt, locale) }));
+  if (signer.state === "signed" && signer.signedAt) parts.push(t("signedOn", { date: formatDate(signer.signedAt, locale, timeZone) }));
   else if (signer.state === "declined") {
-    parts.push(signer.declinedAt ? t("declinedOn", { date: formatDate(signer.declinedAt, locale) }) : t("declined"));
+    parts.push(signer.declinedAt ? t("declinedOn", { date: formatDate(signer.declinedAt, locale, timeZone) }) : t("declined"));
     if (signer.declinedReason) parts.push(signer.declinedReason);
   } else if (signer.state === "invited" || signer.state === "expired") {
-    if (signer.invitedAt) parts.push(t("invitedOn", { date: formatDate(signer.invitedAt, locale) }));
-    if (signer.lastRemindedAt) parts.push(t("remindedOn", { date: formatDate(signer.lastRemindedAt, locale) }));
+    if (signer.invitedAt) parts.push(t("invitedOn", { date: formatDate(signer.invitedAt, locale, timeZone) }));
+    if (signer.lastRemindedAt) parts.push(t("remindedOn", { date: formatDate(signer.lastRemindedAt, locale, timeZone) }));
     if (signer.linkExpiresAt)
       parts.push(
         signer.state === "expired"
-          ? t("expiredOn", { date: formatDate(signer.linkExpiresAt, locale) })
-          : t("linkExpiresOn", { date: formatDate(signer.linkExpiresAt, locale) }),
+          ? t("expiredOn", { date: formatDate(signer.linkExpiresAt, locale, timeZone) })
+          : t("linkExpiresOn", { date: formatDate(signer.linkExpiresAt, locale, timeZone) }),
       );
   }
   return parts.join(" · ");
@@ -139,8 +140,9 @@ function SignerRow({
   const t = useTranslations("features.documents.signatureStatusCard");
   const tLabels = useTranslations("labels.documents");
   const locale = useLocale();
+  const viewerZone = useViewerTimeZone();
   const meta = SIGNER_STATE_META[signer.state];
-  const detail = signerDetail(t, signer, locale);
+  const detail = signerDetail(t, signer, locale, viewerZone);
   const done = signer.state === "signed";
   return (
     <li className="relative flex gap-3 pb-4 last:pb-0">
@@ -213,6 +215,7 @@ export function SignatureStatusCard({
   timeline?: Timeline | null;
   onSignNow: () => void;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.documents.signatureStatusCard");
   const actions = useSignerActions(document);
   const tLabels = useTranslations("labels.documents");
@@ -277,14 +280,14 @@ export function SignatureStatusCard({
         {signed ? (
           <div className="space-y-2">
             {signature?.completedAt ? (
-              <p className="text-[13px] text-soft-ink">{t("completedOn", { date: formatDate(signature.completedAt, locale) })}</p>
+              <p className="text-[13px] text-soft-ink">{t("completedOn", { date: formatDate(signature.completedAt, locale, viewerZone) })}</p>
             ) : null}
             {document.manualSignatureNote ? (
               <Callout tone="warning" title={t("recordedOffline")}>
                 {document.manualSignatureNote}
                 <span className="mt-1 block text-[12px] text-soft-ink">
                   {document.manualSignedAt
-                    ? t("signedByAt", { name: document.manualSignedByName ?? t("manager"), date: formatDate(document.manualSignedAt, locale) })
+                    ? t("signedByAt", { name: document.manualSignedByName ?? t("manager"), date: formatDate(document.manualSignedAt, locale, viewerZone) })
                     : (document.manualSignedByName ?? t("manager"))}
                 </span>
               </Callout>

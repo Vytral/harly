@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserOrigin } from "@/lib/date-hydration";
 import { StatusRowSlot } from "@/features/integrations/ui/StatusRowSlot";
 import {
   sanitizeIntegrationError,
@@ -243,6 +244,7 @@ export function SlackConnectPanel({
 }
 
 function SlackCredentialsForm({ onSaved }: { onSaved: () => void }) {
+  const origin = useBrowserOrigin();
   const t = useTranslations("features.workspaces.slackConnectPanel");
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
@@ -263,10 +265,7 @@ function SlackCredentialsForm({ onSaved }: { onSaved: () => void }) {
     });
   }
 
-  const redirectUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/api/integrations/slack/callback`
-      : "";
+  const redirectUrl = origin ? `${origin}/api/integrations/slack/callback` : "";
 
   return (
     <Card className="p-6">

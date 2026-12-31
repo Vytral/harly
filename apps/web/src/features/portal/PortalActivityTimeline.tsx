@@ -46,7 +46,9 @@ const DOT_STYLES: Record<ActivityItem["type"], string> = {
 };
 
 function formatShortDate(date: Date, locale: string): string {
+  // Called in the browser only, after hydration: the viewer's zone.
   return new Intl.DateTimeFormat(locale, {
+    timeZone: undefined,
     month: "short",
     day: "numeric",
   }).format(date);

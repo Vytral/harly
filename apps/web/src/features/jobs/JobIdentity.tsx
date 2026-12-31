@@ -34,7 +34,7 @@ export function JobIdentity({
         >
           {title}
         </span>
-        <span className="mt-0.5 flex items-center gap-1 truncate text-xs text-soft-ink max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]">
+        <span className="mt-0.5 flex items-center gap-1 truncate text-xs text-soft-ink max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]" suppressHydrationWarning>
           {deletedAt ? (
             <>{t("deleted", { time: format.relativeTime(deletedAt) })}</>
           ) : location ? (

@@ -124,7 +124,7 @@ export async function LegalIndexView({
         <div className="mx-auto flex max-w-3xl flex-col items-center justify-between gap-3 px-6 py-6 text-xs text-muted-foreground sm:flex-row">
           <span>
             {t("copyright", {
-              year: String(new Date().getFullYear()),
+              year: String(new Date().getUTCFullYear()),
               workspaceName: data.workspaceName,
             })}
           </span>
