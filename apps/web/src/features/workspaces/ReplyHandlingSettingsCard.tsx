@@ -142,7 +142,8 @@ export function ReplyHandlingSettingsCard({
           <StatCell label={t("deliveryStatus")}>
             {mode === "mailbox" ? (
               mailboxStatus.lastSyncedAt ? (
-                <span className="inline-flex items-center gap-1.5">
+                // Relative to now, which has moved on by the time the browser draws it.
+                <span className="inline-flex items-center gap-1.5" suppressHydrationWarning>
                   <span
                     className={
                       mailboxStatus.lastError
