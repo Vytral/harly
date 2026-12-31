@@ -11720,7 +11720,11 @@
           "held_steps_kept": "Held rejections keeping their step",
           "retention_paused": "Data retention paused",
           "import_credentials_erased": "Import credentials erased",
-          "integration_health_held": "Integration states held"
+          "integration_health_held": "Integration states held",
+          "webhooks_secret": "Webhook secrets kept on the old one",
+          "import_staged_data_erased": "Staged import data erased",
+          "search_text_erased": "Candidate search index cleared",
+          "feedback_reminders_off": "Feedback reminders stopped"
         },
         "notices": {
           "automationPaused": "Automation \"{name}\" is paused until you upgrade again ({kind, select, trigger {trigger {detail}} reentryLimit {re-entry limit} step {step {detail}} action {action {detail}} actionVersion {action {detail} version} waitMode {wait mode {detail}} waitKind {wait kind {detail}} waitEvent {wait event {detail}} operator {operator {detail}} field {condition field {detail}} other {{detail}}}).",
