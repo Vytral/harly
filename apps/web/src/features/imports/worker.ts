@@ -479,7 +479,8 @@ export async function tickImports(options: { budgetMs?: number; runId?: string }
   const deadline = Date.now() + (options.budgetMs ?? DEFAULT_BUDGET_MS);
   const context: Context = { worker: `imports:${randomUUID()}`, limiters };
   const seen: string[] = [];
-  while (Date.now() < deadline) {
+  // At least one step, however small the budget.
+  do {
     const run = await claim(context.worker, options.runId, seen);
     if (!run) break;
     seen.push(run.id);
@@ -491,6 +492,6 @@ export async function tickImports(options: { budgetMs?: number; runId?: string }
         .set({ lockedAt: null, lockedBy: null })
         .where(and(eq(importRuns.id, run.id), eq(importRuns.lockedBy, context.worker)));
     }
-  }
+  } while (Date.now() < deadline);
   return { runs: seen.length };
 }
