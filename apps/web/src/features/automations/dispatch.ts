@@ -11,6 +11,8 @@ import {
   isNull,
   lte,
   lt,
+  ne,
+  or,
   sql,
 } from "drizzle-orm";
 
@@ -23,6 +25,7 @@ import {
 } from "@harly/db";
 
 import { createLogger } from "@/lib/logger";
+import { CAUSED_BY_PERSON } from "@/server/events/emit";
 import type { DomainEventName } from "@/server/events/registry";
 
 import { TRIGGER_ENTRIES } from "./catalog/generated/triggers";
@@ -38,7 +41,16 @@ import { expireLegacyRuns } from "./legacy-expiry";
 import { createTriggeredRun, type RunnableWorkflow } from "./create-run";
 import { targetFromTrigger } from "./catalog/support/runtime";
 import { dueEvents, failureNote } from "@/server/events/queue";
-import { CHAIN_RUN_LIMIT, PARENT_RUN_MISSING, PARENT_RUN_WAIT_MS } from "./refusals";
+import {
+  cannotEverWork,
+  CHAIN_RUN_LIMIT,
+  CHAIN_WINDOW_MS,
+  deeperThan,
+  EVENT_PAYLOAD_UNREADABLE,
+  MAX_EVENT_DEPTH,
+  PARENT_RUN_MISSING,
+  PARENT_RUN_WAIT_MS,
+} from "./refusals";
 import { logTriggerSkips, type TriggerSkip } from "./trigger-log";
 import { reserveRunAdmissionPolicy, workspaceAutomationsEnabled } from "./runtime/operational-policy";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
@@ -123,19 +135,13 @@ export async function dispatchWorkflowEvent(
 
   const triggerEvent = event as WorkflowEvent;
 
-  const parentLineage = options.parentRunId
-    ? await loadParentLineage(
-        workspaceId,
-        options.parentRunId,
-        database,
-      )
-    : null;
   let sourceEventSequence = options.sourceEventSequence;
   let occurredAt = options.occurredAt;
+  let causedByPerson = data[CAUSED_BY_PERSON] === true;
   if (options.sourceEventId && (sourceEventSequence === undefined || !occurredAt)) {
     try {
       const [source] = await database
-        .select({ id: domainEventOutbox.id, createdAt: domainEventOutbox.createdAt })
+        .select({ id: domainEventOutbox.id, createdAt: domainEventOutbox.createdAt, payload: domainEventOutbox.payload })
         .from(domainEventOutbox)
         .where(
           and(
@@ -146,19 +152,33 @@ export async function dispatchWorkflowEvent(
         .limit(1);
       if (typeof source?.id === "number") sourceEventSequence = source.id;
       occurredAt ??= source?.createdAt;
+      causedByPerson ||= (source?.payload as Record<string, unknown> | undefined)?.[CAUSED_BY_PERSON] === true;
     } catch {
       // The durable scheduler will scan the outbox for event waits even when
       // this best-effort fast-path lookup is unavailable.
     }
   }
 
+  // What somebody does on purpose starts a new chain: the run it followed, if
+  // any, is kept only to show where it came from.
+  const raised = TRIGGER_ENTRIES.get(triggerEvent)?.raised;
+  const personAct = raised === "by-person" && (!options.parentRunId || causedByPerson);
+  const chainRunId = personAct ? null : options.parentRunId;
+
+  const parentLineage = chainRunId
+    ? await loadParentLineage(
+        workspaceId,
+        chainRunId,
+        database,
+      )
+    : null;
   // The parent may still be committing: wait for it, but not for ever. A run
   // removed by retention or erasure never comes back.
-  const orphaned = Boolean(options.parentRunId) && !parentLineage;
+  const orphaned = Boolean(chainRunId) && !parentLineage;
   if (orphaned) {
     const waiting = !occurredAt || Date.now() - occurredAt.getTime() < PARENT_RUN_WAIT_MS;
     log[waiting ? "warn" : "error"](
-      { workspaceId, parentRunId: options.parentRunId, event },
+      { workspaceId, parentRunId: chainRunId, event },
       waiting
         ? "[automations] the parent run of an event is not there yet"
         : "[automations] the parent run of an event is gone; no automation starts from it",
@@ -166,9 +186,14 @@ export async function dispatchWorkflowEvent(
     if (waiting) return false;
   }
 
+  const unreadable = deeperThan(data, MAX_EVENT_DEPTH);
+  if (unreadable) {
+    log.error({ workspaceId, event }, "[automations] the data of an event is nested too deeply to process");
+  }
+
   // Event waits are resolved before creating new trigger runs. Each waiter
   // has its own durable fence; a matching event never mutates it directly.
-  if (!parentLineage || parentLineage.depth < MAX_LINEAGE_DEPTH) {
+  if (!unreadable && (!parentLineage || parentLineage.depth < MAX_LINEAGE_DEPTH)) {
     await resumeWorkflowEventWaits(
       {
         workspaceId,
@@ -289,7 +314,7 @@ export async function dispatchWorkflowEvent(
 
   if (!paused && parentLineage && parentLineage.depth >= MAX_LINEAGE_DEPTH) {
     log.warn(
-      { workspaceId, parentRunId: options.parentRunId, event },
+      { workspaceId, parentRunId: chainRunId, event },
       "[automations] lineage depth budget exhausted; event chain stopped",
     );
     for (const workflow of workflows) skipped(workflow.id, "depth_limit");
@@ -308,8 +333,8 @@ export async function dispatchWorkflowEvent(
       payload = { ...data, ...found.payload };
       matchData = { ...payload, ...found.match };
     }
-    if (entry?.noSelfTrigger && options.parentRunId) {
-      ancestors = await loadChainWorkflowIds(workspaceId, options.parentRunId, database);
+    if ((entry?.noSelfTrigger || raised !== "during-run") && chainRunId) {
+      ancestors = await loadChainWorkflowIds(workspaceId, chainRunId, database);
     }
   } catch (error) {
     // Nothing is kept of an event during a pause, noted or not.
@@ -335,6 +360,19 @@ export async function dispatchWorkflowEvent(
     await flushSkips();
     return true;
   }
+
+  /** Says on the automation's history that this event cannot be processed. */
+  const refuseEvent = (workflow: (typeof workflows)[number]) =>
+    recordRefusedRun(database, {
+      workspaceId,
+      workflow,
+      versionId: null,
+      triggerEvent,
+      payload: idsOf(records),
+      records,
+      sourceEventId,
+      error: EVENT_PAYLOAD_UNREADABLE,
+    });
 
   for (const workflow of workflows) {
     const trigger = workflow.trigger as {
@@ -369,8 +407,18 @@ export async function dispatchWorkflowEvent(
           records,
           sourceEventId,
           error: PARENT_RUN_MISSING,
-          chain: { parentRunId: options.parentRunId!, rootRunId: null },
+          chain: { parentRunId: chainRunId!, rootRunId: null },
         });
+      } catch (error) {
+        log.error(error, "[automations] refused run could not be recorded", { workspaceId, workflowId: workflow.id });
+        return false;
+      }
+      continue;
+    }
+
+    if (unreadable) {
+      try {
+        await refuseEvent(workflow);
       } catch (error) {
         log.error(error, "[automations] refused run could not be recorded", { workspaceId, workflowId: workflow.id });
         return false;
@@ -398,12 +446,15 @@ export async function dispatchWorkflowEvent(
     // outbox retries instead of creating a run while loop detection is blind.
     let reentrant: boolean;
     try {
-      reentrant = options.parentRunId
-        ? await hasChildRun(
+      // Anything but what a run emits while running is its own occasion, such as
+      // each interview a run cancels: one run per event, which the unique index
+      // holds, and the chain guard above.
+      reentrant = chainRunId
+        ? !(raised !== "during-run" && sourceEventId) && await hasChildRun(
             workspaceId,
             workflow.id,
             triggerEvent,
-            options.parentRunId,
+            chainRunId,
             database,
           )
         : await hasRecentRunningRun(
@@ -494,8 +545,9 @@ export async function dispatchWorkflowEvent(
         sourceEventId,
         applicationId: records.applicationId,
         candidateId: records.candidateId,
+        referenceRunId: personAct ? options.parentRunId : null,
         parent: parentLineage
-          ? { runId: options.parentRunId!, rootRunId: parentLineage.rootRunId, depth: parentLineage.depth }
+          ? { runId: chainRunId!, rootRunId: parentLineage.rootRunId, depth: parentLineage.depth }
           : null,
         admit: true,
       });
@@ -513,7 +565,7 @@ export async function dispatchWorkflowEvent(
           records,
           sourceEventId,
           error: CHAIN_RUN_LIMIT,
-          chain: { parentRunId: options.parentRunId!, rootRunId: parentLineage!.rootRunId },
+          chain: { parentRunId: chainRunId!, rootRunId: parentLineage!.rootRunId },
         });
         continue;
       }
@@ -550,7 +602,13 @@ export async function dispatchWorkflowEvent(
         workflowId: workflow.id,
         event,
       });
-      return false;
+      if (!cannotEverWork(error)) return false;
+      try {
+        await refuseEvent(workflow);
+      } catch (failure) {
+        log.error(failure, "[automations] refused run could not be recorded", { workspaceId, workflowId: workflow.id });
+        return false;
+      }
     }
   }
   await flushSkips();
@@ -673,6 +731,9 @@ async function recordRefusedRun(
           eq(workflowRuns.workspaceId, input.workspaceId),
           eq(workflowRuns.workflowId, input.workflow.id),
           eq(workflowRuns.error, input.error),
+          input.error === CHAIN_RUN_LIMIT
+            ? gt(workflowRuns.startedAt, new Date(Date.now() - CHAIN_WINDOW_MS))
+            : undefined,
           chain.rootRunId
             ? eq(workflowRuns.rootRunId, chain.rootRunId)
             : eq(workflowRuns.parentRunId, chain.parentRunId),
@@ -716,14 +777,15 @@ async function loadChainWorkflowIds(
   const found = new Set<string>();
   let runId: string | null = parentRunId;
   for (let depth = 0; runId && depth <= MAX_LINEAGE_DEPTH; depth += 1) {
-    const [run]: { workflowId: string; parentRunId: string | null }[] = await database
-      .select({ workflowId: workflowRuns.workflowId, parentRunId: workflowRuns.parentRunId })
+    const [run]: { workflowId: string; parentRunId: string | null; rootRunId: string | null }[] = await database
+      .select({ workflowId: workflowRuns.workflowId, parentRunId: workflowRuns.parentRunId, rootRunId: workflowRuns.rootRunId })
       .from(workflowRuns)
       .where(and(eq(workflowRuns.workspaceId, workspaceId), eq(workflowRuns.id, runId)))
       .limit(1);
     if (!run) break;
     found.add(run.workflowId);
-    runId = run.parentRunId;
+    // A run that starts its own chain only remembers what came before it.
+    runId = run.rootRunId === runId ? null : run.parentRunId;
   }
   return found;
 }
@@ -748,6 +810,8 @@ async function hasChildRun(
         eq(workflowRuns.workflowId, workflowId),
         eq(workflowRuns.triggerEvent, triggerEvent),
         eq(workflowRuns.parentRunId, parentRunId),
+        // Not a run that only followed it, by somebody's act.
+        or(isNull(workflowRuns.rootRunId), ne(workflowRuns.rootRunId, workflowRuns.id)),
       ),
     )
     .limit(1);

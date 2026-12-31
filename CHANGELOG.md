@@ -172,7 +172,8 @@ Back up the database and file storage first. If you come from 0.6.5 or earlier, 
 
 #### Interface and settings
 
-- Automations that start each other stop after 50 runs in one chain, and the run says so.
+- Automations that start each other stop after 50 runs of one chain in 24 hours, and the run says so. What a person does, such as completing a task or signing, always starts a new chain.
+- Inbound webhooks with JSON nested more than 32 levels are refused with `400`.
 - **Large workspaces are much faster.** Measured with 200,000 candidates: the pipeline of a job with 20,000 people opens in 0.2 seconds instead of 2.5, Documents in 0.1 instead of 3.8, and a candidate in 0.2 instead of 0.5. Calendar, dashboard and candidate lists are faster too. Pages send only the texts they use: career, application and portal pages are about 90% lighter than in 0.6, and dashboard pages about the same.
 - **Settings are regrouped** into Workspace, Hiring, Communication, Candidates, Connections and System, with new names (General, Signatures, API & webhooks, Privacy & legal) and old links forwarded. The delivery log has its own page, team defaults are under **Settings → Notifications**, and hiring notices and self-identification moved to Privacy & legal.
 - People who manage interviews can set up interview types without permission to edit settings, so coordinators now see **Settings**.

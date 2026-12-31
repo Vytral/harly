@@ -3,6 +3,7 @@ import { tagIdentity, tagSample } from "../support/trigger-tags";
 
 export default defineTrigger({
   id: "candidate.tag_added",
+  raised: "during-run",
   tone: "candidate",
   provides: ["candidate"],
   filters: ["tagLabel"],

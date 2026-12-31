@@ -42,6 +42,7 @@ function useNotice(detail: RunDetail): string | null {
     // Kept in sync with `refusals.ts`.
     PARENT_RUN_MISSING: "parentMissing",
     CHAIN_RUN_LIMIT: "chainLimit",
+    EVENT_PAYLOAD_UNREADABLE: "eventData",
     // Kept in sync with `runtime/wait-until.ts`.
     WAIT_DATE_INVALID: "waitDateInvalid",
     WAIT_DATE_TOO_FAR: "waitDateTooFar",

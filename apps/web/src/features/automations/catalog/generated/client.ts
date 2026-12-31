@@ -1357,6 +1357,7 @@ export const CATALOG: CatalogDto = {
   "triggers": [
     {
       "id": "application.created",
+      "raised": "during-run",
       "tone": "apply",
       "provides": [
         "application",
@@ -1366,6 +1367,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "application.stage_changed",
+      "raised": "during-run",
       "tone": "stage",
       "provides": [
         "application",
@@ -1375,6 +1377,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "application.status_changed",
+      "raised": "during-run",
       "tone": "outcome",
       "provides": [
         "application",
@@ -1384,6 +1387,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "application.hired",
+      "raised": "during-run",
       "tone": "outcome",
       "provides": [
         "application",
@@ -1393,6 +1397,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "application.rejected",
+      "raised": "during-run",
       "tone": "outcome",
       "provides": [
         "application",
@@ -1402,6 +1407,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "application.withdrawn",
+      "raised": "by-person",
       "tone": "outcome",
       "provides": [
         "application",
@@ -1411,6 +1417,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "offer.accepted",
+      "raised": "by-person",
       "tone": "outcome",
       "provides": [
         "application",
@@ -1420,6 +1427,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "offer.declined",
+      "raised": "by-person",
       "tone": "outcome",
       "provides": [
         "application",
@@ -1429,6 +1437,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "scorecard.submitted",
+      "raised": "by-person",
       "tone": "interview",
       "provides": [
         "candidate"
@@ -1440,6 +1449,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "candidate.created",
+      "raised": "during-run",
       "tone": "candidate",
       "provides": [
         "candidate"
@@ -1447,6 +1457,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "candidate.updated",
+      "raised": "during-run",
       "tone": "candidate",
       "provides": [
         "candidate"
@@ -1454,6 +1465,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "interview.scheduled",
+      "raised": "during-run",
       "tone": "interview",
       "provides": [
         "interview",
@@ -1464,6 +1476,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "interview.rescheduled",
+      "raised": "by-person",
       "tone": "interview",
       "provides": [
         "interview",
@@ -1474,6 +1487,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "interview.completed",
+      "raised": "by-person",
       "tone": "interview",
       "provides": [
         "interview",
@@ -1484,6 +1498,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "interview.canceled",
+      "raised": "by-person",
       "tone": "interview",
       "provides": [
         "interview",
@@ -1494,11 +1509,13 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "task.completed",
+      "raised": "by-person",
       "tone": "outcome",
       "provides": []
     },
     {
       "id": "job.published",
+      "raised": "during-run",
       "tone": "job",
       "provides": [
         "job"
@@ -1506,6 +1523,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "document.signature_sent",
+      "raised": "during-run",
       "tone": "outcome",
       "provides": [],
       "mayProvide": [
@@ -1515,6 +1533,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "document.signature_changed",
+      "raised": "by-person",
       "tone": "outcome",
       "provides": [],
       "mayProvide": [
@@ -1524,6 +1543,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "document.signature_voided",
+      "raised": "by-person",
       "tone": "outcome",
       "provides": [],
       "mayProvide": [
@@ -1533,6 +1553,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "evaluation.completed",
+      "raised": "during-run",
       "tone": "outcome",
       "provides": [
         "application",
@@ -1542,11 +1563,13 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "webhook.received",
+      "raised": "by-person",
       "tone": "job",
       "provides": []
     },
     {
       "id": "application.age_reached",
+      "raised": "after-run",
       "tone": "apply",
       "provides": [
         "application",
@@ -1563,6 +1586,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "application.owner_changed",
+      "raised": "during-run",
       "tone": "stage",
       "provides": [
         "application",
@@ -1573,6 +1597,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "application.stage_idle",
+      "raised": "after-run",
       "tone": "stage",
       "provides": [
         "application",
@@ -1591,6 +1616,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "candidate.message_received",
+      "raised": "after-run",
       "tone": "candidate",
       "provides": [
         "candidate"
@@ -1599,6 +1625,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "candidate.note_added",
+      "raised": "during-run",
       "tone": "candidate",
       "provides": [
         "candidate"
@@ -1608,6 +1635,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "candidate.referred",
+      "raised": "during-run",
       "tone": "candidate",
       "provides": [
         "candidate"
@@ -1619,6 +1647,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "candidate.tag_added",
+      "raised": "during-run",
       "tone": "candidate",
       "provides": [
         "candidate"
@@ -1630,6 +1659,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "candidate.tag_removed",
+      "raised": "during-run",
       "tone": "candidate",
       "provides": [
         "candidate"
@@ -1639,6 +1669,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "document_request.overdue",
+      "raised": "after-run",
       "tone": "candidate",
       "provides": [
         "application",
@@ -1657,6 +1688,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "email.delivery_failed",
+      "raised": "after-run",
       "tone": "candidate",
       "provides": [
         "candidate",
@@ -1666,6 +1698,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "interview.feedback_overdue",
+      "raised": "after-run",
       "tone": "interview",
       "provides": [
         "application",
@@ -1687,6 +1720,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "interview.no_show",
+      "raised": "by-person",
       "tone": "interview",
       "provides": [
         "interview",
@@ -1698,6 +1732,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "interview.starting_soon",
+      "raised": "after-run",
       "tone": "interview",
       "provides": [
         "application",
@@ -1716,6 +1751,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "interview.time_passed",
+      "raised": "after-run",
       "tone": "interview",
       "provides": [
         "application",
@@ -1735,6 +1771,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "interview_invitation.booked",
+      "raised": "by-person",
       "tone": "interview",
       "noSelfTrigger": true,
       "provides": [
@@ -1746,6 +1783,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "interview_invitation.expired",
+      "raised": "after-run",
       "tone": "interview",
       "noSelfTrigger": true,
       "provides": [
@@ -1756,6 +1794,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "interview_invitation.times_needed",
+      "raised": "by-person",
       "tone": "interview",
       "noSelfTrigger": true,
       "provides": [
@@ -1766,6 +1805,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "job.closed",
+      "raised": "during-run",
       "tone": "job",
       "provides": [
         "job"
@@ -1774,6 +1814,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "job.updated",
+      "raised": "during-run",
       "tone": "job",
       "provides": [
         "job"
@@ -1782,6 +1823,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "offer.created",
+      "raised": "during-run",
       "tone": "outcome",
       "provides": [
         "application",
@@ -1792,6 +1834,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "offer.expired",
+      "raised": "after-run",
       "tone": "outcome",
       "provides": [
         "application",
@@ -1802,6 +1845,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "offer.expiring",
+      "raised": "after-run",
       "tone": "outcome",
       "provides": [
         "application",
@@ -1819,6 +1863,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "offer.sent",
+      "raised": "during-run",
       "tone": "outcome",
       "provides": [
         "application",
@@ -1829,6 +1874,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "offer.withdrawn",
+      "raised": "during-run",
       "tone": "outcome",
       "provides": [
         "application",
@@ -1839,6 +1885,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "task.created",
+      "raised": "during-run",
       "tone": "outcome",
       "provides": [],
       "mayProvide": [
@@ -1850,6 +1897,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "task.due",
+      "raised": "after-run",
       "tone": "candidate",
       "provides": [
         "candidate",
@@ -1859,6 +1907,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "task.overdue",
+      "raised": "after-run",
       "tone": "job",
       "provides": [
         "application",
@@ -1877,6 +1926,7 @@ export const CATALOG: CatalogDto = {
     },
     {
       "id": "task.updated",
+      "raised": "during-run",
       "tone": "outcome",
       "provides": [],
       "mayProvide": [
