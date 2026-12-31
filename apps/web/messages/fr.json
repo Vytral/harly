@@ -5229,7 +5229,8 @@
         },
         "runExpired": "Inachevée : cette exécution est restée en attente plus de trois jours ; Harly y a mis fin sans exécuter les étapes restantes. Relancez-la si vous en avez encore besoin.",
         "parentMissing": "Non exécutée : l’exécution à l’origine de l’événement n’existe plus, la chaîne ne peut donc pas être vérifiée.",
-        "chainLimit": "Non exécutée : des automatisations qui se déclenchent entre elles ont atteint la limite de 50 exécutions dans une même chaîne."
+        "chainLimit": "Non exécutée : des automatisations qui se déclenchent entre elles ont atteint la limite de 50 exécutions d’une même chaîne en 24 heures.",
+        "eventData": "Non exécutée : les données de cet événement ne peuvent pas être traitées."
       },
       "dryRunPanel": {
         "triggerLabel": "Déclencheur :",
@@ -5949,6 +5950,10 @@
           "chainLimit": {
             "what": "Des automatisations se déclenchaient sans cesse entre elles.",
             "fix": "Vérifiez quelles automatisations se déclenchent mutuellement et cassez la boucle."
+          },
+          "eventData": {
+            "what": "Les données de l’événement ne peuvent pas être traitées.",
+            "fix": "Renvoyez-le avec des données moins imbriquées."
           }
         },
         "retry": {

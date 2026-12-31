@@ -80,8 +80,8 @@ export function InboxActionsPanel({
     });
   }
 
-  const tRoot = useTranslations();
-  const name = threadPersonName(thread, tRoot);
+  const tMailbox = useTranslations("labels.mailbox");
+  const name = threadPersonName(thread, tMailbox);
   const archived = thread.status === "archived";
   const sectionTitle = "text-[11px] font-semibold uppercase tracking-[0.09em] text-soft-ink";
 

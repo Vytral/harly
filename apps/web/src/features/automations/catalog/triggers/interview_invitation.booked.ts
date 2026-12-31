@@ -3,6 +3,7 @@ import { invitationSample } from "../support/trigger-samples";
 
 export default defineTrigger({
   id: "interview_invitation.booked",
+  raised: "by-person",
   tone: "interview",
   noSelfTrigger: true,
   provides: ["interview", "application", "candidate", "job"],

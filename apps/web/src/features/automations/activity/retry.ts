@@ -23,7 +23,7 @@ import { compileGraph, type CompiledPlan } from "../definition/compile";
 import { retriedMarker } from "../legacy-expiry";
 import { occurrenceStillHolds } from "../time/occurrence";
 import { assertAutomationsManage } from "./access";
-import { CHAIN_RUN_LIMIT, PARENT_RUN_MISSING } from "../refusals";
+import { REFUSED_RUN_CODES } from "../refusals";
 import { errorCode } from "./error-text";
 import { planRetry, type PastStep } from "./retry-plan";
 import { resolveRunSubjects, type ResolvedSubject } from "./subjects";
@@ -126,7 +126,7 @@ export async function checkRetry(
 ): Promise<RetryCheck> {
   if (run.logicalStatus !== "uncertain" && !isFailed(run)) return refuse("notFailed");
   // It never started: there is no step to run again.
-  if (run.error === CHAIN_RUN_LIMIT || run.error === PARENT_RUN_MISSING) return refuse("notRetryable");
+  if ((REFUSED_RUN_CODES as readonly (string | null)[]).includes(run.error)) return refuse("notRetryable");
   const check = await checkRunAgain(database, actor, run);
   if (!check.ok) return check;
 

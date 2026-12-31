@@ -227,6 +227,8 @@ export async function applyOfferDecision(
     {
       actorUserId,
       automationParentRunId: input.automationParentRunId,
+      // A signature is the candidate's own act, whoever sent the document.
+      causedByPerson: SIGNATURE_SOURCES.includes(source),
       extra: { source },
     },
   );

@@ -253,7 +253,6 @@ export function AiScoreCard({
 }) {
   const t = useTranslations("features.candidates.AiScoreCard");
   const tv = useTranslations("features.evaluationView");
-  const messages = useTranslations();
   const tSupport = useTranslations("features.evaluationSupport");
   if (applications.length === 0) return null;
 
@@ -416,8 +415,8 @@ export function AiScoreCard({
                   <p className="font-semibold">{tv("resumeWarning")}</p>
                   {evaluation.detail.inputWarnings.map((warning) => (
                     <p key={`${warning.kind}:${warning.excerpt}`} className="text-muted-foreground [overflow-wrap:anywhere]">
-                      {messages.has(`features.evaluationSupport.warnings.kinds.${warning.kind}`)
-                        ? `${messages(`features.evaluationSupport.warnings.kinds.${warning.kind}`)}: `
+                      {tSupport.has(`warnings.kinds.${warning.kind}`)
+                        ? `${tSupport(`warnings.kinds.${warning.kind}`)}: `
                         : ""}
                       {warning.excerpt}
                     </p>

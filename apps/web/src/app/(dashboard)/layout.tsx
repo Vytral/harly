@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
+import { ClientMessages } from "@/i18n/ClientMessages";
 import { HarlyAIProvider } from "@/components/dashboard/HarlyAIWidget";
 import { AppHeader } from "@/components/dashboard/AppHeader";
 import { MobileTabBar } from "@/components/dashboard/MobileTabBar";
@@ -95,70 +96,72 @@ export default async function DashboardLayout({
   const t = await getTranslations("pages.dashboardRoot.layout");
 
   return (
-    <RealtimeProvider>
-      <RealtimePageSync />
-      <StickyBarProvider>
-        <HarlyAIProvider
-          userName={user.name}
-          userId={user.id}
-          workspaceId={organization.id}
-          aiEnabled={isAiUsable(aiStatus)}
-          canConfigureAi={userPermissions.includes("settings:edit") && !demo}
-          assistant={assistantBranding}
-        >
-          {/*
-          Deel-style shell: a sticky lime-washed header (switcher, pill tabs,
-          round actions, sub-nav) over a warm-paper canvas. The page scrolls
-          with the document and the content sits in one centred column.
-        */}
-          <div className="min-h-dvh w-full pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] shell-glow">
-            <a
-              href="#main-content"
-              data-shell-chrome
-              className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-4 focus-visible:top-4 focus-visible:z-50 focus-visible:rounded-[var(--radius-btn)] focus-visible:bg-near-ink focus-visible:px-3 focus-visible:py-2 focus-visible:text-sm focus-visible:text-pure-snow"
-            >
-              {t("skipToContent")}
-            </a>
-            <AppHeader
-              user={{
-                name: user.name,
-                email: user.email,
-                image: user.image ?? null,
-              }}
-              username={username}
-              role={role}
-              workspace={workspace}
-              // Demo: one shared account is a member of the pool workspace(s);
-              // hide the switcher so a visitor can't hop into another one.
-              workspaceOptions={demo ? [] : workspaceOptions}
-              feed={feed}
-              userPermissions={userPermissions}
-              inboxCount={inboxCount}
-              taskDueCount={taskDueCount}
-              sidebarLogo={sidebarLogo}
-              assignableRoles={assignableRoles}
-              demoMode={demo}
-              version={runningVersion()}
-            />
-            <PageTitleProvider>
-              <main
-                id="main-content"
-                tabIndex={-1}
-                className="mx-auto w-full max-w-[var(--page-max)] px-4 pb-[calc(3rem+var(--tabbar-offset))] pt-6 outline-none md:px-6 xl:px-8"
+    <ClientMessages scope="app">
+      <RealtimeProvider>
+        <RealtimePageSync />
+        <StickyBarProvider>
+          <HarlyAIProvider
+            userName={user.name}
+            userId={user.id}
+            workspaceId={organization.id}
+            aiEnabled={isAiUsable(aiStatus)}
+            canConfigureAi={userPermissions.includes("settings:edit") && !demo}
+            assistant={assistantBranding}
+          >
+            {/*
+            Deel-style shell: a sticky lime-washed header (switcher, pill tabs,
+            round actions, sub-nav) over a warm-paper canvas. The page scrolls
+            with the document and the content sits in one centred column.
+          */}
+            <div className="min-h-dvh w-full pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] shell-glow">
+              <a
+                href="#main-content"
+                data-shell-chrome
+                className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-4 focus-visible:top-4 focus-visible:z-50 focus-visible:rounded-[var(--radius-btn)] focus-visible:bg-near-ink focus-visible:px-3 focus-visible:py-2 focus-visible:text-sm focus-visible:text-pure-snow"
               >
-                <ShellPageHeading />
-                {children}
-              </main>
-            </PageTitleProvider>
-            {/* After the content, so the keyboard meets it where the eye does. */}
-            <MobileTabBar
-              userPermissions={userPermissions}
-              inboxCount={inboxCount}
-              taskDueCount={taskDueCount}
-            />
-          </div>
-        </HarlyAIProvider>
-      </StickyBarProvider>
-    </RealtimeProvider>
+                {t("skipToContent")}
+              </a>
+              <AppHeader
+                user={{
+                  name: user.name,
+                  email: user.email,
+                  image: user.image ?? null,
+                }}
+                username={username}
+                role={role}
+                workspace={workspace}
+                // Demo: one shared account is a member of the pool workspace(s);
+                // hide the switcher so a visitor can't hop into another one.
+                workspaceOptions={demo ? [] : workspaceOptions}
+                feed={feed}
+                userPermissions={userPermissions}
+                inboxCount={inboxCount}
+                taskDueCount={taskDueCount}
+                sidebarLogo={sidebarLogo}
+                assignableRoles={assignableRoles}
+                demoMode={demo}
+                version={runningVersion()}
+              />
+              <PageTitleProvider>
+                <main
+                  id="main-content"
+                  tabIndex={-1}
+                  className="mx-auto w-full max-w-[var(--page-max)] px-4 pb-[calc(3rem+var(--tabbar-offset))] pt-6 outline-none md:px-6 xl:px-8"
+                >
+                  <ShellPageHeading />
+                  {children}
+                </main>
+              </PageTitleProvider>
+              {/* After the content, so the keyboard meets it where the eye does. */}
+              <MobileTabBar
+                userPermissions={userPermissions}
+                inboxCount={inboxCount}
+                taskDueCount={taskDueCount}
+              />
+            </div>
+          </HarlyAIProvider>
+        </StickyBarProvider>
+      </RealtimeProvider>
+    </ClientMessages>
   );
 }

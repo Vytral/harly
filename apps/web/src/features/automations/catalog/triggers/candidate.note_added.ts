@@ -2,6 +2,7 @@ import { defineTrigger } from "../define";
 
 export default defineTrigger({
   id: "candidate.note_added",
+  raised: "during-run",
   tone: "candidate",
   provides: ["candidate"],
   filters: [],

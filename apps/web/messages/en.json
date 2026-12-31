@@ -5229,7 +5229,8 @@
         },
         "runExpired": "Not finished: this run was left waiting for more than three days, so Harly ended it without running the remaining steps. Retry it if it is still wanted.",
         "parentMissing": "Not run: the run this came from no longer exists, so the chain cannot be checked.",
-        "chainLimit": "Not run: automations starting each other reached the limit of 50 runs in one chain."
+        "chainLimit": "Not run: automations starting each other reached the limit of 50 runs of one chain in 24 hours.",
+        "eventData": "Not run: the data of this event cannot be processed."
       },
       "dryRunPanel": {
         "triggerLabel": "Trigger:",
@@ -5949,6 +5950,10 @@
           "chainLimit": {
             "what": "Automations kept starting each other.",
             "fix": "Check which automations trigger each other and break the loop."
+          },
+          "eventData": {
+            "what": "The data of the event cannot be processed.",
+            "fix": "Send it again with less deeply nested data."
           }
         },
         "retry": {

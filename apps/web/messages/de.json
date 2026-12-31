@@ -5229,7 +5229,8 @@
         },
         "runExpired": "Nicht abgeschlossen: Dieser Lauf wartete länger als drei Tage, daher hat Harly ihn beendet, ohne die restlichen Schritte auszuführen. Starte ihn erneut, wenn du ihn noch brauchst.",
         "parentMissing": "Nicht ausgeführt: Der Lauf, aus dem das Ereignis stammt, existiert nicht mehr, daher lässt sich die Kette nicht prüfen.",
-        "chainLimit": "Nicht ausgeführt: Sich gegenseitig startende Automatisierungen haben die Grenze von 50 Läufen in einer Kette erreicht."
+        "chainLimit": "Nicht ausgeführt: Sich gegenseitig startende Automatisierungen haben die Grenze von 50 Läufen einer Kette in 24 Stunden erreicht.",
+        "eventData": "Nicht ausgeführt: Die Daten dieses Ereignisses lassen sich nicht verarbeiten."
       },
       "dryRunPanel": {
         "triggerLabel": "Auslöser:",
@@ -5949,6 +5950,10 @@
           "chainLimit": {
             "what": "Automatisierungen haben sich immer wieder gegenseitig gestartet.",
             "fix": "Prüfe, welche Automatisierungen sich gegenseitig auslösen, und unterbrich die Schleife."
+          },
+          "eventData": {
+            "what": "Die Daten des Ereignisses lassen sich nicht verarbeiten.",
+            "fix": "Sende es erneut mit weniger tief verschachtelten Daten."
           }
         },
         "retry": {
