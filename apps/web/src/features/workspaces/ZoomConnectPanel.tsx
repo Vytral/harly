@@ -1,5 +1,6 @@
 "use client";
 
+import { useBrowserOrigin } from "@/lib/date-hydration";
 import { StatusRowSlot } from "@/features/integrations/ui/StatusRowSlot";
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { providerStatusLabel, providerStatusTone } from "@/features/integrations/health/connection-label";
@@ -177,6 +178,7 @@ function ZoomCredentialsForm({
   installUrl: string;
   configured: boolean;
 }) {
+  const origin = useBrowserOrigin();
   const t = useTranslations("features.workspaces.zoomConnectPanel");
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
@@ -213,10 +215,7 @@ function ZoomCredentialsForm({
   // and both fields are untouched (reuse the stored secret).
   const canConnect = bothFilled || (configured && !clientId && !clientSecret);
 
-  const redirectUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/api/integrations/zoom/callback`
-      : "";
+  const redirectUrl = origin ? `${origin}/api/integrations/zoom/callback` : "";
 
   return (
     <Card className="p-6">
