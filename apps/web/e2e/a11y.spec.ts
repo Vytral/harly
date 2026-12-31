@@ -11,6 +11,7 @@ import {
   createDatabaseClient,
   interviews,
   tasks,
+  user,
   workspaceSettings,
 } from "@harly/db";
 
@@ -22,13 +23,19 @@ import { expect, test, type Page } from "./test-fixtures";
 // one first-level heading, and does not scroll sideways. A finding that cannot be fixed yet goes in
 // ALLOWED with its reason; an entry that no longer happens fails the test, so
 // the list only shrinks.
+//
+// Not visited, because they need a record or a token this test does not make:
+// invitation, join, job-alert, signing, scheduling, email-change and magic
+// links; a document, a template, an import run, an automation or its run, an
+// interview kit; first-time setup, onboarding and OAuth consent. One
+// experimental axe rule (label-content-name-mismatch) is off.
 const ALLOWED: Record<string, string> = {};
 
 const AXE = readFileSync(createRequire(__filename).resolve("axe-core/axe.min.js"), "utf8");
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const STRUCTURE = ["landmark-one-main", "page-has-heading-one"];
 
-const seeded = { candidateId: randomUUID(), applicationId: randomUUID(), token: randomBytes(32).toString("hex") };
+const seeded = { candidateId: randomUUID(), applicationId: randomUUID(), token: randomBytes(32).toString("hex"), username: "" };
 
 async function withDb<T>(work: (db: ReturnType<typeof createDatabaseClient>["db"]) => Promise<T>) {
   const { db, sql } = createDatabaseClient(E2E_DATABASE_URL);
@@ -45,6 +52,8 @@ test.beforeAll(async () => {
       .update(workspaceSettings)
       .set({ candidatePortalEnabled: true, candidateMessagesEnabled: true })
       .where(eq(workspaceSettings.organizationId, FIXTURE.workspaceId));
+    const [recruiter] = await db.select({ username: user.username }).from(user).where(eq(user.id, FIXTURE.recruiterId));
+    seeded.username = recruiter?.username ?? "";
     await db.insert(candidates).values({
       id: seeded.candidateId,
       workspaceId: FIXTURE.workspaceId,
@@ -159,11 +168,48 @@ const staff = () => [
   "/dashboard/jobs/new",
   `/dashboard/jobs/${FIXTURE.jobId}/edit`,
   "/dashboard/career-page",
+  "/dashboard/approvals",
+  "/dashboard/automations/why",
+  `/dashboard/candidates/${seeded.candidateId}/access-export`,
+  "/dashboard/candidates/duplicates",
+  "/dashboard/candidates/import",
+  "/dashboard/document-templates",
+  `/dashboard/jobs/${FIXTURE.jobId}/compare`,
+  `/dashboard/jobs/${FIXTURE.jobId}/criteria`,
+  `/dashboard/jobs/${FIXTURE.jobId}/interview-kits`,
+  "/dashboard/notifications",
+  "/dashboard/replies",
+  "/dashboard/reports/evaluation",
+  "/dashboard/review",
+  "/dashboard/tasks/feedback",
+  `/people/${seeded.username}`,
+  "/settings/ai/configure",
+  "/settings/ai/usage",
+  "/settings/email/configure",
+  "/settings/email/log",
+  "/settings/email/replies",
+  "/settings/integrations/slack",
+  "/settings/updates",
+  "/dashboard/nothing-here",
 ];
-const visitor = () => ["/login", "/jobs", `/apply/${FIXTURE.jobSlug}`, "/legal/privacy", "/portal/login"];
-const portal = () => ["/portal/dashboard", "/portal/applications", `/portal/applications/${seeded.applicationId}`, "/portal/profile"];
+const visitor = () => [
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/jobs",
+  `/jobs/${FIXTURE.jobSlug}`,
+  `/apply/${FIXTURE.jobSlug}`,
+  `/board/${FIXTURE.workspaceSlug}`,
+  `/board/${FIXTURE.workspaceSlug}/jobs/${FIXTURE.jobSlug}`,
+  `/board/${FIXTURE.workspaceSlug}/apply/${FIXTURE.jobSlug}`,
+  "/legal",
+  "/legal/privacy",
+  "/portal/login",
+];
+const portal = () => ["/portal/dashboard", "/portal/applications", `/portal/applications/${seeded.applicationId}`, "/portal/profile", "/portal/jobs", `/portal/jobs/${FIXTURE.jobId}`, "/portal/notifications"];
 
-const ids = (route: string) => route.replaceAll(seeded.candidateId, "[candidate]").replaceAll(seeded.applicationId, "[application]").replaceAll(FIXTURE.jobId, "[job]");
+const ids = (route: string) => route.replaceAll(seeded.candidateId, "[candidate]").replaceAll(seeded.applicationId, "[application]").replaceAll(FIXTURE.jobId, "[job]").replaceAll(`/people/${seeded.username}`, "/people/[username]");
 
 for (const [size, viewport] of [["desktop", { width: 1440, height: 900 }], ["phone", { width: 390, height: 844 }]] as const) {
   for (const scheme of ["light", "dark"] as const) {
@@ -173,8 +219,12 @@ for (const [size, viewport] of [["desktop", { width: 1440, height: 900 }], ["pho
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
       const found = new Map<string, Finding>();
       const visit = async (route: string) => {
-        await page.goto(route);
-        await scan(page, ids(route), found);
+        try {
+          await page.goto(route);
+          await scan(page, ids(route), found);
+        } catch (error) {
+          found.set(`${ids(route)} not-scanned`, { rule: "not-scanned", impact: "serious", nodes: [String(error).slice(0, 200)] });
+        }
       };
 
       for (const route of visitor()) await visit(route);
