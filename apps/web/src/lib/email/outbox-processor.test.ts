@@ -34,7 +34,7 @@ const mocks = vi.hoisted(() => {
 // Which names may be shown is read from the database; see team-mask.integration.test.ts.
 vi.mock("@/features/comms/team-mask", () => ({ teamEmailMask: async () => null }));
 
-vi.mock("@harly/db", () => {
+vi.mock("@harly/db", async (importOriginal) => {
   const makeQuery = () => {
     const q: Record<string, unknown> = {};
     q.from = () => q;
@@ -46,6 +46,8 @@ vi.mock("@harly/db", () => {
     return q;
   };
   return {
+    // The real tables: what this file loads builds conditions from their columns.
+    ...(await importOriginal<typeof import("@harly/db")>()),
     db: {
       // Every run issues the stale-lock sweep (nothing abandoned) and then the claim.
       execute: vi.fn(async () => (mocks.executeCalls.n++ % 2 === 0 ? [] : [{ id: "outbox-1" }])),
@@ -66,15 +68,6 @@ vi.mock("@harly/db", () => {
       })),
       transaction: (fn: (tx: unknown) => Promise<unknown>) => mocks.transactionImpl(fn),
     },
-    offers: {},
-    emailOutbox: {},
-    candidates: {},
-    organization: {},
-    activityEvents: {},
-    documentAssociations: {},
-    documents: {},
-    applications: {},
-    interviews: {},
   };
 });
 
