@@ -11555,7 +11555,11 @@
           "held_steps_kept": "Rejeições retidas que mantêm a etapa",
           "retention_paused": "Retenção de dados pausada",
           "import_credentials_erased": "Credenciais de importação apagadas",
-          "integration_health_held": "Status de integrações retidos"
+          "integration_health_held": "Status de integrações retidos",
+          "webhooks_secret": "Webhooks que mantêm o segredo antigo",
+          "import_staged_data_erased": "Dados de importação pendentes apagados",
+          "search_text_erased": "Índice de busca de candidatos esvaziado",
+          "feedback_reminders_off": "Lembretes de feedback interrompidos"
         },
         "notices": {
           "automationPaused": "A automação “{name}” fica pausada até você atualizar de novo, porque a 0.6 não aceita {kind, select, trigger {o gatilho dela ({detail})} reentryLimit {o limite de reentrada dela} step {uma das etapas dela ({detail})} action {uma das ações dela ({detail})} actionVersion {esta versão de uma ação ({detail})} waitMode {o modo de espera dela ({detail})} waitKind {o tipo de espera dela ({detail})} waitEvent {o evento que ela aguarda ({detail})} operator {um operador de condição ({detail})} field {um campo de condição ({detail})} other {{detail}}}.",

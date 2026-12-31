@@ -11555,7 +11555,11 @@
           "held_steps_kept": "Zurückgehaltene Absagen behalten ihre Phase",
           "retention_paused": "Angehaltene Datenaufbewahrung",
           "import_credentials_erased": "Gelöschte Import-Zugangsdaten",
-          "integration_health_held": "Zurückgehaltene Integrationsstatus"
+          "integration_health_held": "Zurückgehaltene Integrationsstatus",
+          "webhooks_secret": "Webhooks mit dem bisherigen Geheimnis",
+          "import_staged_data_erased": "Gelöschte zwischengespeicherte Importdaten",
+          "search_text_erased": "Geleerter Suchindex der Kandidaten",
+          "feedback_reminders_off": "Angehaltene Feedback-Erinnerungen"
         },
         "notices": {
           "automationPaused": "Die Automatisierung „{name}“ bleibt bis zum erneuten Aktualisieren angehalten, weil 0.6 Folgendes nicht unterstützt: {kind, select, trigger {ihren Auslöser ({detail})} reentryLimit {ihre Wiedereintrittsgrenze} step {einen ihrer Schritte ({detail})} action {eine ihrer Aktionen ({detail})} actionVersion {diese Version einer Aktion ({detail})} waitMode {ihren Wartemodus ({detail})} waitKind {ihre Warteart ({detail})} waitEvent {das Ereignis, auf das sie wartet ({detail})} operator {einen Bedingungsoperator ({detail})} field {ein Bedingungsfeld ({detail})} other {{detail}}}.",

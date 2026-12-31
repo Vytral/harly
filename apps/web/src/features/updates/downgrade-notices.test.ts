@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 
@@ -46,5 +49,14 @@ describe("downgrade notices", () => {
   it("names what 0.6 lacks by kind, not by an English sentence", () => {
     expect(workflowProblem({ triggerEvent: "stage.stale", reentryPolicy: null, conditions: [], actions: [], graph: null }))
       .toEqual({ kind: "trigger", detail: "stage.stale" });
+  });
+
+  // The card names each rule by its key; a missing label shows the key itself.
+  it.each(Object.keys(catalogs) as (keyof typeof catalogs)[])("%s names every rule prepare counts", (locale) => {
+    const source = readFileSync(path.resolve(process.cwd(), "../../packages/db/src/downgrade.ts"), "utf8");
+    const rules = [...source.matchAll(/(?:change|hold|count)\((?:tx, )?out, "([a-z_]+)"/g)].map((match) => match[1]!);
+    expect(rules).toContain("feedback_reminders_off");
+    const labels = catalogs[locale].features.updates.downgradeCard.rules;
+    expect([...new Set(rules)].filter((rule) => !(rule in labels))).toEqual([]);
   });
 });

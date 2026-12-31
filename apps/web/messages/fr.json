@@ -11555,7 +11555,11 @@
           "held_steps_kept": "Refus retenus qui conservent leur étape",
           "retention_paused": "Conservation des données suspendue",
           "import_credentials_erased": "Identifiants d'importation effacés",
-          "integration_health_held": "États d’intégrations mis de côté"
+          "integration_health_held": "États d’intégrations mis de côté",
+          "webhooks_secret": "Webhooks gardant l’ancien secret",
+          "import_staged_data_erased": "Données d’importation en attente effacées",
+          "search_text_erased": "Index de recherche des candidats vidé",
+          "feedback_reminders_off": "Rappels de feedback arrêtés"
         },
         "notices": {
           "automationPaused": "L’automatisation « {name} » est en pause jusqu’à la prochaine mise à niveau, car la version 0.6 ne prend pas en charge {kind, select, trigger {son déclencheur ({detail})} reentryLimit {sa limite de réentrée} step {l’une de ses étapes ({detail})} action {l’une de ses actions ({detail})} actionVersion {cette version d’une action ({detail})} waitMode {son mode d’attente ({detail})} waitKind {son type d’attente ({detail})} waitEvent {l’événement qu’elle attend ({detail})} operator {un opérateur de condition ({detail})} field {un champ de condition ({detail})} other {{detail}}}.",

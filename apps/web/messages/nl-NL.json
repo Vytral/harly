@@ -11555,7 +11555,11 @@
           "held_steps_kept": "Uitgestelde afwijzingen behouden hun fase",
           "retention_paused": "Gepauzeerde bewaartermijnen",
           "import_credentials_erased": "Gewiste inloggegevens voor import",
-          "integration_health_held": "Integratiestatussen vastgehouden"
+          "integration_health_held": "Integratiestatussen vastgehouden",
+          "webhooks_secret": "Webhooks die het oude geheim houden",
+          "import_staged_data_erased": "Klaargezette importgegevens gewist",
+          "search_text_erased": "Zoekindex van kandidaten geleegd",
+          "feedback_reminders_off": "Feedbackherinneringen gestopt"
         },
         "notices": {
           "automationPaused": "Automatisering “{name}” is gepauzeerd tot je weer bijwerkt, omdat 0.6 dit niet ondersteunt: {kind, select, trigger {de trigger ({detail})} reentryLimit {de herhaallimiet} step {een van de stappen ({detail})} action {een van de acties ({detail})} actionVersion {deze versie van een actie ({detail})} waitMode {de wachtmodus ({detail})} waitKind {het soort wachtstap ({detail})} waitEvent {de gebeurtenis waarop wordt gewacht ({detail})} operator {een voorwaardeoperator ({detail})} field {een voorwaardeveld ({detail})} other {{detail}}}.",
