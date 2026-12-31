@@ -59,6 +59,7 @@ import {
   type WorkspaceSearchActor,
 } from "@/features/search/scope";
 import { logAuditEvent } from "@/lib/audit-log";
+import { isTransactionAbort, withConcurrencyRetry } from "@/lib/concurrent";
 import type { PersistedDomainEvent } from "@/server/events/emit";
 import { publishRecordEvents } from "@/server/events/record-events";
 import { persistDomainEvent, publishPersistedDomainEvents } from "@/server/events/emit";
@@ -668,7 +669,24 @@ export async function mergeCandidates(input: {
   const duplicateId = input.duplicateId;
 
   const tagEvents: PersistedDomainEvent[] = [];
-  const result = await db.transaction(async (tx) => {
+  const result = await withConcurrencyRetry(() => db.transaction(async (tx) => {
+    tagEvents.length = 0;
+    const lockApplications = () =>
+      tx
+        .select({ id: applications.id })
+        .from(applications)
+        .where(
+          and(
+            eq(applications.workspaceId, workspaceId),
+            inArray(applications.candidateId, [survivorId, duplicateId]),
+          ),
+        )
+        .orderBy(applications.id)
+        .for("update");
+    // Applications before their candidates, the order in which a booking or a
+    // stage change takes them. The other way round, each waits for the other and
+    // PostgreSQL ends one of the two.
+    await lockApplications();
     // Two people merging the same records queue here; the second finds it done.
     const locked = await tx
       .select({ id: candidates.id, mergedIntoId: candidates.mergedIntoId })
@@ -684,18 +702,9 @@ export async function mergeCandidates(input: {
       .for("update");
     if (locked.some((row) => row.mergedIntoId)) throw new MergeRefused({ code: "alreadyMerged" });
     const pair = await loadPair(tx, actor, survivorId, duplicateId, true);
-    // Keep applications still while the checks run, so a new application for
-    // either candidate waits for the merge instead of slipping past it.
-    await tx
-      .select({ id: applications.id })
-      .from(applications)
-      .where(
-        and(
-          eq(applications.workspaceId, workspaceId),
-          inArray(applications.candidateId, [survivorId, duplicateId]),
-        ),
-      )
-      .for("update");
+    // Again, for an application added before the candidates were locked. From here
+    // on a new one for either candidate waits for the merge.
+    await lockApplications();
 
     const blockers = await findBlockers(tx, actor, pair);
     if (blockers.length > 0) {
@@ -831,7 +840,7 @@ export async function mergeCandidates(input: {
     });
 
     return { moved, audit: context.audit, event };
-  });
+  }), { isConflict: isTransactionAbort });
 
   await publishPersistedDomainEvents([result.event]);
   await publishRecordEvents(tagEvents);

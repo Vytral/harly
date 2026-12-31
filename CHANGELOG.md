@@ -221,6 +221,7 @@ Back up the database and file storage first. If you come from 0.6.5 or earlier, 
 
 #### Candidates and applications
 
+- Merging duplicates no longer fails with an error when one of them books an interview or is moved at the same moment.
 - Retrying an automation run that started more than about 24 days ago finishes it. Its steps ran, but the run stayed as running and was later marked as expired.
 - **Cloudflare Workers:** automations started by an inbound webhook with a payload schema work. They were refused, because Workers cannot run the generated check.
 - Several pages, such as jobs, apply and some settings, no longer redraw after opening when your time zone or language differs from the server's. Task due dates show the right day everywhere: west of UTC the dashboard could show the day before.

@@ -2,8 +2,10 @@ import { and, eq, like } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  applications,
   calendarBusyCache,
   calendarFeeds,
+  candidates,
   db,
   deleteMemberAvailability,
   interviewHolds,
@@ -158,6 +160,26 @@ describe.skipIf(!runPipelineIntegration)("the life of scheduling data (database)
       await expect(merge(survivor.candidateId, duplicate.candidateId)).rejects.toThrow(/same time/);
       await db.update(interviews).set({ status: "canceled" }).where(eq(interviews.id, theirs!.id));
       await merge(survivor.candidateId, duplicate.candidateId);
+    });
+
+    it("waits for a booking under way instead of blocking it", async () => {
+      const survivor = await person();
+      const duplicate = await otherJob();
+      let merging!: ReturnType<typeof merge>;
+      // What a booking does: the application first, then a row that refers to the candidate.
+      await db.transaction(async (tx) => {
+        await tx.select({ id: applications.id }).from(applications).where(eq(applications.id, duplicate.applicationId)).for("share");
+        merging = merge(survivor.candidateId, duplicate.candidateId);
+        merging.catch(() => undefined);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        // Fails at once if the merge already holds the candidate.
+        await tx
+          .select({ id: candidates.id })
+          .from(candidates)
+          .where(eq(candidates.id, duplicate.candidateId))
+          .for("key share", { noWait: true });
+      });
+      await expect(merging).resolves.toMatchObject({ survivorId: survivor.candidateId });
     });
 
     it("leaves no open link behind when the duplicate books while it is merged", async () => {

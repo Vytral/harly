@@ -15121,7 +15121,7 @@
         "discardTitle": "Diesen Import verwerfen?",
         "discardBody": "Es wurde nichts hinzugefügt. Das Gelesene wird samt Zugangsdaten gelöscht.",
         "expires": "Ein Import, der nicht innerhalb von 24 Stunden gestartet wird, wird verworfen.",
-        "erasedPeople": "Harly behält nichts über Personen, die endgültig gelöscht wurden, und kann sie hier nicht erkennen. Stehen sie noch in der Datei oder im anderen System, legt der Import ihr Profil wieder an. Entfernen Sie sie vorher."
+        "erasedPeople": "Harly behält nichts über Personen, die endgültig gelöscht wurden, und kann sie hier nicht erkennen. Stehen sie noch in der Datei oder im anderen System, legt der Import ihr Profil wieder an. Entferne sie vorher."
       },
       "run": {
         "gone": "Du kannst diesen Import nicht mehr sehen. Vielleicht hat sich dein Zugriff geändert.",
