@@ -1,10 +1,11 @@
 {
-  "total": 45359,
+  "total": 54914,
   "parts": {
-    "server bundle": 33349,
-    "server: next": 1977,
+    "server bundle": 43091,
+    "server: next": 1981,
     "server: @swc/helpers": 2,
     "server: prettier": 265,
+    "server: @pdf-lib/fontkit": 1152,
     "server: pino-std-serializers": 7,
     "server: pino": 72,
     "server: @pinojs/redact": 9,
@@ -36,8 +37,6 @@
     "server: dingbat-to-unicode": 12,
     "server: lop": 17,
     "server: option": 1,
-    "server: unpdf": 1764,
-    "server: @pdf-lib/fontkit": 1152,
     "server: imapflow": 263,
     "server: smart-buffer": 16,
     "server: socks": 32,
@@ -49,6 +48,7 @@
     "server: encoding-japanese": 104,
     "server: libmime": 189,
     "server: @zone-eu/mailsplit": 27,
+    "server: unpdf": 1762,
     "server: sharp": 102,
     "server: detect-libc": 7,
     "server: semver": 49,
@@ -76,15 +76,15 @@
     "server: mailparser": 30,
     "server: tlds": 14,
     "server: punycode.js": 4,
-    "middleware bundle": 2367,
-    "middleware: @opennextjs/aws": 178,
+    "middleware bundle": 4912,
+    "middleware: @opennextjs/aws": 191,
     "middleware: cookie": 5,
     "middleware: path-to-regexp": 9,
     "middleware: prettier": 254,
     "middleware: next": 1006,
     "middleware: nodemailer": 313,
     "middleware: @opentelemetry/api": 45,
-    "shared chunks bundle": 1528,
-    "shared modules bundle": 7381
+    "shared chunks bundle": 721,
+    "shared modules bundle": 5657
   }
 }
