@@ -137,12 +137,18 @@ for (const locale of LOCALES) {
     const weights: Record<string, number> = {};
     const tabs = { staff: await contexts.staff.newPage(), candidate: await contexts.candidate.newPage(), visitor: await contexts.visitor.newPage() };
     for (const { address, audience } of pages) {
-      const tab = tabs[audience];
-      // A sign-in or signing page can redirect while loading.
-      const response = await tab.goto(address, { waitUntil: "load" }).catch((error) => {
-        failed.push(`${address} ${String(error).split("\n")[0]}`);
-        return null;
+      // Some pages move on by themselves after loading, which cuts the next
+      // visit short: take a new tab and ask once more.
+      const visit = () => tabs[audience].goto(address, { waitUntil: "load" });
+      const response = await visit().catch(async () => {
+        await tabs[audience].close();
+        tabs[audience] = await contexts[audience].newPage();
+        return visit().catch((error) => {
+          failed.push(`${address} ${String(error).split("\n")[0]}`);
+          return null;
+        });
       });
+      const tab = tabs[audience];
       if (!response) continue;
       if (response.status() >= 500) failed.push(`${address} ${response.status()}`);
       // Errors are reported while the browser renders the page.
