@@ -60,6 +60,7 @@ describe.skipIf(!runPipelineIntegration)("events and reads for integrators", () 
         .select({ payload: webhookDeliveries.payload })
         .from(webhookDeliveries)
         .where(and(eq(webhookDeliveries.workspaceId, fx.workspaceId), eq(webhookDeliveries.event, event)))
+        .orderBy(webhookDeliveries.createdAt, webhookDeliveries.id)
     ).map((row) => (row.payload as { data: Record<string, unknown> }).data);
 
   async function call(

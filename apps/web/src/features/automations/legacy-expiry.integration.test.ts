@@ -112,9 +112,10 @@ describe.skipIf(!runPipelineIntegration)("legacy runs left behind by an earlier 
     const actor = { workspaceId: fx.workspaceId, userId: fx.userId, permissions: ["automations:manage" as const], scope: { jobAccess: "all" as const, departments: [], regions: [] } };
     const before = await notes();
     await retryRun(actor, { runId: old!.id });
-    await cron();
-    // The job of another test file may be the one that runs it.
+    // One tick takes 50 runs of the whole database, which other test files fill
+    // too, and their job may be the one that runs this.
     await vi.waitFor(async () => {
+      await cron();
       const [run] = await db.select().from(workflowRuns).where(sql`id = ${old!.id}`);
       expect(run!.status).toBe("succeeded");
     }, { timeout: 5_000 });

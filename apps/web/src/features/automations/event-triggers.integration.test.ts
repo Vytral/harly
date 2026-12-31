@@ -158,7 +158,9 @@ describe.skipIf(!runPipelineIntegration)("event triggers (database)", () => {
     db
       .select()
       .from(domainEventOutbox)
-      .where(and(eq(domainEventOutbox.workspaceId, fx.workspaceId), eq(domainEventOutbox.eventName, eventName)));
+      .where(and(eq(domainEventOutbox.workspaceId, fx.workspaceId), eq(domainEventOutbox.eventName, eventName)))
+      // Marking a row as sent moves it: without an order they can come back swapped.
+      .orderBy(domainEventOutbox.id);
 
   /** The scheduler's two jobs, until nothing is left to do. */
   async function settle(fx: { workspaceId: string }) {

@@ -291,20 +291,20 @@ describe.skipIf(!runPipelineIntegration)("review session", () => {
 
       const send = () => processEmailOutbox({ ids: [row!.id], workspaceId: fx.workspaceId });
       const undo = () => undoReviewAction({ applicationId, token: result.undo });
-      const delayed = async <T>(run: () => Promise<T>) => {
-        await new Promise((resolve) => setTimeout(resolve, 60));
-        return run();
-      };
-      const [, undone] = await Promise.all(
-        round % 3 === 0
-          ? [send(), delayed(undo)]
-          : round % 3 === 1
-            ? [delayed(send), undo()]
-            : [send(), undo()],
-      );
+      // Each comes first for certain once in three rounds; in the third they race.
+      let undone: Awaited<ReturnType<typeof undo>>;
+      if (round % 3 === 0) {
+        await send();
+        undone = await undo();
+      } else if (round % 3 === 1) {
+        undone = await undo();
+        await send();
+      } else {
+        [, undone] = await Promise.all([send(), undo()]);
+      }
       const [after] = await outbox(applicationId);
       const status = (await application(applicationId)).status;
-      if ((undone as Awaited<ReturnType<typeof undo>>).ok) {
+      if (undone.ok) {
         wins.undo += 1;
         expect([status, after!.status, provider.sent.length]).toEqual(["active", "cancelled", 0]);
       } else {

@@ -71,6 +71,8 @@ function run(group, part) {
     ...process.env,
     // The automation tests refuse any database but one named for them.
     AUTOMATIONS_TEST_DATABASE_URL: database,
+    // Files that run together must not share scheduled jobs (test-support/worker-databases.ts).
+    HARLY_TEST_DATABASE_PER_WORKER: "1",
     ...Object.fromEntries(SWITCHES.map((name) => [name, "1"])),
     ...(group === "secrecy" ? { SECRECY_SHARD: part } : {}),
   };
