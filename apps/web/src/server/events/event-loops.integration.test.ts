@@ -68,6 +68,12 @@ describe.skipIf(!runPipelineIntegration)("automations do not feed themselves", (
       for (const run of await runsOf(workflowId)) {
         if (run.logicalStatus === "queued") await runWorkflowV2(run.id);
       }
+      // The queue is one for the whole database: the worker of another test file
+      // may have taken a run of ours and still be at it.
+      await vi.waitFor(
+        async () => expect((await runsOf(workflowId)).filter((run) => run.logicalStatus === "running")).toEqual([]),
+        { timeout: 15_000, interval: 50 },
+      );
     }
   }
 
