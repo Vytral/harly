@@ -216,6 +216,7 @@ Back up the database and file storage first. If you come from 0.6.5 or earlier, 
 
 #### Candidates and applications
 
+- **Cloudflare Workers:** automations started by an inbound webhook with a payload schema work. They were refused, because Workers cannot run the generated check.
 - Several pages, such as jobs, apply and some settings, no longer redraw after opening when your time zone or language differs from the server's. Task due dates show the right day everywhere: west of UTC the dashboard could show the day before.
 - **Accessibility:** controls, editors and file fields that screen readers announced without a name have one; the calendar, board, full-screen editors and review session can be followed with a keyboard and a screen reader; warning labels and inactive tabs are easier to read.
 - **One event that cannot be processed no longer holds up the automations and live updates of the others.** It is tried again less and less often, and an automation it should have started shows a failed run with the reason.
@@ -251,6 +252,7 @@ Back up the database and file storage first. If you come from 0.6.5 or earlier, 
 
 ### Security
 
+- **Cloudflare Workers:** pages opened from a secret link send `Referrer-Policy: no-referrer` and are not stored by caches, as in Docker.
 - **Review without names:** new team notices and queued team emails are stored without the candidate's name, instead of only hiding it when shown. Those stored earlier are still hidden when shown. Emails that an automation sends to a teammate are hidden when sent, as before.
 - **Cal.com candidates are no longer added to Harly's calendar event** on edit or retry, which sent them a second invitation with the interviewers' addresses. Events that already include them drop them at the next edit.
 - **Review without names** now covers the bell, the Notifications page (old notices too), the API, MCP, email to the team, and Slack, Discord, Teams, Telegram, Outlook and Zoom posts.
