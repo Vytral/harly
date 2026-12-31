@@ -676,7 +676,7 @@ function ThreadedReplyFields({
         <div className="space-y-2 rounded-xl border bg-muted/30 p-3">
           <Label>{t("webhookUrl")}</Label>
           <div className="flex gap-2">
-            <Input readOnly value={webhookUrl} className="font-mono text-xs" />
+            <Input readOnly aria-label={t("webhookUrl")} value={webhookUrl} className="font-mono text-xs" />
             <Button
               type="button"
               variant="outline"

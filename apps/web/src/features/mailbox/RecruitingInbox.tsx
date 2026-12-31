@@ -128,7 +128,6 @@ function FilterTabs({
 
   return (
     <nav
-      role="tablist"
       aria-label={t("filters")}
       className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
@@ -139,8 +138,7 @@ function FilterTabs({
           <button
             key={value}
             type="button"
-            role="tab"
-            aria-selected={active}
+            aria-pressed={active}
             aria-controls="inbox-conversations"
             onClick={() => onChange(value)}
             className={cn(pillBase, active ? pillOn : pillOff)}
