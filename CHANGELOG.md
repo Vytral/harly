@@ -13,6 +13,10 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-31
+
+A large feature release: the recruiter workspace, candidate portal, interview scheduling, evaluations, automations, imports and the API all grow. It has fifteen database migrations (`0172` to `0186`), which only add to the schema and run on start. Read what to do first and what changes by itself before upgrading.
+
 ### Before you upgrade
 
 Back up the database and file storage first. If you come from 0.6.5 or earlier, read the notes for 0.6.6 as well. The same facts, with more detail, are in the [upgrade notes](https://docs.harly.dev/operations/upgrade-notes).
@@ -1563,7 +1567,8 @@ upgrade holds locks until it commits. On managed Postgres, check that
 `statement_timeout` and `idle_in_transaction_session_timeout` are high enough to
 let it finish.
 
-[Unreleased]: https://github.com/Vytral/harly/compare/v0.6.6...HEAD
+[Unreleased]: https://github.com/Vytral/harly/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/Vytral/harly/releases/tag/v0.7.0
 [0.6.6]: https://github.com/Vytral/harly/releases/tag/v0.6.6
 [0.6.5]: https://github.com/Vytral/harly/releases/tag/v0.6.5
 [0.6.4]: https://github.com/Vytral/harly/releases/tag/v0.6.4
