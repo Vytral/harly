@@ -25,6 +25,11 @@ function unstated(file: string, text: string): string[] {
         (method === "toLocaleString" && /new Date\(|At!?$|Date!?$|^date$/.test(receiver));
       // Asking which zone the browser is in formats nothing.
       const asking = node.parent.getText().includes("resolvedOptions");
+      // The year on the machine's calendar is another year for half a day each New Year.
+      if (/^new Date\(\)\.getFullYear$/.test(callee.getText()) && /\.tsx$/.test(file)) {
+        const { line } = source.getLineAndCharacterOfPosition(node.getStart());
+        found.push(`${path.relative(process.cwd(), file)}:${line + 1} ${node.getText()}`);
+      }
       if ((format && !asking) || ofDate || method === "toLocaleString") {
         const [locale, options] = node.arguments ?? [];
         const dated = ofDate || format?.[1] === "DateTimeFormat";
@@ -46,9 +51,9 @@ describe("formatting in the browser", () => {
   }, 30_000);
 
   it("sees what states neither", () => {
-    const bad = `a.toLocaleString(); new Intl.NumberFormat(); new Intl.DateTimeFormat(locale, { dateStyle: "short" }); new Date(x).toLocaleDateString(locale);`;
-    expect(unstated("example.tsx", bad)).toHaveLength(4);
-    const good = `count.toLocaleString(locale); new Intl.DateTimeFormat(locale, { timeZone }); Intl.DateTimeFormat().resolvedOptions().timeZone;`;
+    const bad = `a.toLocaleString(); new Intl.NumberFormat(); new Intl.DateTimeFormat(locale, { dateStyle: "short" }); new Date(x).toLocaleDateString(locale); new Date().getFullYear();`;
+    expect(unstated("example.tsx", bad)).toHaveLength(5);
+    const good = `count.toLocaleString(locale); new Intl.DateTimeFormat(locale, { timeZone }); Intl.DateTimeFormat().resolvedOptions().timeZone; new Date().getUTCFullYear();`;
     expect(unstated("example.tsx", good)).toEqual([]);
   });
 });

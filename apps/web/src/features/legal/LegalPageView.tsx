@@ -118,7 +118,7 @@ export async function LegalPageView({
           <div className="flex items-center gap-2">
             <span>
               {t("copyright", {
-                year: String(new Date().getFullYear()),
+                year: String(new Date().getUTCFullYear()),
                 workspaceName: data.workspaceName,
               })}
             </span>
