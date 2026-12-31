@@ -510,7 +510,8 @@
       "emptyTitle": "Las tendencias aparecerán con las primeras postulaciones",
       "emptyText": "Cuando recibas postulaciones, verás las postulaciones, entrevistas y contrataciones de los últimos 14 días.",
       "trend": "Tendencia de contratación",
-      "period": "Últimos 14 días, frente a los 14 anteriores"
+      "period": "Últimos 14 días, frente a los 14 anteriores",
+      "metricLabel": "Métrica del gráfico"
     },
     "harlyAI": {
       "candidateHeading": "¿Qué necesitas saber sobre {name}?",
@@ -2132,7 +2133,8 @@
       "saveError": "No se pudo guardar el puesto. Inténtalo de nuevo.",
       "savedAsDraftNoPermission": "Guardado como borrador. No tienes permiso para publicar, así que pídeselo a alguien que lo tenga.",
       "backToJob": "Puesto",
-      "criteria": "Criterios"
+      "criteria": "Criterios",
+      "editorHeading": "Editor de la oferta"
     },
     "table": {
       "search": "Buscar puestos…",
@@ -2443,7 +2445,8 @@
       "createHint": "Escribe un nombre para crear el departamento.",
       "existing": "Existentes",
       "createNew": "Crear nuevo",
-      "createNamed": "Crear “{name}”"
+      "createNamed": "Crear “{name}”",
+      "label": "Departamento"
     },
     "validation": {
       "titleRequired": "Añade un título al puesto para continuar.",
@@ -2646,7 +2649,8 @@
       "hiringManager": "Responsable de contratación",
       "interviewer": "Entrevistador/a",
       "newJobDescription": "Eres el primer reclutador. Añade a las personas que deban ayudar a contratar para este puesto; se unen cuando se crea el puesto.",
-      "creatorIsRecruiter": "Se te añade automáticamente como reclutador."
+      "creatorIsRecruiter": "Se te añade automáticamente como reclutador.",
+      "roleFor": "Rol de {name}"
     },
     "errors": {
       "jobNotFound": "No se encontró el puesto.",
@@ -8362,7 +8366,8 @@
         "bodyPlaceholder": "Estimado/a {variable},",
         "startWriting": "Empieza a escribir tu documento.",
         "variables": "Variables",
-        "variablesHelp": "Inserta una variable en el cursor. Las variables desconocidas impiden guardar. Los valores de la entrevista quedan en blanco en los documentos generados a mano."
+        "variablesHelp": "Inserta una variable en el cursor. Las variables desconocidas impiden guardar. Los valores de la entrevista quedan en blanco en los documentos generados a mano.",
+        "bodyLabel": "Cuerpo del documento"
       }
     },
     "documents": {
@@ -9513,7 +9518,8 @@
         "drafting": "Redactando…",
         "sending": "Enviando…",
         "sendShortcut": "⌘↵ para enviar",
-        "cancel": "Cancelar"
+        "cancel": "Cancelar",
+        "bodyLabel": "Mensaje"
       },
       "recruitingInbox": {
         "connectionStrip": {
@@ -12205,7 +12211,9 @@
         "noValidCsvEmails": "No se encontraron correos válidos en el archivo CSV.",
         "csvImported": "Se importaron {count} desde el CSV",
         "addValidEmail": "Añade al menos un correo válido.",
-        "emailNotSent": "{count, plural, one {No se pudo enviar el correo a # persona. Reenvíalo desde las invitaciones pendientes cuando el correo funcione.} other {No se pudieron enviar los correos a # personas. Reenvíalos desde las invitaciones pendientes cuando el correo funcione.}}"
+        "emailNotSent": "{count, plural, one {No se pudo enviar el correo a # persona. Reenvíalo desde las invitaciones pendientes cuando el correo funcione.} other {No se pudieron enviar los correos a # personas. Reenvíalos desde las invitaciones pendientes cuando el correo funcione.}}",
+        "roleLabel": "Rol",
+        "pasteRoleLabel": "Rol para las direcciones pegadas"
       },
       "jitsiConnectPanel": {
         "addInstanceUrlFirst": "Primero añade la URL de la instancia.",

@@ -144,6 +144,7 @@ export function ReviewSession({ source }: { source: ReviewSource }) {
   if (failed) {
     return (
       <Centered>
+        <h1 className="sr-only">{t("title")}</h1>
         <p className="text-sm text-near-ink">{t("loadFailed")}</p>
         <div className="flex justify-center gap-2">
           <Button
@@ -160,10 +161,18 @@ export function ReviewSession({ source }: { source: ReviewSource }) {
       </Centered>
     );
   }
-  if (!data || !session) return <SessionSkeleton label={t("loading")} />;
+  if (!data || !session) {
+    return (
+      <>
+        <h1 className="sr-only">{t("title")}</h1>
+        <SessionSkeleton label={t("loading")} />
+      </>
+    );
+  }
   if (session.items.length === 0) {
     return (
       <Centered>
+        <h1 className="sr-only">{t("title")}</h1>
         <p className="text-sm text-near-ink">{t("empty")}</p>
         <Button onClick={exit}>{t("exit")}</Button>
       </Centered>
@@ -608,7 +617,7 @@ function ActiveSession({
               ))}
           </div>
 
-          <main
+          <div
             key={card.applicationId}
             className="min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[55fr_45fr] lg:overflow-hidden"
           >
@@ -679,7 +688,7 @@ function ActiveSession({
                 </div>
               ) : null}
             </div>
-          </main>
+          </div>
 
           <footer className="max-h-[60dvh] space-y-3 overflow-y-auto border-t border-hairline bg-pure-snow px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
             {open === "reject" && data.rejection ? (

@@ -164,7 +164,7 @@ export function TrendChart({ series }: { series: TrendSeries[] }) {
           width={W}
           height={H}
           className="block w-full select-none"
-          role="img"
+          role="group"
           aria-label={t("trendLabel")}
           onMouseLeave={() => setActive(Math.max(n - 1, 0))}
         >

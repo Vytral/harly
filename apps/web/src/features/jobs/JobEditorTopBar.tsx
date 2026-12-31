@@ -41,6 +41,7 @@ export function JobEditorTopBar({
         <button
           type="button"
           onClick={onExit}
+          aria-label={exitLabel === "job" ? t("backToJob") : t("jobs")}
           className="group inline-flex items-center gap-2 rounded-full bg-soft-kraft py-1.5 pl-2.5 pr-3.5 text-[13px] font-medium text-soft-ink transition-all duration-150 hover:bg-row-wash hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink active:scale-[0.97]"
         >
           <ArrowLeft className="size-4 transition-transform duration-150 group-hover:-translate-x-0.5" />

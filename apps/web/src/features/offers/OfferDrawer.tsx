@@ -230,7 +230,7 @@ export function OfferDrawer({
                   setSupersedesId(NO_PREVIOUS);
                 }}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label={t("application")} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -288,7 +288,7 @@ export function OfferDrawer({
             <div className="space-y-2">
               <Label>{t("currency")}</Label>
               <Select value={currency} onValueChange={setCurrency}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label={t("currency")} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -306,7 +306,7 @@ export function OfferDrawer({
                 value={period}
                 onValueChange={(v) => setPeriod(v as "annual" | "monthly")}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label={t("period")} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -367,7 +367,7 @@ export function OfferDrawer({
             <div className="space-y-2">
               <Label>{t("letterTemplate")}</Label>
               <Select value={letterTemplateId} onValueChange={setLetterTemplateId}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label={t("letterTemplate")} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -387,7 +387,7 @@ export function OfferDrawer({
             <div className="space-y-2">
               <Label>{t("supersedes")}</Label>
               <Select value={supersedesId} onValueChange={setSupersedesId}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label={t("supersedes")} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

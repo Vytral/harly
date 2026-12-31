@@ -288,7 +288,7 @@ export function JobQuestionBuilder({ initialQuestions, aiContext }: JobQuestionB
                   updateQuestion(index, { type: value as JobQuestionType })
                 }
               >
-                <SelectTrigger className={fieldBoxSelectTriggerClassName}>
+                <SelectTrigger aria-label={t("type")} className={fieldBoxSelectTriggerClassName}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

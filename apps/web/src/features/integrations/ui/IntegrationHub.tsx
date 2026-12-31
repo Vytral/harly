@@ -18,7 +18,7 @@ export async function IntegrationHub({ entries }: { entries: HubEntry[] }) {
   const t = await getTranslations("features.integrationsHub");
   const inUse = entries.filter((entry) => entry.state !== "not_connected").sort((a, b) => ORDER[a.state] - ORDER[b.state]);
   const unused = entries.filter((entry) => entry.state === "not_connected");
-  const link = "rounded-[var(--radius-sm)] underline underline-offset-4 hover:text-near-ink focus-visible:outline-2 focus-visible:outline-ring";
+  const link = "inline-block py-1 rounded-[var(--radius-sm)] underline underline-offset-4 hover:text-near-ink focus-visible:outline-2 focus-visible:outline-ring";
 
   return (
     <section id="integrations-status" aria-labelledby="integrations-status-title" className="scroll-mt-20 space-y-3">

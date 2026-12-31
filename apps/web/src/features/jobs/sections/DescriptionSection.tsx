@@ -253,6 +253,7 @@ export function DescriptionSection({
             <Label>{t("aboutRole")}</Label>
             <input type="hidden" name="description" value={description} />
             <RichTextEditor
+              label={t("aboutRole")}
               key={`description-${descriptionVersion}`}
               defaultValue={descriptionVersion === 0 ? job?.description : description}
               placeholder={t("descriptionPlaceholder")}
@@ -286,6 +287,7 @@ export function DescriptionSection({
                 </Button>
               </div>
               <RichTextEditor
+                label={section.title || t("sectionTitlePlaceholder")}
                 defaultValue={section.body}
                 placeholder={t("sectionBodyPlaceholder")}
                 minHeight="7rem"

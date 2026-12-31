@@ -66,6 +66,7 @@ export function DepartmentCombobox({
             type="button"
             variant="outline"
             role="combobox"
+            aria-label={`${t("label")}: ${value || t("selectOrCreate")}`}
             aria-expanded={open}
             className={cn("h-10 w-full justify-between rounded-lg bg-card px-3.5 font-normal", className)}
           >

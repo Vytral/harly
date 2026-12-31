@@ -2419,6 +2419,7 @@ export function ApplyForm({
       <input
         id="resumeFile"
         type="file"
+        aria-label={t("resume.uploadResume")}
         accept=".pdf,.doc,.docx,.txt,.json"
         className="sr-only"
         onChange={(event) => {
@@ -2430,6 +2431,7 @@ export function ApplyForm({
       <input
         id="photoFile"
         type="file"
+        aria-label={t("photo.label")}
         accept="image/png,image/jpeg,image/svg+xml,image/webp"
         className="sr-only"
         onChange={(event) => {

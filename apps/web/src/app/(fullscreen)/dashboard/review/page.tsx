@@ -21,5 +21,10 @@ export default async function ReviewSessionPage({
   await requirePagePermission("candidates:view");
   const source = parseReviewSource(await searchParams);
   if (!source) redirect("/dashboard/candidates?queue=review" as Route);
-  return <ReviewSession source={source} />;
+  // One landmark for every state of the session, its empty and finished ones too.
+  return (
+    <main className="flex h-full min-h-0 flex-1 flex-col">
+      <ReviewSession source={source} />
+    </main>
+  );
 }

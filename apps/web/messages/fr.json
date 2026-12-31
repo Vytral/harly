@@ -510,7 +510,8 @@
       "emptyTitle": "Les tendances apparaîtront avec vos premières candidatures",
       "emptyText": "Dès que des personnes auront postulé, vous verrez les candidatures, entretiens et recrutements des 14 derniers jours.",
       "trend": "Tendance du recrutement",
-      "period": "14 derniers jours, par rapport aux 14 jours précédents"
+      "period": "14 derniers jours, par rapport aux 14 jours précédents",
+      "metricLabel": "Indicateur du graphique"
     },
     "harlyAI": {
       "candidateHeading": "Que souhaitez-vous savoir sur {name} ?",
@@ -2132,7 +2133,8 @@
       "saveError": "Impossible d’enregistrer le poste. Réessayez.",
       "savedAsDraftNoPermission": "Enregistré comme brouillon. Vous n’avez pas l’autorisation de publier ; demandez à une personne qui l’a.",
       "backToJob": "Poste",
-      "criteria": "Critères"
+      "criteria": "Critères",
+      "editorHeading": "Éditeur de l’offre"
     },
     "table": {
       "search": "Rechercher des emplois…",
@@ -2443,7 +2445,8 @@
       "createHint": "Saisissez un nom pour créer un service.",
       "existing": "Existants",
       "createNew": "Créer un service",
-      "createNamed": "Créer « {name} »"
+      "createNamed": "Créer « {name} »",
+      "label": "Service"
     },
     "validation": {
       "titleRequired": "Saisissez un intitulé de poste pour continuer.",
@@ -2646,7 +2649,8 @@
       "hiringManager": "Responsable du recrutement",
       "interviewer": "Membre du jury",
       "newJobDescription": "Vous êtes le premier recruteur. Ajoutez les personnes qui doivent aider à recruter pour ce poste ; elles rejoignent l’équipe à la création du poste.",
-      "creatorIsRecruiter": "Vous êtes ajouté automatiquement comme recruteur."
+      "creatorIsRecruiter": "Vous êtes ajouté automatiquement comme recruteur.",
+      "roleFor": "Rôle de {name}"
     },
     "errors": {
       "jobNotFound": "Emploi introuvable.",
@@ -8362,7 +8366,8 @@
         "bodyPlaceholder": "Bonjour {variable},",
         "startWriting": "Commencez à rédiger votre document.",
         "variables": "Variables",
-        "variablesHelp": "Insérez une variable à l’emplacement du curseur. Les variables inconnues bloquent l’enregistrement. Les valeurs des entretiens restent vides dans les documents générés à la main."
+        "variablesHelp": "Insérez une variable à l’emplacement du curseur. Les variables inconnues bloquent l’enregistrement. Les valeurs des entretiens restent vides dans les documents générés à la main.",
+        "bodyLabel": "Corps du document"
       }
     },
     "documents": {
@@ -9513,7 +9518,8 @@
         "drafting": "Rédaction…",
         "sending": "Envoi…",
         "sendShortcut": "⌘↵ pour envoyer",
-        "cancel": "Annuler"
+        "cancel": "Annuler",
+        "bodyLabel": "Message"
       },
       "recruitingInbox": {
         "connectionStrip": {
@@ -12205,7 +12211,9 @@
         "noValidCsvEmails": "Aucune adresse e-mail valide dans le fichier CSV.",
         "csvImported": "{count} importé(s) depuis le CSV",
         "addValidEmail": "Ajoutez au moins une adresse e-mail valide.",
-        "emailNotSent": "{count, plural, one {L’e-mail destiné à # personne n’a pas pu être envoyé. Renvoyez-le depuis les invitations en attente une fois l’envoi d’e-mails rétabli.} other {Les e-mails destinés à # personnes n’ont pas pu être envoyés. Renvoyez-les depuis les invitations en attente une fois l’envoi d’e-mails rétabli.}}"
+        "emailNotSent": "{count, plural, one {L’e-mail destiné à # personne n’a pas pu être envoyé. Renvoyez-le depuis les invitations en attente une fois l’envoi d’e-mails rétabli.} other {Les e-mails destinés à # personnes n’ont pas pu être envoyés. Renvoyez-les depuis les invitations en attente une fois l’envoi d’e-mails rétabli.}}",
+        "roleLabel": "Rôle",
+        "pasteRoleLabel": "Rôle pour les adresses collées"
       },
       "jitsiConnectPanel": {
         "addInstanceUrlFirst": "Ajoutez d’abord l’URL de l’instance.",

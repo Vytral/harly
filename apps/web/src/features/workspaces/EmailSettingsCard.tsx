@@ -259,7 +259,7 @@ export function EmailSettingsForm({ status }: {
             value={provider}
             onValueChange={(value) => setProvider(value as EmailProviderId)}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label={t("provider")} className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

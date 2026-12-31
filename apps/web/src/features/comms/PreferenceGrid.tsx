@@ -60,8 +60,8 @@ export function PreferenceGrid({
                 ? t("locks.inApp")
                 : null;
           return (
-            <li
-              key={category}
+            <li key={category}>
+              <div
               role="group"
               aria-labelledby={`${id}-name`}
               className="grid gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,11rem)_minmax(0,14rem)] sm:items-start"
@@ -133,6 +133,7 @@ export function PreferenceGrid({
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
               </div>
             </li>
           );

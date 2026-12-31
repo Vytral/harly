@@ -48,6 +48,7 @@ function DropZone({
         ref={localRef}
         id={id}
         type="file"
+        aria-label={typeof title === "string" ? title : t("title")}
         className="sr-only"
         accept={accept}
         multiple={multiple}

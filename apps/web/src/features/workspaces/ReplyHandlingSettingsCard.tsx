@@ -309,7 +309,7 @@ export function ReplyHandlingSettingsForm({
             value={mode}
             onValueChange={(value) => setMode(value as ReplyMode)}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label={t("routeLabel")} className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -594,7 +594,7 @@ function ThreadedReplyFields({
             onProviderChange(value as InboundProviderId)
           }
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger aria-label={t("provider")} className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -676,7 +676,7 @@ function ThreadedReplyFields({
         <div className="space-y-2 rounded-xl border bg-muted/30 p-3">
           <Label>{t("webhookUrl")}</Label>
           <div className="flex gap-2">
-            <Input readOnly value={webhookUrl} className="font-mono text-xs" />
+            <Input readOnly aria-label={t("webhookUrl")} value={webhookUrl} className="font-mono text-xs" />
             <Button
               type="button"
               variant="outline"

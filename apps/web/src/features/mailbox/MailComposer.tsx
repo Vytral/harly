@@ -309,7 +309,7 @@ export function MailComposer({
         </div>
       ) : null}
 
-      <RichTextEditor key={editorKey} defaultValue={editorInitial} placeholder={placeholderText} minHeight={editorMinHeight} onChange={setHtml} autoFocus={autoFocus} />
+      <RichTextEditor label={t("bodyLabel")} key={editorKey} defaultValue={editorInitial} placeholder={placeholderText} minHeight={editorMinHeight} onChange={setHtml} autoFocus={autoFocus} />
 
       {attachments.length ? (
         <ul className="flex flex-wrap gap-1.5">

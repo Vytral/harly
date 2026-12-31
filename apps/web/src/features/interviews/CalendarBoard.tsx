@@ -429,7 +429,7 @@ function Board({
           role="grid"
           aria-label={t("weekGridLabel", { week: weekLabel })}
         >
-          <div className="grid grid-cols-7 divide-x divide-hairline">
+          <div role="row" className="grid grid-cols-7 divide-x divide-hairline">
             {weekDays.map((date) => {
               const key = dayKey(date);
               const dayInterviews = byDay.get(key) ?? [];
@@ -496,7 +496,9 @@ function Board({
             role="grid"
             aria-label={t("gridLabel", { month: monthLabel })}
           >
-            {grid.map((date) => {
+            {Array.from({ length: Math.ceil(grid.length / 7) }, (_, week) => (
+              <div key={week} role="row" className="contents">
+                {grid.slice(week * 7, week * 7 + 7).map((date) => {
               const key = dayKey(date);
               const dayInterviews = byDay.get(key) ?? [];
               const isCurrentMonth = date.getMonth() === month - 1;
@@ -573,7 +575,9 @@ function Board({
                   </div>
                 </button>
               );
-            })}
+                })}
+              </div>
+            ))}
           </div>
         </motion.div> : null}
       </AnimatePresence>
