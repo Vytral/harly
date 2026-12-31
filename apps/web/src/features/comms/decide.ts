@@ -577,12 +577,19 @@ function decideOne(input: DecideInput, facts: Facts): Decision {
   );
   const portal = (status: "hired" | "rejected") => facts.showStatus && previousStatus !== status;
 
+  const mode = effectiveStageMode({
+    stage: facts.settings.stageModes.get(toStage.id)?.stage ?? null,
+    job: facts.settings.stageModes.get(toStage.id)?.job ?? null,
+    workspace: facts.settings.stageEmailPolicy,
+  });
+
   if (event.kind === "rejection" || (event.kind === "stage_move" && toStage.kind === "rejected")) {
     const verdict = resolveRejectionEmail({
       surface: input.surface,
       choice,
       hasAddress: Boolean(address),
       previousStatus,
+      mode,
       viaMove: event.kind === "stage_move",
     });
     const delay = event.kind === "rejection" ? (event.delayMinutes ?? 0) : 0;
@@ -616,11 +623,6 @@ function decideOne(input: DecideInput, facts: Facts): Decision {
 
   if (event.kind === "reactivation" && previousStatus === "active") return { ...refused, team };
 
-  const mode = effectiveStageMode({
-    stage: facts.settings.stageModes.get(toStage.id)?.stage ?? null,
-    job: facts.settings.stageModes.get(toStage.id)?.job ?? null,
-    workspace: facts.settings.stageEmailPolicy,
-  });
   const fromStage =
     event.kind === "stage_move" && event.fromStageId
       ? facts.stages.get(event.fromStageId)

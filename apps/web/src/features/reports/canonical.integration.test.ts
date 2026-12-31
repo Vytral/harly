@@ -50,6 +50,7 @@ import {
   getDailySeries,
   getHiresByJob,
   getHiringKpis,
+  getImportedLeftOut,
   getJobFunnel,
   getMonthlyCounts,
   getOfferAcceptance,
@@ -534,6 +535,31 @@ describe.skipIf(!runPipelineIntegration)("canonical hiring metrics (database)", 
   });
 
   // ── diversity ──────────────────────────────────────────────────────────────
+
+  it("leaves imported people out of received, funnel, sources and time to hire, and says how many", async () => {
+    const scope = { workspaceId: fx.workspaceId, window: WINDOW };
+    await hire({ appliedAt: day(3), hiredAt: day(10), source: "linkedin" });
+    await hire({ appliedAt: day(4), hiredAt: day(5), source: "csv_import" });
+    await application({ appliedAt: day(6), stageId: stages.screening!.id, source: "csv_import" });
+    // Imported before the window and hired in it: left out of time to hire only here.
+    await hire({ appliedAt: new Date(Date.UTC(2025, 10, 1)), hiredAt: day(12), source: "csv_import" });
+
+    expect(await getApplicationsReceived(scope)).toBe(1);
+    const stats = await getHireStats(scope);
+    // They were hired in Harly, so they are hires; how long it took is not known.
+    expect(stats).toMatchObject({ hires: 3, measured: 1, averageDays: 7, medianDays: 7 });
+    expect(await getImportedLeftOut(scope)).toBe(3);
+
+    const funnel = await getWorkspaceFunnel(scope);
+    expect(funnel.applicationsReceived).toBe(1);
+    expect(funnel.stages.find((stage) => stage.kind === "screening")?.reached).toBe(0);
+    expect((await getJobFunnel({ ...scope, jobId: fx.jobId })).applicationsReceived).toBe(1);
+    expect(await getSourceEffectiveness(scope)).toEqual([
+      { source: "linkedin", applications: 1, hires: 1, conversion: 100 },
+    ]);
+    expect([...(await getMonthlyCounts(scope, "applications")).values()]).toEqual([1]);
+    expect([...(await getMonthlyCounts(scope, "hires")).values()]).toEqual([3]);
+  });
 
   it("suppresses diversity cells with fewer than five applicants", async () => {
     for (let i = 0; i < 5; i++) {

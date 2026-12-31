@@ -330,6 +330,9 @@ export function ReportsDashboard({ data, diversity = null, canViewCandidates = f
       [t("csv.metric"), t("csv.scope"), t("csv.value")],
       [t("csv.applicationsReceived"), scope, String(comparison.applications.current)],
       [t("csv.applicationsReceived"), t("csv.previousPeriod"), String(comparison.applications.previous)],
+      ...(summary.importedLeftOut > 0
+        ? [[t("csv.importedLeftOut"), scope, String(summary.importedLeftOut)]]
+        : []),
       [t("csv.hires"), scope, String(comparison.hires.current)],
       [t("csv.hires"), t("csv.previousPeriod"), String(comparison.hires.previous)],
       [t("csv.avgTimeToHireDays"), scope, data.timeToHireStats.measured > 0 ? String(comparison.avgTimeToHireDays.current) : ""],
@@ -449,6 +452,9 @@ export function ReportsDashboard({ data, diversity = null, canViewCandidates = f
         <p className="text-[13px] text-soft-ink">
           <span className="font-medium text-near-ink">{t("displayingResults", { range: rangeLower })}</span>
           {` · ${formatDataAsOf(t, locale, data.generatedAt, data.timeZone)}`}
+          {summary.importedLeftOut > 0 ? (
+            <span className="mt-1 block">{t("importedLeftOut", { count: summary.importedLeftOut })}</span>
+          ) : null}
         </p>
       </Card>
 

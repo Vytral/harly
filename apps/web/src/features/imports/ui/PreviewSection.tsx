@@ -100,6 +100,7 @@ export function PreviewSection({
           />
         ) : null}
         <p className="text-small text-soft-ink">{t("preview.rules")}</p>
+        <Callout tone="info">{t("preview.erasedPeople")}</Callout>
       </section>
 
       <Card>

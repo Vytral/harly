@@ -127,22 +127,29 @@ export function resolveStageEmail(input: {
   return input.offerPending ? no("offer_not_sent") : yes;
 }
 
+/** Where nobody looks at one rejection and decides about its email. */
+const UNATTENDED: ReadonlySet<Surface> = new Set(["api", "mcp", "automation"]);
+
 /**
- * The rejection email, which no stage rule governs. A `default` rejection sends
- * only where the caller's surface did so before (REST `/reject` and the
- * set-status step); a move into a rejected stage never does.
+ * The rejection email. A `default` rejection sends only where the caller's
+ * surface did so before (REST `/reject` and the set-status step); a move into a
+ * rejected stage never does. Of the stage rules only `never` reaches it, and
+ * only for integrations and automations: a person who rejects in Harly chooses.
  */
 export function resolveRejectionEmail(input: {
   surface: Surface;
   choice: CandidateChoice;
   hasAddress: boolean;
   previousStatus: ApplicationStatus;
+  /** The rule in force for the rejected stage: its job's or the workspace's. */
+  mode: StageEmailMode;
   /** Expressed as a move into a rejected stage. */
   viaMove: boolean;
 }): EmailVerdict {
   if (input.previousStatus === "rejected") return no("not_applicable");
   if (!input.hasAddress) return no("no_address");
   if (input.choice === "skip") return no("caller_skipped");
+  if (input.mode === "never" && UNATTENDED.has(input.surface)) return no("policy_never");
   if (input.choice === "send") return yes;
   if (!input.viaMove && (input.surface === "api" || input.surface === "automation")) return yes;
   return no("needs_choice", input.surface === "dashboard" && !input.viaMove);

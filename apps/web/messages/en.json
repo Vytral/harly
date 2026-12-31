@@ -11014,9 +11014,11 @@
           "applicationsByMonth": "Applications by month",
           "lastTwelveMonthsZoneLocal": "Last 12 months, zone-local",
           "count": "Count",
-          "hiresByMonth": "Hires by month"
+          "hiresByMonth": "Hires by month",
+          "importedLeftOut": "Imported applications (not counted)"
         },
-        "footerTotals": "{openRoles} open jobs (current) · {candidates} candidates tracked (all time)."
+        "footerTotals": "{openRoles} open jobs (current) · {candidates} candidates tracked (all time).",
+        "importedLeftOut": "{count, plural, one {# imported application is} other {# imported applications are}} not counted in applications, the funnel, sources or time to hire. Hires among them do count as hires."
       },
       "charts": {
         "trendLabel": "Hiring trend over time",
@@ -14224,12 +14226,12 @@
         },
         "rejections": {
           "title": "Rejections",
-          "separate": "Rejection emails are not part of this rule. Whether one is sent is decided with each rejection, and “Never send” does not stop it.",
+          "separate": "“Never send” also stops rejection emails over the API, from AI clients and in workflows. When a person rejects in Harly, they choose whether to send it. The other rules do not affect rejections.",
           "hold": "A rejection email can be delayed. Until it is due, the candidate's portal shows the application as before and emails from workflows about it wait too. Reopening the application in that time cancels the rejection email.",
           "review": "{minutes, plural, =0 {Rejection emails from a review session are sent at once.} one {Rejection emails from a review session are held for # minute.} other {Rejection emails from a review session are held for # minutes.}}",
           "notHeld": "Messages a person writes, and interview, offer and signature emails, are not held. Webhooks and chat notifications to your team are not delayed.",
           "reviewLink": "Change the review session wait",
-          "defaults": "Over the API and in workflows, rejecting an application sends the email unless told not to. Moving it into a rejected stage sends none unless told to."
+          "defaults": "With any other rule, rejecting an application over the API or in a workflow sends the email unless told not to. Moving it into a rejected stage sends none unless told to."
         },
         "overrides": {
           "title": "Jobs and stages with their own rule",
@@ -14282,7 +14284,7 @@
         "invalid": "Check the values and try again.",
         "notCovered": {
           "title": "What “Never send” does not stop",
-          "rejections": "Rejection emails, which are decided with each rejection.",
+          "rejections": "Rejection emails chosen by the person who rejects in Harly.",
           "written": "Messages a person writes, including email to many candidates.",
           "transactional": "Emails about interviews, offers and signatures, the application confirmation and portal sign-in links.",
           "workflows": "“Send email” and other message steps in workflows."
@@ -15118,7 +15120,8 @@
         "discard": "Discard",
         "discardTitle": "Discard this import?",
         "discardBody": "Nothing was added. What was read is erased, together with the credential.",
-        "expires": "An import that is not started within 24 hours is discarded."
+        "expires": "An import that is not started within 24 hours is discarded.",
+        "erasedPeople": "Harly keeps nothing about people you permanently erased, so it cannot recognize them here. If the file or system still has them, importing creates their profile again. Take them out first."
       },
       "run": {
         "gone": "You can no longer see this import. Your access may have changed, or it was removed.",

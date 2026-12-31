@@ -439,7 +439,7 @@ type ApiTransitionInput = {
 async function runApiTransition(
   input: ApiTransitionInput,
   transition: ApplicationTransition,
-  options: { refuseUnsendable?: boolean } = {},
+  options: { refuseUnsendable?: boolean; rejectionEmailAsked?: boolean } = {},
 ): Promise<Application> {
   try {
     const result = await transitionApplications({
@@ -478,6 +478,19 @@ function rejectionWithChoice(
 }
 
 /**
+ * Whether a request asked for the rejection email in so many words. A workflow
+ * step never counts: its setting was saved before, maybe under another rule, and
+ * the rejection must not fail for it.
+ */
+const asksForRejectionEmail = (input: {
+  surface?: "api" | "automation";
+  rejection?: ApiRejectionInput;
+  notifyCandidate?: boolean;
+}): boolean =>
+  input.surface !== "automation" &&
+  (input.notifyCandidate === true || input.rejection?.sendEmail === true);
+
+/**
  * REST / automation stage move. A destination of kind rejected or hired is
  * routed through the reject / hire transition, so it needs that permission and
  * carries the same side effects. `rejection` applies to a rejected stage; the
@@ -512,7 +525,10 @@ export function moveApplicationStageForApi(
       ),
       ...(input.withoutOfferReason ? { withoutOfferReason: input.withoutOfferReason } : {}),
     },
-    { refuseUnsendable: input.notifyCandidate === true },
+    {
+      refuseUnsendable: input.notifyCandidate === true,
+      rejectionEmailAsked: asksForRejectionEmail(input),
+    },
   );
 }
 
@@ -532,18 +548,23 @@ export function hireApplicationForApi(
 
 /**
  * REST / automation reject. Without `rejection` it records reason "other" and
- * emails the candidate, the behavior before a body existed.
+ * emails the candidate, the behavior before a body existed. Where the rule in
+ * force is `never` it emails nobody, and asking for the email is refused.
  */
 export function rejectApplicationForApi(
   input: ApiTransitionInput & { rejection?: ApiRejectionInput; notifyCandidate?: boolean },
 ): Promise<Application> {
-  return runApiTransition(input, {
-    kind: "reject",
-    rejection: rejectionDecision(
-      rejectionWithChoice(input.rejection, input.notifyCandidate),
-      true,
-    ),
-  });
+  return runApiTransition(
+    input,
+    {
+      kind: "reject",
+      rejection: rejectionDecision(
+        rejectionWithChoice(input.rejection, input.notifyCandidate),
+        true,
+      ),
+    },
+    { rejectionEmailAsked: asksForRejectionEmail(input) },
+  );
 }
 
 /**

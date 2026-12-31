@@ -28,6 +28,7 @@ Back up the database and file storage first. If you come from 0.6.5 or earlier, 
 
 - **Candidate portals that are on:** the confirmation email and the repeated application notice carry a sign-in button, and candidates can replace their resume, state their availability and change their email. Withdrawing stays off until you turn it on.
 - **Application form:** if your workspace can send email, candidates can save an unfinished application and get a link that works once; drafts and their files are deleted after 14 days. There is no switch.
+- **Reports leave out imported people,** those from earlier CSV imports included: they are no longer in applications received, the funnel, sources, diversity or time to hire, so past figures can go down. If one is hired it still counts as a hire. Reports, their CSV and the scheduled email say how many are left out.
 - **Automatic scores:** interviewers who still owe feedback no longer see the score of that application while blind feedback is on. People who can edit the job are exempt.
 - **Every score shows its evidence coverage** as a separate figure, also in the API, MCP, webhooks and automations. Below half of the criteria weight there is no score and the reason is given.
 - **Webhooks:** an endpoint with 20 deliveries given up in a row and no success for 72 hours is paused, also if it was already failing, and the people who manage integrations are told. "Pause" now keeps events for later; "Turn off" discards them.
@@ -65,7 +66,7 @@ Back up the database and file storage first. If you come from 0.6.5 or earlier, 
 - Go back to **0.6.6**, not to an earlier 0.6, which lacks its security fixes.
 - Send the rejections that are still waiting: 0.6 stops reminding those candidates of their interviews, which could give the decision away.
 - Pause integrations that send `notifyCandidate: false`: 0.6 ignores the field and could email candidates.
-- Preparing also switches off the stage emails that "Never send" was stopping.
+- Preparing also switches off the stage emails that "Never send" was stopping. Rejections cannot be switched off that way: 0.6 emails the candidate when the API or a workflow rejects without `sendEmail: false`.
 - Unsubscribe webhook endpoints from the new events and disable automations that use new triggers. Links sent to candidates by 0.7 stop working on 0.6.
 
 ### Added
@@ -188,7 +189,7 @@ Back up the database and file storage first. If you come from 0.6.5 or earlier, 
 
 #### Behaviour
 
-- **"Never send" is an upper limit:** no job or stage can be looser than the level above it, from any surface (`stage_email_rule_not_allowed`), and waiting stage emails it covers are not sent. Looser rules already saved have no effect, which settings and the stage editor say; with "Ask" or "Never send", API and MCP moves that do not ask for an email send none. Rejections, written messages and interview, offer and sign-in emails are not affected.
+- **"Never send" is an upper limit:** no job or stage can be looser than the level above it, from any surface (`stage_email_rule_not_allowed`), and waiting stage emails it covers are not sent. Looser rules already saved have no effect, which settings and the stage editor say; with "Ask" or "Never send", API and MCP moves that do not ask for an email send none. It also stops rejection emails over the API, MCP and in workflows: the application is rejected without one, and a request that asks for it gets 422 `stage_emails_disabled`. Rejections made by a person in Harly, written messages and interview, offer and sign-in emails are not affected.
 - **Legal holds:** lifting one lets retention apply again, after showing what would happen and waiting 24 hours. Holds released by earlier versions keep protecting until confirmed under **Settings → Privacy & legal**.
 - **Permissions in automations:** publishing a change to an automation that runs as another member needs the author, approver or publisher to be able to do its steps, and a suspended member or one who cannot open the record cannot decide an approval.
 - **Pausing automations** returns at once; no new action starts, but one already started can still send its email. Events skipped while paused are recorded with the reason.
@@ -197,7 +198,7 @@ Back up the database and file storage first. If you come from 0.6.5 or earlier, 
 - **Withdrawing an application** closes the document requests waiting on the candidate, and feedback reminders stop when an application is hired, rejected or withdrawn. Email and digest users now also get reminders for feedback asked from a profile.
 - **Team messages** about a candidate only reach people who can see that candidate, checked again when sent; bulk actions notify once (webhooks and automations still get every change), and bulk email skips anyone whose rejection has not reached them yet.
 - **Bulk email from the candidates list and the talent pool** skips people whose consent expired or was withdrawn when they have no active application; those never asked are still emailed. Left-out recipients appear as cancelled in the delivery log.
-- **Imports** start no automations or webhooks unless you turn that on, and imported people are not counted as new applicants until moved, though Reports include them. **Import candidates** is now a page.
+- **Imports** start no automations or webhooks unless you turn that on, and imported people are not counted as new applicants until moved. **Import candidates** is now a page. Before starting, it warns that people you permanently erased cannot be recognized and would be created again.
 - Extending an offer is refused if the application stops being active; scheduling by hand warns when an interviewer is busy; times held for candidates count toward interview limits.
 - The portal's application form is the public one, so sections a job requires are required there too. Password-only portal sign-in is refused without outgoing email, and only one workspace per installation can have the portal.
 - Automatic evaluation can be on without an AI provider and then uses the rules. The assistant explains scores by criteria and never ranks candidates or advises whom to reject (`candidates_compare` in MCP keeps your order). The starting rejection email no longer promises to keep the profile.

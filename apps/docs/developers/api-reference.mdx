@@ -201,12 +201,14 @@ Refusals, which change nothing (`422`, with `error.details.code`):
 
 | Code | When |
 | --- | --- |
-| `stage_emails_disabled` | `true` where the rule is `never`. |
+| `stage_emails_disabled` | `true` where the rule is `never`, on a move or a rejection (`rejection.sendEmail` and `sendEmail` too). |
 | `candidate_email_not_applicable` | `true` on a hire or a withdrawal, or on another operation that never emails. |
 | `candidate_email_conflict` | `notifyCandidate` and `sendEmail` disagree. |
 
-The stage rules do not govern rejections. On `/reject`, `true` and `false` are
-`sendEmail`, and `"policy"` keeps its default (send). On a `/move` into a
+Of the rules, only `never` reaches rejections. Where it is in force for the job,
+`/reject` without a choice rejects and sends nothing (`policy_never`), and asking
+for the email is refused. Under any other rule, on `/reject`, `true` and `false`
+are `sendEmail`, and `"policy"` keeps its default (send). On a `/move` into a
 rejected stage they are `rejection.sendEmail`, whose default is not to send.
 Reopening an application by moving it back emails only with `true`.
 
@@ -293,7 +295,7 @@ Send a JSON body to decide each part. Every field is optional:
 | --- | --- |
 | `reasonCode` | A code from the workspace's [rejection reasons](/product/candidates-and-pipeline#rejection-reasons), such as `skills_mismatch`. Default: `other`. An unknown or archived code returns `422`. |
 | `note` | Internal note, up to 2,000 characters. Never shown to the candidate. |
-| `sendEmail` | `false` rejects without emailing the candidate. Default: `true`. |
+| `sendEmail` | `false` rejects without emailing the candidate. Default: `true`, or no email where the rule is `never`; `true` is refused there. |
 | `templateId` | A rejection email template id, or `null` for Harly's built-in email. Only used when `sendEmail` is true. |
 | `emailDelayHours` | Hold the rejection email back for `0`, `1`, `4`, `24` or `72` hours so the decision can still be undone. Reopening the application cancels an email that has not been sent. Default: `0` (send now). Only used when `sendEmail` is true. |
 

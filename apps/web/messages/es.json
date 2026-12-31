@@ -10849,9 +10849,11 @@
           "applicationsByMonth": "Postulaciones por mes",
           "lastTwelveMonthsZoneLocal": "Últimos 12 meses, en la zona horaria local",
           "count": "Cantidad",
-          "hiresByMonth": "Contrataciones por mes"
+          "hiresByMonth": "Contrataciones por mes",
+          "importedLeftOut": "Postulaciones importadas (no contadas)"
         },
-        "footerTotals": "{openRoles} puestos abiertos (actualmente) · {candidates} candidatos en seguimiento (en total)."
+        "footerTotals": "{openRoles} puestos abiertos (actualmente) · {candidates} candidatos en seguimiento (en total).",
+        "importedLeftOut": "{count, plural, one {# postulación importada no cuenta} other {# postulaciones importadas no cuentan}} en postulaciones, embudo, fuentes ni tiempo de contratación. Las contrataciones entre ellas sí cuentan como contrataciones."
       },
       "charts": {
         "trendLabel": "Tendencia de contratación a lo largo del tiempo",
@@ -14224,12 +14226,12 @@
         },
         "rejections": {
           "title": "Rechazos",
-          "separate": "Los correos de rechazo no forman parte de esta regla. Si se envían se decide en cada rechazo, y «No enviar nunca» no los detiene.",
+          "separate": "«No enviar nunca» también detiene los correos de rechazo por API, desde clientes de IA y en los flujos. Cuando una persona rechaza en Harly, ella elige si se envía. Las demás reglas no afectan a los rechazos.",
           "hold": "Un correo de rechazo se puede retrasar. Hasta que venza, el portal del candidato muestra la candidatura como antes y los correos de flujos sobre ella también esperan. Reabrir la candidatura en ese tiempo cancela el correo de rechazo.",
           "review": "{minutes, plural, =0 {Los correos de rechazo de una sesión de revisión se envían al momento.} one {Los correos de rechazo de una sesión de revisión se retienen # minuto.} other {Los correos de rechazo de una sesión de revisión se retienen # minutos.}}",
           "notHeld": "Los mensajes escritos por una persona y los correos de entrevista, oferta y firma no se retienen. Los webhooks y los avisos de chat a tu equipo no se retrasan.",
           "reviewLink": "Cambiar la espera de las sesiones de revisión",
-          "defaults": "Por API y en los flujos, rechazar una candidatura envía el correo salvo que se indique lo contrario. Moverla a una etapa de rechazo no envía ninguno salvo que se pida."
+          "defaults": "Con cualquier otra regla, rechazar una candidatura por API o en un flujo envía el correo salvo que se indique lo contrario. Moverla a una etapa de rechazo no envía ninguno salvo que se pida."
         },
         "overrides": {
           "title": "Empleos y etapas con regla propia",
@@ -14282,7 +14284,7 @@
         "invalid": "Revisa los valores e inténtalo de nuevo.",
         "notCovered": {
           "title": "Lo que «No enviar nunca» no detiene",
-          "rejections": "Los correos de rechazo, que se deciden en cada rechazo.",
+          "rejections": "Los correos de rechazo que elige la persona que rechaza en Harly.",
           "written": "Los mensajes que escribe una persona, incluido el correo a muchos candidatos.",
           "transactional": "Los correos de entrevistas, ofertas y firmas, la confirmación de la candidatura y los enlaces de acceso al portal.",
           "workflows": "Los pasos «Enviar correo» y otros pasos de mensajes de los flujos."
@@ -15118,7 +15120,8 @@
         "discard": "Descartar",
         "discardTitle": "¿Descartar esta importación?",
         "discardBody": "No se añadió nada. Lo leído se borra, junto con la credencial.",
-        "expires": "Una importación que no se inicia en 24 horas se descarta."
+        "expires": "Una importación que no se inicia en 24 horas se descarta.",
+        "erasedPeople": "Harly no guarda nada de las personas que borraste definitivamente, así que aquí no puede reconocerlas. Si siguen en el archivo o en el otro sistema, importar vuelve a crear su perfil. Quítalas antes."
       },
       "run": {
         "gone": "Ya no puedes ver esta importación. Puede que tu acceso haya cambiado o que se haya eliminado.",

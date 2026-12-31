@@ -1842,7 +1842,7 @@ const applicationsReject = defineMcpTool({
   name: "applications_reject",
   title: "Reject applications",
   description:
-    "Reject one or more applications (up to 100) with a reason from the workspace catalog (pipeline_list_rejection_reasons) and an optional internal note. sendEmail decides whether each candidate receives the rejection email: true sends it (immediately, or after emailDelayHours) with the chosen template (templateId), or the workspace's active rejection template, or Harly's built-in one; false rejects silently. This is a human hiring decision: only call it when the user explicitly asked to reject these people, never on an AI score alone, and confirm sendEmail with them. Stage email rules, 'never' included, do not govern rejection emails: only sendEmail does. Say to the user whether each candidate will be written to, and afterwards report the candidateEmail of each item. Hard to undo (reopen with applications_set_status 'active', but an email cannot be unsent).",
+    "Reject one or more applications (up to 100) with a reason from the workspace catalog (pipeline_list_rejection_reasons) and an optional internal note. sendEmail decides whether each candidate receives the rejection email: true sends it (immediately, or after emailDelayHours) with the chosen template (templateId), or the workspace's active rejection template, or Harly's built-in one; false rejects silently. This is a human hiring decision: only call it when the user explicitly asked to reject these people, never on an AI score alone, and confirm sendEmail with them. Where the email rule of the job or workspace is 'never', true is refused with stage_emails_disabled and nobody is rejected: tell the user, and repeat with false only if they agree. No other stage email rule governs rejection emails. Say to the user whether each candidate will be written to, and afterwards report the candidateEmail of each item. Hard to undo (reopen with applications_set_status 'active', but an email cannot be unsent).",
   group: "pipeline",
   scope: "candidates:write",
   permission: operationPermission("application.reject"),
@@ -1880,7 +1880,7 @@ const applicationsReject = defineMcpTool({
         "mcp",
       ),
     );
-    if (!result.success) failure(result.error, "Could not reject the applications.");
+    if (!result.success) refusedChange(result, "Could not reject the applications.");
     return {
       rejected: applicationIds.length,
       applicationIds,

@@ -285,6 +285,10 @@ export const DELAY_WITH_SENT_OFFER_MESSAGE =
 export const STAGE_EMAILS_DISABLED_MESSAGE =
   "Stage update emails are turned off here, so nothing was changed. Repeat the request without asking to email the candidate.";
 
+/** The same refusal for a rejection. */
+export const REJECTION_EMAILS_DISABLED_MESSAGE =
+  "Emails to candidates are set to never send here, rejections by integrations included, so nothing was changed. Repeat the request without asking to email the candidate.";
+
 /** Message of the `candidate_email_not_applicable` refusal. */
 export const UNSENDABLE_EMAIL_MESSAGE =
   "Hiring and withdrawing do not email the candidate, so nothing was changed. Repeat the request without asking to email them.";
@@ -388,6 +392,7 @@ type ApplyContext = {
   reorder?: readonly string[];
   source?: TransitionSource;
   holdSeconds?: number;
+  rejectionEmailAsked?: boolean;
 };
 
 type PlannedTransition = ApplicationTransition;
@@ -643,7 +648,14 @@ async function planTransitions(
   );
   for (const [index, { candidate, mode }] of decisions.entries()) {
     if (choice === "send" && candidate && !candidate.send && candidate.reason === "policy_never") {
-      throw new TransitionError("stage_emails_disabled", STAGE_EMAILS_DISABLED_MESSAGE);
+      if (asked[index]!.input.event.kind !== "rejection") {
+        throw new TransitionError("stage_emails_disabled", STAGE_EMAILS_DISABLED_MESSAGE);
+      }
+      // `sendEmail` is also true when a rejection says nothing about it. Only a
+      // request that asked is refused; the rest reject without the email.
+      if (ctx.rejectionEmailAsked) {
+        throw new TransitionError("stage_emails_disabled", REJECTION_EMAILS_DISABLED_MESSAGE);
+      }
     }
     asked[index]!.plan.email = candidate;
     asked[index]!.plan.emailMode = mode;
@@ -657,10 +669,16 @@ async function applyToApplication(
   row: ApplicationContextRow,
   transition: PlannedTransition,
   plan: Plan,
-  rejection: ResolvedRejection | null,
+  requestedRejection: ResolvedRejection | null,
   sibling: SiblingOrigin | null,
   extras: TransitionExtras = {},
 ): Promise<AppliedTransition> {
+  // Where the rule never sends, nothing waits for the email and the history
+  // does not say there was one.
+  const rejection =
+    requestedRejection && plan.email && !plan.email.send && plan.email.reason === "policy_never"
+      ? { ...requestedRejection, sendEmail: false, emailDelayHours: 0 }
+      : requestedRejection;
   const { application } = row;
   const effects: TransitionEffects = {
     events: [],
@@ -1270,6 +1288,7 @@ async function buildApplyContext(
     reorder?: readonly string[];
     source?: TransitionSource;
     holdSeconds?: number;
+    rejectionEmailAsked?: boolean;
   },
 ): Promise<ApplyContext> {
   const [settings] = await tx
@@ -1287,6 +1306,7 @@ async function buildApplyContext(
     reorder: input.reorder,
     source: input.source,
     holdSeconds: input.holdSeconds,
+    rejectionEmailAsked: input.rejectionEmailAsked,
   };
 }
 
@@ -1507,6 +1527,11 @@ export async function transitionApplications(input: {
    */
   refuseUnsendable?: boolean;
   /**
+   * The request itself asked to email a rejection: refused where the rule never
+   * sends. Without it that rejection goes ahead and emails nobody.
+   */
+  rejectionEmailAsked?: boolean;
+  /**
    * `queue` writes candidate email to the outbox inside the transaction and
    * leaves delivery to its worker: a crash cannot lose it, and nothing waits on
    * the provider. The default delivers after the commit.
@@ -1611,6 +1636,8 @@ export async function transitionApplications(input: {
         reorder: planned.kind === "move" ? planned.orderedApplicationIds : undefined,
         source: input.source,
         holdSeconds: input.holdSeconds,
+        // An AI client always says whether to send it.
+        rejectionEmailAsked: input.rejectionEmailAsked ?? input.source?.surface === "mcp",
       });
       const plans = await planTransitions(tx, ctx, rows, planned, rejection);
       const results: AppliedTransition[] = [];

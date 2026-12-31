@@ -69,6 +69,7 @@ describe("candidate email of a workspace with no rule", () => {
       choice: "send" as const,
       hasAddress: true,
       previousStatus: "active" as const,
+      mode: "legacy" as const,
       viaMove: false,
     };
     expect(resolveRejectionEmail(reject).send).toBe(true);

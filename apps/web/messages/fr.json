@@ -10849,9 +10849,11 @@
           "applicationsByMonth": "Candidatures par mois",
           "lastTwelveMonthsZoneLocal": "12 derniers mois, heure locale",
           "count": "Nombre",
-          "hiresByMonth": "Embauches par mois"
+          "hiresByMonth": "Embauches par mois",
+          "importedLeftOut": "Candidatures importées (non comptées)"
         },
-        "footerTotals": "{openRoles} postes ouverts (actuellement) · {candidates} candidats suivis (depuis le début)."
+        "footerTotals": "{openRoles} postes ouverts (actuellement) · {candidates} candidats suivis (depuis le début).",
+        "importedLeftOut": "{count, plural, one {# candidature importée n'est pas comptée} other {# candidatures importées ne sont pas comptées}} dans les candidatures, l'entonnoir, les sources ni le délai de recrutement. Les recrutements parmi elles comptent comme recrutements."
       },
       "charts": {
         "trendLabel": "Tendance de recrutement dans le temps",
@@ -14224,12 +14226,12 @@
         },
         "rejections": {
           "title": "Refus",
-          "separate": "Les e-mails de refus ne relèvent pas de cette règle. L'envoi se décide à chaque refus, et « Ne jamais envoyer » ne l'empêche pas.",
+          "separate": "« Ne jamais envoyer » empêche aussi les e-mails de refus par l'API, depuis des clients d'IA et dans les workflows. Quand une personne refuse dans Harly, elle choisit si l'e-mail part. Les autres règles ne concernent pas les refus.",
           "hold": "Un e-mail de refus peut être différé. Jusqu'à son échéance, le portail du candidat affiche la candidature comme avant et les e-mails de workflows qui la concernent attendent aussi. Rouvrir la candidature pendant ce temps annule l'e-mail de refus.",
           "review": "{minutes, plural, =0 {Les e-mails de refus d'une session d'examen sont envoyés immédiatement.} one {Les e-mails de refus d'une session d'examen sont retenus # minute.} other {Les e-mails de refus d'une session d'examen sont retenus # minutes.}}",
           "notHeld": "Les messages rédigés par une personne et les e-mails d'entretien, d'offre et de signature ne sont pas retenus. Les webhooks et les notifications de discussion à votre équipe ne sont pas différés.",
           "reviewLink": "Modifier le délai des sessions d'examen",
-          "defaults": "Par l'API et dans les workflows, refuser une candidature envoie l'e-mail sauf indication contraire. La déplacer vers une étape de refus n'en envoie aucun sauf si on le demande."
+          "defaults": "Avec toute autre règle, refuser une candidature par l'API ou dans un workflow envoie l'e-mail sauf indication contraire. La déplacer vers une étape de refus n'en envoie aucun sauf si on le demande."
         },
         "overrides": {
           "title": "Postes et étapes avec leur propre règle",
@@ -14282,7 +14284,7 @@
         "invalid": "Vérifiez les valeurs et réessayez.",
         "notCovered": {
           "title": "Ce que « Ne jamais envoyer » n'arrête pas",
-          "rejections": "Les e-mails de refus, qui se décident à chaque refus.",
+          "rejections": "Les e-mails de refus choisis par la personne qui refuse dans Harly.",
           "written": "Les messages rédigés par une personne, y compris les e-mails à plusieurs candidats.",
           "transactional": "Les e-mails d'entretien, d'offre et de signature, la confirmation de candidature et les liens de connexion au portail.",
           "workflows": "Les étapes « Envoyer un e-mail » et les autres étapes de message des workflows."
@@ -15118,7 +15120,8 @@
         "discard": "Abandonner",
         "discardTitle": "Abandonner cette importation ?",
         "discardBody": "Rien n’a été ajouté. Ce qui a été lu est effacé, avec l’identifiant.",
-        "expires": "Une importation non lancée sous 24 heures est abandonnée."
+        "expires": "Une importation non lancée sous 24 heures est abandonnée.",
+        "erasedPeople": "Harly ne conserve rien des personnes que vous avez effacées définitivement et ne peut donc pas les reconnaître ici. Si le fichier ou l'autre système les contient encore, l'import recrée leur profil. Retirez-les d'abord."
       },
       "run": {
         "gone": "Vous ne pouvez plus voir cette importation. Votre accès a peut-être changé.",

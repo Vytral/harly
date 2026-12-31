@@ -744,8 +744,9 @@ rejected stage is decided by `sendEmail` instead. A
 workflows too, and a **Set status** step that reopens with `sendEmail` fails,
 changing nothing, where the rule is **Never**. A workspace or job set to
 **Never** cannot be overridden by a stage, and an update already waiting is not
-sent. **Send email** steps and rejection emails are not part of the rule. Moves
-made by people in the dashboard are quiet unless they choose to email the
+sent. Where the rule is **Never**, a workflow that rejects (**Set status**, or
+**Move stage** into a rejected stage) rejects without the email, whatever
+`sendEmail` says. **Send email** steps are not part of the rule. Moves made by people in the dashboard are quiet unless they choose to email the
 candidate.
 
 **Move stage** targets a stage in this order of preference:
@@ -765,7 +766,7 @@ to change that.
 
 **Set status** accepts `active`, `hired`, `rejected` and `withdrawn`. `rejected`
 uses `rejectionReasonCode` (default `other`), `rejectionNote`, and `sendEmail`
-(default `true`). `active` reopens the application without emailing the
+(default `true`; no email where the stage email rule is **Never**). `active` reopens the application without emailing the
 candidate unless `sendEmail` is true. Hiring withdraws the candidate's other
 active applications and closes open offers.
 

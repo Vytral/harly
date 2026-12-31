@@ -85,7 +85,18 @@ Counts include applications whose job and candidate are both still present
 ### Applications received
 
 Applications in the population whose application date falls inside the report
-window.
+window, except [imported ones](#imported-applications).
+
+### Imported applications
+
+People brought in by an import, from a CSV file or another system, did not apply
+through Harly, and their date is the day of the import. They are not counted in
+applications received, the funnel, source effectiveness, the diversity figures
+or time to hire. If one of them is hired, the hire counts as a hire, and their
+stage moves count in the stage SLA.
+
+When a report leaves any out, the page, its CSV and the scheduled email say how
+many.
 
 ### Hire
 
@@ -100,7 +111,8 @@ window that contains its hire date.
 
 ### Time to hire
 
-Hire date minus application date, in days, for hires in the window. Averages
+Hire date minus application date, in days, for hires in the window that were not
+imported. Averages
 and the median are shown to one decimal place. The distribution buckets are
 0–14, 15–30, 31–60, 61–90 and 90+ days, using whole days.
 

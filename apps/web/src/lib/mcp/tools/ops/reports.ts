@@ -167,7 +167,7 @@ export const reportsTools: McpToolDefinition[] = [
     name: "reports_overview",
     title: "Hiring overview report",
     description:
-      "The Reports page in one call: open roles, candidates, applications, hires, average time to hire and offer acceptance for a window, the funnel by stage kind, source effectiveness, time-to-hire buckets, comparison with the previous period, and 12-month applications/hires trends. Workspace-wide: roles limited to specific jobs are refused. For one job's funnel use reports_funnel with jobId.",
+      "The Reports page in one call: open roles, candidates, applications, hires, average time to hire and offer acceptance for a window, the funnel by stage kind, source effectiveness, time-to-hire buckets, comparison with the previous period, and 12-month applications/hires trends. People brought in by an import are not counted as applications, in the funnel, in sources or in time to hire; summary.importedLeftOut says how many, so mention it when it is not 0. Workspace-wide: roles limited to specific jobs are refused. For one job's funnel use reports_funnel with jobId.",
     group: "reports",
     scope: "reports:read",
     permission: "reports:read",

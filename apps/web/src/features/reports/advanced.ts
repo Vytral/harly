@@ -166,7 +166,7 @@ async function getDiversity({ workspaceId, window }: ScopedWindow): Promise<Dive
     const cells = (await executeWithoutJit(sql`
       with ${hireCtesSql(workspaceId)},
       cohort as (
-        select id, candidate_id from active_apps
+        select id, candidate_id from received_apps
         where applied_at >= ${from}::timestamptz and applied_at < ${to}::timestamptz
       )
       select
@@ -221,7 +221,7 @@ async function getDiversityCoverage({ workspaceId, window }: ScopedWindow): Prom
   const [row] = (await executeWithoutJit(sql`
     with ${hireCtesSql(workspaceId)},
     cohort as (
-      select distinct candidate_id from active_apps
+      select distinct candidate_id from received_apps
       where applied_at >= ${from}::timestamptz and applied_at < ${to}::timestamptz
     )
     select

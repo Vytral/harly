@@ -95,19 +95,27 @@ describe("stage email, every mode, surface and choice", () => {
   });
 });
 
-describe("rejection email, which no stage rule governs", () => {
+describe("rejection email, which only `never` reaches", () => {
   const cases = SURFACES.flatMap((surface) =>
-    CHOICES.flatMap((choice) => [false, true].map((viaMove) => ({ surface, choice, viaMove }))),
+    CHOICES.flatMap((choice) =>
+      [false, true].flatMap((viaMove) =>
+        (["legacy", "ask", "automatic", "never"] as const).map((mode) => ({ surface, choice, viaMove, mode })),
+      ),
+    ),
   );
 
-  it.each(cases)("$surface $choice viaMove=$viaMove", ({ surface, choice, viaMove }) => {
-    const facts = { surface, choice, viaMove, hasAddress: true, previousStatus: "active" as const };
+  it.each(cases)("$surface $choice viaMove=$viaMove rule=$mode", ({ surface, choice, viaMove, mode }) => {
+    const facts = { surface, choice, viaMove, mode, hasAddress: true, previousStatus: "active" as const };
+    // A person who rejects in Harly, or confirms it to the assistant, chooses.
+    const stopped = mode === "never" && ["api", "mcp", "automation"].includes(surface);
     const expected =
-      choice === "send"
-        ? SENT
-        : choice === "skip"
-          ? skipped("caller_skipped")
-          : !viaMove && (surface === "api" || surface === "automation")
+      choice === "skip"
+        ? skipped("caller_skipped")
+        : stopped
+          ? skipped("policy_never")
+          : choice === "send"
+            ? SENT
+            : !viaMove && (surface === "api" || surface === "automation")
             ? SENT
             : skipped("needs_choice", surface === "dashboard" && !viaMove);
     expect(resolveRejectionEmail(facts)).toEqual(expected);

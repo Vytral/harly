@@ -10849,9 +10849,11 @@
           "applicationsByMonth": "Sollicitaties per maand",
           "lastTwelveMonthsZoneLocal": "Afgelopen 12 maanden, in de lokale tijdzone",
           "count": "Aantal",
-          "hiresByMonth": "Aannames per maand"
+          "hiresByMonth": "Aannames per maand",
+          "importedLeftOut": "Geïmporteerde sollicitaties (niet meegeteld)"
         },
-        "footerTotals": "{openRoles} open vacatures (nu) · {candidates} kandidaten bijgehouden (totaal)."
+        "footerTotals": "{openRoles} open vacatures (nu) · {candidates} kandidaten bijgehouden (totaal).",
+        "importedLeftOut": "{count, plural, one {# geïmporteerde sollicitatie telt} other {# geïmporteerde sollicitaties tellen}} niet mee bij sollicitaties, funnel, bronnen en tijd tot aanname. Wie daarvan is aangenomen, telt wel als aanname."
       },
       "charts": {
         "trendLabel": "Trend in aannames over tijd",
@@ -14224,12 +14226,12 @@
         },
         "rejections": {
           "title": "Afwijzingen",
-          "separate": "Afwijzingsmails vallen niet onder deze regel. Of er een wordt verstuurd, beslis je bij elke afwijzing, en ‘Nooit versturen’ houdt die niet tegen.",
+          "separate": "‘Nooit versturen’ houdt ook afwijzingsmails via de API, vanuit AI-clients en in workflows tegen. Wijst iemand in Harly af, dan kiest die zelf of de mail wordt verstuurd. De andere regels gelden niet voor afwijzingen.",
           "hold": "Een afwijzingsmail kan worden uitgesteld. Tot het zover is, toont het portaal de sollicitatie zoals voorheen en wachten ook e-mails uit workflows erover. Heropen je de sollicitatie in die tijd, dan vervalt de afwijzingsmail.",
           "review": "{minutes, plural, =0 {Afwijzingsmails uit een beoordelingssessie worden direct verstuurd.} one {Afwijzingsmails uit een beoordelingssessie worden # minuut vastgehouden.} other {Afwijzingsmails uit een beoordelingssessie worden # minuten vastgehouden.}}",
           "notHeld": "Berichten die iemand zelf schrijft en e-mails over gesprekken, aanbiedingen en ondertekening worden niet vastgehouden. Webhooks en chatmeldingen aan je team worden niet uitgesteld.",
           "reviewLink": "Wachttijd van beoordelingssessies wijzigen",
-          "defaults": "Via de API en in workflows verstuurt een afwijzing de e-mail, tenzij je anders aangeeft. Verplaatsen naar een afwijzingsfase verstuurt er geen, tenzij je erom vraagt."
+          "defaults": "Bij elke andere regel verstuurt een afwijzing via de API of in een workflow de e-mail, tenzij je anders aangeeft. Verplaatsen naar een afwijzingsfase verstuurt er geen, tenzij je erom vraagt."
         },
         "overrides": {
           "title": "Vacatures en fases met een eigen regel",
@@ -14282,7 +14284,7 @@
         "invalid": "Controleer de waarden en probeer het opnieuw.",
         "notCovered": {
           "title": "Wat ‘Nooit versturen’ niet tegenhoudt",
-          "rejections": "Afwijzingsmails, die je bij elke afwijzing beslist.",
+          "rejections": "Afwijzingsmails waar iemand die in Harly afwijst zelf voor kiest.",
           "written": "Berichten die iemand zelf schrijft, ook e-mail aan veel kandidaten.",
           "transactional": "E-mails over gesprekken, aanbiedingen en ondertekening, de ontvangstbevestiging en inloglinks voor het portaal.",
           "workflows": "‘E-mail versturen’ en andere berichtstappen in workflows."
@@ -15118,7 +15120,8 @@
         "discard": "Verwijderen",
         "discardTitle": "Deze import verwijderen?",
         "discardBody": "Er is niets toegevoegd. Wat gelezen is wordt gewist, samen met de toegang.",
-        "expires": "Een import die niet binnen 24 uur start, wordt verwijderd."
+        "expires": "Een import die niet binnen 24 uur start, wordt verwijderd.",
+        "erasedPeople": "Harly bewaart niets over mensen die je definitief hebt gewist en kan ze hier dus niet herkennen. Staan ze nog in het bestand of het andere systeem, dan maakt importeren hun profiel opnieuw aan. Haal ze er eerst uit."
       },
       "run": {
         "gone": "Je kunt deze import niet meer zien. Misschien is je toegang veranderd.",

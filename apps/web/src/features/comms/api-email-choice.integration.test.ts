@@ -93,7 +93,12 @@ import * as stagePolicyRoute from "@/app/api/v1/jobs/[id]/stages/[stageId]/email
 import * as archiveRoute from "@/app/api/v1/jobs/[id]/stages/[stageId]/archive/route";
 import * as offerDecisionRoute from "@/app/api/v1/offers/[id]/decision/route";
 import * as assignRoute from "@/app/api/v1/pool-entries/[id]/assign/route";
-import { getApplicationForApi, serializeApplication } from "@/features/applications/service";
+import {
+  getApplicationForApi,
+  rejectApplicationForApi,
+  serializeApplication,
+} from "@/features/applications/service";
+import { transitionApplications } from "@/features/applications/transitions";
 import { candidatesTools } from "@/lib/mcp/tools/candidates";
 import { jobsTools } from "@/lib/mcp/tools/jobs";
 
@@ -263,6 +268,22 @@ describe.skipIf(!runPipelineIntegration)("candidate email choice over REST and M
       ...extra,
     });
 
+  /** The history entry of a rejection. */
+  const rejectionEntry = async (applicationId: string) =>
+    (
+      await db
+        .select({ metadata: activityEvents.metadata })
+        .from(activityEvents)
+        .where(and(eq(activityEvents.entityId, applicationId), eq(activityEvents.type, "application.rejected")))
+    )[0]?.metadata;
+
+  async function refusedUnchanged(app: Fresh, response: Awaited<ReturnType<typeof call>>) {
+    expect(response.status).toBe(422);
+    expect(response.body.error.details.code).toBe("stage_emails_disabled");
+    expect(await state(app.applicationId)).toEqual({ status: "active", stageId: app.stages.applied!.id });
+    expect(await mail(app.applicationId)).toHaveLength(0);
+  }
+
   describe.each(MODES)("rule %s", (mode) => {
     const sendsUnasked = mode === "legacy" || mode === "automatic";
 
@@ -303,19 +324,76 @@ describe.skipIf(!runPipelineIntegration)("candidate email choice over REST and M
       );
     });
 
-    it.each(CHOICES)("REST reject with notifyCandidate %s is not governed by it", async (choice) => {
+    it.each(CHOICES)("REST reject with notifyCandidate %s: only never stops it", async (choice) => {
       await setMode(mode);
       const app = await fresh();
       const response = await reject(app, withChoice(choice));
 
+      if (mode === "never" && choice === true) return refusedUnchanged(app, response);
       expect(response.status).toBe(200);
-      expect(await mail(app.applicationId)).toHaveLength(choice === false ? 0 : 1);
+      expect((await state(app.applicationId)).status).toBe("rejected");
+      const sent = choice !== false && mode !== "never";
+      expect(await mail(app.applicationId)).toHaveLength(sent ? 1 : 0);
+      expect(await rejectionEntry(app.applicationId)).toMatchObject({ emailSent: sent });
+      if (mode === "never" && choice === "policy") {
+        expect(response.body.data.candidateEmail).toEqual({
+          status: "skipped",
+          reason: "policy_never",
+          sendAt: null,
+          emailId: null,
+        });
+      }
       if (choice === undefined) expect(response.text).toBe(await asStored(app.applicationId));
       else {
-        expect(response.body.data.candidateEmail.status).toBe(
-          choice === false ? "skipped" : "queued",
-        );
+        expect(response.body.data.candidateEmail.status).toBe(sent ? "queued" : "skipped");
       }
+    });
+
+    it("takes `sendEmail` of an older client as the same request", async () => {
+      await setMode(mode);
+      const rejected = await fresh();
+      const moved = await fresh();
+      const responses = [
+        [rejected, await reject(rejected, { sendEmail: true })],
+        [moved, await move(moved, { toStageId: moved.stages.rejected!.id, rejection: { sendEmail: true } })],
+      ] as const;
+      for (const [app, response] of responses) {
+        if (mode === "never") {
+          await refusedUnchanged(app, response);
+          continue;
+        }
+        expect(response.status).toBe(200);
+        expect(await mail(app.applicationId)).toHaveLength(1);
+      }
+    });
+
+    it.each([true, undefined])("a workflow that rejects with sendEmail %s is never refused", async (sendEmail) => {
+      await setMode(mode);
+      const app = await fresh();
+      await rejectApplicationForApi({
+        workspaceId: fx.workspaceId,
+        applicationId: app.applicationId,
+        actor: allowAllActor(fx.userId),
+        surface: "automation",
+        rejection: { sendEmail, emailDelayHours: 24 },
+      });
+      expect((await state(app.applicationId)).status).toBe("rejected");
+      const sent = mode !== "never";
+      expect(await mail(app.applicationId)).toHaveLength(sent ? 1 : 0);
+      expect(await rejectionEntry(app.applicationId)).toMatchObject({ emailSent: sent });
+    });
+
+    it("leaves a rejection made by a person in Harly to that person", async () => {
+      await setMode(mode);
+      const app = await fresh();
+      await transitionApplications({
+        workspaceId: fx.workspaceId,
+        actor: allowAllActor(fx.userId),
+        applicationIds: [app.applicationId],
+        transition: { kind: "reject", rejection: { reasonCode: "other", sendEmail: true } },
+        source: { surface: "dashboard" },
+      });
+      expect(await mail(app.applicationId)).toHaveLength(1);
     });
 
     it.each(CHOICES)("REST move into a rejected stage with notifyCandidate %s", async (choice) => {
@@ -323,6 +401,7 @@ describe.skipIf(!runPipelineIntegration)("candidate email choice over REST and M
       const app = await fresh();
       const response = await move(app, { toStageId: app.stages.rejected!.id, ...withChoice(choice) });
 
+      if (mode === "never" && choice === true) return refusedUnchanged(app, response);
       expect(response.status).toBe(200);
       expect(await mail(app.applicationId)).toHaveLength(choice === true ? 1 : 0);
       if (choice !== undefined) {
@@ -800,6 +879,17 @@ describe.skipIf(!runPipelineIntegration)("candidate email choice over REST and M
         "mcp",
         "mcp",
       ]);
+    });
+
+    it("refuses a rejection email where the rule never sends, and rejects without it", async () => {
+      await setMode("never");
+      const app = await fresh();
+      const args = { applicationIds: [app.applicationId], reasonCode: "other" };
+      await expect(run("applications_reject", { ...args, sendEmail: true })).rejects.toThrow(/^stage_emails_disabled: /);
+      expect((await state(app.applicationId)).status).toBe("active");
+      await run("applications_reject", { ...args, sendEmail: false });
+      expect((await state(app.applicationId)).status).toBe("rejected");
+      expect(await mail(app.applicationId)).toHaveLength(0);
     });
 
     it("takes the choice when reopening and refuses it where there is no email", async () => {

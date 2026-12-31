@@ -163,7 +163,7 @@ the update in any email language with an invented candidate and job.
 | As before (workspaces created before 0.7.0) | Offers the email after the move | Asks, off by default | A move sends it |
 | Ask each time (new workspaces) | Offers the email after the move | Asks, off by default | A move sends nothing |
 | Send automatically | Sends after the wait, with **Don't send** | Confirms with the email on; **Don't send** after the move | A move sends it after the wait |
-| Never send | Nothing; says why | Nothing; says why | Nothing; asking to send is refused |
+| Never send | Nothing; says why | Nothing; says why | Nothing, rejections included; asking to send is refused |
 
 Integrations and AI clients can also state the choice on each change, and read
 or set the job and stage rules. See
@@ -233,18 +233,29 @@ A REST request that asks to email where the rule is **Never send** fails with
 
 #### What Never send does not stop
 
-It governs the stage update email only:
+It governs the stage update email, and the rejection email of integrations and
+automations. It does not stop:
 
-- Rejection emails, decided with each rejection. In the dashboard a person
-  chooses; over the REST API (`/reject`) and in a workflow's **Set status** step
-  a rejection sends unless told not to; a move into a rejected stage sends
-  nothing unless told to.
+- A rejection email chosen by the person who rejects in Harly.
 - Messages a person writes, including email to many candidates.
 - Emails about interviews, offers and signatures, the application confirmation
   and portal sign-in links.
 - **Send email** and other message steps in workflows.
 
-Rejection emails are not part of the rule: each rejection has its own choice. A
+#### Rejection emails
+
+In Harly, the person who rejects chooses whether to send the email, under every
+rule. Elsewhere it depends on the rule in force for the job:
+
+- Under **Never send**, a rejection over the REST API, from an AI client (MCP) or
+  in a workflow sends no email. The application is still rejected. A REST or MCP
+  request that explicitly asks for the email is refused and rejects nobody. A
+  workflow step set to send it rejects without the email.
+- Under any other rule, `/reject` and a workflow's **Set status** step send it
+  unless told not to, and a move into a rejected stage sends nothing unless told
+  to.
+
+A rejection email that is already waiting is not stopped by changing the rule. A
 delayed rejection email stays hidden from the candidate until it is due: the
 portal shows the application as before and workflow emails about it wait.
 Interview, offer and signature emails, messages a person writes, and webhooks or
@@ -851,8 +862,9 @@ Each source page lists what comes over and what does not. In every case:
   the job and their profile is not changed. Harly does not look for the same
   person under another address during an import.
 - Running an import again adds only what is missing. It does not update anyone.
-- If you permanently erased or anonymized a person, Harly no longer knows them.
-  Importing them again creates a new profile.
+- If you permanently erased a person, Harly no longer knows them. Importing them
+  again creates a new profile. The import says so before you start: take them out
+  of the file or the other system first.
 
 ### Check, then start
 
@@ -866,10 +878,10 @@ An import is silent by default. Imported people get no email, nobody is notified
 of new applicants, they are not counted as new applicants on jobs, and no
 automation or webhook runs. You can turn on **Treat them as new applications**
 before starting. Automations you enabled may then email them, and that cannot be
-taken back. Reports count imported people by their import date, under **CSV
-import** or **Imported from** the system the run read (Ashby, Greenhouse, JOIN,
-Lever or Workable), which is also what the profile and its timeline say. In
-automation conditions and the API the stored source of every import is still
+taken back. The profile and its timeline say **CSV import** or **Imported from**
+the system the run read (Ashby, Greenhouse, JOIN, Lever or Workable).
+[Reports](/product/reports-and-analytics#imported-applications) do not count
+imported people as applications received or in time to hire. In automation conditions and the API the stored source of every import is still
 `csv_import`.
 
 A silent import also keeps [time triggers](/developers/automations#time-triggers)

@@ -319,6 +319,9 @@ function renderReportHtml(name: string, data: ReportsData, advanced: AdvancedHir
     + `<p>Hires: <strong>${summary.hires}</strong></p>`
     + `<p>Average time to hire: <strong>${formatDays(summary.avgTimeToHireDays)}</strong></p>`
     + `<p>Offer acceptance: <strong>${formatPct(summary.offerAcceptRate)}</strong></p>`
+    + (summary.importedLeftOut > 0
+      ? `<p>Imported applications: ${summary.importedLeftOut}. They are not counted as applications received, in the funnel or in time to hire.</p>`
+      : "")
     + `<h2>Funnel (applications received in range)</h2><table><tr><th>Stage</th><th>Reached</th><th>Share</th></tr>${funnelRows}</table>`
     + (advanced ? `<h2>Stage SLA</h2><table><tr><th>Stage</th><th>Transitions</th><th>Average</th><th>Breached</th></tr>${slaRows}</table>` : "");
 }

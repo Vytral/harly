@@ -10849,9 +10849,11 @@
           "applicationsByMonth": "Candidaturas por mês",
           "lastTwelveMonthsZoneLocal": "Últimos 12 meses, no fuso local",
           "count": "Quantidade",
-          "hiresByMonth": "Contratações por mês"
+          "hiresByMonth": "Contratações por mês",
+          "importedLeftOut": "Candidaturas importadas (não contadas)"
         },
-        "footerTotals": "{openRoles} vagas abertas (atual) · {candidates} candidatos acompanhados (todo o período)."
+        "footerTotals": "{openRoles} vagas abertas (atual) · {candidates} candidatos acompanhados (todo o período).",
+        "importedLeftOut": "{count, plural, one {# candidatura importada não conta} other {# candidaturas importadas não contam}} em candidaturas, funil, origens nem tempo até contratar. As contratações entre elas contam como contratações."
       },
       "charts": {
         "trendLabel": "Tendência de contratações ao longo do tempo",
@@ -14224,12 +14226,12 @@
         },
         "rejections": {
           "title": "Reprovações",
-          "separate": "E-mails de reprovação não fazem parte desta regra. O envio é decidido em cada reprovação, e “Nunca enviar” não o impede.",
+          "separate": "“Nunca enviar” também impede os e-mails de reprovação pela API, por clientes de IA e nos fluxos. Quando uma pessoa reprova no Harly, ela escolhe se o e-mail é enviado. As outras regras não afetam reprovações.",
           "hold": "Um e-mail de reprovação pode ser adiado. Até o prazo, o portal do candidato mostra a candidatura como antes e os e-mails de fluxos sobre ela também esperam. Reabrir a candidatura nesse período cancela o e-mail de reprovação.",
           "review": "{minutes, plural, =0 {E-mails de reprovação de uma sessão de avaliação são enviados na hora.} one {E-mails de reprovação de uma sessão de avaliação são retidos por # minuto.} other {E-mails de reprovação de uma sessão de avaliação são retidos por # minutos.}}",
           "notHeld": "Mensagens escritas por uma pessoa e e-mails de entrevista, proposta e assinatura não são retidos. Webhooks e notificações de chat para sua equipe não são adiados.",
           "reviewLink": "Alterar a espera das sessões de avaliação",
-          "defaults": "Pela API e nos fluxos, reprovar uma candidatura envia o e-mail, salvo indicação em contrário. Mover para uma etapa de reprovação não envia nenhum, a menos que se peça."
+          "defaults": "Com qualquer outra regra, reprovar uma candidatura pela API ou em um fluxo envia o e-mail, salvo indicação em contrário. Mover para uma etapa de reprovação não envia nenhum, a menos que se peça."
         },
         "overrides": {
           "title": "Vagas e etapas com regra própria",
@@ -14282,7 +14284,7 @@
         "invalid": "Confira os valores e tente de novo.",
         "notCovered": {
           "title": "O que “Nunca enviar” não impede",
-          "rejections": "E-mails de reprovação, decididos em cada reprovação.",
+          "rejections": "E-mails de reprovação escolhidos por quem reprova no Harly.",
           "written": "Mensagens escritas por uma pessoa, inclusive e-mail para muitos candidatos.",
           "transactional": "E-mails de entrevistas, propostas e assinaturas, a confirmação da candidatura e os links de acesso ao portal.",
           "workflows": "Etapas “Enviar e-mail” e outras etapas de mensagem dos fluxos."
@@ -15118,7 +15120,8 @@
         "discard": "Descartar",
         "discardTitle": "Descartar esta importação?",
         "discardBody": "Nada foi adicionado. O que foi lido é apagado, junto com a credencial.",
-        "expires": "Uma importação não iniciada em 24 horas é descartada."
+        "expires": "Uma importação não iniciada em 24 horas é descartada.",
+        "erasedPeople": "O Harly não guarda nada sobre pessoas excluídas definitivamente e por isso não as reconhece aqui. Se ainda estiverem no arquivo ou no outro sistema, a importação cria o perfil de novo. Retire-as antes."
       },
       "run": {
         "gone": "Você não pode mais ver esta importação. Seu acesso pode ter mudado.",

@@ -32,6 +32,9 @@ import { dayKeysInWindow, normalizeTimeZone, type ReportWindow } from "./window"
  * - Active population: applications whose job and candidate are not
  *   soft-deleted. Closed and draft jobs stay in historical metrics.
  * - Applications received: active population with `applied_at` in the window.
+ *   People brought in by an import did not apply, and the import dates them with
+ *   its own day: they are not applications received (so not in the funnel or the
+ *   sources either) and have no time to hire. A hire among them is still a hire.
  * - Hire: an application whose current status is `hired`. Its hire date is the
  *   latest transition into a stage whose EFFECTIVE KIND is `hired` (never a
  *   stage name). Legacy hires with no such transition fall back to the
@@ -124,7 +127,8 @@ export function activeAppsSql(workspaceId: string): SQL {
   // but are not hiring activity, so they never count here.
   return sql`
     active_apps as (
-      select a.id, a.candidate_id, a.job_id, ${shownSourceSql("a")} as source, a.status, a.applied_at, a.updated_at, a.current_stage_id
+      select a.id, a.candidate_id, a.job_id, ${shownSourceSql("a")} as source, a.status, a.applied_at, a.updated_at, a.current_stage_id,
+        a.source is not distinct from 'csv_import' as imported
       from applications a
       inner join jobs j
         on j.id = a.job_id and j.workspace_id = a.workspace_id and j.deleted_at is null
@@ -132,7 +136,8 @@ export function activeAppsSql(workspaceId: string): SQL {
         on c.id = a.candidate_id and c.workspace_id = a.workspace_id and c.deleted_at is null
       where a.workspace_id = ${workspaceId}
         and ${notSampleRecordRawSql("application", "a.id", "a.workspace_id")}
-    )`;
+    ),
+    received_apps as (select * from active_apps where not imported)`;
 }
 
 /** The stage an application moved FROM, used to ignore hired-to-hired moves. */
@@ -143,7 +148,7 @@ export function hireCtesSql(workspaceId: string): SQL {
   return sql`
     ${activeAppsSql(workspaceId)},
     hired_apps as (
-      select id, candidate_id, job_id, source, applied_at, updated_at
+      select id, candidate_id, job_id, source, applied_at, updated_at, imported
       from active_apps
       where status = 'hired'
     ),
@@ -171,7 +176,7 @@ export function hireCtesSql(workspaceId: string): SQL {
       group by e.entity_id
     ),
     hires as (
-      select ha.id as application_id, ha.candidate_id, ha.job_id, ha.source, ha.applied_at,
+      select ha.id as application_id, ha.candidate_id, ha.job_id, ha.source, ha.applied_at, ha.imported,
         coalesce(sh.hired_at, ah.hired_at, ha.applied_at) as hired_at
       from hired_apps ha
       left join stage_hire sh on sh.application_id = ha.id
@@ -265,7 +270,7 @@ async function computeApplicationsReceived({ workspaceId, window }: ScopedWindow
   const result = rowsOf<{ n: number }>(
     await executeWithoutJit(sql`
       with ${activeAppsSql(workspaceId)}
-      select count(*)::int as n from active_apps
+      select count(*)::int as n from received_apps
       where applied_at >= ${at(window.from)} and applied_at < ${at(window.to)}
     `),
   );
@@ -274,6 +279,30 @@ async function computeApplicationsReceived({ workspaceId, window }: ScopedWindow
 
 /** Applications received (applied_at in window). */
 export const getApplicationsReceived = memoForWindow(computeApplicationsReceived);
+
+/**
+ * Imported applications the figures leave out, so that a report can say so:
+ * those dated in the window, and those from before it that were hired in it.
+ * Two queries, so that each reads the population once.
+ */
+async function computeImportedLeftOut({ workspaceId, window }: ScopedWindow): Promise<number> {
+  const [dated, hiredLater] = await Promise.all([
+    executeWithoutJit(sql`
+      with ${activeAppsSql(workspaceId)}
+      select count(*)::int as n from active_apps
+      where imported and applied_at >= ${at(window.from)} and applied_at < ${at(window.to)}
+    `),
+    executeWithoutJit(sql`
+      with ${hireCtesSql(workspaceId)}
+      select count(*)::int as n from hires
+      where imported and applied_at < ${at(window.from)}
+        and hired_at >= ${at(window.from)} and hired_at < ${at(window.to)}
+    `),
+  ]);
+  return Number(rowsOf<{ n: number }>(dated)[0]?.n ?? 0) + Number(rowsOf<{ n: number }>(hiredLater)[0]?.n ?? 0);
+}
+
+export const getImportedLeftOut = memoForWindow(computeImportedLeftOut);
 
 // ── Hires and time to hire ──────────────────────────────────────────────────
 
@@ -313,7 +342,7 @@ async function computeHireStats({ workspaceId, window }: ScopedWindow): Promise<
       durations as (
         select extract(epoch from (hired_at - applied_at)) / 86400.0 as d
         from in_window
-        where hired_at >= applied_at
+        where hired_at >= applied_at and not imported
       )
       select
         (select count(*)::int from in_window) as hires,
@@ -420,7 +449,7 @@ async function computeWorkspaceFunnel({ workspaceId, window }: ScopedWindow): Pr
   const cohortCte = sql`
     cohort as (
       select id, status, current_stage_id
-      from active_apps
+      from received_apps
       where applied_at >= ${at(window.from)} and applied_at < ${at(window.to)}
     )`;
   const [reachRows, currentRows, receivedRows] = await Promise.all([
@@ -508,7 +537,7 @@ export async function getJobFunnel({
   const cohortCte = sql`
     cohort as (
       select id, status, current_stage_id
-      from active_apps
+      from received_apps
       where job_id = ${jobId}::uuid
         and applied_at >= ${at(window.from)} and applied_at < ${at(window.to)}
     )`;
@@ -537,7 +566,7 @@ export async function getJobFunnel({
     `),
     executeWithoutJit(sql`
       with ${activeAppsSql(workspaceId)}
-      select count(*)::int as n from active_apps
+      select count(*)::int as n from received_apps
       where job_id = ${jobId}::uuid
         and applied_at >= ${at(window.from)} and applied_at < ${at(window.to)}
     `),
@@ -571,7 +600,7 @@ async function computeSourceEffectiveness({ workspaceId, window }: ScopedWindow)
     executeWithoutJit(sql`
       with ${activeAppsSql(workspaceId)}
       select coalesce(source, 'unknown') as source, count(*)::int as n
-      from active_apps
+      from received_apps
       where applied_at >= ${at(window.from)} and applied_at < ${at(window.to)}
       group by 1
     `),
@@ -579,7 +608,7 @@ async function computeSourceEffectiveness({ workspaceId, window }: ScopedWindow)
       with ${hireCtesSql(workspaceId)}
       select coalesce(source, 'unknown') as source, count(*)::int as n
       from hires
-      where applied_at >= ${at(window.from)} and applied_at < ${at(window.to)}
+      where applied_at >= ${at(window.from)} and applied_at < ${at(window.to)} and not imported
       group by 1
     `),
   ]);
@@ -623,7 +652,7 @@ async function computeDailyCounts(
     result = await executeWithoutJit(sql`
       with ${activeAppsSql(workspaceId)}
       select to_char(applied_at at time zone ${tz}, 'YYYY-MM-DD') as bucket, count(*)::int as n
-      from active_apps
+      from received_apps
       where applied_at >= ${at(window.from)} and applied_at < ${at(window.to)}
       group by 1
     `);
@@ -682,7 +711,7 @@ async function computeMonthlyCounts(
       ? await executeWithoutJit(sql`
           with ${activeAppsSql(workspaceId)}
           select to_char(applied_at at time zone ${tz}, 'YYYY-MM') as bucket, count(*)::int as n
-          from active_apps
+          from received_apps
           where applied_at >= ${at(window.from)} and applied_at < ${at(window.to)}
           group by 1
         `)
