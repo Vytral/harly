@@ -982,6 +982,7 @@ function ManageMemberAccountSheet({
 
 function MemberAccessForm({ member, workspaceMembers, onDone }: { member: WorkspaceMemberItem; workspaceMembers: WorkspaceMemberItem[]; onDone: () => void }) {
   const viewerZone = useViewerTimeZone();
+  const locale = useLocale();
   const t = useTranslations("features.workspaces.membersSection");
   const router = useRouter();
   const [saving, startSave, saveFailure] = useSafeTransition();

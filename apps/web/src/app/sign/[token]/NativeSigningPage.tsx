@@ -498,6 +498,7 @@ function ContactLine({ meta }: { meta: Meta }) {
 }
 
 function SignedPanel({ token, meta, justSigned, needsOtp, onNeedsOtp, onVerified }: { token: string; meta: Meta; justSigned: boolean; needsOtp: boolean; onNeedsOtp: () => void; onVerified: () => void }) {
+  const locale = useLocale();
   const t = useTranslations("pages.sign.nativeSigningPage");
   const [downloading, setDownloading] = useState(false);
   const remaining = Math.max(0, meta.signerCount - meta.routingOrder);

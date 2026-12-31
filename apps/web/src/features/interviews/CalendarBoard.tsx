@@ -228,7 +228,7 @@ function Board({
   const weekLabel = useMemo(() => {
     const fmt = new Intl.DateTimeFormat(locale, { timeZone: viewerZone, month: "short", day: "numeric" });
     return `${fmt.format(weekDays[0]!)} – ${fmt.format(weekDays[6]!)}`;
-  }, [weekDays, locale]);
+  }, [weekDays, locale, viewerZone]);
 
   const selectedDayInterviews = selectedDay
     ? (byDay.get(selectedDay) ?? [])
@@ -243,7 +243,7 @@ function Board({
       month: "long",
       day: "numeric",
     });
-  }, [selectedDay, locale]);
+  }, [selectedDay, locale, viewerZone]);
 
   return (
     <div className="space-y-4">
