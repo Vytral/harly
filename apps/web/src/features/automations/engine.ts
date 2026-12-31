@@ -60,6 +60,7 @@ import { conditionsUseEvaluation, isEvaluationTrigger } from "./score-rejection-
 
 const log = createLogger("automations");
 const RUN_LEASE_MS = 5 * 60_000;
+const MAX_DURATION_MS = 2_147_483_647;
 
 async function claimRun(runId: string, workerId: string): Promise<boolean> {
   const now = new Date();
@@ -792,7 +793,9 @@ async function finishRun(
       deadLetteredAt: status === "dead_letter" ? new Date() : null,
       cancelledAt: status === "cancelled" ? new Date() : null,
       finishedAt,
-      durationMs: Math.max(0, finishedAt.getTime() - run.startedAt.getTime()),
+      // The column is a 32-bit integer, about 24 days. A run retried after longer
+      // than that must still be able to finish.
+      durationMs: Math.min(MAX_DURATION_MS, Math.max(0, finishedAt.getTime() - run.startedAt.getTime())),
       lockedAt: null,
       lockedBy: null,
       heartbeatAt: null,

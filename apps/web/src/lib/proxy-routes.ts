@@ -135,7 +135,7 @@ export const NOINDEX_PATH_PREFIXES = [
  * Pages whose address is the credential: the URL must not leave in a Referer
  * header, and the response must not be kept by any cache.
  */
-export const TOKEN_LINK_PATH_PREFIXES = ["/schedule", "/c", "/portal/email-change", "/preview", "/job-alerts"] as const;
+export const TOKEN_LINK_PATH_PREFIXES = ["/schedule", "/c", "/sign", "/portal/email-change", "/preview", "/job-alerts"] as const;
 
 /**
  * Every path under which a link carries its own credential: those above and the
@@ -146,7 +146,6 @@ export const CREDENTIAL_PATH_PREFIXES = [
   ...TOKEN_LINK_PATH_PREFIXES,
   "/join",
   "/invite",
-  "/sign",
   "/api/native-sign",
   "/reset-password",
   "/api/webhooks/automations",

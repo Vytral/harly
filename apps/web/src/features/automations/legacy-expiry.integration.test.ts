@@ -106,8 +106,9 @@ describe.skipIf(!runPipelineIntegration)("legacy runs left behind by an earlier 
   }, 120_000);
 
   it("runs one of them when a person retries it", async () => {
+    // The oldest, about 90 days: its duration in milliseconds does not fit the column.
     const [old] = (await db.execute(
-      sql`select id from workflow_runs where workspace_id = ${fx.workspaceId} and error = 'RUN_EXPIRED' limit 1`,
+      sql`select id from workflow_runs where workspace_id = ${fx.workspaceId} and error = 'RUN_EXPIRED' order by started_at limit 1`,
     )) as unknown as Array<{ id: string }>;
     const actor = { workspaceId: fx.workspaceId, userId: fx.userId, permissions: ["automations:manage" as const], scope: { jobAccess: "all" as const, departments: [], regions: [] } };
     const before = await notes();
@@ -120,5 +121,7 @@ describe.skipIf(!runPipelineIntegration)("legacy runs left behind by an earlier 
       expect(run!.status).toBe("succeeded");
     }, { timeout: 5_000 });
     expect(await notes()).toBe(before + 1);
+    const [finished] = await db.select().from(workflowRuns).where(sql`id = ${old!.id}`);
+    expect(finished).toMatchObject({ lockedBy: null, durationMs: 2_147_483_647 });
   });
 });

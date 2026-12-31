@@ -216,6 +216,7 @@ Back up the database and file storage first. If you come from 0.6.5 or earlier, 
 
 #### Candidates and applications
 
+- Retrying an automation run that started more than about 24 days ago finishes it. Its steps ran, but the run stayed as running and was later marked as expired.
 - **Cloudflare Workers:** automations started by an inbound webhook with a payload schema work. They were refused, because Workers cannot run the generated check.
 - Several pages, such as jobs, apply and some settings, no longer redraw after opening when your time zone or language differs from the server's. Task due dates show the right day everywhere: west of UTC the dashboard could show the day before.
 - **Accessibility:** controls, editors and file fields that screen readers announced without a name have one; the calendar, board, full-screen editors and review session can be followed with a keyboard and a screen reader; warning labels and inactive tabs are easier to read.
@@ -252,6 +253,7 @@ Back up the database and file storage first. If you come from 0.6.5 or earlier, 
 
 ### Security
 
+- Signing pages send `Referrer-Policy: no-referrer` and `Cache-Control: no-store` as response headers, like the other personal links.
 - **Cloudflare Workers:** pages opened from a secret link send `Referrer-Policy: no-referrer` and are not stored by caches, as in Docker.
 - **Review without names:** new team notices and queued team emails are stored without the candidate's name, instead of only hiding it when shown. Those stored earlier are still hidden when shown. Emails that an automation sends to a teammate are hidden when sent, as before.
 - **Cal.com candidates are no longer added to Harly's calendar event** on edit or retry, which sent them a second invitation with the interviewers' addresses. Events that already include them drop them at the next edit.
