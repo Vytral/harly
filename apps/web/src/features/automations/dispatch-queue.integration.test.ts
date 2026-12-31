@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db, domainEventOutbox, member, workflowDefinitions, workflowRuns } from "@harly/db";
@@ -177,8 +177,11 @@ describe.skipIf(!runPipelineIntegration)("events that cannot be dispatched", { t
   });
 
   it("ends an event whose data cannot be processed, and says so", async () => {
-    let nested: unknown = "bottom";
-    for (let depth = 0; depth < 5_000; depth += 1) nested = { nested };
+    // Written as text: turning this into JSON here would overflow the stack of
+    // this process first, at a depth that depends on the machine.
+    const depth = 5_000;
+    const nested = `${'{"nested":'.repeat(depth)}"bottom"${"}".repeat(depth)}`;
+    const subject = JSON.stringify({ id: randomUUID(), jobId: bad.jobId });
     await db.insert(domainEventOutbox).values({
       workspaceId: bad.workspaceId,
       eventId: randomUUID(),
@@ -186,7 +189,7 @@ describe.skipIf(!runPipelineIntegration)("events that cannot be dispatched", { t
       eventVersion: 1,
       schemaVersion: 1,
       aggregateType: "application",
-      payload: { application: { id: randomUUID(), jobId: bad.jobId }, nested },
+      payload: sql`${`{"application":${subject},"nested":${nested}}`}::text::jsonb`,
       publishedAt: new Date(),
     });
     await dispatchWorkflowEventsFromOutbox(10_000);
