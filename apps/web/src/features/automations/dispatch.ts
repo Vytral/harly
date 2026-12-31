@@ -104,7 +104,8 @@ function scheduleWorkflowRun(
   try {
     after(task);
   } catch {
-    keepAlive(task(), "automation run");
+    // Outside a request there is no `after`; the task keeps itself alive.
+    task();
   }
 }
 

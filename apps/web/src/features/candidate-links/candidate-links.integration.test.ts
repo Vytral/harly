@@ -22,7 +22,7 @@ import {
   rateLimitBuckets,
   workspaceSettings,
 } from "@harly/db";
-import { ApplicationReceivedCandidate, renderEmailText } from "@harly/emails";
+import { renderEmailText, type ApplicationReceivedCandidate } from "@harly/emails";
 
 import { createPipelineFixture, runPipelineIntegration, type PipelineFixture } from "@/test-support/pipeline-fixture";
 
