@@ -172,6 +172,7 @@ Back up the database and file storage first. If you come from 0.6.5 or earlier, 
 
 #### Interface and settings
 
+- A card on the board is a real link: Enter opens it and Space no longer does.
 - Automations that start each other stop after 50 runs of one chain in 24 hours, and the run says so. What a person does, such as completing a task or signing, always starts a new chain.
 - Inbound webhooks with JSON nested more than 32 levels are refused with `400`.
 - **Large workspaces are much faster.** Measured with 200,000 candidates: the pipeline of a job with 20,000 people opens in 0.2 seconds instead of 2.5, Documents in 0.1 instead of 3.8, and a candidate in 0.2 instead of 0.5. Calendar, dashboard and candidate lists are faster too. Pages send only the texts they use: career, application and portal pages are about 90% lighter than in 0.6, and dashboard pages about the same.
@@ -215,6 +216,7 @@ Back up the database and file storage first. If you come from 0.6.5 or earlier, 
 
 #### Candidates and applications
 
+- **Accessibility:** controls, editors and file fields that screen readers announced without a name have one; the calendar, board, full-screen editors and review session can be followed with a keyboard and a screen reader; warning labels and inactive tabs are easier to read.
 - **One event that cannot be processed no longer holds up the automations and live updates of the others.** It is tried again less and less often, and an automation it should have started shows a failed run with the reason.
 - **Webhook endpoints limited to some jobs or departments** no longer receive offer, task and import events of other jobs.
 - A candidate who edits their profile in the portal now notifies integrations and automations.
