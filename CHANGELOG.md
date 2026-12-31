@@ -216,6 +216,7 @@ Back up the database and file storage first. If you come from 0.6.5 or earlier, 
 
 #### Candidates and applications
 
+- Several pages, such as jobs, apply and some settings, no longer redraw after opening when your time zone or language differs from the server's. Task due dates show the right day everywhere: west of UTC the dashboard could show the day before.
 - **Accessibility:** controls, editors and file fields that screen readers announced without a name have one; the calendar, board, full-screen editors and review session can be followed with a keyboard and a screen reader; warning labels and inactive tabs are easier to read.
 - **One event that cannot be processed no longer holds up the automations and live updates of the others.** It is tried again less and less often, and an automation it should have started shows a failed run with the reason.
 - **Webhook endpoints limited to some jobs or departments** no longer receive offer, task and import events of other jobs.
