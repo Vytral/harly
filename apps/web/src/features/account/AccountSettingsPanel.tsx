@@ -62,6 +62,7 @@ import { revokeMySessionAction, revokeOtherMySessionsAction, type SessionDevice 
 import { SaveError } from "@/components/ui/save-error";
 import { useRegisterDirty } from "@/components/ui/form-section";
 import { useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const WEEKDAYS: (keyof WeeklyAvailability)[] = [
   "monday",
@@ -135,9 +136,11 @@ function formatDate(
   date: Date | undefined,
   t: Translator,
   locale: string,
+  timeZone: string | undefined,
 ) {
   if (!date) return t("notSet");
   return new Intl.DateTimeFormat(locale, {
+    timeZone,
     month: "long",
     year: "numeric",
   }).format(new Date(date));
@@ -342,6 +345,7 @@ export function AccountSettingsPanel({
   demoLocked?: boolean;
   defaultTab?: "profile" | "security";
 }) {
+  const viewerZone = useViewerTimeZone();
   const router = useRouter();
   const [tab, setTab] = useState<string>(defaultTab);
   useEffect(() => {
@@ -728,7 +732,7 @@ export function AccountSettingsPanel({
           </div>
           <p className="mt-0.5 text-sm text-muted-foreground">{user.email}</p>
           <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground sm:justify-start">
-            <span>{t("memberSince", { date: formatDate(user.createdAt, t, locale) })}</span>
+            <span>{t("memberSince", { date: formatDate(user.createdAt, t, locale, viewerZone) })}</span>
           </div>
         </div>
       </div>
@@ -1242,7 +1246,7 @@ export function AccountSettingsPanel({
               {sessions.map((item) => (
                 <div key={item.id} className="flex items-center gap-3 rounded-lg border bg-muted/20 px-4 py-3">
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Globe className="size-4" /></span>
-                  <div className="min-w-0 flex-1"><p className="text-sm font-medium">{item.current ? t("currentBrowser") : t("otherDevice")}</p><p className="truncate text-xs text-muted-foreground">{item.userAgent ?? t("unknownBrowser")}{item.ipAddress ? ` · ${item.ipAddress}` : ""}</p><p className="text-[11px] text-muted-foreground">{t("lastActive", { date: item.updatedAt.toLocaleString(locale) })}</p></div>
+                  <div className="min-w-0 flex-1"><p className="text-sm font-medium">{item.current ? t("currentBrowser") : t("otherDevice")}</p><p className="truncate text-xs text-muted-foreground">{item.userAgent ?? t("unknownBrowser")}{item.ipAddress ? ` · ${item.ipAddress}` : ""}</p><p className="text-[11px] text-muted-foreground">{t("lastActive", { date: item.updatedAt.toLocaleString(locale, { timeZone: viewerZone }) })}</p></div>
                   {item.current ? <Badge variant="secondary" className="shrink-0">{t("thisDevice")}</Badge> : <Button type="button" size="sm" variant="outline" onClick={() => revokeSession(item.id)}>{t("revoke")}</Button>}
                 </div>
               ))}

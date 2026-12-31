@@ -12,12 +12,14 @@ import { builderFieldClass } from "../../builder/field-styles";
 import { diffVersionsAction, listVersionSummariesAction } from "../actions";
 import type { VersionDiff, VersionSide, VersionSummary } from "../types";
 import { VersionDiffView } from "./VersionDiffView";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const side = (value: string): VersionSide =>
   value === "draft" || value === "published" ? value : Number(value);
 
 /** Stored versions: compare any two, or the draft with what is live, and restore one. */
 export function VersionHistory({ workflowId }: { workflowId: string }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.automations.portability.history");
   const locale = useLocale();
   const [versions, setVersions] = useState<VersionSummary[]>([]);
@@ -41,7 +43,7 @@ export function VersionHistory({ workflowId }: { workflowId: string }) {
 
   if (versions.length === 0) return <p className="text-xs text-soft-ink">{t("none")}</p>;
 
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+  const date = new Intl.DateTimeFormat(locale, { timeZone: viewerZone, dateStyle: "medium", timeStyle: "short" });
   const live = versions.find((version) => version.live);
 
   function compare() {

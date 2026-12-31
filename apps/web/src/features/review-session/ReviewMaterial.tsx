@@ -14,6 +14,7 @@ import { formatShort } from "@/lib/date";
 import { enumLabels } from "@/lib/enum-labels";
 
 import type { ReviewCard } from "./shared";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 function resumeKind(resume: NonNullable<ReviewCard["resume"]>): "pdf" | "docx" | "other" {
   const name = resume.name.toLowerCase();
@@ -116,12 +117,13 @@ export function ReviewApplication({
   card: ReviewCard;
   headingRef: React.Ref<HTMLHeadingElement>;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.reviewSession.card");
   const tStatus = useTranslations("features.reviewSession.status");
   const tStages = useTranslations("labels.pipeline.stages");
   const labels = enumLabels(useTranslations("labels.enums"));
   const locale = useLocale();
-  const time = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
+  const time = new Intl.DateTimeFormat(locale, { timeZone: viewerZone, hour: "numeric", minute: "2-digit" });
 
   return (
     <div className="space-y-5">

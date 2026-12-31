@@ -48,6 +48,7 @@ import {
   suggestMailboxReplyAction,
   updateMailboxThreadAction,
 } from "@/features/mailbox/actions";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const isDesktop = () => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches;
 
@@ -293,6 +294,7 @@ export function RecruitingInbox({
   /** Public demo: email is intentionally unwired, so hide "not connected" setup nudges. */
   demoMode?: boolean;
 }) {
+  const viewerZone = useViewerTimeZone();
   const router = useRouter();
   const [filter, setFilter] = useState<InboxFilter>(initialFilter ?? "all");
   const [query, setQuery] = useState("");
@@ -337,7 +339,7 @@ export function RecruitingInbox({
   // Locale/timezone formatting only after hydration, so server markup matches.
   const lastSyncedLabel = useSyncExternalStore(
     noopSubscribe,
-    () => (mailboxStatus.lastSyncedAt ? new Date(mailboxStatus.lastSyncedAt).toLocaleString(locale) : null),
+    () => (mailboxStatus.lastSyncedAt ? new Date(mailboxStatus.lastSyncedAt).toLocaleString(locale, { timeZone: viewerZone }) : null),
     () => null,
   );
   const connectionActive = mailboxStatus.enabled && mailboxStatus.configured && mailboxStatus.route !== "conflict";

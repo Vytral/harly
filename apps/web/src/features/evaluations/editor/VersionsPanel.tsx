@@ -12,6 +12,7 @@ import type { CriteriaVersionSummary } from "../criteria";
 import { criterionName } from "../default-names";
 import { versionChangesAction } from "./actions";
 import { CriteriaDiffList } from "./parts";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 type Changes = Extract<Awaited<ReturnType<typeof versionChangesAction>>, { success: true }>["data"];
 
@@ -26,6 +27,7 @@ export function VersionsPanel({
   canEdit: boolean;
   onRestore: (version: CriteriaVersionSummary) => void;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.criteriaEditor.versions");
   const tName = useTranslations("features.criteriaEditor.defaultNames");
   const locale = useLocale();
@@ -51,7 +53,7 @@ export function VersionsPanel({
         {versions.map((version) => {
           const changes = shown[version.rubricId];
           const date = version.publishedAt
-            ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(version.publishedAt))
+            ? new Intl.DateTimeFormat(locale, { timeZone: viewerZone, dateStyle: "medium", timeStyle: "short" }).format(new Date(version.publishedAt))
             : null;
           return (
             <li key={version.rubricId}>

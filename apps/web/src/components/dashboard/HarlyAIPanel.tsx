@@ -63,6 +63,7 @@ import type {
   ConversationListItem,
   StoredUIMessage,
 } from "@/features/ai-chat/data";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 // ─── Phosphor icons ────────────────────────────────────────────────────────────
 
@@ -495,6 +496,7 @@ function ToolResultCard({
   toolName: string;
   output: unknown;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("shell.harlyAI");
   const locale = useLocale();
   const recommendationLabel = (value: string) => {
@@ -984,11 +986,11 @@ function ToolResultCard({
       if (!d) return "";
       const date = new Date(d);
       return toolName === "todayInterviews"
-        ? date.toLocaleTimeString(locale, {
+        ? date.toLocaleTimeString(locale, { timeZone: viewerZone,
             hour: "numeric",
             minute: "2-digit",
           })
-        : date.toLocaleDateString(locale, { month: "short", day: "numeric" });
+        : date.toLocaleDateString(locale, { timeZone: viewerZone, month: "short", day: "numeric" });
     };
     return (
       <Card className="gap-0.5 border-border/70 p-2 shadow-none">
@@ -1194,7 +1196,7 @@ function ToolResultCard({
               </span>
               {of.salaryAmount != null && (
                 <span className="truncate text-[11px] text-muted-foreground">
-                  {of.currency ?? ""} {of.salaryAmount.toLocaleString()}
+                  {of.currency ?? ""} {of.salaryAmount.toLocaleString(locale)}
                   {of.salaryPeriod
                     ? of.salaryPeriod === "annual"
                       ? t("perYearShort")
@@ -1473,7 +1475,9 @@ function formatDateTime(value: unknown, locale: string): string | null {
   );
   if (Number.isNaN(date.getTime())) return text;
 
+  // The chat is drawn in the browser only: the viewer's zone.
   return date.toLocaleString(locale, {
+    timeZone: undefined,
     dateStyle: "medium",
     timeStyle: text.includes("T") ? "short" : undefined,
   });
@@ -3094,6 +3098,7 @@ function HistoryDrawer({
   onDelete: (id: string) => void;
   onClose: () => void;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("shell.harlyAI");
   const locale = useLocale();
   const relativeFormat = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
@@ -3109,7 +3114,7 @@ function HistoryDrawer({
     const d = Math.floor(h / 24);
     return d < 7
       ? relativeFormat.format(-d, "day")
-      : new Date(iso).toLocaleDateString(locale, {
+      : new Date(iso).toLocaleDateString(locale, { timeZone: viewerZone,
           month: "short",
           day: "numeric",
         });

@@ -53,6 +53,8 @@ export function taskDateKey(iso: string | null): string | null {
 
 export function currentTaskDateKey(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
+    // The calendar of whoever runs this; a component reads it with `useViewerToday`.
+    timeZone: undefined,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",

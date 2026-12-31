@@ -25,6 +25,7 @@ import { createOfferRequestAction } from "@/features/portal/request-actions";
 import { toast } from "@/lib/notification-island/toast";
 
 import type { PortalOfferRequests as View } from "./requests";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const TITLES = {
   deadline_extension: { title: "timeTitle", description: "timeDescription", open: "askTime" },
@@ -48,6 +49,7 @@ export function PortalOfferRequests({
   /** A signature is being confirmed: nothing new can be asked. */
   busy?: boolean;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("portal.offerRequests");
   const locale = useLocale();
   const router = useRouter();
@@ -59,7 +61,7 @@ export function PortalOfferRequests({
 
   const calendarDay = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" });
   const formatDay = (value: string) => calendarDay.format(new Date(`${value}T12:00:00Z`));
-  const deadline = expiresAt ? new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(expiresAt)) : null;
+  const deadline = expiresAt ? new Intl.DateTimeFormat(locale, { timeZone: viewerZone, dateStyle: "long" }).format(new Date(expiresAt)) : null;
 
   const available: OfferRequestKind[] = busy
     ? []

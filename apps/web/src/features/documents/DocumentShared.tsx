@@ -131,8 +131,9 @@ export async function uploadToStorage(
   return { key: presign.key, checksum };
 }
 
-export function formatDate(value: string, locale: string) {
+export function formatDate(value: string, locale: string, timeZone: string | undefined) {
   return new Intl.DateTimeFormat(locale, {
+    timeZone,
     month: "short",
     day: "numeric",
     year: "numeric",

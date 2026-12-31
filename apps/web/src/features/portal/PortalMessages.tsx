@@ -14,6 +14,7 @@ import {
   sendPortalMessageAction,
 } from "./message-actions";
 import type { PortalConversation } from "./messages";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const POLL_MS = 20_000;
 const MAX_LENGTH = 2000;
@@ -47,6 +48,7 @@ export function PortalMessages({
   company: string;
   initial: PortalConversation;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.portal.PortalMessages");
   const locale = useLocale();
   const router = useRouter();
@@ -119,7 +121,7 @@ export function PortalMessages({
     }
   }
 
-  const when = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+  const when = new Intl.DateTimeFormat(locale, { timeZone: viewerZone, dateStyle: "medium", timeStyle: "short" });
 
   return (
     <section id="messages" aria-labelledby={`${ids}-title`} className="scroll-mt-24 space-y-3">

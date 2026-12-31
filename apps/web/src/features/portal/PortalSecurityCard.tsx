@@ -18,6 +18,7 @@ import {
   portalPrimaryButtonClass,
   portalSecondaryButtonClass,
 } from "@/features/portal/portal-form-ui";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 type PasskeyRow = { id: string; name: string; createdAt: string; lastUsedAt: string | null };
 
@@ -39,6 +40,7 @@ export function PortalSecurityCard({
   /** The page a first-time candidate was heading to before this setup step. */
   continueTo?: string | null;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.portal.portalSecurityCard");
   const locale = useLocale();
   const router = useRouter();
@@ -196,10 +198,10 @@ export function PortalSecurityCard({
                     <span className="block text-xs text-muted-foreground">
                       {k.lastUsedAt
                         ? t("addedAndLastUsed", {
-                            addedDate: new Date(k.createdAt).toLocaleDateString(locale),
-                            lastUsedDate: new Date(k.lastUsedAt).toLocaleDateString(locale),
+                            addedDate: new Date(k.createdAt).toLocaleDateString(locale, { timeZone: viewerZone }),
+                            lastUsedDate: new Date(k.lastUsedAt).toLocaleDateString(locale, { timeZone: viewerZone }),
                           })
-                        : t("addedOn", { date: new Date(k.createdAt).toLocaleDateString(locale) })}
+                        : t("addedOn", { date: new Date(k.createdAt).toLocaleDateString(locale, { timeZone: viewerZone }) })}
                     </span>
                   </span>
                   <button

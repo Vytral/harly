@@ -55,6 +55,7 @@ import { cn } from "@/lib/utils";
 
 import { InterviewBriefSheet } from "./InterviewBriefSheet";
 import { SummarizeNotesSheet } from "./SummarizeNotesSheet";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const INTERVIEW_MODE_ICON = {
   video: Video,
@@ -111,13 +112,14 @@ export function InterviewCard({
   currentUserId?: string;
   aiConfigured: boolean;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.candidates.interviewCard");
   const tKit = useTranslations("features.interviewKits");
   const ilt = useTranslations("labels.interviews");
   const locale = useLocale();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const interviewDateFmt = new Intl.DateTimeFormat(locale, {
+  const interviewDateFmt = new Intl.DateTimeFormat(locale, { timeZone: viewerZone,
     weekday: "short",
     month: "short",
     day: "numeric",

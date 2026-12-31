@@ -96,6 +96,7 @@ import {
   type DocumentDetailBundle,
   type DocumentListItem,
 } from "./shared";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const TONE_TO_PILL = {
   neutral: "neutral",
@@ -206,6 +207,7 @@ export function DocumentDetailView({
   documentsHref?: string;
   signatureTimeline?: SignatureTimelineData | null;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.documents.documentDetailView");
   const tLabels = useTranslations("labels.documents");
   const locale = useLocale();
@@ -563,7 +565,7 @@ export function DocumentDetailView({
                       <li key={event.id} className="py-3 text-sm first:pt-0 last:pb-0">
                         <p className="font-medium text-near-ink">{formatActivityType(event.type, t)}</p>
                         <p className="mt-0.5 text-xs text-soft-ink">
-                          {event.actorName ?? t("systemActor")} · {formatDate(event.createdAt, locale)}
+                          {event.actorName ?? t("systemActor")} · {formatDate(event.createdAt, locale, viewerZone)}
                         </p>
                       </li>
                     ))}
@@ -595,7 +597,7 @@ export function DocumentDetailView({
                     )
                   }
                 />
-                <InfoRow label={t("updated")} value={formatDate(document.updatedAt, locale)} />
+                <InfoRow label={t("updated")} value={formatDate(document.updatedAt, locale, viewerZone)} />
                 <InfoRow label={t("checksum")} value={<span className="font-mono text-[12px]" title={document.checksum}>{document.checksum.slice(0, 12)}…</span>} />
               </InfoRows>
             </CardContent>
@@ -743,7 +745,7 @@ export function DocumentDetailView({
                       <p>
                         {t("holdPlaced", {
                           name: hold.placedByName ?? t("unknownMember"),
-                          date: formatDate(hold.placedAt, locale),
+                          date: formatDate(hold.placedAt, locale, viewerZone),
                         })}
                       </p>
                       {hold.releasedAt ? (
@@ -751,7 +753,7 @@ export function DocumentDetailView({
                           <p>
                             {t("holdReleased", {
                               name: hold.releasedByName ?? t("unknownMember"),
-                              date: formatDate(hold.releasedAt, locale),
+                              date: formatDate(hold.releasedAt, locale, viewerZone),
                             })}
                           </p>
                           {hold.releaseReason ? <p>{t("holdReleaseReason", { reason: hold.releaseReason })}</p> : null}

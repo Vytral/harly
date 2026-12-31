@@ -25,11 +25,13 @@ import {
   resumeLegalHoldRetention,
 } from "./actions";
 import type { LegalHoldConsequences, LegalHoldPerson } from "./shared";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 function useDateTime() {
+  const viewerZone = useViewerTimeZone();
   const locale = useLocale();
   return (value: string) =>
-    new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+    new Intl.DateTimeFormat(locale, { timeZone: viewerZone, dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
 function PersonConsequence({

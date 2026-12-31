@@ -33,6 +33,7 @@ import type { InvitationView, SchedulingErrorCode, SlotPreview } from "./invitat
 import type { BookingRules } from "./rules";
 import { EMPTY_RULES, formOf, Labelled, RulesFields, rulesOf, selectClass, type RulesForm } from "./RulesFields";
 import { TimeZones } from "./TimeZones";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 /** The same limit the service enforces. */
 const MAX_OFFERED = 10;
@@ -115,6 +116,7 @@ export function InviteForm({
   onDirtyChange?: (dirty: boolean) => void;
   onDone: () => void;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.scheduling.invitations");
   const d = useTranslations("features.scheduling.dialog");
   const locale = useLocale();
@@ -247,7 +249,7 @@ export function InviteForm({
 
   const hasPeople = Boolean(applicationId) && form.everyone.length + form.oneOf.length > 0;
   const ready = hasPeople && (!offer || offered.length > 0);
-  const time = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+  const time = new Intl.DateTimeFormat(locale, { timeZone: viewerZone, dateStyle: "medium", timeStyle: "short" });
   const toggle = (iso: string) => {
     touch();
     setOffered((current) =>

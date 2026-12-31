@@ -19,6 +19,7 @@ import { stageLabel } from "@/features/pipeline/stage-label";
 
 import { listCandidateCommunicationsAction, type CommunicationPage } from "./log-actions";
 import { communicationKindKey, type Communication, type CommunicationState } from "./log-shared";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const STATE_TONE: Record<CommunicationState, "neutral" | "info" | "success" | "warning" | "danger"> = {
   queued: "info",
@@ -39,6 +40,7 @@ export function CommunicationLog({
   candidateId: string;
   applications: Array<{ id: string; jobTitle: string }>;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.commsLog");
   const locale = useLocale();
   const [applicationId, setApplicationId] = useState("");
@@ -77,7 +79,7 @@ export function CommunicationLog({
   }, [load]);
 
   const when = (value: string) =>
-    new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+    new Intl.DateTimeFormat(locale, { timeZone: viewerZone, dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
   const headingId = `communication-log-${candidateId}`;
   const confirm = useConfirm();
 

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 import {
   Copy,
@@ -24,8 +24,11 @@ import { copyText } from "@/lib/utils";
 import { useRegisterDirty } from "@/components/ui/form-section";
 import { SaveError } from "@/components/ui/save-error";
 import { useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 export function ScimProvisioningCard({ tokens, workspaceId, isOwner }: { tokens: ScimTokenSummary[]; workspaceId: string; isOwner: boolean }) {
+  const viewerZone = useViewerTimeZone();
+  const locale = useLocale();
   const router = useRouter();
   const t = useTranslations("features.security.scimProvisioningCard");
   const tReauth = useTranslations("labels.security.reauth");
@@ -71,7 +74,7 @@ export function ScimProvisioningCard({ tokens, workspaceId, isOwner }: { tokens:
       </div> : null}
       <SaveError failure={saveFailure} />
       <div className="divide-y rounded-xl border border-border/70">
-      {tokens.map((token) => <div key={token.id} className="flex items-center gap-3 px-4 py-3 text-sm"><span className="min-w-0 flex-1"><span className="font-medium">{token.name}</span><span className="ml-2 font-mono text-xs text-muted-foreground">{token.tokenPrefix}…</span><span className="block text-xs text-muted-foreground">{token.revokedAt ? t("revoked") : token.lastUsedAt ? t("lastUsed", { date: token.lastUsedAt.toLocaleString() }) : t("neverUsed")}</span></span>{isOwner && !token.revokedAt ? <Button type="button" size="icon" variant="ghost" className="text-destructive" aria-label={t("revokeLabel", { name: token.name })} disabled={revoking} onClick={() => startRevoke(async () => { const result = await revokeScimTokenAction(token.id); if (!result.ok) { toast.error(result.error); return; } toast.success(t("toasts.revoked")); router.refresh(); })}><Trash2 className="size-4" /></Button> : null}</div>)}
+      {tokens.map((token) => <div key={token.id} className="flex items-center gap-3 px-4 py-3 text-sm"><span className="min-w-0 flex-1"><span className="font-medium">{token.name}</span><span className="ml-2 font-mono text-xs text-muted-foreground">{token.tokenPrefix}…</span><span className="block text-xs text-muted-foreground">{token.revokedAt ? t("revoked") : token.lastUsedAt ? t("lastUsed", { date: token.lastUsedAt.toLocaleString(locale, { timeZone: viewerZone }) }) : t("neverUsed")}</span></span>{isOwner && !token.revokedAt ? <Button type="button" size="icon" variant="ghost" className="text-destructive" aria-label={t("revokeLabel", { name: token.name })} disabled={revoking} onClick={() => startRevoke(async () => { const result = await revokeScimTokenAction(token.id); if (!result.ok) { toast.error(result.error); return; } toast.success(t("toasts.revoked")); router.refresh(); })}><Trash2 className="size-4" /></Button> : null}</div>)}
         {tokens.length === 0 ? <p className="px-4 py-5 text-sm text-muted-foreground">{t("emptyState")}</p> : null}
       </div>
     </Card>

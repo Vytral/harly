@@ -14,6 +14,7 @@ import { dismissDuplicateAction } from "@/features/candidates/duplicate-actions"
 import type { DuplicatePair, DuplicatePairs, DuplicatePerson } from "@/features/candidates/duplicate-pairs";
 import { MergeCandidatesDialog } from "@/features/candidates/MergeCandidatesDialog";
 import { toast } from "@/lib/notification-island/toast";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const keyOf = (pair: DuplicatePair) => `${pair.first.id}:${pair.second.id}`;
 
@@ -126,6 +127,7 @@ export function DuplicatePairsList({ pairs, more, canMerge }: DuplicatePairs & {
 }
 
 function Person({ person }: { person: DuplicatePerson }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("candidates.duplicates");
   const locale = useLocale();
   return (
@@ -145,7 +147,7 @@ function Person({ person }: { person: DuplicatePerson }) {
       )}
       {person.jobs.length > 0 ? <p className="text-near-ink">{person.jobs.join(", ")}</p> : null}
       <p className="text-soft-ink" suppressHydrationWarning>
-        {t("added", { date: new Date(person.createdAt).toLocaleDateString(locale) })}
+        {t("added", { date: new Date(person.createdAt).toLocaleDateString(locale, { timeZone: viewerZone }) })}
       </p>
     </div>
   );

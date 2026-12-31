@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Ban, CheckCircle2, Clock, Download, Lock, PenLine, ShieldCheck, XCircle } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
 import { Button } from "@/components/ui/button";
@@ -65,16 +65,18 @@ function todayIso() {
 function dateFieldText(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
   if (!y || !m || !d) return iso;
-  return new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(new Date(y, m - 1, d));
+  return new Intl.DateTimeFormat("en-US", { timeZone: undefined, dateStyle: "medium" }).format(new Date(y, m - 1, d));
 }
 
-function formatDate(value: string | null) {
+function formatDate(value: string | null, locale: string) {
   if (!value) return "";
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeStyle: "short" }).format(new Date(value));
+  // The document is loaded in the browser, so this is only drawn there.
+  return new Intl.DateTimeFormat(locale, { timeZone: undefined, dateStyle: "long", timeStyle: "short" }).format(new Date(value));
 }
 
 export function NativeSigningPage({ token }: { token: string }) {
   const t = useTranslations("pages.sign.nativeSigningPage");
+  const locale = useLocale();
   const tConsent = useTranslations("labels.esign.consent");
   const [meta, setMeta] = useState<Meta | null>(null);
   const [loading, setLoading] = useState(true);
@@ -288,7 +290,7 @@ export function NativeSigningPage({ token }: { token: string }) {
     return (
       <Shell meta={meta}>
         <StatePanel icon={<Clock className="size-6" />} tone="warning" title={t("expiredTitle")}>
-          {t("expiredBody", { document: meta.documentName, date: formatDate(meta.expiresAt), company: meta.company.name })}
+          {t("expiredBody", { document: meta.documentName, date: formatDate(meta.expiresAt, locale), company: meta.company.name })}
           {contact}
         </StatePanel>
       </Shell>
@@ -311,7 +313,7 @@ export function NativeSigningPage({ token }: { token: string }) {
             <h1 className="font-display text-xl font-semibold tracking-tight text-near-ink sm:text-2xl">{meta.documentName}</h1>
             <p className="mt-1 text-sm text-soft-ink">
               {t("requestedBy", { sender: meta.sender.name ? t("senderAtCompany", { name: meta.sender.name, company: meta.company.name }) : meta.company.name })}
-              {" "}{t("linkValidUntil", { date: formatDate(meta.expiresAt) })}
+              {" "}{t("linkValidUntil", { date: formatDate(meta.expiresAt, locale) })}
             </p>
           </div>
           <span className="rounded-full bg-card-inset px-3 py-1 text-xs font-medium text-near-ink">
@@ -530,7 +532,7 @@ function SignedPanel({ token, meta, justSigned, needsOtp, onNeedsOtp, onVerified
       <p>
         {t("thanks", { name: meta.recipientName })}
         {" "}
-        {meta.signedAt ? t("signedOn", { document: meta.documentName, date: formatDate(meta.signedAt) }) : null}
+        {meta.signedAt ? t("signedOn", { document: meta.documentName, date: formatDate(meta.signedAt, locale) }) : null}
       </p>
       <p className="mt-2">
         {meta.envelopeCompleted

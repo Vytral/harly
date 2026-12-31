@@ -47,6 +47,7 @@ import { toast } from "@/lib/notification-island/toast";
 import { cn } from "@/lib/utils";
 import { buildInterviewIcs, googleCalendarUrl, icsFileName, type CalendarInterview } from "./interview-calendar";
 import { portalInterviewStatusLabel } from "./portal-interview-status";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 export type PortalInterviewItemData = {
   id: string;
@@ -82,14 +83,14 @@ export function useLocal<T>(compute: () => T, placeholder: T): T {
 }
 
 export function timeRange(start: Date, durationMins: number, locale: string): string {
-  const fmt = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
+  const fmt = new Intl.DateTimeFormat(locale, { timeZone: undefined, hour: "numeric", minute: "2-digit" });
   const end = new Date(start.getTime() + durationMins * 60_000);
   return `${fmt.format(start)} – ${fmt.format(end)}`;
 }
 
 export function zoneName(date: Date, locale: string): string {
   return (
-    new Intl.DateTimeFormat(locale, { timeZoneName: "short" })
+    new Intl.DateTimeFormat(locale, { timeZone: undefined, timeZoneName: "short" })
       .formatToParts(date)
       .find((part) => part.type === "timeZoneName")?.value ?? ""
   );
@@ -107,15 +108,16 @@ export function address(interview: PortalInterviewItemData): string | null {
 }
 
 function DateTile({ date, muted }: { date: Date; muted: boolean }) {
+  const viewerZone = useViewerTimeZone();
   const locale = useLocale();
   // A snapshot must be stable between calls, so it is one string, not a fresh
   // object (which useSyncExternalStore treats as a change on every render).
   const [weekday = "", day = "", month = ""] = useLocal(
     () =>
       [
-        new Intl.DateTimeFormat(locale, { weekday: "short" }).format(date),
-        new Intl.DateTimeFormat(locale, { day: "numeric" }).format(date),
-        new Intl.DateTimeFormat(locale, { month: "short" }).format(date),
+        new Intl.DateTimeFormat(locale, { timeZone: viewerZone, weekday: "short" }).format(date),
+        new Intl.DateTimeFormat(locale, { timeZone: viewerZone, day: "numeric" }).format(date),
+        new Intl.DateTimeFormat(locale, { timeZone: viewerZone, month: "short" }).format(date),
       ].join("\u0000"),
     "",
   ).split("\u0000");

@@ -29,7 +29,7 @@ import {
   DsarStatusBadge,
   isOpenDsarStatus,
 } from "@/features/workspaces/dsar-shared";
-import { RelativeTime, ShortDate } from "@/lib/date-hydration";
+import { RelativeTime, ShortDate, useViewerTimeZone } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
 
 import type { CandidatePrivacyRow, PrivacyInventory } from "./types";
@@ -62,6 +62,7 @@ export function PrivacyRequestCard({
   canFulfilErasure: boolean;
   inventory: PrivacyInventory;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.candidates.privacyRequestCard");
   const tDsar = useTranslations("labels.workspaces.dsar");
   const locale = useLocale();
@@ -223,7 +224,7 @@ export function PrivacyRequestCard({
         {request.status === "blocked" && request.reviewDueAt ? (
           <p className="mt-2 text-xs text-muted-foreground">
             {t("legalHoldReviewDue", {
-              date: new Date(request.reviewDueAt).toLocaleDateString(locale),
+              date: new Date(request.reviewDueAt).toLocaleDateString(locale, { timeZone: viewerZone }),
             })}
           </p>
         ) : null}

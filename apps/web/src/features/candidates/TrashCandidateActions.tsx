@@ -14,6 +14,7 @@ import {
 import type { TrashedCandidateItem } from "./data";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 export function TrashCandidateActions({
   candidateId,
@@ -95,13 +96,14 @@ export function TrashDeletionStatus({
   candidateId: string;
   deletion: NonNullable<TrashedCandidateItem["deletion"]>;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.candidates.trashCandidateActions");
   const locale = useLocale();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const byHand = deletion.remaining.filter((item) => !item.connected);
-  const when = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+  const when = new Intl.DateTimeFormat(locale, { timeZone: viewerZone, dateStyle: "medium", timeStyle: "short" });
   const line = (item: (typeof byHand)[number]) =>
     `${t(`providers.${item.provider}`)} · ${when.format(new Date(item.scheduledAt))}`;
 

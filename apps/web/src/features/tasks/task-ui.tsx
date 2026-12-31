@@ -21,6 +21,7 @@ import {
   type TaskPriority,
   type TaskStatus,
 } from "./shared";
+import { useViewerToday } from "@/lib/date-hydration";
 
 // ── status + priority visual language ────────────────────────────────────────
 
@@ -122,21 +123,21 @@ export function RelativeDate({
 }) {
   const t = useTranslations("features.tasks.taskUi");
   const locale = useLocale();
+  const today = useViewerToday();
   // Reading the clock is impure, so it lives in useMemo (not the render body).
   const view = useMemo(() => {
     if (!iso) return { label: t("noDate"), cls: "text-quiet-mist", dot: "bg-quiet-mist/60" };
     const dateKey = taskDateKey(iso);
     if (!dateKey) return { label: t("noDate"), cls: "text-quiet-mist", dot: "bg-quiet-mist/60" };
-    const d = new Date(`${dateKey}T12:00:00`);
-    const label = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(d);
+    // A due date is a day, not an instant: it reads the same in every zone.
+    const label = new Intl.DateTimeFormat(locale, { timeZone: "UTC", month: "short", day: "numeric" }).format(new Date(`${dateKey}T12:00:00Z`));
     if (closed) return { label, cls: "text-soft-ink", dot: "bg-quiet-mist" };
-    const today = currentTaskDateKey();
     if (dateKey < today) return { label, cls: "text-danger-rust", dot: "bg-danger-rust" };
     if (dateKey === today) return { label, cls: "text-warning-clay", dot: "bg-warning-clay" };
     const daysAway = Math.round((Date.parse(`${dateKey}T00:00:00`) - Date.parse(`${today}T00:00:00`)) / DAY);
     if (daysAway <= 2) return { label, cls: "text-warning-clay", dot: "bg-warning-clay" };
     return { label, cls: "text-soft-ink", dot: "bg-quiet-mist" };
-  }, [closed, iso, locale, t]);
+  }, [closed, iso, locale, t, today]);
 
   return (
     <span

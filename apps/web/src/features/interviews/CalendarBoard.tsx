@@ -2,7 +2,7 @@
 
 import type { ComponentProps } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ViewerOnly } from "@/lib/date-hydration";
+import { ViewerOnly, useViewerTimeZone } from "@/lib/date-hydration";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -109,6 +109,7 @@ function Board({
   /** The viewer may switch between the two. */
   canSeeEveryone?: boolean;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.interviews.calendarBoard");
   const ilt = useTranslations("labels.interviews");
   const locale = useLocale();
@@ -225,7 +226,7 @@ function Board({
     return filtered.filter((iv) => keys.has(dayKey(new Date(iv.scheduledAt)))).length;
   }, [filtered, view, weekDays, grid]);
   const weekLabel = useMemo(() => {
-    const fmt = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" });
+    const fmt = new Intl.DateTimeFormat(locale, { timeZone: viewerZone, month: "short", day: "numeric" });
     return `${fmt.format(weekDays[0]!)} – ${fmt.format(weekDays[6]!)}`;
   }, [weekDays, locale]);
 
@@ -237,7 +238,7 @@ function Board({
   const selectedDayHeading = useMemo(() => {
     if (!selectedDay) return "";
     const [y, m, d] = selectedDay.split("-").map(Number);
-    return new Date(y, m, d).toLocaleDateString(locale, {
+    return new Date(y, m, d).toLocaleDateString(locale, { timeZone: viewerZone,
       weekday: "long",
       month: "long",
       day: "numeric",
@@ -370,7 +371,7 @@ function Board({
               .sort(([a], [b]) => (a > b ? 1 : -1))
               .map(([key, dayInterviews]) => {
                 const [y, m, d] = key.split("-").map(Number);
-                const heading = new Date(y, m, d).toLocaleDateString(locale, {
+                const heading = new Date(y, m, d).toLocaleDateString(locale, { timeZone: viewerZone,
                   weekday: "short",
                   month: "short",
                   day: "numeric",
@@ -392,7 +393,7 @@ function Board({
                             <span className="w-14 shrink-0 text-xs font-medium tabular-nums text-soft-ink">
                               {new Date(iv.scheduledAt).toLocaleTimeString(
                                 locale,
-                                {
+                                { timeZone: viewerZone,
                                   hour: "numeric",
                                   minute: "2-digit",
                                 },
@@ -437,7 +438,7 @@ function Board({
               return (
                 <div key={key} role="gridcell" className={cn("min-h-64 space-y-1.5 p-2", isToday && "bg-lime-wash")}>
                   <p className="text-[11px] font-medium uppercase tracking-wide text-soft-ink">
-                    {date.toLocaleDateString(locale, { weekday: "short", day: "numeric" })}
+                    {date.toLocaleDateString(locale, { timeZone: viewerZone, weekday: "short", day: "numeric" })}
                   </p>
                   {dayInterviews.map((iv) => {
                     const ModeIcon = MODE_ICON[iv.mode];
@@ -453,7 +454,7 @@ function Board({
                       >
                         <span className="flex items-center gap-1 font-medium tabular-nums">
                           <ModeIcon className="size-3 shrink-0" />
-                          {new Date(iv.scheduledAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}
+                          {new Date(iv.scheduledAt).toLocaleTimeString(locale, { timeZone: viewerZone, hour: "numeric", minute: "2-digit" })}
                         </span>
                         <span className="block truncate font-medium">{iv.candidateName}</span>
                         <span className="block truncate opacity-80">
@@ -503,7 +504,7 @@ function Board({
               const isToday = key === today;
               const visible = dayInterviews.slice(0, MAX_VISIBLE_PER_DAY);
               const overflow = dayInterviews.length - visible.length;
-              const dateLabel = date.toLocaleDateString(locale, {
+              const dateLabel = date.toLocaleDateString(locale, { timeZone: viewerZone,
                 weekday: "long",
                 month: "long",
                 day: "numeric",
@@ -556,7 +557,7 @@ function Board({
                         >
                           <ModeIcon className="size-3 shrink-0" />
                           <span className="truncate">
-                            {new Date(iv.scheduledAt).toLocaleTimeString(locale, {
+                            {new Date(iv.scheduledAt).toLocaleTimeString(locale, { timeZone: viewerZone,
                               hour: "numeric",
                               minute: "2-digit",
                             })}{" "}
@@ -630,7 +631,7 @@ function Board({
                             <span className="w-16 shrink-0 text-xs font-medium tabular-nums text-soft-ink">
                               {new Date(iv.scheduledAt).toLocaleTimeString(
                                 locale,
-                                {
+                                { timeZone: viewerZone,
                                   hour: "numeric",
                                   minute: "2-digit",
                                 },
@@ -698,7 +699,7 @@ function Board({
                                   ·{" "}
                                   {new Date(iv.scheduledAt).toLocaleDateString(
                                     locale,
-                                    {
+                                    { timeZone: viewerZone,
                                       weekday: "short",
                                       month: "short",
                                       day: "numeric",

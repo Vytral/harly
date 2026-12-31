@@ -16,7 +16,7 @@ import {
   PaperPlaneDuotoneIcon,
   TrayIcon,
 } from "@/components/ui/icons/phosphor";
-import { RelativeTime } from "@/lib/date-hydration";
+import { RelativeTime, useViewerTimeZone } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
 import { splitQuoted } from "@/lib/mail/quoted";
 import { MailComposer, type ComposerAttachment, type ComposerTemplate } from "@/features/mailbox/MailComposer";
@@ -91,7 +91,7 @@ function dayLabel(iso: string, t: ReturnType<typeof useTranslations>, locale: st
   const diff = Math.round((startOf(today) - startOf(date)) / 86_400_000);
   if (diff === 0) return t("today");
   if (diff === 1) return t("yesterday");
-  return date.toLocaleDateString(locale, { weekday: "short", month: "short", day: "numeric", year: date.getFullYear() === today.getFullYear() ? undefined : "numeric" });
+  return date.toLocaleDateString(locale, { timeZone: undefined, weekday: "short", month: "short", day: "numeric", year: date.getFullYear() === today.getFullYear() ? undefined : "numeric" });
 }
 
 const noopSubscribe = () => () => {};
@@ -128,6 +128,7 @@ function dayKey(iso: string) {
 }
 
 function MessageCard({ message, senderName, collapsed, onToggle }: { message: InboxMessage; senderName: string; collapsed: boolean; onToggle: () => void }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.mailbox.inboxThreadReader");
   const outbound = message.direction === "outbound";
   const automated = isAutomated(message);
@@ -136,7 +137,7 @@ function MessageCard({ message, senderName, collapsed, onToggle }: { message: In
   const label = outbound ? (automated ? t("automated") : t("you")) : senderName;
   const bodyId = `thread-message-${message.id}`;
   const locale = useLocale();
-  const stamp = useClientValue(() => new Date(message.receivedAt).toLocaleString(locale), message.receivedAt);
+  const stamp = useClientValue(() => new Date(message.receivedAt).toLocaleString(locale, { timeZone: viewerZone }), message.receivedAt);
 
   return (
     <article className={cn("flex w-full", outbound ? "justify-end" : "justify-start")} aria-label={t("messageLabel", { label, time: stamp })}>

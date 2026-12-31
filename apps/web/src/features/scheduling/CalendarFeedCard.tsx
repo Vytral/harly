@@ -22,12 +22,14 @@ import type {
   CalendarFeedResult,
   CalendarFeedView,
 } from "./calendar-feed-shared";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 export const CALENDAR_FEED_ANCHOR = "calendar-feed";
 
 type Message = { tone: "success" | "error"; text: string };
 
 export function CalendarFeedCard({ initial }: { initial: CalendarFeedView }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.scheduling.calendarFeed");
   const locale = useLocale();
   const router = useRouter();
@@ -68,7 +70,7 @@ export function CalendarFeedCard({ initial }: { initial: CalendarFeedView }) {
   };
 
   const when = feed?.lastOkAt
-    ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(
+    ? new Intl.DateTimeFormat(locale, { timeZone: viewerZone, dateStyle: "medium", timeStyle: "short" }).format(
         new Date(feed.lastOkAt),
       )
     : null;

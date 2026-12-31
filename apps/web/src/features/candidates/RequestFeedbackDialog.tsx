@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
@@ -24,6 +24,7 @@ import {
   requestFeedbackAction,
 } from "@/features/review/feedback-request-actions";
 import { toast } from "@/lib/notification-island/toast";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 type Reviewer = { userId: string; name: string };
 type Pending = { id: string; userId: string; name: string; dueAt: string };
@@ -77,6 +78,8 @@ function RequestForm({
   candidateName: string;
   onClose: () => void;
 }) {
+  const viewerZone = useViewerTimeZone();
+  const locale = useLocale();
   const t = useTranslations("features.candidates.requestFeedback");
   const router = useRouter();
   const id = useId();
@@ -163,7 +166,7 @@ function RequestForm({
                 <span className="min-w-0 truncate">
                   {request.name}
                   <span className="ml-2 text-xs text-soft-ink">
-                    {t("dueOn", { date: new Date(request.dueAt).toLocaleDateString() })}
+                    {t("dueOn", { date: new Date(request.dueAt).toLocaleDateString(locale, { timeZone: viewerZone }) })}
                   </span>
                 </span>
                 <Button

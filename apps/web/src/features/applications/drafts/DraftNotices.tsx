@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { SwitchRow } from "../SwitchRow";
 import type { useApplicationDraft } from "./useApplicationDraft";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const boxClass =
   "space-y-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300";
@@ -22,13 +23,14 @@ export function DraftNotices({
   draft: ReturnType<typeof useApplicationDraft>;
   label: (name: string) => string;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.applications.drafts");
   const locale = useLocale();
   const id = useId();
   const [email, setEmail] = useState("");
   const [wrong, setWrong] = useState(false);
   const when = (at: number) =>
-    new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(at);
+    new Intl.DateTimeFormat(locale, { timeZone: viewerZone, dateStyle: "medium", timeStyle: "short" }).format(at);
   const { pending, restored } = draft;
 
   function confirm() {
