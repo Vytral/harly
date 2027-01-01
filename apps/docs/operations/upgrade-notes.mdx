@@ -250,7 +250,7 @@ backup first with `harly backup`.
 4. **Keys act as their creator.** A REST API key uses its creator's current
    permissions and role scope. Out-of-scope records answer 404, and the key
    stops working when its creator is removed or suspended.
-5. **`mail.received` is removed** from [webhook events](/developers/webhooks#event-types).
+5. **`mail.received` is removed** from [webhook events](/developers/webhook-events).
    It never fired.
 
 See the [API reference](/developers/api-reference) for the new request fields
