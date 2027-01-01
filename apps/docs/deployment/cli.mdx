@@ -172,6 +172,7 @@ directory above it).
 | `harly backup prune [directory] --keep N` | Deletes all but the newest N archives. |
 | `harly restore <archive> [directory] --force` | Restores an archive. |
 | `harly update [directory]` | Updates the install to the current stable release. `upgrade` is an alias. |
+| `harly downgrade <status\|check\|prepare\|restore\|discard> [directory]` | Prepares the data before going back from 0.7 to 0.6, and undoes it. See [`downgrade`](#downgrade). |
 | `harly updater <run\|install-service\|status>` | Host-side helper for **Settings → Updates**. |
 | `harly uninstall [directory]` | Stops and removes Harly. |
 | `harly deploy <railway\|fly\|digitalocean>` | Provisions or prepares a cloud deployment. |
@@ -199,6 +200,33 @@ harly upgrade                      # same command
 `--yes` skips the confirmation. Upgrade the CLI itself with
 `npm install -g @harly/cli@latest`. The steps are described in
 [Back up before updates](#back-up-before-updates).
+
+When `--to` names a 0.6 release and the installation runs 0.7, `update` stops
+with exit code `2` until you have run `harly downgrade prepare`.
+
+### `downgrade`
+
+```bash
+harly downgrade [status] [directory]
+harly downgrade check [directory]
+harly downgrade prepare [directory] [--yes]
+harly downgrade restore [directory]
+harly downgrade discard [directory] [--yes]
+```
+
+You need `downgrade` only to go from 0.7 back to 0.6. Running it without a
+subcommand is the same as `status`.
+
+| Subcommand | Purpose |
+| --- | --- |
+| `status` | Shows whether the data is prepared for 0.6, and since when. |
+| `check` | Shows what preparing would change and what cannot be preserved, without changing anything. |
+| `prepare` | Backs up, stops the `app` and `scheduler` services, and sets aside what 0.6 cannot handle. Then run `harly update --to 0.6.6`. `--yes` skips the confirmation. |
+| `restore` | Puts back what `prepare` set aside and starts Harly again, to stay on 0.7. Upgrading to 0.7 again does this by itself. |
+| `discard` | Deletes what `prepare` set aside, for an installation that stays on 0.6. Upgrading again does not bring it back. It asks first; `--yes` is required without a terminal. |
+
+The whole procedure is in
+[Going back from 0.7 to 0.6](/self-hosting/operations#going-back-from-0-7-to-0-6).
 
 ### `updater`
 
