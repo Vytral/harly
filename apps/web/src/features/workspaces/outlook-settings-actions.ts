@@ -1,13 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import { db, workspaceSettings } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { auditIntegration } from "@/features/integrations/audit";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
+import { clearAccountCache } from "@/lib/calendar/accounts";
 import { createLogger } from "@/lib/logger";
 import {
   getWorkspaceOutlookConfig,
@@ -20,6 +22,7 @@ import {
   recordIntegrationSuccess,
 } from "@/features/integrations/health/repository";
 import { sanitizeIntegrationError } from "@/features/integrations/health/model";
+import { testLimitMessage } from "@/features/integrations/send-test-limit";
 import { isWebhookEvent } from "@/server/webhooks/events";
 import { getTranslations } from "@/i18n/server";
 import { abandonProviderSyncs } from "@/lib/interviews/sync-ledger";
@@ -85,6 +88,7 @@ export async function saveOutlookCredentialsAction(input: {
     .onConflictDoUpdate({ target: workspaceSettings.organizationId, set });
 
   revalidatePath(SETTINGS_PATH);
+  await auditIntegration(context, "outlook", "saved");
   return { ok: true };
 }
 
@@ -123,6 +127,8 @@ export async function saveOutlookSettingsAction(input: {
   calendarId: string;
   events: string[];
   enabled: boolean;
+  /** Write interview events to this calendar, instead of any other. */
+  writeCalendar?: boolean;
 }): Promise<OutlookActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
@@ -135,11 +141,18 @@ export async function saveOutlookSettingsAction(input: {
       outlookEnabled: input.enabled,
       outlookCalendarId: input.calendarId,
       outlookEvents: cleanEvents,
+      // Turning the connection off stops writing events too. Unticking only
+      // takes back Outlook's own choice.
+      calendarWriter:
+        input.enabled && input.writeCalendar
+          ? "outlook_calendar"
+          : sql`nullif(${workspaceSettings.calendarWriter}, 'outlook_calendar')`,
       updatedAt: new Date(),
     })
     .where(eq(workspaceSettings.organizationId, context.organization.id));
 
   revalidatePath(SETTINGS_PATH);
+  await auditIntegration(context, "outlook", "saved");
   return { ok: true };
 }
 
@@ -161,17 +174,25 @@ export async function disconnectOutlookAction(): Promise<OutlookActionResult> {
       outlookRefreshTokenTag: null,
       outlookCalendarId: null,
       outlookEvents: [],
+      calendarWriter: sql`nullif(${workspaceSettings.calendarWriter}, 'outlook_calendar')`,
       updatedAt: new Date(),
     })
     .where(eq(workspaceSettings.organizationId, context.organization.id));
 
   await clearIntegrationHealth(context.organization.id, "outlook");
+  await clearAccountCache(context.organization.id, "outlook");
+  await abandonProviderSyncs({
+    workspaceId: context.organization.id,
+    provider: "outlook_calendar",
+    reason: "Microsoft was disconnected.",
+  });
   await abandonProviderSyncs({
     workspaceId: context.organization.id,
     provider: "microsoft_teams",
     reason: "Microsoft was disconnected.",
   });
   revalidatePath(SETTINGS_PATH);
+  await auditIntegration(context, "outlook", "disconnected");
   return { ok: true };
 }
 
@@ -179,6 +200,9 @@ export async function disconnectOutlookAction(): Promise<OutlookActionResult> {
 export async function testOutlookAction(): Promise<OutlookActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
+  const limited = await testLimitMessage(context.organization.id, "outlook");
+  if (limited) return { ok: false, error: limited };
+  await auditIntegration(context, "outlook", "tested");
   const t = await getTranslations("server.workspaces.outlookSettingsActions");
   const config = await getWorkspaceOutlookConfig(context.organization.id);
   if (!config) {

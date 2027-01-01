@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 
 import { cn, randomId } from "@/lib/utils";
+import { CompactScore } from "@/features/evaluations/ui/ScoreSummary";
+import type { CoverageBasis } from "@/lib/evaluation/score-facts";
 import { scoreBand } from "@/lib/evaluation/score-band";
 import { useMotionSafe } from "@/lib/motion";
 import { Button } from "@/components/ui/button";
@@ -61,6 +63,7 @@ import type {
   ConversationListItem,
   StoredUIMessage,
 } from "@/features/ai-chat/data";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 // ─── Phosphor icons ────────────────────────────────────────────────────────────
 
@@ -353,11 +356,29 @@ const STAGE_BAR_COLORS = [
   "bg-quiet-mist",
 ];
 
+/** The score and, apart from it, the evidence coverage of a tool result. */
+function toolScoreFacts(value: object) {
+  const o = value as Record<string, unknown>;
+  const reviewed = o.reviewed as
+    | { score: number | null; evidenceCoverage: number | null; at: string; by: string | null }
+    | undefined;
+  return {
+    score: typeof o.score === "number" ? o.score : null,
+    evidenceCoverage: typeof o.evidenceCoverage === "number" ? o.evidenceCoverage : null,
+    evidenceCoverageBasis: (o.evidenceCoverageBasis as CoverageBasis | null) ?? null,
+    reviewedAt: reviewed?.at ?? null,
+    reviewedScore: reviewed?.score ?? null,
+    reviewedEvidenceCoverage: reviewed?.evidenceCoverage ?? null,
+    reviewedByName: reviewed?.by ?? null,
+  };
+}
+
 const REC_TONE: Record<string, string> = {
   strong_yes: "text-success-olive",
   yes: "text-success-olive",
   maybe: "text-warning-clay",
   no: "text-danger-rust",
+  needs_information: "text-muted-foreground",
 };
 
 // ── Card primitives ──────────────────────────────────────────────────────────
@@ -475,6 +496,7 @@ function ToolResultCard({
   toolName: string;
   output: unknown;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("shell.harlyAI");
   const locale = useLocale();
   const recommendationLabel = (value: string) => {
@@ -483,6 +505,7 @@ function ToolResultCard({
       yes: t("recommendYes"),
       maybe: t("recommendMaybe"),
       no: t("recommendNo"),
+      needs_information: t("recommendNeedsInformation"),
       advance: t("recommendAdvance"),
       hold: t("recommendHold"),
     };
@@ -611,14 +634,16 @@ function ToolResultCard({
     o.scored === true
   ) {
     const rec = String(o.recommendation ?? "");
-    const score = Number(o.score ?? 0);
+    // Null: not enough information to score. Never shown as 0.
+    const score = typeof o.score === "number" ? o.score : null;
     const strengths = Array.isArray(o.strengths)
       ? (o.strengths as string[])
       : [];
     const gaps = Array.isArray(o.gaps) ? (o.gaps as string[]) : [];
-    const band = scoreBand(score);
-    const tone =
-      band === "strong" || band === "good"
+    const band = score === null ? null : scoreBand(score);
+    const tone = band === null
+      ? "from-muted to-muted text-muted-foreground"
+      : band === "strong" || band === "good"
         ? "from-emerald-500/15 to-emerald-500/5 text-emerald-600 dark:text-emerald-400"
         : band === "mixed"
           ? "from-amber-500/15 to-amber-500/5 text-amber-600 dark:text-amber-400"
@@ -632,7 +657,7 @@ function ToolResultCard({
               tone,
             )}
           >
-            {score}
+            {score ?? "—"}
           </div>
           <div className="flex min-w-0 flex-col">
             <span
@@ -646,6 +671,7 @@ function ToolResultCard({
             <span className="text-[11px] text-muted-foreground">
               {t("aiFitScore")}
             </span>
+            <CompactScore facts={toolScoreFacts(o)} className="text-[11px]" />
           </div>
         </div>
         {typeof o.summary === "string" && (
@@ -960,11 +986,11 @@ function ToolResultCard({
       if (!d) return "";
       const date = new Date(d);
       return toolName === "todayInterviews"
-        ? date.toLocaleTimeString(locale, {
+        ? date.toLocaleTimeString(locale, { timeZone: viewerZone,
             hour: "numeric",
             minute: "2-digit",
           })
-        : date.toLocaleDateString(locale, { month: "short", day: "numeric" });
+        : date.toLocaleDateString(locale, { timeZone: viewerZone, month: "short", day: "numeric" });
     };
     return (
       <Card className="gap-0.5 border-border/70 p-2 shadow-none">
@@ -1170,7 +1196,7 @@ function ToolResultCard({
               </span>
               {of.salaryAmount != null && (
                 <span className="truncate text-[11px] text-muted-foreground">
-                  {of.currency ?? ""} {of.salaryAmount.toLocaleString()}
+                  {of.currency ?? ""} {of.salaryAmount.toLocaleString(locale)}
                   {of.salaryPeriod
                     ? of.salaryPeriod === "annual"
                       ? t("perYearShort")
@@ -1293,12 +1319,15 @@ function ToolResultCard({
   if (toolName === "compareCandidates" && Array.isArray(o.compared)) {
     const list = o.compared as Array<{
       applicationId: string;
-      score: number;
+      score: number | null;
+      evidenceCoverage?: number | null;
+      evidenceCoverageBasis?: CoverageBasis | null;
       recommendation: string;
       summary: string;
     }>;
     if (list.length === 0) return null;
-    const tone = (score: number) => {
+    const tone = (score: number | null) => {
+      if (score === null) return "text-muted-foreground";
       const band = scoreBand(score);
       return band === "strong" || band === "good"
         ? "text-emerald-600 dark:text-emerald-400"
@@ -1320,7 +1349,7 @@ function ToolResultCard({
                 tone(c.score),
               )}
             >
-              {c.score}
+              {c.score ?? "—"}
             </div>
             <div className="flex min-w-0 flex-1 flex-col">
               <span
@@ -1331,6 +1360,7 @@ function ToolResultCard({
               >
                 {recommendationLabel(c.recommendation)}
               </span>
+              <CompactScore facts={toolScoreFacts(c)} className="text-[11px]" />
               <span className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">
                 {c.summary}
               </span>
@@ -1408,32 +1438,14 @@ function ToolResultCard({
     );
   }
 
-  // Bulk score result → succeeded / remaining summary
+  // Bulk score result: how many were queued.
   if (toolName === "bulkScoreJob" && o.ok === true) {
     return (
       <Card className="flex-row flex-wrap gap-3 border-border/70 p-3 shadow-none">
         <div className="flex items-baseline gap-1.5">
-          <span className="text-[15px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
-            {String(o.succeeded ?? 0)}
-          </span>
-          <span className="text-[11px] text-muted-foreground">{t("scored")}</span>
+          <span className="text-[15px] font-semibold tabular-nums">{String(o.queued ?? 0)}</span>
+          <span className="text-[11px] text-muted-foreground">{t("queued")}</span>
         </div>
-        {Number(o.failed ?? 0) > 0 && (
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-[15px] font-semibold tabular-nums text-rose-600 dark:text-rose-400">
-              {String(o.failed)}
-            </span>
-            <span className="text-[11px] text-muted-foreground">{t("failed")}</span>
-          </div>
-        )}
-        {Number(o.remaining ?? 0) > 0 && (
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-[15px] font-semibold tabular-nums">
-              {String(o.remaining)}
-            </span>
-            <span className="text-[11px] text-muted-foreground">{t("remaining")}</span>
-          </div>
-        )}
       </Card>
     );
   }
@@ -1463,7 +1475,9 @@ function formatDateTime(value: unknown, locale: string): string | null {
   );
   if (Number.isNaN(date.getTime())) return text;
 
+  // The chat is drawn in the browser only: the viewer's zone.
   return date.toLocaleString(locale, {
+    timeZone: undefined,
     dateStyle: "medium",
     timeStyle: text.includes("T") ? "short" : undefined,
   });
@@ -3084,6 +3098,7 @@ function HistoryDrawer({
   onDelete: (id: string) => void;
   onClose: () => void;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("shell.harlyAI");
   const locale = useLocale();
   const relativeFormat = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
@@ -3099,7 +3114,7 @@ function HistoryDrawer({
     const d = Math.floor(h / 24);
     return d < 7
       ? relativeFormat.format(-d, "day")
-      : new Date(iso).toLocaleDateString(locale, {
+      : new Date(iso).toLocaleDateString(locale, { timeZone: viewerZone,
           month: "short",
           day: "numeric",
         });
@@ -3366,17 +3381,18 @@ export function HarlyAIPanel({
     <div
       ref={panelRef}
       role="dialog"
+      data-shell-chrome
       aria-modal="false"
       aria-label={assistant.name}
       className={cn(
-        "fixed bottom-[84px] left-3 right-3 z-50 w-auto text-sm leading-6 transition-[opacity,transform] duration-200 ease-out sm:left-auto sm:right-6 sm:w-[420px] motion-reduce:transition-none",
+        "fixed bottom-[calc(84px+var(--tabbar-offset,0px))] left-3 right-3 z-50 w-auto text-sm leading-6 transition-[opacity,transform] duration-200 ease-out sm:left-auto sm:right-6 sm:w-[420px] motion-reduce:transition-none",
         open
           ? "translate-y-0 opacity-100 pointer-events-auto"
           : "invisible translate-y-3 opacity-0 pointer-events-none",
       )}
       aria-hidden={!open}
     >
-      <Card className="relative flex h-[min(600px,calc(100dvh-7.5rem))] flex-col gap-0 overflow-hidden rounded-[var(--radius-card)] border border-hairline bg-pure-snow p-0 py-0 shadow-[var(--shadow-float)]">
+      <Card className="relative flex h-[min(600px,calc(100dvh-7.5rem-var(--tabbar-offset,0px)))] flex-col gap-0 overflow-hidden rounded-[var(--radius-card)] border border-hairline bg-pure-snow p-0 py-0 shadow-[var(--shadow-float)]">
         {/* Header */}
         <div className="shrink-0 border-b border-hairline px-3 pt-2.5 pb-2.5">
           <div className="flex items-center justify-between gap-2">

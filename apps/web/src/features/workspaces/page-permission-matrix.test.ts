@@ -41,12 +41,16 @@ const PAGE_GUARD_CALLS = [
  */
 const GUARD_ALLOWLIST: Record<string, string> = {
   "page.tsx:dashboard/(home)": "Home is open to every member; each widget gates on its own permission and scope (features/dashboard/widgets.ts).",
+  "page.tsx:dashboard/notifications": "Shows only the caller's own notices; the reader judges each one against what they may still open (features/notifications/access.ts).",
+  "page.tsx:dashboard/approvals": "An approver needs no permission: lists only the steps naming the caller, on records they can open (features/automations/data.ts).",
   "page.tsx:account": "Shows only the caller's own profile, sessions and passkeys.",
   "page.tsx:dashboard/replies": "Redirect only; renders nothing. The target page is guarded.",
   "page.tsx:dashboard/document-templates": "Redirect only; renders nothing. The target page is guarded.",
   "page.tsx:settings/roles": "Redirect only to /settings/members, which is guarded.",
   "page.tsx:settings/updates": "Owner-only by role key (notFound for everyone else); updates are not a grantable permission.",
   "layout.tsx:": "Shell layout: authentication and workspace resolution. Every page declares its own permission.",
+  "page.tsx:dashboard/[...missing]": "Unknown address: only answers not-found, reads nothing.",
+  "page.tsx:settings/[...missing]": "Unknown address: only answers not-found, reads nothing.",
   "layout.tsx:settings": "Navigation chrome: hides sections the viewer cannot open. Each settings page guards itself.",
 };
 

@@ -10,11 +10,11 @@ import {
   db,
   documents,
   emailTemplates,
+  interviewTemplates,
   interviews,
   jobs,
   jobStages,
   effectiveStageKind,
-  type StageKind,
   member as authMembers,
   user as authUsers,
   workflowWebhookEndpoints,
@@ -26,7 +26,6 @@ import {
   actorHasPermission,
   candidateScopeSql,
   jobScopeSql,
-  type WorkspaceSearchActor,
 } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { createLogger } from "@/lib/logger";
@@ -54,8 +53,9 @@ import {
 } from "./runtime/simulation-fixtures";
 import { validateGraphActionInputs } from "./publish-validation";
 import { listAutomationToolManifests } from "./registry";
-import { simulationFixturesSchema } from "./runtime/simulate";
-import { outputPorts } from "./definition/ports";
+import { applyVirtualAutomationAction, parseSimulationFixtures } from "./explain/virtual";
+import { scoresHidden } from "./explain/access";
+import { candidatePayload, resolveSample } from "./explain/sample";
 import {
   jsonValueSchema,
   parseGraph,
@@ -72,67 +72,6 @@ import {
 } from "./condition-fields";
 
 const log = createLogger("automations");
-
-function applyVirtualAutomationAction(
-  state: unknown,
-  node: Extract<WorkflowNode, { type: "action" }>,
-  input: Record<string, JsonValue>,
-  output: JsonValue,
-  stages: Array<{ id: string; name: string; kind: StageKind }>,
-) {
-  if (!state || typeof state !== "object") return;
-  const context = state as ConditionContext;
-  const candidate = context.candidate;
-  const application = context.application;
-  if (node.actionType === "add_tag" && candidate) {
-    const label = input.label;
-    if (typeof label !== "string" || !label.trim()) return;
-    const tags = Array.isArray(candidate.tagLabels)
-      ? candidate.tagLabels.filter((tag): tag is string => typeof tag === "string")
-      : [];
-    if (!tags.includes(label)) candidate.tagLabels = [...tags, label];
-    return;
-  }
-  if (node.actionType === "remove_tag" && candidate) {
-    const label = input.label;
-    if (typeof label !== "string") return;
-    const tags = Array.isArray(candidate.tagLabels)
-      ? candidate.tagLabels.filter((tag): tag is string => typeof tag === "string")
-      : [];
-    candidate.tagLabels = tags.filter((tag) => tag !== label);
-    return;
-  }
-  if (node.actionType === "set_status" && application) {
-    const status = input.status;
-    if (typeof status === "string") application.status = status;
-    return;
-  }
-  if (node.actionType === "move_stage" && application) {
-    const value = output && typeof output === "object" && !Array.isArray(output)
-      ? output as Record<string, JsonValue>
-      : {};
-    const stage = stages.find((row) =>
-      input.toStageId
-        ? row.id === input.toStageId
-        : input.toStageKind
-          ? row.kind === input.toStageKind
-          : row.name === input.toStageName,
-    );
-    const stageId = stage?.id ?? value.toStageId ?? input.toStageId;
-    if (typeof stageId === "string") application.currentStageId = stageId;
-    application.stageKind = stage?.kind ?? input.toStageKind ?? null;
-    return;
-  }
-  if (node.actionType === "ai_score") {
-    context.ai = {
-      score: 85,
-      recommendation: "strong_yes",
-      summary: "Candidate matches job requirements.",
-      tags: ["qualified"],
-    };
-    return;
-  }
-}
 
 function validTimeZone(value: string | null | undefined): value is string {
   if (!value?.trim()) return false;
@@ -176,6 +115,7 @@ export async function getBuilderData(workflowId?: string) {
     levelRows,
     webhookEndpointRows,
     actorProfile,
+    interviewTypes,
   ] = await Promise.all([
     db
       .select({
@@ -364,6 +304,11 @@ export async function getBuilderData(workflowId?: string) {
       .from(authUsers)
       .where(eq(authUsers.id, context.user.id))
       .limit(1),
+    db
+      .select({ id: interviewTemplates.id, name: interviewTemplates.name })
+      .from(interviewTemplates)
+      .where(and(eq(interviewTemplates.workspaceId, workspaceId), isNull(interviewTemplates.archivedAt)))
+      .orderBy(asc(interviewTemplates.name)),
   ]);
 
   const stageNames = Array.from(new Set(stageRows.map((r) => r.name))).sort();
@@ -434,6 +379,7 @@ export async function getBuilderData(workflowId?: string) {
       hint: `${interview.scheduledAt.toISOString().slice(0, 16).replace("T", " ")} UTC · ${interview.jobTitle}`,
     })),
     tags,
+    interviewTypes,
     webhookEndpoints: webhookEndpointRows.map((endpoint) => ({
       id: endpoint.id,
       name: endpoint.name,
@@ -755,153 +701,12 @@ export async function previewWorkflowPayload(input: {
   trigger: Trigger;
 }): Promise<Record<string, unknown>> {
   const t = await getTranslations("server.automations.builderData");
-  const context = await getWorkspaceContext();
-  const sample = await resolveSample(
-    await resolveSearchActor(),
-    input.candidateId,
-  );
+  const actor = await resolveSearchActor();
+  const sample = await resolveSample(actor, input.candidateId);
   if (!sample) throw new Error(t("noCandidateToPreview"));
-
-  const [candidate] = await db
-    .select({
-      id: candidates.id,
-      firstName: candidates.firstName,
-      lastName: candidates.lastName,
-      email: candidates.email,
-    })
-    .from(candidates)
-    .where(
-      and(
-        eq(candidates.workspaceId, context.organization.id),
-        eq(candidates.id, sample.candidateId),
-        isNull(candidates.deletedAt),
-      ),
-    )
-    .limit(1);
-  if (!candidate) throw new Error(t("candidateNotFound"));
-
-  const [application] = sample.applicationId
-    ? await db
-        .select({
-          id: applications.id,
-          candidateId: applications.candidateId,
-          jobId: applications.jobId,
-          source: applications.source,
-          status: applications.status,
-          currentStageId: applications.currentStageId,
-          stageName: jobStages.name,
-          jobTitle: jobs.title,
-        })
-        .from(applications)
-        .leftJoin(jobStages, eq(jobStages.id, applications.currentStageId))
-        .leftJoin(jobs, eq(jobs.id, applications.jobId))
-        .where(
-          and(
-            eq(applications.workspaceId, context.organization.id),
-            eq(applications.id, sample.applicationId),
-          ),
-        )
-        .limit(1)
-    : [];
-
-  const payload: Record<string, unknown> = {
-    event: input.trigger.event,
-    workspaceId: context.organization.id,
-    candidateId: candidate.id,
-    candidate: {
-      id: candidate.id,
-      firstName: candidate.firstName,
-      lastName: candidate.lastName,
-      email: candidate.email,
-    },
-  };
-  if (application) {
-    payload.applicationId = application.id;
-    payload.jobId = application.jobId;
-    payload.application = {
-      id: application.id,
-      candidateId: application.candidateId,
-      jobId: application.jobId,
-      source: application.source,
-      status: application.status,
-      currentStageId: application.currentStageId,
-    };
-    if (application.stageName) {
-      payload.toStageId = application.currentStageId;
-      payload.toStageName = application.stageName;
-      payload.toStage = {
-        id: application.currentStageId,
-        name: application.stageName,
-      };
-    }
-    payload.job = { id: application.jobId, title: application.jobTitle };
-  }
+  const payload = await candidatePayload(actor, sample, input.trigger);
+  if (!payload) throw new Error(t("candidateNotFound"));
   return payload;
-}
-
-// ---------------------------------------------------------------------------
-// Dry-run (T5) — evaluate a draft against a sample candidate, no side effects
-// ---------------------------------------------------------------------------
-
-/**
- * Pick a realistic sample to dry-run against: the workspace's most recently
- * updated candidate, resolved to their latest application. A chosen candidate,
- * and the application, must be inside the viewer's role scope.
- */
-async function resolveSample(actor: WorkspaceSearchActor, candidateId?: string) {
-  if (!actorHasPermission(actor, "candidates:view")) return null;
-  const { workspaceId } = actor;
-  const [chosen] = await db
-    .select({ id: candidates.id })
-    .from(candidates)
-    .where(
-      and(
-        eq(candidates.workspaceId, workspaceId),
-        isNull(candidates.deletedAt),
-        candidateScopeSql(actor, candidates.id),
-        candidateId ? eq(candidates.id, candidateId) : undefined,
-      ),
-    )
-    .orderBy(desc(candidates.updatedAt))
-    .limit(1);
-  if (!chosen) return null;
-  const candId = chosen.id;
-
-  // Latest application for this candidate, to load full context.
-  const [app] = await db
-    .select({ id: applications.id, jobId: applications.jobId })
-    .from(applications)
-    .innerJoin(
-      candidates,
-      and(
-        eq(candidates.id, applications.candidateId),
-        eq(candidates.workspaceId, workspaceId),
-        isNull(candidates.deletedAt),
-      ),
-    )
-    .innerJoin(
-      jobs,
-      and(
-        eq(jobs.id, applications.jobId),
-        eq(jobs.workspaceId, workspaceId),
-        isNull(jobs.deletedAt),
-      ),
-    )
-    .where(
-      and(
-        eq(applications.workspaceId, workspaceId),
-        eq(applications.candidateId, candId),
-        jobScopeSql(actor),
-      ),
-    )
-    .orderBy(desc(applications.updatedAt))
-    .limit(1);
-
-  return {
-    candidateId: candId,
-    applicationId: app?.id ?? null,
-    jobId: app?.jobId ?? null,
-  };
 }
 
 export type DryRunScenario = SimulationPreset;
@@ -1298,6 +1103,9 @@ export async function dryRunWorkflow(input: {
       trigger: triggerPayload,
     });
 
+    // Blind feedback: the test must not answer for a score the viewer cannot see.
+    if (await scoresHidden(await resolveSearchActor(), sample?.applicationId ?? null)) ctx.ai = null;
+
     const fixtures = input.fixtures
       ? parseSimulationFixtures(t, graph, input.fixtures)
       : Object.fromEntries(
@@ -1411,38 +1219,4 @@ export async function dryRunWorkflow(input: {
       error: error instanceof Error ? error.message : t("dryRunFailed"),
     };
   }
-}
-
-function parseSimulationFixtures(
-  t: Translator,
-  graph: WorkflowGraphV2,
-  input: Record<string, NodeOutcome>,
-): Record<string, NodeOutcome> {
-  const parsed = simulationFixturesSchema.parse(input);
-  const runnable = new Map(
-    graph.nodes
-      .filter(
-        (node) =>
-          node.type === "action" ||
-          node.type === "delay" ||
-          node.type === "approval" ||
-          node.type === "wait",
-      )
-      .map((node) => [node.id, node]),
-  );
-  for (const [nodeId, outcome] of Object.entries(parsed)) {
-    const node = runnable.get(nodeId);
-    if (!node)
-      throw new Error(t("fixtureNodeNotRunnable", { node: nodeId }));
-    if (
-      outcome.status === "succeeded" &&
-      outcome.port &&
-      !outputPorts(node).includes(outcome.port)
-    ) {
-      throw new Error(
-        t("fixturePortInvalid", { node: nodeId, port: outcome.port }),
-      );
-    }
-  }
-  return parsed;
 }

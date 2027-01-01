@@ -13,29 +13,20 @@ import {
   getPortalApplicationOffer,
   getPortalOrganizationName,
   listPortalInterviews,
-  type PortalInterview,
 } from "@/server/portal-applications";
-import { hasRecordedSignature } from "@/lib/esign/offer-signature-state";
 import { PortalShell } from "@/features/portal/PortalShellServer";
-import { PortalStageProgress } from "@/features/portal/PortalStageProgress";
-import { PortalInterviewItem } from "@/features/portal/PortalInterviewItem";
+import { portalApplicationSections } from "@/features/portal/application-sections";
 import { listPortalJobStages } from "@/features/portal/applications-data";
-import { asCandidateSees } from "@/features/portal/rejection-visibility";
+import { asCandidateSees, statusChangedAtTheCandidateSees } from "@/features/portal/rejection-visibility";
 import {
   candidateVisibleStageId,
   portalApplicationProgress,
   type PortalApplicationStatus,
 } from "@/features/portal/application-progress";
-import { interviewIsUpcoming } from "@/features/portal/tasks";
 import { PROGRESS_PILL_TONE } from "@/features/portal/PortalApplicationRow";
 import { StatusPill } from "@/components/ui/status-pill";
-import { PortalOfferSignCard } from "@/features/portal/PortalOfferSignCard";
-import { PortalDocumentRequestsCard } from "@/features/portal/PortalDocumentRequestsCard";
-import { listDocumentRequestsForPortal } from "@/features/documents/requests-data";
-import { PortalActivityTimeline, type ActivityItem } from "@/features/portal/PortalActivityTimeline";
+import { prepareSlots } from "@/lib/slots";
 import { CaretLeftIcon } from "@/components/ui/icons/phosphor";
-import { formatShort } from "@/lib/date";
-import { interviewTypeTitle } from "@/features/interviews/shared";
 
 export const dynamic = "force-dynamic";
 
@@ -43,65 +34,6 @@ type PageProps = {
   params: Promise<{ applicationId: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
-
-type PortalT = Awaited<ReturnType<typeof getTranslations>>;
-
-function synthesizeActivities(
-  t: PortalT,
-  typeTitle: (type: string) => string,
-  app: { id: string; status: string; appliedAt: Date; updatedAt: Date },
-  interviews: PortalInterview[],
-): ActivityItem[] {
-  const items: ActivityItem[] = [];
-  items.push({
-    id: `${app.id}-applied`,
-    type: "applied",
-    label: t("activityApplied"),
-    timestamp: app.appliedAt,
-  });
-  for (const iv of interviews) {
-    const title = iv.title ?? typeTitle(iv.type);
-    items.push({
-      id: `${iv.id}-sched`,
-      type: "interview_scheduled",
-      label: t("activityInterviewScheduled", { title }),
-      timestamp: iv.bookedAt,
-    });
-    if (iv.completedAt) {
-      items.push({
-        id: `${iv.id}-done`,
-        type: "interview_completed",
-        label: t("activityInterviewCompleted", { title }),
-        timestamp: iv.completedAt,
-      });
-    }
-    if (iv.canceledAt) {
-      items.push({
-        id: `${iv.id}-canceled`,
-        type: "interview_canceled",
-        label: t("activityInterviewCanceled", { title }),
-        timestamp: iv.canceledAt,
-      });
-    }
-  }
-  if (app.status === "hired") {
-    items.push({
-      id: `${app.id}-hired`,
-      type: "offer",
-      label: t("activityOffer"),
-      timestamp: app.updatedAt,
-    });
-  }
-  if (app.status === "rejected") {
-    items.push({
-      id: `${app.id}-rejected`,
-      type: "rejected",
-      label: t("activityRejected"),
-      timestamp: app.updatedAt,
-    });
-  }
-  return items.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
-}
 
 export default async function ApplicationDetailPage({
   params,
@@ -181,9 +113,7 @@ export default async function ApplicationDetailPage({
   ]);
   const stages = stagesByJob.get(appRow.jobId) ?? [];
   const status = appRow.status as PortalApplicationStatus;
-  // The offer, whatever channel it was sent through. For DocuSeal offers
-  // `?signed=pending` is set as the completed_redirect_url after the signing
-  // ceremony — the webhook flips the offer status async.
+  // The offer, whatever channel it was sent through.
   const esignOffer = await getPortalApplicationOffer({
     applicationId: appRow.id,
     candidateId: session.candidateId,
@@ -202,30 +132,9 @@ export default async function ApplicationDetailPage({
     currentStageId: visibleStageId,
     status,
     showStages: showStatus,
+    jobClosed: appRow.jobStatus !== "open",
     orgName,
   }, tProgress);
-  const activities = synthesizeActivities(t, (type) => interviewTypeTitle(tInterviews, type), appRow, interviewsList);
-
-  const signedParam = searchParamsMap["signed"];
-  // Our own records cover a candidate who comes back without the parameter.
-  const signedPending =
-    esignOffer?.status === "sent" &&
-    esignOffer.signing === "docuseal" &&
-    ((Array.isArray(signedParam) ? signedParam[0] : signedParam) === "pending" ||
-      (esignOffer.signatureEnvelopeRefId !== null &&
-        (await hasRecordedSignature(session.workspaceId, esignOffer.signatureEnvelopeRefId))));
-
-  // Documents the recruiter asked this candidate to upload for this application.
-  const documentRequests = await listDocumentRequestsForPortal({
-    workspaceId: session.workspaceId,
-    candidateId: session.candidateId,
-    applicationIds: [appRow.id],
-  });
-
-  const now = new Date();
-  const upcomingInterviews = interviewsList.filter((i) => interviewIsUpcoming(i, now));
-  const pastInterviews = interviewsList.filter((i) => !interviewIsUpcoming(i, now));
-
   const details = [
     { label: t("team"), value: appRow.jobDepartment },
     { label: t("location"), value: appRow.jobLocation },
@@ -239,8 +148,25 @@ export default async function ApplicationDetailPage({
     },
   ].filter((detail): detail is { label: string; value: string } => Boolean(detail.value));
   const meta = details.map((detail) => detail.value);
-  const toItem = (iv: (typeof interviewsList)[number]) => ({ ...iv, title: iv.title ?? interviewTypeTitle(tInterviews, iv.type) });
   const company = orgName ?? t("companyFallback");
+  // Each section loads its own data, all of them in parallel.
+  const changed = await statusChangedAtTheCandidateSees(session.workspaceId, [appRow]);
+  const sections = await prepareSlots(portalApplicationSections, {
+    application: appRow,
+    session: { workspaceId: session.workspaceId, candidateId: session.candidateId },
+    status,
+    statusChangedAt: changed.get(appRow.id)!,
+    progress,
+    offer: esignOffer,
+    interviews: interviewsList,
+    company,
+    details,
+    searchParams: searchParamsMap,
+    now: new Date(),
+    locale,
+    t,
+    tInterviews,
+  });
 
   return (
     <PortalShell>
@@ -264,122 +190,12 @@ export default async function ApplicationDetailPage({
           <StatusPill tone={PROGRESS_PILL_TONE[progress.tone]}>{progress.label}</StatusPill>
         </header>
 
-        {/* Where it stands: one status card with the plain-language summary. */}
-        <section aria-labelledby="status-title" className="rounded-2xl border border-hairline bg-card p-5 sm:p-6">
-          <h2 id="status-title" className="text-heading font-semibold text-near-ink">
-            {progress.headline}
-          </h2>
-          <p className="mt-1 max-w-2xl text-body text-soft-ink">{progress.body}</p>
-          <PortalStageProgress
-            steps={progress.steps}
-            currentIndex={progress.currentIndex}
-            status={status}
-            className="mt-5"
-          />
-        </section>
+        {sections("status")}
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="min-w-0 space-y-6">
-            {esignOffer && (
-              <PortalOfferSignCard
-                applicationId={appRow.id}
-                offer={{
-                  id: esignOffer.id,
-                  // The query filters status to sent/accepted/declined/expired
-                  // (inArray); drizzle still infers the full enum, so narrow here.
-                  status: esignOffer.status as "sent" | "accepted" | "declined" | "expired",
-                  title: esignOffer.title,
-                  signing: esignOffer.signing,
-                  esignSubmissionId: esignOffer.esignSubmissionId,
-                  expiresAt: esignOffer.expiresAt,
-                  salaryAmount: esignOffer.salaryAmount,
-                  currency: esignOffer.currency,
-                  salaryPeriod: esignOffer.salaryPeriod,
-                  equity: esignOffer.equity,
-                  startDate: esignOffer.startDate,
-                  notes: esignOffer.notes,
-                }}
-                isExpired={Boolean(esignOffer.expiresAt && esignOffer.expiresAt <= new Date())}
-                signedPending={signedPending}
-              />
-            )}
+          <div className="min-w-0 space-y-6">{sections("main")}</div>
 
-            {documentRequests.length > 0 ? (
-              <div id="documents" className="scroll-mt-24">
-                <PortalDocumentRequestsCard requests={documentRequests} />
-              </div>
-            ) : null}
-
-            <section aria-labelledby="interviews-title" className="space-y-3">
-              <h2 id="interviews-title" className="text-[17px] font-semibold text-near-ink">
-                {t("interviewsHeading")}
-              </h2>
-              {upcomingInterviews.length === 0 && pastInterviews.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-hairline px-5 py-6 text-[13.5px] leading-5 text-soft-ink">
-                  {status === "active" ? t("noUpcoming", { company }) : t("noInterviews")}
-                </p>
-              ) : (
-                <div className="space-y-2.5">
-                  {upcomingInterviews.map((iv) => (
-                    <PortalInterviewItem key={iv.id} interview={toItem(iv)} orgName={company} />
-                  ))}
-                  {pastInterviews.length > 0 ? (
-                    <>
-                      {upcomingInterviews.length > 0 ? (
-                        <p className="pt-2 text-[12px] font-semibold uppercase tracking-wider text-soft-ink">
-                          {pastInterviews.some((iv) => iv.status === "canceled") ? t("earlierAndCanceled") : t("earlier")}
-                        </p>
-                      ) : null}
-                      {pastInterviews.map((iv) => (
-                        <PortalInterviewItem key={iv.id} interview={toItem(iv)} orgName={company} variant="past" />
-                      ))}
-                    </>
-                  ) : null}
-                </div>
-              )}
-            </section>
-          </div>
-
-          <aside className="space-y-4">
-            <section className="rounded-2xl border border-hairline bg-card p-5">
-              <h2 className="text-[13px] font-semibold uppercase tracking-wider text-soft-ink">{t("detailsHeading")}</h2>
-              <dl className="mt-3 space-y-2.5 text-[13.5px]">
-                <div className="flex justify-between gap-4">
-                  <dt className="text-soft-ink">{t("applied")}</dt>
-                  <dd className="text-right font-medium text-near-ink">{formatShort(appRow.appliedAt, locale)}</dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-soft-ink">{t("lastUpdate")}</dt>
-                  <dd className="text-right font-medium text-near-ink">{formatShort(appRow.updatedAt, locale)}</dd>
-                </div>
-                {details.map((detail) => (
-                  <div key={detail.label} className="flex justify-between gap-4">
-                    <dt className="text-soft-ink">{detail.label}</dt>
-                    <dd className="truncate text-right font-medium text-near-ink">{detail.value}</dd>
-                  </div>
-                ))}
-              </dl>
-              {appRow.jobStatus === "open" ? (
-                <Link
-                  href={`/portal/jobs/${appRow.jobId}` as Route}
-                  className="mt-4 inline-block text-[13px] font-medium text-near-ink underline-offset-2 hover:underline"
-                >
-                  {t("viewJob")}
-                </Link>
-              ) : null}
-            </section>
-
-            {activities.length > 0 ? (
-              <section className="rounded-2xl border border-hairline bg-card p-5">
-                <h2 className="mb-4 text-[13px] font-semibold uppercase tracking-wider text-soft-ink">{t("latestUpdates")}</h2>
-                <PortalActivityTimeline activities={activities} />
-              </section>
-            ) : null}
-
-            <p className="px-1 text-[12.5px] leading-5 text-soft-ink">
-              {t("questions", { company })}
-            </p>
-          </aside>
+          <aside className="space-y-4">{sections("aside")}</aside>
         </div>
       </div>
     </PortalShell>

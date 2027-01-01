@@ -36,13 +36,17 @@ describe.skipIf(!runPipelineIntegration)("events from before a workflow was publ
     await fx?.cleanup();
   });
 
+  // The last number is the activation date, which definitions published before
+  // 0.7.0 do not have.
   it.each([
-    ["published after the event", [1], null, 0],
-    ["published before the event", [-5], null, 1],
-    ["changed after the event, listening since before", [-5, 1], null, 1],
-    ["without versions, published after the event", [], 1, 0],
-    ["without versions, published before the event", [], -5, 1],
-  ])("%s", async (_name, versions, published, expected) => {
+    ["published after the event", [1], null, 0, null],
+    ["published before the event", [-5], null, 1, null],
+    ["changed after the event, listening since before", [-5, 1], null, 1, null],
+    ["changed after the event, activated before it", [-5, 1], null, 1, -5],
+    ["trigger changed after the event", [-5, 1], null, 0, 1],
+    ["without versions, published after the event", [], 1, 0, null],
+    ["without versions, published before the event", [], -5, 1, null],
+  ])("%s", async (_name, versions, published, expected, activated) => {
     const target = await fx.addApplication({ stageId: fx.stages.applied!.id });
     await emitDomainEvent({
       name: "application.stage_changed",
@@ -74,6 +78,7 @@ describe.skipIf(!runPipelineIntegration)("events from before a workflow was publ
         status: "published",
         enabled: true,
         publishedAt: at(published ?? versions.at(-1)!),
+        timeActivatedAt: activated === null ? null : at(activated),
         ...recipe,
       })
       .returning();

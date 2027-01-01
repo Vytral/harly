@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -46,6 +46,8 @@ import {
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { formatRelative } from "@/lib/date";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyValues, useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 type ReplyMode = "mailbox" | "threaded";
 type InboundProviderId = "resend" | "postmark";
@@ -92,7 +94,7 @@ export function ReplyHandlingSettingsCard({
   );
 
   return (
-    <Card className="gap-0 overflow-hidden p-0">
+    <Card id="email-replies" className="gap-0 overflow-hidden p-0">
       <div className="p-6">
         <SectionHeader
           icon={ReplyIcon}
@@ -140,7 +142,8 @@ export function ReplyHandlingSettingsCard({
           <StatCell label={t("deliveryStatus")}>
             {mode === "mailbox" ? (
               mailboxStatus.lastSyncedAt ? (
-                <span className="inline-flex items-center gap-1.5">
+                // Relative to now, which has moved on by the time the browser draws it.
+                <span className="inline-flex items-center gap-1.5" suppressHydrationWarning>
                   <span
                     className={
                       mailboxStatus.lastError
@@ -197,7 +200,7 @@ export function ReplyHandlingSettingsForm({
   const t = useTranslations("features.workspaces.replyHandlingSettingsCard");
   const router = useRouter();
   const [mode, setMode] = useState<ReplyMode>(initialMode);
-  const [saving, startSave] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
 
   const mailboxForm = useState({
     address: mailboxStatus.address ?? "",
@@ -232,6 +235,10 @@ export function ReplyHandlingSettingsForm({
   const [form, setForm] = mailboxForm;
   const setMailboxField = (key: keyof typeof form, value: string | boolean) =>
     setForm((current) => ({ ...current, [key]: value }));
+
+  const markSaved = useDirtyValues([
+    mode, form, mailboxEnabled, provider, replyDomain, webhookSecret, resendApiKey, inboundEnabled,
+  ]);
 
   const webhookUrl = `${appUrl}/api/webhooks/email/${provider}?ws=${workspaceId}`;
 
@@ -276,6 +283,7 @@ export function ReplyHandlingSettingsForm({
         }
       }
 
+      markSaved();
       toast.success(t("saved"));
       router.refresh();
     });
@@ -285,7 +293,6 @@ export function ReplyHandlingSettingsForm({
     <DrawerLayout
       title={t("formTitle")}
       description={t("formDescription")}
-      surface="page"
       footer={
         <Button
           onClick={save}
@@ -303,7 +310,7 @@ export function ReplyHandlingSettingsForm({
             value={mode}
             onValueChange={(value) => setMode(value as ReplyMode)}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label={t("routeLabel")} className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -342,6 +349,7 @@ export function ReplyHandlingSettingsForm({
             onEnabledChange={setInboundEnabled}
           />
         )}
+        <SaveError failure={saveFailure} />
       </div>
     </DrawerLayout>
   );
@@ -375,7 +383,7 @@ function SharedMailboxFields({
   onEnabledChange: (value: boolean) => void;
 }) {
   const t = useTranslations("features.workspaces.replyHandlingSettingsCard");
-  const [testingConnection, startTest] = useTransition();
+  const [testingConnection, startTest] = useSafeRequest();
 
   function test() {
     startTest(async () => {
@@ -587,7 +595,7 @@ function ThreadedReplyFields({
             onProviderChange(value as InboundProviderId)
           }
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger aria-label={t("provider")} className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -669,7 +677,7 @@ function ThreadedReplyFields({
         <div className="space-y-2 rounded-xl border bg-muted/30 p-3">
           <Label>{t("webhookUrl")}</Label>
           <div className="flex gap-2">
-            <Input readOnly value={webhookUrl} className="font-mono text-xs" />
+            <Input readOnly aria-label={t("webhookUrl")} value={webhookUrl} className="font-mono text-xs" />
             <Button
               type="button"
               variant="outline"

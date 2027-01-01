@@ -8,20 +8,25 @@ import {
   getPortalAuthRequirements,
   getStoredPortalAuthConfig,
 } from "@/lib/portal-auth-methods";
-import { getWorkspaceEmailStatus } from "@/lib/email/config";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
+import { getPortalOverview } from "@/features/portal-setup/overview";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.settingsNav.portal");
+}
 
 export default async function PortalSettingsPage() {
   await requirePagePermission("settings:edit");
   const { organization, role } = await getWorkspaceContext();
   const canEdit = role === "owner" || role === "admin";
 
-  const [[row], emailStatus, authConfig, authRequirements] = await Promise.all([
+  const [[row], overview, authConfig, authRequirements] = await Promise.all([
     db
       .select({
-        candidatePortalEnabled: workspaceSettings.candidatePortalEnabled,
         hasGoogleClientId: workspaceSettings.portalGoogleClientId,
         hasGoogleSecret: workspaceSettings.portalGoogleClientSecretCiphertext,
         hasGithubClientId: workspaceSettings.portalGithubClientId,
@@ -31,11 +36,14 @@ export default async function PortalSettingsPage() {
         portalShowApplicationStatus:
           workspaceSettings.portalShowApplicationStatus,
         portalShowHiringTeam: workspaceSettings.portalShowHiringTeam,
+        candidateResponseDays: workspaceSettings.candidateResponseDays,
+        candidateMessagesEnabled: workspaceSettings.candidateMessagesEnabled,
+        candidateWithdrawEnabled: workspaceSettings.candidateWithdrawEnabled,
       })
       .from(workspaceSettings)
       .where(eq(workspaceSettings.organizationId, organization.id))
       .limit(1),
-    getWorkspaceEmailStatus(organization.id),
+    getPortalOverview(organization.id),
     getStoredPortalAuthConfig(organization.id),
     getPortalAuthRequirements(organization.id),
   ]);
@@ -44,8 +52,7 @@ export default async function PortalSettingsPage() {
     <CandidatePortalCard
       authConfig={authConfig}
       authRequirements={authRequirements}
-      enabled={row?.candidatePortalEnabled ?? false}
-      emailEnabled={emailStatus.enabled}
+      overview={overview}
       canEdit={canEdit}
       googleConfigured={Boolean(row?.hasGoogleClientId && row?.hasGoogleSecret)}
       googleClientId={row?.hasGoogleClientId ?? ""}
@@ -58,6 +65,9 @@ export default async function PortalSettingsPage() {
       appUrl={getHarlyPublicOrigin()}
       showApplicationStatus={row?.portalShowApplicationStatus ?? true}
       showHiringTeam={row?.portalShowHiringTeam ?? false}
+      responseDays={row?.candidateResponseDays ?? null}
+      candidateMessages={row?.candidateMessagesEnabled === true}
+      candidateWithdraw={row?.candidateWithdrawEnabled === true}
     />
   );
 }

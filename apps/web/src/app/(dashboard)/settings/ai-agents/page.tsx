@@ -11,8 +11,14 @@ import { roleIsAllPowerful } from "@/features/workspaces/permissions";
 import { listMcpGrants } from "@/lib/mcp/oauth/grants";
 import { mcpResource } from "@/lib/mcp/oauth/config";
 import { getWorkspaceMcpSettings } from "@/lib/mcp/settings";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.settingsNav.agents");
+}
 
 export default async function AiAgentsSettingsPage() {
   if (isDemoMode()) notFound();

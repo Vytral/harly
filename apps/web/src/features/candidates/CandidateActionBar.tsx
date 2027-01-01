@@ -53,7 +53,7 @@ import {
   WithGateReason,
 } from "@/features/applications/gate-ui";
 import { HireWithoutOfferDialog } from "@/features/applications/HireWithoutOfferDialog";
-import { openPortalAccess, openProfileTab } from "@/features/candidates/profile-tab";
+import { openNote, openPortalAccess, openProfileTab } from "@/features/candidates/profile-tab";
 import { useApplicationDecisions } from "@/features/candidates/use-application-decisions";
 import { OfferDrawer } from "@/features/offers/OfferDrawer";
 import {
@@ -243,6 +243,7 @@ export function CandidateActionBar({
     canDelete?: boolean;
     canEdit?: boolean;
     canRequestFeedback?: boolean;
+    canEmail?: boolean;
   };
   /** Full variant only: the identity block rendered at the left of row 1. */
   identity?: ReactNode;
@@ -254,6 +255,7 @@ export function CandidateActionBar({
   const tGate = useTranslations("features.applications.gating");
   const tStep = useTranslations("features.applications.gating.nextStep");
   const tFeedback = useTranslations("features.candidates.requestFeedback");
+  const tFollowUp = useTranslations("features.followUps");
 
   // ONE application in focus for the whole page (the URL says which); the
   // header, the sticky bar, the summary strip and the tabs read the same one.
@@ -343,6 +345,7 @@ export function CandidateActionBar({
   const maySchedule = !gates || isVisible(gates.scheduleInterview);
   const mayEvaluate = Boolean(gates && isVisible(gates.evaluate));
   const mayReject = Boolean(gates && isVisible(gates.reject));
+  const mayEmail = access?.canEmail !== false;
   const mayDelete = access?.canDelete !== false;
   const feedbackGate = gates?.requestFeedback ?? null;
   const mayRequestFeedback = Boolean(feedbackGate && isVisible(feedbackGate));
@@ -366,6 +369,9 @@ export function CandidateActionBar({
   useShortcut("candidate.reject", openReject, { enabled: owner && canReject });
   useShortcut("candidate.evaluate", openEvaluate, { enabled: owner && mayEvaluate });
   useShortcut("candidate.schedule", openSchedule, { enabled: owner && maySchedule });
+  useShortcut("candidate.followUp", () => setFollowUpOpen(true), {
+    enabled: owner && Boolean(focused),
+  });
 
   usePublishCandidateActions(
     {
@@ -373,9 +379,14 @@ export function CandidateActionBar({
       ...(canReject ? { reject: { label: t("rejectEllipsis"), run: openReject } } : {}),
       ...(mayEvaluate ? { evaluate: { label: t("evaluate"), run: openEvaluate } } : {}),
       ...(maySchedule ? { schedule: { label: t("scheduleInterview"), run: openSchedule } } : {}),
-      email: { label: t("email"), run: openEmail },
+      ...(mayEmail ? { email: { label: t("email"), run: openEmail } } : {}),
+      ...(focused ? { followUp: { label: tFollowUp("menu"), run: () => setFollowUpOpen(true) } } : {}),
+      // Writing a note takes collab:write, as sending an email does.
+      ...(mayEmail ? { note: { label: t("addNote"), run: openNote } } : {}),
+      ...(focused && mayAssignOwner ? { owner: { label: tOwner("menuItem"), run: () => setOwnerOpen(true) } } : {}),
     },
     owner,
+    focused?.applicationId ?? null,
   );
 
   const compact = variant === "compact";
@@ -577,7 +588,7 @@ export function CandidateActionBar({
     </Button>
   );
 
-  const emailDrawer = (
+  const emailDrawer = mayEmail ? (
     <EmailDrawer
       candidateId={candidate.id}
       workspaceId={candidate.workspaceId}
@@ -589,7 +600,7 @@ export function CandidateActionBar({
       aiConfigured={aiConfigured}
       trigger={compact ? compactTrigger(Mail, t("email")) : triggerButton("email", Mail, t("email"))}
     />
-  );
+  ) : null;
 
   const scheduleDrawer = maySchedule ? (
     <ScheduleDialog
@@ -740,7 +751,8 @@ export function CandidateActionBar({
               {focused ? (
                 <DropdownMenuItem onSelect={() => queueAfterMenu(() => setFollowUpOpen(true))}>
                   <ClipboardPlus className="size-4" />
-                  {t("addFollowUp")}
+                  {tFollowUp("menu")}
+                  <DropdownMenuShortcut aria-hidden>F</DropdownMenuShortcut>
                 </DropdownMenuItem>
               ) : null}
               {focused && mayAssignOwner ? (

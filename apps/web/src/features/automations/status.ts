@@ -18,8 +18,8 @@ export function legacyWorkflowDispatchDisabled(): boolean {
 }
 
 /**
- * Public REST `/api/v1/automations` is withdrawn independently of the
- * dashboard kill switch. A 410 here is not an outage of the builder.
+ * What the public REST API keeps out: creating, editing and deleting. Reading,
+ * export and import, and acting on runs are in `server/api/contracts/automations`.
  */
 export const AUTOMATIONS_API_GONE_MESSAGE =
-  "The public Automations HTTP API is withdrawn. Use the dashboard to build and inspect workflows. A replacement contract will ship with automations v2.";
+  "Creating, editing and deleting automations is withdrawn from the public API. Use the dashboard or MCP, or import a file as a draft.";

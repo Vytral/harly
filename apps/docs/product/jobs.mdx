@@ -7,6 +7,17 @@ A job holds everything about one open role: its description, hiring team,
 pipeline, application questions, and public posting. You manage jobs from
 **Hiring → Jobs** in the top navigation.
 
+## The jobs list
+
+Search by title, department or location, filter by status, department, type and
+workplace, and sort by most recent, oldest, most applicants or title. What you
+chose is part of the page address, so you can bookmark or share the list, and
+Back restores it. The list shows 50 jobs at a time; **Load more** adds the next
+ones. The figures above the list always cover every job you can see.
+
+Press <kbd>f</kbd> to search, <kbd>j</kbd> and <kbd>k</kbd> to move between rows
+and <kbd>o</kbd> to open the job.
+
 ## The job overview
 
 Selecting a job in the list (anywhere on its row) opens its **overview**, the
@@ -69,14 +80,26 @@ outside your role's scope is not found.
   </Step>
 </Steps>
 
-You can also **Duplicate** a job from the jobs list or its menu. The copy is a
-new draft with the content, salary, location, keywords, and application form of
-the original. Candidates, custom stages, the hiring team, and the apply-until
-date are not copied.
+You can also **Duplicate** a job from the jobs list or its menu. Harly lists what
+goes along before it makes the copy. You need permission to create jobs and
+access to the original.
+
+| Copied to the new draft | Stays with the original |
+| --- | --- |
+| Posting text and job settings, including its stage email rule and interview type | Candidates and applications |
+| Pipeline stages with their type, order, time limit, email rules, team notices (including any teammates they name) and interview type | The hiring team (you become its recruiter) |
+| Application form and questions | Public address, booking links and anything already sent |
+| Document requirements | Interviews, scores, offers, tasks and approvals |
+| Interview kits | Publication and the apply-until date |
+| Evaluation criteria, as an unpublished draft (private criteria stay private) | Automations set up for the job |
+
+Retired stages, and anything tied only to them, are not copied. If only a draft
+of the criteria exists, that draft is copied. The copy is made in one step: if it
+fails, nothing is created.
 
 ## Voluntary self-identification and notices
 
-Under **Settings → Hiring** you can invite candidates to answer equal
+Under **Settings → Hiring process** you can invite candidates to answer equal
 opportunity questions in a separate, optional last section of the application
 form. It is off by default. Choose a question set for where you hire: United
 States (sex, Hispanic or Latino origin and race with the EEOC definitions, and
@@ -93,11 +116,14 @@ scoring, and not part of exports or the API. It is deleted when the candidate
 is erased, and only the diversity report reads it, in aggregate.
 
 Each job can switch the section on or off for itself in its application form
-settings. The same card in **Settings → Hiring** holds editable notices (an
+settings. The same card in **Settings → Hiring process** holds editable notices (an
 equal opportunity statement, a pay transparency notice, an AI-in-hiring
 notice, an accommodation notice and a privacy notice) that show on job pages and application forms, and the job's form
 builder offers one-click screening questions for work authorization, visa
 sponsorship, minimum age, relocation and notice period.
+
+The accommodation notice can be followed by your
+[accommodation contact](/product/candidate-portal#accommodation-contact).
 
 <Warning>
   Answers about ethnicity, health or disability are sensitive data under the EU
@@ -115,7 +141,7 @@ templates and reminders, and you stay responsible for what you publish. Check
 with counsel what applies to your organization, including exemptions for small
 employers.
 
-**What Harly does.** In **Settings → Hiring**, each notice has a **Canadian
+**What Harly does.** In **Settings → Hiring process**, each notice has a **Canadian
 template** menu with starting texts for Ontario, British Columbia, Prince Edward
 Island, New Brunswick and Québec (the Québec texts are also in French). Edit
 them before you turn a notice on. In the job editor, under **Application**, a
@@ -167,9 +193,14 @@ outcomes (hired, rejected, withdrawn) below them.
   merge its candidates into a stage of the same kind instead.
 - Set a stage's **time limit (SLA)** in days. Active candidates who stay in it
   that long are flagged as no movement (see
-  [Stage time limits](/product/candidates-and-pipeline#stage-time-limits-and-no-movement)).
+  [Stage time limits](/product/candidates-and-pipeline#stage-time-limits-and-“no-movement”)).
   Leave it empty for the default of 14 days. The REST API and MCP accept
   `slaDays` when updating a stage.
+- Write **What the candidate reads** and set **Reply within** to tell candidates
+  what happens next and by when (see
+  [the candidate portal](/product/candidate-portal#what-happens-next-and-by-when)).
+  Leave them empty to show nothing. The REST API accepts `candidateNextStep`
+  and `candidateResponseDays` when updating a stage.
 - **Reorder** the active stages with the drag handle or the arrow buttons.
   Outcomes stay last.
 - **Archive** a stage. If it holds candidates, choose where they move. Their

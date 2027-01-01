@@ -1,116 +1,34 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { and, eq, sql } from "drizzle-orm";
 
-import { db, notifications, member, jobHiringTeam, mailThreads } from "@harly/db";
+import {
+  candidates,
+  db,
+  jobStages,
+  mailThreads,
+  tasks,
+  workspaceSettings,
+} from "@harly/db";
 
 import {
   WEBHOOK_EVENT_LABELS,
   webhookEventLabelKey,
   type WebhookEvent,
 } from "@/server/webhooks/events";
-import { emitRealtimeInvalidation } from "@/server/events/emit";
-import { REALTIME_EVENTS } from "@/server/events/registry";
-import {
-  withNotificationCopy,
-  type NotificationCopy,
-} from "@/features/notifications/copy";
+import type { NotificationCopy } from "@/features/notifications/copy";
+import { kindForType } from "@/features/comms/kinds";
+import type { CommsEvent } from "@/features/comms/decide";
+import { notify } from "@/features/comms/notify";
 import { createLogger } from "@/lib/logger";
 
 const log = createLogger("notify-inbox");
 
-type NotifyParams = {
-  database?: typeof db;
-  workspaceId: string;
-  recipientIds: string[];
-  actorId?: string;
-  type: string;
-  title: string;
-  body?: string;
-  href?: string;
-  metadata?: Record<string, unknown>;
-  /** Catalog key + values so the inbox renders this in the viewer's language. */
-  copy?: NotificationCopy;
-  dedupeKey?: string;
-};
-
-export async function createNotification(params: NotifyParams): Promise<void> {
-  const { database = db, recipientIds, copy, ...rest } = params;
-  const metadata = copy
-    ? withNotificationCopy(rest.metadata, copy)
-    : rest.metadata;
-  if (recipientIds.length === 0) return;
-
-  const unique = [...new Set(recipientIds)];
-
-  await database
-    .insert(notifications)
-    .values(
-      unique.map((userId) => ({
-        ...rest,
-        userId,
-        actorId: rest.actorId ?? null,
-        body: rest.body ?? null,
-        href: rest.href ?? null,
-        metadata: metadata ?? null,
-        dedupeKey: rest.dedupeKey ?? null,
-      })),
-    )
-    .onConflictDoNothing({
-      target: [
-        notifications.workspaceId,
-        notifications.userId,
-        notifications.dedupeKey,
-      ],
-    });
-
-  void emitRealtimeInvalidation({
-    eventName: REALTIME_EVENTS.NOTIFICATIONS_INVALIDATE,
-    workspaceId: rest.workspaceId,
-  }).catch(() => undefined);
-}
-
 // ---------------------------------------------------------------------------
-// Recipient resolution
+// Audiences. `notify()` drops whoever may not see the record from each of them.
 // ---------------------------------------------------------------------------
-
-async function getWorkspaceMemberIds(workspaceId: string): Promise<string[]> {
-  const rows = await db
-    .select({ userId: member.userId })
-    .from(member)
-    .where(eq(member.organizationId, workspaceId));
-  return rows.map((r) => r.userId);
-}
-
-/** Owners/admins receive workspace-wide events, regardless of job assignment. */
-async function getWorkspaceAdminIds(workspaceId: string): Promise<string[]> {
-  const rows = await db
-    .select({ userId: member.userId })
-    .from(member)
-    .where(
-      and(
-        eq(member.organizationId, workspaceId),
-        sql`${member.role} in ('owner', 'admin')`,
-      ),
-    );
-  return rows.map((r) => r.userId);
-}
-
-async function getJobTeamMemberIds(
-  workspaceId: string,
-  jobId: string,
-): Promise<string[]> {
-  const rows = await db
-    .select({ userId: jobHiringTeam.userId })
-    .from(jobHiringTeam)
-    .where(
-      and(
-        eq(jobHiringTeam.workspaceId, workspaceId),
-        eq(jobHiringTeam.jobId, jobId),
-      ),
-    );
-  return rows.map((r) => r.userId);
-}
 
 /** The member a thread is assigned to, if any. */
 async function getThreadOwnerId(workspaceId: string, threadId: string): Promise<string | null> {
@@ -146,24 +64,21 @@ export async function notifyInboundEmail(params: {
   threadId?: string;
 }): Promise<void> {
   try {
-    let recipientIds: string[];
-    if (params.jobId) {
-      recipientIds = await getJobTeamMemberIds(params.workspaceId, params.jobId);
-      if (recipientIds.length === 0) {
-        recipientIds = await getWorkspaceMemberIds(params.workspaceId);
-      }
-    } else {
-      recipientIds = await getWorkspaceAdminIds(params.workspaceId);
-    }
-    if (params.threadId) {
-      const ownerId = await getThreadOwnerId(params.workspaceId, params.threadId);
-      if (ownerId) recipientIds.push(ownerId);
-    }
-
-    await createNotification({
+    const ownerId = params.threadId
+      ? await getThreadOwnerId(params.workspaceId, params.threadId)
+      : null;
+    await notify({
       workspaceId: params.workspaceId,
-      recipientIds,
-      type: "email.received",
+      actorUserId: null,
+      surface: "system",
+      event: {
+        kind: "team",
+        type: "candidate.reply",
+        candidateId: params.candidateId ?? undefined,
+        jobId: params.jobId ?? undefined,
+        audience: ownerId ? { also: [ownerId] } : undefined,
+      },
+      notificationType: "email.received",
       title: `${params.candidateName} replied`,
       body: params.subject || "New candidate reply",
       href: params.threadId
@@ -179,7 +94,7 @@ export async function notifyInboundEmail(params: {
       copy: params.subject
         ? { key: "candidateReplied", values: { candidateName: params.candidateName } }
         : { key: "candidateRepliedNoSubject", values: { candidateName: params.candidateName } },
-      dedupeKey: params.messageId ? `email:${params.messageId}` : undefined,
+      dedupeKey: `email:${params.messageId ?? randomUUID()}`,
     });
   } catch (error) {
     log.error({ workspaceId: params.workspaceId, error }, "inbound email notify failed");
@@ -198,10 +113,12 @@ export async function notifyPrivacyRequest(params: {
   requestId: string;
 }): Promise<void> {
   try {
-    await createNotification({
+    await notify({
       workspaceId: params.workspaceId,
-      recipientIds: await getWorkspaceAdminIds(params.workspaceId),
-      type: "privacy.request",
+      actorUserId: null,
+      surface: "system",
+      event: { kind: "team", type: "system", candidateId: params.candidateId },
+      notificationType: "privacy.request",
       title: `${params.candidateName} asked to erase their data`,
       body: "Review the request on the candidate's profile.",
       href: `/dashboard/candidates/${params.candidateId}`,
@@ -230,10 +147,20 @@ export async function notifyEmailDeliveryProblem(params: {
   detail?: string | null;
 }): Promise<void> {
   try {
-    const recipientIds = [
-      ...(params.actorId ? [params.actorId] : []),
-      ...(await getWorkspaceAdminIds(params.workspaceId)),
-    ];
+    // The notice quotes the address, so it is about whoever's address it is.
+    const [candidate] = params.recipientEmail
+      ? await db
+          .select({ id: candidates.id })
+          .from(candidates)
+          .where(
+            and(
+              eq(candidates.workspaceId, params.workspaceId),
+              sql`lower(${candidates.email}) = ${params.recipientEmail.trim().toLowerCase()}`,
+            ),
+          )
+          .orderBy(sql`${candidates.deletedAt} is not null`)
+          .limit(1)
+      : [];
     const recipient = params.recipientEmail ?? "";
     const titles = {
       failed: `Email to ${recipient} could not be delivered`,
@@ -245,13 +172,21 @@ export async function notifyEmailDeliveryProblem(params: {
       bounced: "emailBounced",
       complained: "emailComplained",
     } as const;
-    await createNotification({
+    await notify({
       workspaceId: params.workspaceId,
-      recipientIds,
-      type: `email.${params.problem}`,
+      // The sender is told too, so nobody is excluded as the actor.
+      actorUserId: null,
+      surface: "system",
+      event: {
+        kind: "team",
+        type: "system",
+        candidateId: candidate?.id,
+        audience: params.actorId ? { also: [params.actorId] } : undefined,
+      },
+      notificationType: `email.${params.problem}`,
       title: titles[params.problem],
-      body: params.detail ?? undefined,
-      href: "/settings/email",
+      body: params.detail,
+      href: "/settings/email/log",
       metadata: { outboxId: params.outboxId, problem: params.problem },
       copy: { key: copyKeys[params.problem], values: { recipient } },
       dedupeKey: `email-${params.problem}:${params.outboxId}`,
@@ -424,35 +359,96 @@ function buildHref(event: WebhookEvent, data: EventPayload): string | null {
   return "/dashboard/inbox";
 }
 
-async function resolveRecipients(
-  workspaceId: string,
+const idOf = (value: unknown): string | undefined =>
+  typeof value === "string" && value ? value : undefined;
+
+/**
+ * The records an event is about, for the access and own-application checks.
+ * Wider than `extractIds`, which only feeds the text and the link.
+ */
+async function subjectOf(workspaceId: string, data: EventPayload) {
+  const parts = ["application", "candidate", "job", "interview", "offer", "scorecard", "referral", "task"]
+    .map((key) => [key, data[key] as Record<string, unknown> | undefined] as const);
+  const first = (field: string, own: string) =>
+    idOf(data[field]) ??
+    parts.map(([key, part]) => idOf(key === own ? part?.id : part?.[field])).find(Boolean);
+  const subject = {
+    applicationId: first("applicationId", "application"),
+    candidateId: first("candidateId", "candidate"),
+    jobId: first("jobId", "job"),
+  };
+  // Some task events carry the task's id alone.
+  const taskId = idOf((data.task as Record<string, unknown> | undefined)?.id);
+  if (taskId && !subject.applicationId && !subject.candidateId && !subject.jobId) {
+    const [task] = await db
+      .select({
+        applicationId: tasks.applicationId,
+        candidateId: tasks.candidateId,
+        jobId: tasks.jobId,
+      })
+      .from(tasks)
+      .where(and(eq(tasks.id, taskId), eq(tasks.workspaceId, workspaceId)))
+      .limit(1);
+    return {
+      applicationId: task?.applicationId ?? undefined,
+      candidateId: task?.candidateId ?? undefined,
+      jobId: task?.jobId ?? undefined,
+    };
+  }
+  return subject;
+}
+
+/**
+ * Not news for the whole team: editing a job (publishing and closing are), and
+ * tagging or assigning (the new owner is told where the assignment is made).
+ */
+const QUIET_EVENTS: ReadonlySet<WebhookEvent> = new Set([
+  "job.updated",
+  // The team hears of invitations through its own notices.
+  "interview_invitation.booked",
+  "interview_invitation.created",
+  "interview_invitation.expired",
+  "interview_invitation.times_needed",
+  "application.owner_changed",
+  "candidate.tag_added",
+  "candidate.tag_removed",
+  // A new version of the scoring criteria is news for integrations.
+  "criteria.published",
+  // Nor is a verdict review.
+  "evaluation.reviewed",
+  // A finished re-evaluation is followed on the job page.
+  "evaluation_run.completed",
+]);
+
+/**
+ * Who a webhook event is news for. The move preview asks `decide()` the same
+ * question, so it names the people who will really be notified.
+ */
+export function inboxTeamEvent(
   event: WebhookEvent,
-  data: EventPayload,
-  actorId?: string,
-): Promise<string[]> {
-  const { jobId } = extractIds(data);
+  subject: Awaited<ReturnType<typeof subjectOf>>,
+  /** The stage entered, so its team rule applies. */
+  stageId?: string,
+): Extract<CommsEvent, { kind: "team" }> {
+  return {
+    ...(stageId ? { stageId } : {}),
+    kind: "team",
+    type: kindForType(event) ?? "application.progress",
+    ...subject,
+    // The job's team, or everyone without one, and always owners and admins.
+    audience: { admins: true, everyone: event === "job.published" },
+  };
+}
 
-  let ids: string[];
-
-  if (jobId && event !== "job.published") {
-    ids = await getJobTeamMemberIds(workspaceId, jobId);
-    if (ids.length === 0) {
-      ids = await getWorkspaceMemberIds(workspaceId);
-    }
-  } else {
-    ids = await getWorkspaceMemberIds(workspaceId);
-  }
-
-  // Workspace oversight: owners/admins always see every event, including
-  // interview schedule/reschedule/cancel/complete changes.
-  ids = [...new Set([...ids, ...(await getWorkspaceAdminIds(workspaceId))])];
-
-  // Never notify the actor about their own action.
-  if (actorId) {
-    ids = ids.filter((id) => id !== actorId);
-  }
-
-  return ids;
+/** The stage has a team rule, in a workspace that reviews without names. */
+async function namesAreHidden(workspaceId: string, stageId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ notice: jobStages.teamNotice, masked: workspaceSettings.aiResumeAnonymization })
+    .from(jobStages)
+    .innerJoin(workspaceSettings, eq(workspaceSettings.organizationId, jobStages.workspaceId))
+    .where(and(eq(jobStages.id, stageId), eq(jobStages.workspaceId, workspaceId)))
+    .limit(1);
+  return Boolean(row?.masked && row.notice);
 }
 
 /**
@@ -466,33 +462,30 @@ export async function notifyInboxEvent(
   actorId?: string,
   eventId?: string,
 ): Promise<void> {
-  // Editing a job is not news for the team; publishing and closing are.
-  if (event === "job.updated") return;
+  if (QUIET_EVENTS.has(event)) return;
   try {
-    const recipientIds = await resolveRecipients(
-      workspaceId,
-      event,
-      data,
-      actorId,
-    );
-    if (recipientIds.length === 0) return;
-
-    const { candidateName, jobTitle } = extractIds(data);
-    const title = buildTitle(event, candidateName, jobTitle, data);
+    const stageId =
+      event === "application.stage_changed" ? idOf(data.toStageId) : undefined;
+    const ids = extractIds(data);
+    const { jobTitle } = ids;
+    // A rule reaches people on purpose: with review without names on, its
+    // notice names nobody.
+    const candidateName =
+      stageId && (await namesAreHidden(workspaceId, stageId)) ? null : ids.candidateName;
     const body = buildDetail(candidateName, jobTitle);
-    const href = buildHref(event, data);
 
-    await createNotification({
+    await notify({
       workspaceId,
-      recipientIds,
-      actorId,
-      type: event,
-      title,
-      body: body ?? undefined,
-      href: href ?? undefined,
+      actorUserId: actorId ?? null,
+      surface: "system",
+      event: inboxTeamEvent(event, await subjectOf(workspaceId, data), stageId),
+      notificationType: event,
+      title: buildTitle(event, candidateName, jobTitle, data),
+      body,
+      href: buildHref(event, data) ?? "/dashboard/inbox",
       copy: buildCopy(event, candidateName, jobTitle, data),
       metadata: { event },
-      dedupeKey: eventId ? `event:${eventId}` : undefined,
+      dedupeKey: `event:${eventId ?? randomUUID()}`,
     });
   } catch (error) {
     log.error({ workspaceId, event, error }, "inbox notify failed");

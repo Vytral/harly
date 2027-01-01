@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
@@ -35,6 +35,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { useRegisterDirty } from "@/components/ui/form-section";
+import { SaveError } from "@/components/ui/save-error";
+import { useSafeTransition } from "@/components/ui/use-safe-transition";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const PAGE_KEYS: LegalPageKey[] = [
   "privacyPolicy",
@@ -91,10 +95,11 @@ export function LegalSettings({
 }: {
   settings: LegalSettingsData;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.workspaces.legalSettingsCard");
   const locale = useLocale();
   const router = useRouter();
-  const [saving, startSave] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
 
   // Entity info
   const [entityName, setEntityName] = useState(settings.legalEntityName ?? "");
@@ -109,25 +114,29 @@ export function LegalSettings({
   const [auditRetentionMonths, setAuditRetentionMonths] = useState(settings.auditLogRetentionMonths);
   const [consentText, setConsentText] = useState(settings.consentCheckboxText ?? "");
 
-  // Legal pages , initialize from saved or draft
-  const [pages, setPages] = useState<Record<string, string>>(() => {
-    const draft = loadDraft();
-    if (draft && Object.keys(draft).length > 0) return draft;
-    return pagesToDraft(settings.legalPages);
-  });
+  // Legal pages: what is saved, then the browser's draft once it is read. The
+  // server has no draft, so reading it while drawing would not match.
+  const [pages, setPages] = useState<Record<string, string>>(() => pagesToDraft(settings.legalPages));
 
   const [activeTab, setActiveTab] = useState<LegalPageKey>("privacyPolicy");
   // Bumped whenever `pages` is replaced wholesale (template applied, draft discarded)
   // so the uncontrolled RichTextEditor remounts and picks up the new content.
   const [pagesVersion, setPagesVersion] = useState(0);
+  const [hasDraft, setHasDraft] = useState(false);
 
-  // Check for draft on mount
-  const [hasDraft, setHasDraft] = useState(() => {
-    const draft = loadDraft();
-    if (!draft || Object.keys(draft).length === 0) return false;
-    const saved = pagesToDraft(settings.legalPages);
-    return Object.keys(saved).some((k) => draft[k] !== saved[k]);
-  });
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const draft = loadDraft();
+      if (!draft || Object.keys(draft).length === 0) return;
+      const saved = pagesToDraft(settings.legalPages);
+      setPages(draft);
+      setPagesVersion((version) => version + 1);
+      setHasDraft(Object.keys(saved).some((key) => draft[key] !== saved[key]));
+    }, 0);
+    return () => window.clearTimeout(timer);
+    // The draft is read once: a refresh of the settings must not undo what is being typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Auto-save draft every 30 seconds
   useEffect(() => {
@@ -151,7 +160,7 @@ export function LegalSettings({
     const filled: Record<string, string> = {};
     for (const [key, raw] of Object.entries(template)) {
       let text = raw
-        .replaceAll("{{DATE}}", new Date().toLocaleDateString(locale, { year: "numeric", month: "long", day: "numeric" }))
+        .replaceAll("{{DATE}}", new Date().toLocaleDateString(locale, { timeZone: viewerZone, year: "numeric", month: "long", day: "numeric" }))
         .replaceAll("{{ENTITY_NAME}}", entityName || t("placeholders.companyName"))
         .replaceAll("{{ENTITY_ADDRESS}}", entityAddress || t("placeholders.companyAddress"))
         .replaceAll("{{ENTITY_EMAIL}}", entityEmail || t("placeholders.companyEmail"))
@@ -212,6 +221,8 @@ export function LegalSettings({
     auditRetentionMonths !== settings.auditLogRetentionMonths ||
     consentText !== (settings.consentCheckboxText ?? "");
 
+  useRegisterDirty(dirty);
+
   function discardChanges() {
     setEntityName(settings.legalEntityName ?? "");
     setEntityAddress(settings.legalEntityAddress ?? "");
@@ -268,7 +279,7 @@ export function LegalSettings({
       </div>
 
       {/* Entity Information */}
-      <Card className="gap-3 p-5">
+      <Card id="legal-entity" className="gap-3 p-5">
         <h2 className="m-0 text-sm font-semibold text-foreground">{t("legalEntity")}</h2>
         <p className="-mt-2 text-xs text-muted-foreground">
           {t("legalEntityDescription")}
@@ -349,7 +360,7 @@ export function LegalSettings({
       </Card>
 
       {/* Data Retention */}
-      <Card className="gap-3 p-5">
+      <Card id="data-retention" className="gap-3 p-5">
         <h2 className="m-0 text-sm font-semibold text-foreground">{t("dataRetention")}</h2>
         <p className="-mt-2 text-xs text-muted-foreground">
           {t("dataRetentionDescription")}
@@ -421,7 +432,7 @@ export function LegalSettings({
       </Card>
 
       {/* Consent */}
-      <Card className="gap-3 p-5">
+      <Card id="legal-consent" className="gap-3 p-5">
         <h2 className="m-0 text-sm font-semibold text-foreground">{t("consent")}</h2>
         <p className="-mt-2 text-xs text-muted-foreground">
           {t("consentDescription")}
@@ -443,7 +454,7 @@ export function LegalSettings({
       </Card>
 
       {/* Legal Pages Editor */}
-      <Card className="p-0 overflow-hidden">
+      <Card id="legal-pages" className="p-0 overflow-hidden">
         <div className="flex flex-col gap-3 border-b p-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-sm font-semibold text-foreground">{t("legalPages")}</h2>
@@ -455,7 +466,7 @@ export function LegalSettings({
           </div>
           <div className="flex items-center gap-2">
             <Select value={jurisdiction} onValueChange={setJurisdiction}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger aria-label={t("jurisdiction")} className="w-[180px]">
                 <SelectValue placeholder={t("templatePlaceholder")} />
               </SelectTrigger>
               <SelectContent>
@@ -499,6 +510,7 @@ export function LegalSettings({
 
               <div className="p-6">
                 <RichTextEditor
+                  label={t(`pageLabels.${key}`)}
                   key={pagesVersion}
                   defaultValue={pages[key] ?? ""}
                   placeholder={t(`pagePlaceholders.${key}`)}
@@ -517,7 +529,7 @@ export function LegalSettings({
           saving={saving}
           onDiscard={discardChanges}
           onSave={save}
-          hint={t("unsavedChanges")}
+          hint={saveFailure ? <SaveError failure={saveFailure} /> : t("unsavedChanges")}
           className="bottom-4 rounded-[var(--radius-card)] border border-hairline shadow-[var(--shadow-float)]"
         />
       ) : null}

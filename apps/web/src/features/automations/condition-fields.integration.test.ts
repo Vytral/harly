@@ -4,6 +4,8 @@ import { eq } from "drizzle-orm";
 import {
   aiEvaluations,
   applications,
+  applicationStageHistory,
+  interviews,
   candidates,
   candidateTags,
   db,
@@ -22,7 +24,7 @@ import {
 } from "@/test-support/pipeline-fixture";
 
 import { matchesTriggerFilter, evaluateConditions, loadConditionContext } from "./conditions";
-import { WORKFLOW_TEMPLATES } from "./builder/templates";
+import { WORKFLOW_TEMPLATES } from "./__fixtures__/starter-templates";
 import {
   approveDraft,
   createWorkflowWithDraft,
@@ -186,6 +188,52 @@ describe.skipIf(!runPipelineIntegration)("automation condition fields", { timeou
     const lowScore = WORKFLOW_TEMPLATES.find((t) => t.id === "review-low-match-juniors")!.build();
     expect(evaluateConditions(lowScore.conditions as ConditionNode[], await load()).matched).toBe(true);
     await db.update(aiEvaluations).set({ score: 85 }).where(eq(aiEvaluations.applicationId, applicationId));
+  });
+
+  it("derives the time in the stage, upcoming interviews and the score status", async () => {
+    const before = await load();
+    expect(before.application?.daysInStage).toBe(0);
+    expect(before.application?.hasUpcomingInterview).toBe(false);
+    expect(before.ai?.scoreStatus).toBe("scored");
+
+    const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000 - 60_000);
+    await db.update(applications).set({ createdAt: daysAgo(30) }).where(eq(applications.id, applicationId));
+    await db.delete(applicationStageHistory).where(eq(applicationStageHistory.applicationId, applicationId));
+    // No recorded move: the stage was entered when the application was created.
+    expect((await load()).application?.daysInStage).toBe(30);
+    await db.insert(applicationStageHistory).values([
+      { workspaceId: fx.workspaceId, applicationId, toStageId: fx.stages.screening!.id, createdAt: daysAgo(12) },
+      { workspaceId: fx.workspaceId, applicationId, toStageId: fx.stages.screening!.id, createdAt: daysAgo(6) },
+    ]);
+    expect((await load()).application?.daysInStage).toBe(6);
+    expect(await matches(leaf("application.daysInStage", "gte", 6))).toBe(true);
+    expect(await matches(leaf("application.appliedAt", "within_last", "1d"))).toBe(true);
+
+    const interview = {
+      applicationId,
+      candidateId,
+      jobId: fx.jobId,
+      scheduledAt: daysAgo(-3),
+    };
+    await db.insert(interviews).values([
+      { ...interview, workspaceId: fx.workspaceId, scheduledAt: daysAgo(1) },
+      { ...interview, workspaceId: fx.workspaceId, status: "canceled" },
+    ]);
+    expect((await load()).application?.hasUpcomingInterview).toBe(false);
+    await db.insert(interviews).values({ ...interview, workspaceId: fx.workspaceId });
+    expect(await matches(leaf("application.hasUpcomingInterview", "eq", true))).toBe(true);
+
+    const evaluation = eq(aiEvaluations.applicationId, applicationId);
+    await db.update(aiEvaluations).set({ score: null }).where(evaluation);
+    expect(await matches(leaf("ai.scoreStatus", "eq", "insufficient_evidence"))).toBe(true);
+    expect(await matches(leaf("ai.score", "lt", 101))).toBe(false);
+    await db.update(aiEvaluations).set({ score: 85 }).where(evaluation);
+
+    const unevaluated = await fx.addApplication({ stageId: fx.stages.screening!.id });
+    const fresh = await load({ applicationId: unevaluated.applicationId });
+    expect(fresh.ai).toEqual({ scoreStatus: "not_evaluated" });
+    // A candidate-only event has no application to have evaluated.
+    expect((await load({ applicationId: null })).ai).toBeNull();
   });
 
   const values = (conditions: ConditionNode[]) => ({

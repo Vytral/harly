@@ -42,8 +42,10 @@ workspace.
 
 | Area | Common operations | Required scopes |
 | --- | --- | --- |
-| Jobs | List, read, publish, close | `jobs:read`, `jobs:write` |
-| Candidates | List, create, update, delete, notes, tags, files | `candidates:read`, `candidates:write`, `candidates:delete`, `notes:read`, `notes:write`, `tags:read`, `tags:write`, `files:read` |
+| Jobs | List, read, publish, close, hiring team | `jobs:read`, `jobs:write`, `hiring_team:read`, `hiring_team:write` |
+| Members | List | `members:read` |
+| Rejection reasons | List | `jobs:read` |
+| Candidates | List, create, update, delete, notes, tags, files | `candidates:read`, `candidates:write`, `candidates:delete`, `notes:read`, `notes:write`, `tags:read`, `tags:write`, `files:read`, `files:write` |
 | Applications | List, create, move, reject, hire, bulk create | `applications:read`, `applications:write` |
 | Interviews | List, create, update, cancel, complete | `interviews:read`, `interviews:write` |
 | Offers | Draft, send, decide, withdraw, request approval, extend the deadline. Offers carry `approvalStatus` (`pending`, `approved`, `rejected` or `null`) and `termsApproved`; an offer waiting for approval is still a `draft` | `offers:read`, `offers:write`, `offers:decide`, `offers:approve` |
@@ -54,7 +56,7 @@ workspace.
 | Stages | List, create, update, reorder, archive, delete pipeline stages | `stages:read`, `stages:write` |
 | Webhooks | CRUD endpoints, view deliveries, replay | `webhooks:read`, `webhooks:write` |
 | API keys | List, create, rotate, delete | `api_keys:read`, `api_keys:write` |
-| Automations | Withdrawn (HTTP 410) | Dashboard only until automations v2 |
+| Automations | List, read, versions, compare, export, import as draft, duplicate, change who it runs as, runs, retry, cancel, acknowledge, dry run, why it did not run. No create, edit, publish, pause or delete | `automations:read`, `automations:write` |
 
 Interviews carry two text fields: `notes` are internal and never sent to the
 candidate, and `candidateMessage` is shown in the invitation email and the
@@ -70,9 +72,8 @@ and needs the `interviews:feedback` permission.
 
 The legacy `webhooks:manage` scope is still accepted on existing keys and covers
 every webhook operation. `GET /api/v1/me` needs no scope and introspects the
-presented key. Every `/automations` path returns `410 Gone`, even when
-Automations is enabled in the dashboard; use the dashboard or see
-[Automations](/developers/automations).
+presented key. `POST /api/v1/automations` and `PATCH`/`DELETE` on one automation
+return `410 Gone`: see [Automations over the API](/developers/automations#over-the-api).
 
 ## Mutation examples
 
@@ -133,15 +134,149 @@ curl --fail-with-body -X POST \
   --data '{"toStageId":"stage_interview"}'
 ```
 
-When a stage email is sent: the REST API has no per-request switch for it.
-A `/move` emails the candidate the stage update only when the move is forward
-(the destination comes after the current stage) and the destination stage has
-`emailConfig.candidateUpdatesEnabled` set to `true`; otherwise nothing is sent.
-A move into a stage of kind `offer` also sends nothing until an offer has been
-sent for that application: the offer email is what tells the candidate. The Harly dashboard works differently: a move there is quiet
-unless the person moving chooses to email the candidate. Rejection emails follow
-`sendEmail` on `/reject`, and reopening an application emails only with
-`sendEmail: true`.
+### The candidate's email
+
+Say what happens to the candidate's email with `notifyCandidate` on `/move`,
+`/reject` and `/hire`:
+
+| Value | Meaning |
+| --- | --- |
+| `true` | Send it. |
+| `false` | Do not send it. |
+| `"policy"` | Follow the [stage email rule](/product/candidates-and-pipeline#stage-email-rule) of the stage, job or workspace. |
+| left out | Same as `"policy"`, and the response body is the one Harly 0.6 returned. |
+
+With any of the three values the response adds `candidateEmail`:
+
+```json
+{
+  "toStageId": "00000000-0000-4000-8000-000000000002",
+  "notifyCandidate": "policy"
+}
+```
+
+```json
+{
+  "data": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "status": "active",
+    "candidateEmail": {
+      "status": "queued",
+      "reason": null,
+      "sendAt": "2026-01-15T10:02:00.000Z",
+      "emailId": "00000000-0000-4000-8000-000000000003"
+    }
+  }
+}
+```
+
+(The application's other fields are omitted here.)
+
+- `status` is `queued` (the email leaves, at `sendAt` when that is set), `held`
+  (a delayed rejection email waiting for `sendAt`; reopening the application
+  cancels it) or `skipped`.
+- `emailId` is set while a queued stage email can still be cancelled.
+- `reason` explains `skipped`:
+
+| `reason` | Meaning |
+| --- | --- |
+| `policy_never` | The rule in force is `never`. |
+| `needs_choice` | The rule is `ask`, and nobody is there to ask. |
+| `caller_skipped` | `false` was sent, or the operation sends nothing unless asked (moving into a rejected stage). |
+| `stage_off` | Candidate updates are turned off for the stage. |
+| `not_forward` | The destination does not come after the current stage. |
+| `offer_not_sent` | An offer stage, and no offer has been sent. |
+| `no_address` / `suppressed` | The candidate has no address, or it is on the suppression list. |
+| `status_hidden` | The workspace hides application status from candidates. |
+| `not_applicable` | The operation has no candidate email. |
+| `unchanged` | The application was already there. |
+
+**When nothing is said.** A workspace that never chose a rule emails on a
+forward move, as in 0.6. Under `automatic` the email waits a few minutes. Under
+`ask` and `never` a `/move` sends nothing: an integration written for 0.6 gets
+the same response and the candidate is not emailed. Read the rule with
+`GET /jobs/{id}/email-policy` if you need to know beforehand.
+
+Refusals, which change nothing (`422`, with `error.details.code`):
+
+| Code | When |
+| --- | --- |
+| `stage_emails_disabled` | `true` where the rule is `never`, on a move or a rejection (`rejection.sendEmail` and `sendEmail` too). |
+| `candidate_email_not_applicable` | `true` on a hire or a withdrawal, or on another operation that never emails. |
+| `candidate_email_conflict` | `notifyCandidate` and `sendEmail` disagree. |
+
+Of the rules, only `never` reaches rejections. Where it is in force for the job,
+`/reject` without a choice rejects and sends nothing (`policy_never`), and asking
+for the email is refused. Under any other rule, on `/reject`, `true` and `false`
+are `sendEmail`, and `"policy"` keeps its default (send). On a `/move` into a
+rejected stage they are `rejection.sendEmail`, whose default is not to send.
+Reopening an application by moving it back emails only with `true`.
+
+`POST /applications`, `/applications/bulk`, `/pool-entries/{id}/assign`,
+`/offers/{id}/decision` and `/jobs/{id}/stages/{stageId}/archive` never email the
+candidate. They accept `false` and `"policy"`, and refuse `true`. On the bulk
+endpoint every item carries its own `candidateEmail`.
+
+With an `Idempotency-Key`, a repeated request returns the stored response and
+queues nothing again.
+
+### Cancel a waiting email
+
+```bash
+curl --fail-with-body -X POST \
+  'https://hiring.example.com/api/v1/applications/00000000-0000-4000-8000-000000000001/candidate-email/cancel' \
+  -H 'Authorization: Bearer harly_sk_live_YOUR_KEY' \
+  -H 'Content-Type: application/json' \
+  --data '{"emailId":"00000000-0000-4000-8000-000000000003"}'
+```
+
+It answers `{"cancelled": true, "reason": null}`, or `false` with
+`nothing_waiting` or `too_late`. The body is optional: without `emailId` it
+cancels whatever stage email is waiting. It needs `applications:write` and the
+permission to move candidates, and never touches rejection emails.
+
+### Read and set the stage email rules
+
+`GET /jobs/{id}/email-policy` (`jobs:read`) returns the workspace and job rules
+and, per stage, the rule in force, the level it comes from and whether a move
+that says nothing emails the candidate. `legacy` means nobody chose a rule.
+
+`PATCH /jobs/{id}/email-policy` (`jobs:write`) and
+`PATCH /jobs/{id}/stages/{stageId}/email-policy` (`stages:write`) take
+`{"rule": "never" | "ask" | "automatic" | null}`; `null` inherits. Both need the
+permission to edit the job. The workspace rule is set in **Settings → Email**.
+
+`never` is an upper limit. Under a workspace that never sends (or, for a stage, a
+job that never sends) only `"never"` or `null` can be set. Anything else fails
+with 422 and changes nothing:
+
+```json
+{
+  "error": {
+    "code": "unprocessable",
+    "message": "Stage emails are set to never send by the workspace, so this can only be \"never\" or null. Rule in force: never, from the workspace.",
+    "details": { "code": "stage_email_rule_not_allowed", "rule": "never", "source": "workspace" }
+  }
+}
+```
+
+A looser rule stored before is still returned in `jobRule` or `rule`, with
+`jobRuleInEffect` or `ruleInEffect` false and `effective` saying `never` and
+where from.
+
+### Team rules per stage
+
+`GET /jobs/{id}/team-notices` (`jobs:read`) returns each open stage's rule.
+`PATCH /jobs/{id}/stages/{stageId}/team-notice` (`stages:write`, and the
+permission to edit the job) replaces one; `null` or nobody chosen clears it:
+
+```json
+{ "teamNotice": { "owner": true, "roles": ["hiring_manager"], "userIds": ["usr_example"] } }
+```
+
+`team` names the whole hiring team. `userIds` are member ids from `GET /members`;
+anyone who is not an active member fails with 422 `unknown_member`. See
+[Also tell the team](/product/candidates-and-pipeline#also-tell-the-team-at-a-stage).
 
 ### Reject an application
 
@@ -160,7 +295,7 @@ Send a JSON body to decide each part. Every field is optional:
 | --- | --- |
 | `reasonCode` | A code from the workspace's [rejection reasons](/product/candidates-and-pipeline#rejection-reasons), such as `skills_mismatch`. Default: `other`. An unknown or archived code returns `422`. |
 | `note` | Internal note, up to 2,000 characters. Never shown to the candidate. |
-| `sendEmail` | `false` rejects without emailing the candidate. Default: `true`. |
+| `sendEmail` | `false` rejects without emailing the candidate. Default: `true`, or no email where the rule is `never`; `true` is refused there. |
 | `templateId` | A rejection email template id, or `null` for Harly's built-in email. Only used when `sendEmail` is true. |
 | `emailDelayHours` | Hold the rejection email back for `0`, `1`, `4`, `24` or `72` hours so the decision can still be undone. Reopening the application cancels an email that has not been sent. Default: `0` (send now). Only used when `sendEmail` is true. |
 
@@ -233,6 +368,86 @@ curl --fail-with-body -X POST \
 A rotation issues a new raw key value and invalidates the previous one. The
 response includes `key` — the new raw value, shown once.
 
+## Finding records
+
+| Endpoint | Query parameters |
+| --- | --- |
+| `GET /api/v1/candidates` | `email` (whole address), `q` (part of the name, email or headline), `tag` (label, also needs `tags:read`), `updatedSince` |
+| `GET /api/v1/applications` | `jobId`, `status`, `stageId`, `candidateId`, `updatedSince` |
+| `GET /api/v1/jobs` | `status`, `updatedSince` |
+
+`email`, `q` and `tag` ignore case. Filters combine, and results are always
+limited to what the key's creator can see. An empty `email`, `q` or `tag`
+returns `422`. See [Syncing changes](/developers/api-overview#syncing-changes)
+for `updatedSince`.
+
+```bash
+curl --fail-with-body --get 'https://hiring.example.com/api/v1/candidates' \
+  --data-urlencode 'email=test+1@example.com' \
+  -H 'Authorization: Bearer harly_sk_live_YOUR_KEY'
+```
+
+All endpoints below need a secret key.
+
+## Members
+
+`GET /api/v1/members` (`members:read`) lists the active members, paginated with
+`limit` and `cursor`. Each has `id`, `name`, `email` and `role`. The `id` is
+what `ownerId`, interviewer and hiring team fields take; the email lets an
+integration match its own users to it.
+
+## Hiring team
+
+| Operation | Endpoint | Notes |
+| --- | --- | --- |
+| List | `GET /api/v1/jobs/{id}/hiring-team` | `userId`, `name`, `email`, `role`. |
+| Add or change | `PUT /api/v1/jobs/{id}/hiring-team/{userId}` | Body `{"role":"recruiter"}`, `hiring_manager` or `interviewer`. The member is notified. Accepts `Idempotency-Key`. A user who is not an active member returns `422`. |
+| Remove | `DELETE /api/v1/jobs/{id}/hiring-team/{userId}` | Returns `{"removed":false}` if the user was not on the team. |
+
+A job keeps at least one recruiter: removing or demoting the last one returns
+`409`.
+
+## Application answers
+
+`GET /api/v1/applications/{id}/answers` (`applications:read`) returns
+`coverLetter` and `answers`, each with `questionId`, `label` (the question as
+the candidate saw it), `type` and `answer`. Self-identification answers and
+consent records are never included, and neither are consent questions.
+
+As everywhere in the API, the key sees an application's current status,
+including a rejection whose email to the candidate is still being held. Do not
+forward statuses to candidates from an integration.
+
+## Candidate files
+
+`POST /api/v1/candidates/{id}/files` (`files:write`) attaches a resume: PDF,
+DOC, DOCX, TXT or JSON Resume, at most 10 MB. Send `fileName` with either
+`base64` or a public `https` `url`. The content must match the extension, and
+links to private or local addresses are refused. The response is `201` with the
+file, or `200` when the candidate already has the same content. The file is
+parsed like a dashboard upload, including by your AI provider when resume
+parsing uses it. Harly does not scan files for malware.
+
+```bash
+curl --fail-with-body -X POST \
+  'https://hiring.example.com/api/v1/candidates/CANDIDATE_ID/files' \
+  -H 'Authorization: Bearer harly_sk_live_YOUR_KEY' \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: cv-CANDIDATE_ID-1' \
+  --data '{"fileName":"resume.pdf","url":"https://files.example.com/resume.pdf"}'
+```
+
+`GET /api/v1/candidates/{id}/files/{fileId}/content` (`files:read`) answers
+`302` with a `Location` that serves the file for 60 seconds. The link stops
+working earlier if the key is revoked, its creator is deactivated or loses
+access to the candidate. Follow it at once (`curl -L`) and do not store it.
+
+## Rejection reasons
+
+`GET /api/v1/rejection-reasons` (`jobs:read`) returns `code`, `label` and
+`archived` in display order. Archived reasons are included only with
+`includeArchived=true`. Send a `code` as `reasonCode` when rejecting.
+
 ## Pipeline stages
 
 Stages belong to one job. Each stage has a `kind` (`applied`, `screening`,
@@ -294,7 +509,9 @@ tags:read          tags:write
 stages:read        stages:write
 activity:read
 pool:read          pool:write
-files:read
+files:read         files:write
+members:read
+hiring_team:read   hiring_team:write
 webhooks:read      webhooks:write
 api_keys:read      api_keys:write
 automations:read   automations:write

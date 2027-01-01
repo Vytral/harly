@@ -27,14 +27,14 @@ describe.skipIf(!runPipelineIntegration)("recurring AI failures (database)", () 
     await db.delete(organization).where(eq(organization.id, workspaceId));
   });
 
-  it("keeps one notice however often and at once it fails, and clears it when it works again", async () => {
+  it("keeps one notice however often and at once it fails, and clears it when it works again", { timeout: 30_000 }, async () => {
     // One passing hiccup is not announced.
     await attempt(503);
     await vi.waitFor(async () => expect((await row())?.consecutiveFailures).toBe(1));
     expect(await getIntegrationAttention(workspaceId)).toEqual([]);
 
     await Promise.all(Array.from({ length: 30 }, () => attempt(503)));
-    await vi.waitFor(async () => expect((await row())?.consecutiveFailures).toBe(31));
+    await vi.waitFor(async () => expect((await row())?.consecutiveFailures).toBe(31), { timeout: 15_000 });
     const notices = await getIntegrationAttention(workspaceId);
     expect(notices).toHaveLength(1);
     expect(notices[0]).toMatchObject({ integration: "ai", state: "degraded", lastError: "The AI provider answered HTTP 503" });

@@ -25,6 +25,10 @@ import { createApplicationInTx } from "@/features/applications/create-applicatio
 import { transitionApplications, type ApplicationTransition } from "@/features/applications/transitions";
 import type { ApplicationFormValues } from "@/lib/validations/applications";
 import { cancelDelivery } from "@/features/email-outbox/service";
+import { archiveStage, createStage, updateStage } from "@/features/pipeline/stage-lifecycle";
+import { getAdvancedHiringAnalytics } from "@/features/reports/advanced";
+import { getJobFunnel, getWorkspaceFunnel } from "@/features/reports/canonical";
+import { stageHistoryForApplication } from "@/lib/mcp/tools/candidates/queries";
 import { buildCandidateDataExport } from "@/features/privacy/candidate-export";
 import { listPortalApplications } from "./applications-data";
 import { getCandidatePortalUnreadNotificationCount } from "./notification-data";
@@ -194,6 +198,76 @@ describe.skipIf(!runPipelineIntegration)("a held rejection in the candidate port
     expect(await again()).toMatchObject({ ok: false, code: "alreadyApplied" });
     await letTheDelayPass(target);
     expect(await again()).not.toMatchObject({ code: "alreadyApplied" });
+  });
+
+  it("counts somebody still shown a stage as in it, so archiving it moves what they see", async () => {
+    const extra = await createStage({
+      workspaceId: fx.workspaceId,
+      jobId: fx.jobId,
+      actorUserId: fx.userId,
+      name: "Case study",
+      kind: "custom",
+    });
+    const target = await fx.addApplication({ stageId: extra.id });
+    await transition(target.applicationId, {
+      kind: "reject",
+      rejection: { reasonCode: "other", templateId: null, sendEmail: true, emailDelayHours: 24 },
+    });
+    const scope = { workspaceId: fx.workspaceId, jobId: fx.jobId, actorUserId: fx.userId };
+
+    // Nobody is in the stage, yet the candidate is still shown it.
+    await expect(updateStage({ ...scope, stageId: extra.id, patch: { kind: "hired" } })).rejects.toThrow(/holds 1 application/);
+    await expect(archiveStage({ ...scope, stageId: extra.id })).rejects.toThrow(/holds 1 application/);
+    await archiveStage({ ...scope, stageId: extra.id, mergeIntoStageId: fx.stages.screening!.id });
+
+    expect((await portal(target)).stage).toBe(fx.stages.screening!.id);
+  });
+
+  it("does not count a merge of the step it shows as a move the recruiter's figures made", async () => {
+    const extra = await createStage({
+      workspaceId: fx.workspaceId,
+      jobId: fx.jobId,
+      actorUserId: fx.userId,
+      name: "Take-home",
+      kind: "custom",
+    });
+    const target = await fx.addApplication({ stageId: extra.id });
+    await transition(target.applicationId, {
+      kind: "reject",
+      rejection: { reasonCode: "other", templateId: null, sendEmail: true, emailDelayHours: 24 },
+    });
+    const figures = async () => {
+      const window = { from: new Date(0), to: new Date(Date.now() + DAY), timeZone: "UTC", days: null };
+      const scope = { workspaceId: fx.workspaceId, window };
+      const funnel = await getJobFunnel({ ...scope, jobId: fx.jobId });
+      const overall = await getWorkspaceFunnel(scope);
+      const { stageSla } = await getAdvancedHiringAnalytics({
+        ...scope,
+        actor: { scope: { jobAccess: "all", departments: [], regions: [] } },
+      });
+      return {
+        offer: funnel.stages.find((stage) => stage.stageId === fx.stages.offer!.id)!.reached,
+        offerKind: overall.stages.find((stage) => stage.kind === "offer")!.reached,
+        timeInStage: stageSla.filter((row) => row.kind === "offer" || row.kind === "rejected"),
+        history: (await stageHistoryForApplication(fx.workspaceId, target.applicationId)).length,
+      };
+    };
+    const before = await figures();
+
+    await archiveStage({
+      workspaceId: fx.workspaceId,
+      jobId: fx.jobId,
+      actorUserId: fx.userId,
+      stageId: extra.id,
+      mergeIntoStageId: fx.stages.offer!.id,
+    });
+
+    expect(await figures()).toEqual(before);
+    // The candidate still follows the merge.
+    expect((await portal(target)).stage).toBe(fx.stages.offer!.id);
+    // Undone, it really is in the merge target, and counts there from then on.
+    await transition(target.applicationId, { kind: "reactivate", sendEmail: false });
+    expect((await figures()).offer).toBe(before.offer + 1);
   });
 
   it("goes back to the stage it was in, even without an entry for it", async () => {

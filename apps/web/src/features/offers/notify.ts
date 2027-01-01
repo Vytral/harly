@@ -1,11 +1,13 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { and, eq } from "drizzle-orm";
 
 import { db, jobHiringTeam, offers } from "@harly/db";
 
 import type { NotificationCopy } from "@/features/notifications/copy";
-import { createNotification } from "@/server/notify/inbox";
+import { notify } from "@/features/comms/notify";
 
 type Database = typeof db;
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -61,19 +63,31 @@ export async function notifyOfferFollowers(input: {
       createdById: input.offer.createdById,
       excludeUserId: input.actorId,
     }));
-  await createNotification({
-    database: database as Database,
-    workspaceId: input.workspaceId,
-    recipientIds,
-    actorId: input.actorId ?? undefined,
-    type: input.type,
-    title: input.title,
-    body: input.body,
-    href: `/dashboard/candidates/${input.offer.candidateId}`,
-    metadata: { offerId: input.offer.id },
-    copy: input.copy,
-    dedupeKey: input.dedupeKey,
-  });
+  await notify(
+    {
+      workspaceId: input.workspaceId,
+      // The recipients are already without the actor where they should be.
+      actorUserId: null,
+      actorId: input.actorId ?? undefined,
+      surface: "system",
+      event: {
+        kind: "team",
+        type: "documents_offers",
+        candidateId: input.offer.candidateId,
+        jobId: input.offer.jobId,
+        audience: { members: recipientIds },
+      },
+      notificationType: input.type,
+      title: input.title,
+      body: input.body,
+      href: `/dashboard/candidates/${input.offer.candidateId}`,
+      metadata: { offerId: input.offer.id },
+      copy: input.copy,
+      // Without a key each call is its own occurrence.
+      dedupeKey: input.dedupeKey ?? randomUUID(),
+    },
+    database,
+  );
 }
 
 /** Offer row fields most notifications need. */

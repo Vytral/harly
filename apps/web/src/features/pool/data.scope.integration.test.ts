@@ -29,7 +29,8 @@ vi.mock("@/features/workspaces/context", () => ({
   getWorkspaceContextOrNull: vi.fn(async () => null),
 }));
 
-import { getPoolStats, isCandidateInPool, listOpenJobs, listPoolCandidates } from "./data";
+import { getPoolFacets, getPoolStats, isCandidateInPool, listOpenJobs, listPoolCandidates, listPoolPage } from "./data";
+import { parsePoolFilter } from "./url-filters";
 
 describe.skipIf(!runPipelineIntegration)("talent pool: role scope (database)", () => {
   let fx: AuthorizationFixture;
@@ -138,6 +139,33 @@ describe.skipIf(!runPipelineIntegration)("talent pool: role scope (database)", (
     expect((await getPoolStats()).total).toBe(5);
     const ids = (await listOpenJobs()).map((job) => job.id);
     expect(ids).toEqual(expect.arrayContaining([fx.jobB, fx.jobUnassignedEmpty, fx.jobAssignedEmpty]));
+  });
+
+  it("pages, filters and counts inside the caller's scope", async () => {
+    actAs("scoped");
+    const filter = (query = "") => parsePoolFilter(new URLSearchParams(query));
+    const seen: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await listPoolPage(filter(), { cursor, limit: 2 });
+      expect(page.total).toBe(3);
+      seen.push(...page.rows.map((row) => row.candidateId));
+      cursor = page.nextCursor ?? undefined;
+    } while (cursor);
+    expect(new Set(seen)).toEqual(new Set([fx.candidateA, poolOnlyOnScopedJob, fx.candidateAB]));
+    expect(seen).toHaveLength(3);
+    expect((await listPoolPage(filter("q=Zed"))).total).toBe(0);
+    expect((await listPoolPage(filter("source=sourced&source=applied"))).total).toBe(3);
+    expect((await listPoolPage(filter("source=sourced"))).total).toBe(1);
+
+    const { tags } = await getPoolFacets();
+    expect(tags.filter((tag) => tag.startsWith("tag-"))).toEqual([expect.stringContaining("tag-a-")]);
+    expect((await listPoolPage(filter(`tag=${tags[0]}`))).rows.map((row) => row.candidateId)).toEqual([fx.candidateA]);
+    actAs("full");
+    expect((await getPoolFacets()).tags.some((tag) => tag.startsWith("tag-b-"))).toBe(true);
+    actAs("none");
+    await expect(listPoolPage(filter())).rejects.toThrow();
+    await expect(getPoolFacets()).rejects.toThrow();
   });
 
   it("requires candidates:view for pool reads and jobs:view for the open job list", async () => {

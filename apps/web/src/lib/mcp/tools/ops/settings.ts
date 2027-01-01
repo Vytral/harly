@@ -91,7 +91,7 @@ export const settingsTools: McpToolDefinition[] = [
     name: "settings_company_get",
     title: "Company profile and branding",
     description:
-      "Workspace profile as in Settings > Company: name, slug, logo URL, tagline, description, website, brand color, public board style, reporting time zone (IANA; empty = UTC), whether candidate Gravatar pictures are on. Read-only; change with settings_company_update.",
+      "Workspace profile as in Settings > General: name, slug, logo URL, tagline, description, website, brand color, public board style, reporting time zone (IANA; empty = UTC), whether candidate Gravatar pictures are on. Read-only; change with settings_company_update.",
     group: "settings",
     scope: "settings:read",
     permission: "settings:edit",
@@ -172,6 +172,8 @@ export const settingsTools: McpToolDefinition[] = [
         modelId: status.modelId,
         baseUrl: stripUrlCredentials(status.baseUrl),
         hasApiKey: status.hasApiKey,
+        // Set when this deployment cannot reach the stored provider or endpoint.
+        unavailableHere: status.unavailableHere,
         autoScore: status.autoScore,
         duplicateCheck: status.duplicateCheck,
         resumeAnonymization: status.resumeAnonymization,
@@ -210,7 +212,7 @@ export const settingsTools: McpToolDefinition[] = [
   defineMcpTool({
     name: "settings_career_page_get",
     title: "Career page summary",
-    description: "Summary of the public career page configuration: template, hero headline, which sections are enabled (gallery, values, testimonials, FAQ, process, CTA), theme and SEO flags. Editing the career page is done in the web app (Settings > Career page).",
+    description: "Summary of the public career page configuration: template, hero headline, which sections are enabled (gallery, values, testimonials, FAQ, process, CTA), theme and SEO flags. Editing the career page is done in the web app (Careers site editor).",
     group: "settings",
     scope: "settings:read",
     permission: "settings:edit",
@@ -569,7 +571,7 @@ export const settingsTools: McpToolDefinition[] = [
     name: "settings_portal_update",
     title: "Update candidate portal settings",
     description:
-      "Turn the candidate portal on or off and choose what candidates see (application status, hiring team). Only passed fields change. Portal sign-in credentials (Google / GitHub / LinkedIn) cannot be set through MCP.",
+      "Turn the candidate portal on or off and choose what candidates see (application status, hiring team). Only passed fields change. Only one workspace per installation can have the portal on. Portal sign-in credentials (Google / GitHub / LinkedIn) cannot be set through MCP.",
     group: "settings",
     scope: "settings:write",
     permission: "settings:edit",

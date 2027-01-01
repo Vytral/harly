@@ -5,7 +5,6 @@ const mocks = vi.hoisted(() => ({
   getRolePolicy: vi.fn(),
   requirePermission: vi.fn(),
   getWorkspaceAiConfig: vi.fn(),
-  getModel: vi.fn(),
   buildHarlyTools: vi.fn(),
   buildHarlySystemPromptParts: vi.fn(),
   getWorkspaceKnowledge: vi.fn(),
@@ -15,7 +14,8 @@ const mocks = vi.hoisted(() => ({
   toUIMessageStream: vi.fn(() => "ui-stream"),
   createUIMessageStreamResponse: vi.fn(() => new Response("stream")),
   enforceRateLimit: vi.fn(),
-  recordAiUsage: vi.fn(),
+  meteredModel: vi.fn(),
+  aiLimitReached: vi.fn(),
   persistConversation: vi.fn(),
   assertToolRoutingCoversAllTools: vi.fn(),
   resolveActiveToolGroups: vi.fn(),
@@ -38,7 +38,6 @@ vi.mock("@/features/workspaces/permissions-server", () => ({
   requirePermission: mocks.requirePermission,
 }));
 vi.mock("@/lib/ai/config", () => ({ getWorkspaceAiConfig: mocks.getWorkspaceAiConfig }));
-vi.mock("@/lib/ai/registry", () => ({ getModel: mocks.getModel }));
 vi.mock("@/lib/ai/agent", () => ({ buildHarlyTools: mocks.buildHarlyTools }));
 vi.mock("@/lib/ai/agent/system-prompt", () => ({
   buildHarlySystemPromptParts: mocks.buildHarlySystemPromptParts,
@@ -55,7 +54,9 @@ vi.mock("@/server/api/ratelimit", () => ({
 vi.mock("@/lib/ai/assistant-branding", () => ({
   getAssistantBranding: vi.fn(async () => ({ assistantName: "Harly AI" })),
 }));
-vi.mock("@/lib/ai/usage", () => ({ recordAiUsage: mocks.recordAiUsage }));
+vi.mock("@/lib/ai/metered", () => ({ meteredModel: mocks.meteredModel }));
+vi.mock("@/lib/ai/budget", () => ({ aiLimitReached: mocks.aiLimitReached }));
+vi.mock("@/i18n/server", () => ({ getTranslations: async () => (key: string) => key }));
 vi.mock("@/features/ai-chat/data", () => ({ persistConversation: mocks.persistConversation }));
 vi.mock("@/lib/ai/agent/tool-routing", () => ({
   assertToolRoutingCoversAllTools: mocks.assertToolRoutingCoversAllTools,
@@ -102,7 +103,7 @@ describe("POST /api/ai/chat", () => {
       scope: { jobAccess: "all", departments: [], regions: [] },
     });
     mocks.getWorkspaceAiConfig.mockResolvedValue(config);
-    mocks.getModel.mockReturnValue("model");
+    mocks.meteredModel.mockReturnValue("model");
     mocks.buildHarlyTools.mockReturnValue({ lookup: { execute: vi.fn() } });
     mocks.buildHarlySystemPromptParts.mockReturnValue({ core: "system", context: "turn" });
     mocks.getWorkspaceKnowledge.mockResolvedValue(null);
@@ -238,6 +239,14 @@ describe("POST /api/ai/chat", () => {
     );
   });
 
+  it("says the monthly limit is reached before calling the model", async () => {
+    mocks.aiLimitReached.mockResolvedValueOnce(true);
+    const response = await POST(request({ messages: [message] }));
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({ error: "limitReached", reason: "ai_limit" });
+    expect(mocks.streamText).not.toHaveBeenCalled();
+  });
+
   it("validates messages and propagates cancellation, usage, and both rate-limit scopes", async () => {
     const controller = new AbortController();
     const chatRequest = request({ messages: [message] }, controller.signal);
@@ -262,10 +271,13 @@ describe("POST /api/ai/chat", () => {
       maxOutputTokens: 3_072,
       messages: [{ role: "user", content: "Hello" }],
     }));
-    expect(mocks.recordAiUsage).toHaveBeenCalledWith(expect.objectContaining({
-      promptTokens: 13,
-      completionTokens: 21,
-    }));
+    // Usage is recorded per step by the metered model (lib/ai/metered.test.ts).
+    expect(mocks.meteredModel).toHaveBeenCalledWith(config, {
+      surface: "chat",
+      workspaceId: "workspace-1",
+      userId: "user-1",
+      grant: { admitted: false },
+    });
     expect(mocks.toUIMessageStream).toHaveBeenCalledWith(
       expect.objectContaining({
         stream: "ui-source-stream",
@@ -413,7 +425,7 @@ describe("POST /api/ai/chat with candidate anonymization on", () => {
       scope: { jobAccess: "all", departments: [], regions: [] },
     });
     mocks.getWorkspaceAiConfig.mockResolvedValue({ ...config, resumeAnonymization: true });
-    mocks.getModel.mockReturnValue("model");
+    mocks.meteredModel.mockReturnValue("model");
     mocks.buildHarlyTools.mockReturnValue({ lookup: { execute: vi.fn() } });
     mocks.getWorkspaceKnowledge.mockResolvedValue(null);
     mocks.validateUIMessages.mockResolvedValue([message]);
@@ -530,7 +542,7 @@ describe("POST /api/ai/chat in the public demo", () => {
       scope: { jobAccess: "all", departments: [], regions: [] },
     });
     mocks.getWorkspaceAiConfig.mockResolvedValue(config);
-    mocks.getModel.mockReturnValue("model");
+    mocks.meteredModel.mockReturnValue("model");
     mocks.buildHarlyTools.mockReturnValue({
       lookup: { execute: vi.fn() },
       sendCandidateEmail: {},

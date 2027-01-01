@@ -58,7 +58,8 @@ export function PageTitleRow({
 export type DirectoryTab = {
   href: string;
   label: string;
-  count?: number;
+  /** A string for a capped total ("1,000+"). */
+  count?: number | string;
   icon?: ReactNode;
   active: boolean;
 };
@@ -286,7 +287,7 @@ export function FilterChip({
 
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger
+      <SelectTrigger aria-label={`${label}: ${display}`}
         size="sm"
         title={active && !showValue ? display : undefined}
         className={cn(chipBase, "w-auto", active && !showValue && "border-near-ink")}
@@ -351,7 +352,10 @@ export function BulkActionBar({
   if (!mounted) return null;
   const open = count > 0;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
+    <div
+      data-shell-chrome
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(1.5rem+var(--tabbar-offset,0px))] z-40 flex justify-center px-4"
+    >
       <div
         role="toolbar"
         aria-label={t("bulkActions")}

@@ -4,7 +4,7 @@ import { Output } from "ai";
 import { generateText } from "@/lib/ai/generate";
 import { withOutputLanguage } from "@/lib/ai/prompts/guardrails";
 
-import { getModel } from "@/lib/ai/registry";
+import { meteredModel } from "@/lib/ai/metered";
 import { jobDraftSchema, type JobDraft } from "@/lib/ai/schemas";
 import type { AiModelConfig } from "@/lib/ai/providers";
 
@@ -73,7 +73,7 @@ export async function generateJobDraftWithAI(
     : "No company-specific brand context is available. Keep the language neutral and do not invent it.";
 
   const { output } = await generateText({
-    model: getModel(config),
+    model: meteredModel(config, { surface: "job_draft" }),
     instructions: withOutputLanguage(SYSTEM_PROMPT, "the recruiter's input"),
     prompt: `Write a job description for the role below.\n\n## Role\n${facts}\n\n## Company identity and voice\n${companyContext}\n\nReturn a short summary paragraph and 3-5 sections (for example: Responsibilities, Requirements, Nice to have, Benefits), each with 3-6 concise bullet points. Only include Benefits when supported by the company context or role facts.`,
     output: Output.object({

@@ -81,6 +81,7 @@ const baseSelect = {
   first: candidates.firstName,
   last: candidates.lastName,
   gcalEventId: interviews.gcalEventId,
+  outlookEventId: interviews.outlookEventId,
   meetLink: interviews.meetLink,
   teamsMeetingId: interviews.teamsMeetingId,
   zoomMeetingId: interviews.zoomMeetingId,
@@ -123,6 +124,8 @@ async function selectRows(
       order === "asc"
         ? asc(interviews.scheduledAt)
         : desc(interviews.scheduledAt),
+      asc(interviews.createdAt),
+      asc(interviews.id),
     ) as unknown as Promise<Row[]>;
 }
 
@@ -212,6 +215,7 @@ function toItem(
     candidateId: row.candidateId,
     candidateName: `${row.first} ${row.last}`,
     gcalEventId: row.gcalEventId,
+    outlookEventId: row.outlookEventId,
     meetLink: row.meetLink,
     teamsMeetingId: row.teamsMeetingId,
     zoomMeetingId: row.zoomMeetingId,

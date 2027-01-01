@@ -1,5 +1,8 @@
 "use client";
 
+import type { ComponentProps } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ViewerOnly, useViewerTimeZone } from "@/lib/date-hydration";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -73,7 +76,16 @@ function isoDay(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
-export function CalendarBoard({
+/** Days and times are the viewer's: the server cannot lay them out. */
+export function CalendarBoard(props: ComponentProps<typeof Board>) {
+  return (
+    <ViewerOnly fallback={<div aria-busy="true"><Skeleton className="h-[32rem] w-full rounded-[var(--radius-card)]" /></div>}>
+      <Board {...props} />
+    </ViewerOnly>
+  );
+}
+
+function Board({
   focusDate,
   monthParam,
   monthLabel,
@@ -97,6 +109,7 @@ export function CalendarBoard({
   /** The viewer may switch between the two. */
   canSeeEveryone?: boolean;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.interviews.calendarBoard");
   const ilt = useTranslations("labels.interviews");
   const locale = useLocale();
@@ -213,9 +226,9 @@ export function CalendarBoard({
     return filtered.filter((iv) => keys.has(dayKey(new Date(iv.scheduledAt)))).length;
   }, [filtered, view, weekDays, grid]);
   const weekLabel = useMemo(() => {
-    const fmt = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" });
+    const fmt = new Intl.DateTimeFormat(locale, { timeZone: viewerZone, month: "short", day: "numeric" });
     return `${fmt.format(weekDays[0]!)} – ${fmt.format(weekDays[6]!)}`;
-  }, [weekDays, locale]);
+  }, [weekDays, locale, viewerZone]);
 
   const selectedDayInterviews = selectedDay
     ? (byDay.get(selectedDay) ?? [])
@@ -225,12 +238,12 @@ export function CalendarBoard({
   const selectedDayHeading = useMemo(() => {
     if (!selectedDay) return "";
     const [y, m, d] = selectedDay.split("-").map(Number);
-    return new Date(y, m, d).toLocaleDateString(locale, {
+    return new Date(y, m, d).toLocaleDateString(locale, { timeZone: viewerZone,
       weekday: "long",
       month: "long",
       day: "numeric",
     });
-  }, [selectedDay, locale]);
+  }, [selectedDay, locale, viewerZone]);
 
   return (
     <div className="space-y-4">
@@ -358,7 +371,7 @@ export function CalendarBoard({
               .sort(([a], [b]) => (a > b ? 1 : -1))
               .map(([key, dayInterviews]) => {
                 const [y, m, d] = key.split("-").map(Number);
-                const heading = new Date(y, m, d).toLocaleDateString(locale, {
+                const heading = new Date(y, m, d).toLocaleDateString(locale, { timeZone: viewerZone,
                   weekday: "short",
                   month: "short",
                   day: "numeric",
@@ -380,7 +393,7 @@ export function CalendarBoard({
                             <span className="w-14 shrink-0 text-xs font-medium tabular-nums text-soft-ink">
                               {new Date(iv.scheduledAt).toLocaleTimeString(
                                 locale,
-                                {
+                                { timeZone: viewerZone,
                                   hour: "numeric",
                                   minute: "2-digit",
                                 },
@@ -417,7 +430,7 @@ export function CalendarBoard({
           role="grid"
           aria-label={t("weekGridLabel", { week: weekLabel })}
         >
-          <div className="grid grid-cols-7 divide-x divide-hairline">
+          <div role="row" className="grid grid-cols-7 divide-x divide-hairline">
             {weekDays.map((date) => {
               const key = dayKey(date);
               const dayInterviews = byDay.get(key) ?? [];
@@ -425,7 +438,7 @@ export function CalendarBoard({
               return (
                 <div key={key} role="gridcell" className={cn("min-h-64 space-y-1.5 p-2", isToday && "bg-lime-wash")}>
                   <p className="text-[11px] font-medium uppercase tracking-wide text-soft-ink">
-                    {date.toLocaleDateString(locale, { weekday: "short", day: "numeric" })}
+                    {date.toLocaleDateString(locale, { timeZone: viewerZone, weekday: "short", day: "numeric" })}
                   </p>
                   {dayInterviews.map((iv) => {
                     const ModeIcon = MODE_ICON[iv.mode];
@@ -441,7 +454,7 @@ export function CalendarBoard({
                       >
                         <span className="flex items-center gap-1 font-medium tabular-nums">
                           <ModeIcon className="size-3 shrink-0" />
-                          {new Date(iv.scheduledAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}
+                          {new Date(iv.scheduledAt).toLocaleTimeString(locale, { timeZone: viewerZone, hour: "numeric", minute: "2-digit" })}
                         </span>
                         <span className="block truncate font-medium">{iv.candidateName}</span>
                         <span className="block truncate opacity-80">
@@ -484,14 +497,16 @@ export function CalendarBoard({
             role="grid"
             aria-label={t("gridLabel", { month: monthLabel })}
           >
-            {grid.map((date) => {
+            {Array.from({ length: Math.ceil(grid.length / 7) }, (_, week) => (
+              <div key={week} role="row" className="contents">
+                {grid.slice(week * 7, week * 7 + 7).map((date) => {
               const key = dayKey(date);
               const dayInterviews = byDay.get(key) ?? [];
               const isCurrentMonth = date.getMonth() === month - 1;
               const isToday = key === today;
               const visible = dayInterviews.slice(0, MAX_VISIBLE_PER_DAY);
               const overflow = dayInterviews.length - visible.length;
-              const dateLabel = date.toLocaleDateString(locale, {
+              const dateLabel = date.toLocaleDateString(locale, { timeZone: viewerZone,
                 weekday: "long",
                 month: "long",
                 day: "numeric",
@@ -544,7 +559,7 @@ export function CalendarBoard({
                         >
                           <ModeIcon className="size-3 shrink-0" />
                           <span className="truncate">
-                            {new Date(iv.scheduledAt).toLocaleTimeString(locale, {
+                            {new Date(iv.scheduledAt).toLocaleTimeString(locale, { timeZone: viewerZone,
                               hour: "numeric",
                               minute: "2-digit",
                             })}{" "}
@@ -561,7 +576,9 @@ export function CalendarBoard({
                   </div>
                 </button>
               );
-            })}
+                })}
+              </div>
+            ))}
           </div>
         </motion.div> : null}
       </AnimatePresence>
@@ -618,7 +635,7 @@ export function CalendarBoard({
                             <span className="w-16 shrink-0 text-xs font-medium tabular-nums text-soft-ink">
                               {new Date(iv.scheduledAt).toLocaleTimeString(
                                 locale,
-                                {
+                                { timeZone: viewerZone,
                                   hour: "numeric",
                                   minute: "2-digit",
                                 },
@@ -686,7 +703,7 @@ export function CalendarBoard({
                                   ·{" "}
                                   {new Date(iv.scheduledAt).toLocaleDateString(
                                     locale,
-                                    {
+                                    { timeZone: viewerZone,
                                       weekday: "short",
                                       month: "short",
                                       day: "numeric",

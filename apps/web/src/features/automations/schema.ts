@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+import { ACTION_TYPES, TRIGGER_IDS as WORKFLOW_EVENTS } from "./catalog/generated/ids";
+
+export { ACTION_TYPES, WORKFLOW_EVENTS };
+
 /**
  * Zod schemas for the workflow engine — the single source of truth for the
  * shape of a workflow, shared by the builder UI, the REST API, the AI tool, and
@@ -15,38 +19,10 @@ import { z } from "zod";
 // ---------------------------------------------------------------------------
 
 /**
- * The subset of `WebhookEvent` that can start a workflow. Defined as a literal
- * union here (and re-exported from events.ts) so this module stays client-safe
- * and does not import server-only code. The server layer asserts membership at
- * dispatch time.
- *
- * Kept in sync with `WEBHOOK_EVENTS` in server/webhooks/events.ts.
+ * `WORKFLOW_EVENTS` is the subset of `WebhookEvent` that can start a workflow,
+ * one file each under `./catalog/triggers`. The generated list keeps this module
+ * client-safe; the server layer asserts membership at dispatch time.
  */
-export const WORKFLOW_EVENTS = [
-  "application.created",
-  "application.stage_changed",
-  "application.status_changed",
-  "application.hired",
-  "application.rejected",
-  "application.withdrawn",
-  "offer.accepted",
-  "offer.declined",
-  "scorecard.submitted",
-  "candidate.created",
-  "candidate.updated",
-  "interview.scheduled",
-  "interview.rescheduled",
-  "interview.completed",
-  "interview.canceled",
-  "task.completed",
-  "job.published",
-  "document.signature_sent",
-  "document.signature_changed",
-  "document.signature_voided",
-  "evaluation.completed",
-  "webhook.received",
-] as const;
-
 export type WorkflowEvent = (typeof WORKFLOW_EVENTS)[number];
 
 export function isWorkflowEvent(value: string): value is WorkflowEvent {
@@ -114,6 +90,9 @@ export const OPERATORS = [
   "is_empty",
   "match_any",
   "regex",
+  // Relative time, on date fields: the value is a duration such as "3d" or "12h".
+  "before_now_by",
+  "within_last",
 ] as const;
 
 export type Operator = (typeof OPERATORS)[number];
@@ -249,45 +228,11 @@ export type Conditions = z.infer<typeof conditionsSchema>;
 // ---------------------------------------------------------------------------
 
 /**
- * Action type identifiers. The registry (registry.ts) maps each of these to a
- * handler. v2 ships the executable subset; the catalog is append-only. The
- * historical linear runner may still read older definitions, but it is not a
- * creation target for the builder.
+ * `ACTION_TYPES` lists the action type identifiers, one file each under
+ * `./catalog/actions`. The registry maps each executable one to a handler. The
+ * catalogue is append-only: the historical linear runner may still read older
+ * definitions.
  */
-export const ACTION_TYPES = [
-  // Pipeline
-  "move_stage",
-  "set_status",
-  // Candidate
-  "add_note",
-  "add_tag",
-  "remove_tag",
-  "request_documents",
-  "generate_document",
-  "send_document_for_signature",
-  // Communication
-  "send_email",
-  "send_booking_link",
-  "send_slack",
-  "send_telegram",
-  "send_discord",
-  "send_in_app_alert",
-  // Interview / offer / task
-  "schedule_interview",
-  "reschedule_interview",
-  "cancel_interview",
-  "create_offer",
-  "send_offer",
-  "create_task",
-  "erase_candidate_data",
-  // External
-  "http_request",
-  // AI
-  "ai_score",
-  "ai_summarize",
-  "ai_decide",
-] as const;
-
 export type ActionType = (typeof ACTION_TYPES)[number];
 
 export function isActionType(value: string): value is ActionType {

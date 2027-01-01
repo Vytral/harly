@@ -31,6 +31,7 @@ vi.mock("@harly/db", () => {
 vi.mock("@/features/candidates/duplicate-detection", () => ({
   detectCandidateDuplicatesForWorkspace: mocks.detect,
 }));
+vi.mock("@/features/comms/notify", () => ({ notify: vi.fn() }));
 vi.mock("@/lib/ai/config", () => ({ getWorkspaceAiConfig: mocks.getWorkspaceAiConfig }));
 
 import { scheduleAutoDuplicateCheck } from "./auto-duplicates";

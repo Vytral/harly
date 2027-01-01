@@ -9,17 +9,19 @@ import {
   candidates,
   db,
   jobs,
-  notifications,
   user,
 } from "@harly/db";
+import { decideMany } from "@/features/comms/decide";
+import { notify } from "@/features/comms/notify";
 
 import {
   jobsAccessibleToMember,
   loadJobAccessTargets,
 } from "@/features/jobs/member-access";
-import { withNotificationCopy } from "@/features/notifications/copy";
 import { MAX_OWNER_BULK } from "@/features/pipeline/bulk-limits";
 import { logAuditEvent } from "@/lib/audit-log";
+import type { PersistedDomainEvent } from "@/server/events/emit";
+import { persistOwnerChangedEvent, publishRecordEvents } from "@/server/events/record-events";
 
 import { getApplicationForApi } from "./service";
 
@@ -38,6 +40,30 @@ export type AssignOwnerInput = {
   applicationIds: readonly string[];
   /** The new owner, or null to clear it. */
   ownerId: string | null;
+  /** Set when a workflow step makes the change. */
+  automationParentRunId?: string;
+  /**
+   * A rotation step: picks the owner inside the transaction, with the
+   * application locked, in place of `ownerId`. Null changes nothing. It must
+   * only return people who may see the application.
+   */
+  choose?: (
+    tx: Tx,
+    locked: ReadonlyArray<{ id: string; ownerId: string | null }>,
+  ) => Promise<{ ownerId: string } | null>;
+  /** Recorded on the activity entry, so a repeated step can find what it did. */
+  effectKey?: string;
+  /** Nobody is making the change, so a new owner who is also the actor is told. */
+  automated?: boolean;
+  /** Default true. A bulk run sends one notice itself. */
+  notifyOwner?: boolean;
+  /** No per-application chat notice. */
+  quiet?: boolean;
+  /** Writes committed with the change; sees each application and its previous owner. */
+  inTransaction?: (
+    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+    changed: ReadonlyArray<{ id: string; ownerId: string | null }>,
+  ) => Promise<void>;
 };
 
 export type AssignOwnerResult = {
@@ -46,6 +72,8 @@ export type AssignOwnerResult = {
   /** Applications that already had this owner. */
   unchanged: string[];
 };
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export async function assignApplicationOwners(
   input: AssignOwnerInput,
@@ -108,7 +136,16 @@ export async function assignApplicationOwners(
   });
   if (rows.some((row) => !actorJobs.has(row.jobId))) throw notFound();
 
+  let ownerId = input.ownerId;
   let ownerName: string | null = null;
+  const nameOf = async (userId: string, database: typeof db | Tx) => {
+    const [owner] = await database
+      .select({ name: user.name })
+      .from(user)
+      .where(eq(user.id, userId))
+      .limit(1);
+    return owner?.name ?? null;
+  };
   if (input.ownerId) {
     const ownerJobs = await jobsAccessibleToMember({
       workspaceId: input.workspaceId,
@@ -121,22 +158,43 @@ export async function assignApplicationOwners(
         "That person cannot see every selected application, so they cannot own them.",
       );
     }
-    const [owner] = await db
-      .select({ name: user.name })
-      .from(user)
-      .where(eq(user.id, input.ownerId))
-      .limit(1);
-    ownerName = owner?.name ?? null;
+    ownerName = await nameOf(input.ownerId, db);
   }
 
-  const changing = rows.filter((row) => row.ownerId !== input.ownerId);
-  const unchanged = rows.filter((row) => row.ownerId === input.ownerId);
-
-  if (changing.length > 0) {
+  let changing: typeof rows = [];
+  const events: PersistedDomainEvent[] = [];
+  if (input.choose || rows.some((row) => row.ownerId !== input.ownerId)) {
     await db.transaction(async (tx) => {
-      const updated = await tx
+      // Read again under a lock, so two concurrent assignments record each
+      // change once and with the owner it really replaced.
+      const locked = await tx
+        .select({ id: applications.id, ownerId: applications.ownerId })
+        .from(applications)
+        .where(
+          and(
+            eq(applications.workspaceId, input.workspaceId),
+            inArray(applications.id, ids),
+          ),
+        )
+        .orderBy(applications.id)
+        .for("update");
+      if (locked.length !== ids.length) throw notFound();
+      const previous = new Map(locked.map((row) => [row.id, row.ownerId]));
+      if (input.choose) {
+        const chosen = await input.choose(tx, locked);
+        if (!chosen) return;
+        ownerId = chosen.ownerId;
+        ownerName = await nameOf(ownerId, tx);
+      }
+      changing = rows
+        .filter((row) => previous.get(row.id) !== ownerId)
+        .map((row) => ({ ...row, ownerId: previous.get(row.id) ?? null }));
+      if (changing.length === 0) return;
+      await input.inTransaction?.(tx, changing);
+
+      await tx
         .update(applications)
-        .set({ ownerId: input.ownerId, updatedAt: new Date() })
+        .set({ ownerId, updatedAt: new Date() })
         .where(
           and(
             eq(applications.workspaceId, input.workspaceId),
@@ -145,9 +203,19 @@ export async function assignApplicationOwners(
               changing.map((row) => row.id),
             ),
           ),
-        )
-        .returning({ id: applications.id });
-      if (updated.length !== changing.length) throw notFound();
+        );
+      for (const row of changing) {
+        events.push(
+          await persistOwnerChangedEvent(tx, {
+            workspaceId: input.workspaceId,
+            actorId: input.actorUserId,
+            automationParentRunId: input.automationParentRunId,
+            applicationId: row.id,
+            fromOwnerId: row.ownerId,
+            toOwnerId: ownerId,
+          }),
+        );
+      }
 
       await tx.insert(activityEvents).values(
         changing.map((row) => ({
@@ -160,33 +228,50 @@ export async function assignApplicationOwners(
             applicationId: row.id,
             jobId: row.jobId,
             fromOwnerId: row.ownerId,
-            toOwnerId: input.ownerId,
+            toOwnerId: ownerId,
             toOwnerName: ownerName,
+            ...(input.effectKey ? { effectKey: input.effectKey } : {}),
           },
         })),
       );
 
-      // Tell the new owner, never the person assigning to themselves.
-      if (input.ownerId && input.ownerId !== input.actorUserId) {
-        const [only] = changing.length === 1 ? changing : [];
-        const stamp = Date.now();
-        await tx
-          .insert(notifications)
-          .values({
-            workspaceId: input.workspaceId,
-            userId: input.ownerId,
-            actorId: input.actorUserId,
-            type: "application.assigned",
-            title: only
-              ? `You now own ${only.candidateName} ${only.candidateLastName}`
-              : `You now own ${changing.length} candidates`,
-            body: only ? only.jobTitle : null,
-            href: only
-              ? `/dashboard/candidates/${only.candidateId}?application=${only.id}`
-              : "/dashboard/candidates?mine=1",
-            metadata: withNotificationCopy(
-              { applicationIds: changing.map((row) => row.id) },
-              only
+      // Tell the new owner, never the person assigning to themselves, and only
+      // about the applications they may open.
+      const actorUserId = input.automated ? null : input.actorUserId;
+      if (input.notifyOwner !== false && ownerId && ownerId !== actorUserId) {
+        const notice = {
+          workspaceId: input.workspaceId,
+          actorUserId,
+          surface: "system" as const,
+        };
+        const about = (applicationId: string) => ({
+          kind: "team" as const,
+          type: "assignment" as const,
+          applicationId,
+          recipients: [ownerId!],
+        });
+        const decisions = await decideMany(
+          changing.map((row) => ({ ...notice, event: about(row.id) })),
+          tx,
+        );
+        const told = changing.filter((_, index) => decisions[index]!.team.length > 0);
+        const [first] = told;
+        const only = told.length === 1 ? first : undefined;
+        if (first) {
+          await notify(
+            {
+              ...notice,
+              event: about(first.id),
+              notificationType: "application.assigned",
+              title: only
+                ? `You now own ${only.candidateName} ${only.candidateLastName}`
+                : `You now own ${told.length} candidates`,
+              body: only ? only.jobTitle : null,
+              href: only
+                ? `/dashboard/candidates/${only.candidateId}?application=${only.id}`
+                : "/dashboard/candidates?mine=1",
+              metadata: { applicationIds: told.map((row) => row.id) },
+              copy: only
                 ? {
                     key: "applicationAssigned",
                     values: {
@@ -194,17 +279,21 @@ export async function assignApplicationOwners(
                       job: only.jobTitle,
                     },
                   }
-                : {
-                    key: "applicationsAssigned",
-                    values: { count: changing.length },
-                  },
-            ),
-            dedupeKey: `application-owner:${changing[0]!.id}:${input.ownerId}:${stamp}`,
-          })
-          .onConflictDoNothing();
+                : { key: "applicationsAssigned", values: { count: told.length } },
+              dedupeKey: `application-owner:${first.id}:${ownerId}:${Date.now()}`,
+            },
+            tx,
+          );
+        }
       }
     });
+  }
 
+  if (changing.length > 0) {
+    await publishRecordEvents(events, {
+      automationParentRunId: input.automationParentRunId,
+      quiet: input.quiet,
+    });
     await logAuditEvent({
       workspaceId: input.workspaceId,
       actorId: input.actorUserId,
@@ -213,15 +302,16 @@ export async function assignApplicationOwners(
       resourceId: changing.length === 1 ? changing[0]!.id : undefined,
       metadata: {
         count: changing.length,
-        toOwnerId: input.ownerId,
+        toOwnerId: ownerId,
         applicationIds: changing.map((row) => row.id).slice(0, 20),
       },
     });
   }
 
+  const changed = new Set(changing.map((row) => row.id));
   return {
-    changed: changing.map((row) => row.id),
-    unchanged: unchanged.map((row) => row.id),
+    changed: [...changed],
+    unchanged: rows.filter((row) => !changed.has(row.id)).map((row) => row.id),
   };
 }
 

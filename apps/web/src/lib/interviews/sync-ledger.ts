@@ -12,7 +12,8 @@ export type InterviewSyncProvider =
   | "google_calendar"
   | "zoom"
   | "microsoft_teams"
-  | "jitsi";
+  | "jitsi"
+  | "outlook_calendar";
 export type InterviewSyncOperation = "upsert" | "cancel";
 
 /**
@@ -25,6 +26,13 @@ export const MAX_INTERVIEW_SYNC_ATTEMPTS = 10;
 
 /** Owner recorded on a ledger row while an inline (non-cron) call is running. */
 const INLINE_LOCK_OWNER = "inline";
+
+/**
+ * Read by the effects sweep against the time of a move, which the database
+ * stamps: with Harly's own clock a small difference between the two makes a
+ * meeting already replaced look untried, and it is replaced again.
+ */
+const attemptedNow = () => sql`clock_timestamp()`;
 
 type TrackInterviewSyncInput<T> = {
   workspaceId: string;
@@ -63,9 +71,16 @@ export class InterviewProviderReconciliationError extends Error {
   }
 }
 
+/** A provider's answer can quote the guest list: the ledger keeps no address. */
+export function withoutPeople(message: string): string {
+  return message
+    .replace(/[\w.+'-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+/g, "[address]")
+    .replace(/(https?:\/\/[^\s?"']+)\?[^\s"']*/g, "$1")
+    .slice(0, 2000);
+}
+
 function errorMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  return message.slice(0, 2000);
+  return withoutPeople(error instanceof Error ? error.message : String(error));
 }
 
 async function beginInterviewSync(input: {
@@ -87,7 +102,7 @@ async function beginInterviewSync(input: {
         operation: input.operation,
         status: "pending",
         attempts: 1,
-        lastAttemptAt: new Date(),
+        lastAttemptAt: attemptedNow(),
         nextRetryAt: null,
         lastError: null,
         // Inline calls lock the row too, so the retry cron cannot claim a sync
@@ -101,7 +116,7 @@ async function beginInterviewSync(input: {
           operation: input.operation,
           status: "pending",
           attempts: sql`${interviewSyncs.attempts} + 1`,
-          lastAttemptAt: new Date(),
+          lastAttemptAt: attemptedNow(),
           nextRetryAt: null,
           lastError: null,
           lockedAt: new Date(),
@@ -161,7 +176,7 @@ async function markInterviewSync(input: {
         syncedAt:
           status === "failed" || status === "abandoned" ? null : new Date(),
         nextRetryAt,
-        lastError: input.error?.slice(0, 2000) ?? null,
+        lastError: input.error ? withoutPeople(input.error) : null,
         providerResourceId: input.providerResourceId,
         providerUrl: input.providerUrl,
         lockedAt: null,
@@ -249,7 +264,7 @@ export async function abandonInterviewSync(input: {
     .set({
       status: "abandoned",
       nextRetryAt: null,
-      lastError: input.reason.slice(0, 2000),
+      lastError: withoutPeople(input.reason),
       lockedAt: null,
       lockedBy: null,
     })
@@ -278,7 +293,7 @@ export async function abandonProviderSyncs(input: {
     .set({
       status: "abandoned",
       nextRetryAt: null,
-      lastError: input.reason.slice(0, 2000),
+      lastError: withoutPeople(input.reason),
       lockedAt: null,
       lockedBy: null,
     })
@@ -313,7 +328,7 @@ export async function claimInterviewSync(input: {
     .set({
       status: "pending",
       attempts: sql`${interviewSyncs.attempts} + 1`,
-      lastAttemptAt: now,
+      lastAttemptAt: attemptedNow(),
       nextRetryAt: null,
       lastError: null,
       lockedAt: now,

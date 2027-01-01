@@ -13,8 +13,11 @@ import {
 import { isDemoMode } from "@harly/config";
 
 import { getWorkspaceEmailConfig } from "./config";
+import { reportEmailDelivery } from "./health";
 import { resolveSenderFromOverride } from "./sender-identity";
 import { createLogger } from "@/lib/logger";
+import { neutralSenderName } from "@/lib/email/candidate-sender";
+import { formatMailbox } from "@/lib/email/display-name";
 import { sanitizeDeliveryError } from "./delivery-warning";
 
 const log = createLogger("email");
@@ -53,17 +56,35 @@ export type SendEmailOptions = {
  * virtual sender identity , but only once the workspace has configured its
  * own sending domain and that member has an identity provisioned. Otherwise
  * this is a no-op and behaves exactly as before.
+ *
+ * With `automatedCandidateMail` and a workspace that sends such mail as the
+ * team, the workspace address is used under that name, never a person's.
  */
 export async function getWorkspaceEmailSender(
   workspaceId: string,
   actorUserId?: string | null,
+  automated?: { locale?: string },
 ): Promise<EmailSender | null> {
   const config = await getWorkspaceEmailConfig(workspaceId);
-  const resolved = await resolveSenderFromOverride(workspaceId, actorUserId, config);
+  const fromName =
+    automated && config?.from
+      ? await neutralSenderName(workspaceId, automated.locale)
+      : undefined;
+  const resolved =
+    fromName && config?.from
+      ? { ...config, from: formatMailbox(fromName, addressOf(config.from)) }
+      : await resolveSenderFromOverride(workspaceId, actorUserId, config);
   return createEmailSender(resolved);
 }
 
+/** `"Acme <hiring@acme.com>"` or a bare address, to the address. */
+function addressOf(from: string): string {
+  return from.match(/<([^<>\s]+)>/)?.[1] ?? from.trim();
+}
+
 export type SendWorkspaceEmailOptions = {
+  /** See `getWorkspaceEmailSender`. */
+  automatedCandidateMail?: { locale?: string };
   /**
    * Let an unknown delivery outcome (the provider may have accepted the message)
    * propagate as `DeliveryOutcomeUnknownError` instead of collapsing into `false`.
@@ -101,15 +122,22 @@ export async function sendWorkspaceEmail(
     return false;
   }
 
-  const sender = await getWorkspaceEmailSender(workspaceId, actorUserId);
+  const sender = await getWorkspaceEmailSender(
+    workspaceId,
+    actorUserId,
+    sendOptions?.automatedCandidateMail,
+  );
   if (!sender) {
     sendOptions?.onFailure?.({ reason: "no_sender", detail: "No configured workspace email sender." });
     return false;
   }
 
   try {
-    return await sender.send(options);
+    const sent = await sender.send(options);
+    await reportEmailDelivery(workspaceId);
+    return sent;
   } catch (error) {
+    if (!(error instanceof DeliveryOutcomeUnknownError)) await reportEmailDelivery(workspaceId, error);
     if (sendOptions?.rethrowUnknownOutcome && error instanceof DeliveryOutcomeUnknownError) {
       throw error;
     }

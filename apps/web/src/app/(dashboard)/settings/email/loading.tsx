@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SlowLoading } from "@/components/dashboard/SlowLoading";
 
 function StatusCardSkeleton({ titleWidth, descWidth }: { titleWidth: string; descWidth: string }) {
   return (
@@ -39,40 +40,20 @@ function StatusCardSkeleton({ titleWidth, descWidth }: { titleWidth: string; des
 }
 
 /**
- * Mirrors settings/email/page.tsx: the email delivery status card, the reply
- * handling status card, and the delivery log card below them.
+ * Mirrors settings/email/page.tsx: the email delivery status card and
+ * the reply handling status card.
  */
 export default async function EmailSettingsLoading() {
   const t = await getTranslations("pages.settingsEmail.loading");
   return (
-    <div aria-busy="true" className="space-y-6">
-      <span className="sr-only">{t("loading")}</span>
+    <>
+      <SlowLoading />
+      <div aria-busy="true" className="space-y-6">
+        <span className="sr-only">{t("loading")}</span>
 
-      <StatusCardSkeleton titleWidth="w-32" descWidth="w-[30rem]" />
-      <StatusCardSkeleton titleWidth="w-36" descWidth="w-[28rem]" />
-
-      <Card className="flex flex-col gap-4 p-5">
-        <div className="space-y-2">
-          <Skeleton className="h-4 w-28" />
-          <Skeleton className="h-3.5 w-full max-w-xl" />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-8 w-20 rounded-[var(--radius-btn)]" />
-          ))}
-        </div>
-        <div>
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="flex items-center justify-between gap-4 border-t border-hairline py-3">
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <Skeleton className="h-3.5 w-48 max-w-full" />
-                <Skeleton className="h-3 w-32" />
-              </div>
-              <Skeleton className="h-5 w-16 shrink-0 rounded-full" />
-            </div>
-          ))}
-        </div>
-      </Card>
-    </div>
+        <StatusCardSkeleton titleWidth="w-32" descWidth="w-[30rem]" />
+        <StatusCardSkeleton titleWidth="w-36" descWidth="w-[28rem]" />
+      </div>
+    </>
   );
 }

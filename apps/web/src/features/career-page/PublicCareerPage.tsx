@@ -1,4 +1,5 @@
 import type { WorkspaceBoardBranding } from "@/features/workspaces/board";
+import type { JobAlertFormProps } from "@/features/job-alerts/JobAlertForm";
 
 import type { CareerPageConfig } from "./config";
 import type { Job } from "./types";
@@ -17,12 +18,14 @@ export function PublicCareerPage({
   config,
   boardRoot,
   portalEnabled,
+  jobAlerts,
 }: {
   workspace: WorkspaceBoardBranding & { id: string };
   jobs: Job[];
   config: CareerPageConfig;
   boardRoot: string;
   portalEnabled?: boolean;
+  jobAlerts?: JobAlertFormProps | null;
 }) {
   return (
     <CareerPageRender
@@ -31,6 +34,7 @@ export function PublicCareerPage({
       config={config}
       boardRoot={boardRoot}
       portalEnabled={portalEnabled}
+      jobAlerts={jobAlerts}
     />
   );
 }

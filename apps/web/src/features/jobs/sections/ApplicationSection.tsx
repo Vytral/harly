@@ -36,7 +36,7 @@ function VisibilityField({
 
   return (
     <fieldset className="rounded-lg border border-input bg-card px-3.5 pt-2 pb-3">
-      <legend className="px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/80">
+      <legend className="px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
         {label}
       </legend>
       {description ? (

@@ -1,6 +1,6 @@
 import { createCipheriv, randomBytes, randomUUID } from "node:crypto";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, like } from "drizzle-orm";
 import { expect, test, type Page } from "./test-fixtures";
 
 import {
@@ -35,6 +35,19 @@ async function login(page: Page, email: string, password: string) {
 }
 
 test.describe("automations builder", () => {
+  // A published automation acts on every new applicant in the workspace, so it
+  // must not outlive these tests.
+  test.afterAll(async () => {
+    const { db, sql } = createDatabaseClient(E2E_DATABASE_URL);
+    try {
+      await db
+        .delete(workflowDefinitions)
+        .where(and(eq(workflowDefinitions.workspaceId, FIXTURE.workspaceId), like(workflowDefinitions.name, "Approval governance E2E %")));
+    } finally {
+      await sql.end({ timeout: 1 });
+    }
+  });
+
   test("exposes the block library, canvas controls, and simulator", async ({
     page,
   }) => {
@@ -159,7 +172,7 @@ test.describe("automations builder", () => {
       .getByRole("button", { name: "Simulate workflow", exact: true })
       .click();
     await expect(
-      page.getByText(/Simulation finished: succeeded\./i),
+      page.getByText(/It would finish successfully\./i),
     ).toBeVisible({
       timeout: 30_000,
     });
@@ -518,7 +531,7 @@ test.describe("automations builder", () => {
       .getByRole("button", { name: "Simulate workflow", exact: true })
       .click();
     await expect(
-      page.getByText(/Simulation finished: succeeded\./i),
+      page.getByText(/It would finish successfully\./i),
     ).toBeVisible({ timeout: 30_000 });
   });
 

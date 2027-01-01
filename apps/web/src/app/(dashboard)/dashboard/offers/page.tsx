@@ -15,6 +15,8 @@ import { OffersInboxFilters } from "@/features/offers/OffersInboxFilters";
 import { OffersInboxList } from "@/features/offers/OffersInboxList";
 import { requireAnyPagePermission } from "@/features/workspaces/permissions-server";
 import { cn } from "@/lib/utils";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +32,10 @@ type OffersPageProps = {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.nav.offers");
+}
+
 export default async function OffersPage({ searchParams }: OffersPageProps) {
   await requireAnyPagePermission(["offers:manage", "offers:decide", "offers:approve"]);
   const t = await getTranslations("features.offers.inbox");
@@ -37,13 +43,15 @@ export default async function OffersPage({ searchParams }: OffersPageProps) {
   const query = await searchParams;
   const status = parseOfferInboxStatus(query.status);
   const expiringSoon = query.view === "expiring";
+  const toApprove = query.view === "approve";
+  const withRequests = query.view === "requests";
   const jobId = query.job && UUID.test(query.job) ? query.job : undefined;
   const ownerId = query.owner || undefined;
   const page = Number.isFinite(Number(query.page)) ? Number(query.page) : 1;
 
-  const inbox = await listOffersInbox({ status, expiringSoon, jobId, ownerId, page });
+  const inbox = await listOffersInbox({ status, expiringSoon, toApprove, withRequests, jobId, ownerId, page });
 
-  function href(params: { status?: OfferInboxStatus; view?: "expiring"; page?: number }) {
+  function href(params: { status?: OfferInboxStatus; view?: "expiring" | "approve" | "requests"; page?: number }) {
     const next = new URLSearchParams();
     if (params.status) next.set("status", params.status);
     if (params.view) next.set("view", params.view);
@@ -55,7 +63,11 @@ export default async function OffersPage({ searchParams }: OffersPageProps) {
   }
 
   const tabs: { key: string; label: string; count: number; to: Route; active: boolean }[] = [
-    { key: "all", label: tStatus("all"), count: OFFER_INBOX_STATUSES.reduce((sum, key) => sum + inbox.counts[key], 0), to: href({}), active: !status && !expiringSoon },
+    { key: "all", label: tStatus("all"), count: OFFER_INBOX_STATUSES.reduce((sum, key) => sum + inbox.counts[key], 0), to: href({}), active: !status && !expiringSoon && !toApprove && !withRequests },
+    ...(toApprove ? [{ key: "approve", label: tStatus("toApprove"), count: inbox.total, to: href({ view: "approve" as const }), active: true }] : []),
+    ...(withRequests || inbox.requests > 0
+      ? [{ key: "requests", label: tStatus("requests"), count: inbox.requests, to: href({ view: "requests" as const }), active: withRequests }]
+      : []),
     { key: "expiring", label: tStatus("expiring"), count: inbox.counts.expiringSoon, to: href({ view: "expiring" }), active: expiringSoon },
     ...OFFER_INBOX_STATUSES.map((key) => ({
       key,
@@ -66,7 +78,8 @@ export default async function OffersPage({ searchParams }: OffersPageProps) {
     })),
   ];
   const lastPage = Math.max(1, Math.ceil(inbox.total / inbox.pageSize));
-  const filtered = Boolean(status || expiringSoon || jobId || ownerId);
+  const filtered = Boolean(status || expiringSoon || toApprove || withRequests || jobId || ownerId);
+  const view = toApprove ? "approve" : withRequests ? "requests" : expiringSoon ? "expiring" : undefined;
 
   return (
     <div className="space-y-5">
@@ -100,12 +113,12 @@ export default async function OffersPage({ searchParams }: OffersPageProps) {
               <div className="flex gap-2">
                 {inbox.page > 1 ? (
                   <Button asChild variant="outline" size="sm">
-                    <Link href={href({ status, view: expiringSoon ? "expiring" : undefined, page: inbox.page - 1 })}>{t("previous")}</Link>
+                    <Link href={href({ status, view, page: inbox.page - 1 })}>{t("previous")}</Link>
                   </Button>
                 ) : null}
                 {inbox.page < lastPage ? (
                   <Button asChild variant="outline" size="sm">
-                    <Link href={href({ status, view: expiringSoon ? "expiring" : undefined, page: inbox.page + 1 })}>{t("next")}</Link>
+                    <Link href={href({ status, view, page: inbox.page + 1 })}>{t("next")}</Link>
                   </Button>
                 ) : null}
               </div>

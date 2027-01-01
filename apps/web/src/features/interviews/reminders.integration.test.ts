@@ -143,7 +143,7 @@ describe.skipIf(!runPipelineIntegration)("interview reminders and feedback chasi
       const endedAt = row.scheduledAt.getTime() + row.durationMins * 60_000;
       expect(requests[0]!.dueAt.getTime()).toBe(endedAt + 48 * HOUR);
       // Not overdue yet: nobody is nudged.
-      expect(m.enqueue).not.toHaveBeenCalled();
+      expect(m.enqueue.mock.calls.filter(([workspaceId]) => workspaceId === fx.workspaceId)).toEqual([]);
       // Running again creates nothing new for this interview.
       await chaseInterviewFeedback();
       const again = await db

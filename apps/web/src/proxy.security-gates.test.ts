@@ -191,6 +191,16 @@ describe("proxy: setup gates on the security pages", () => {
     expect(response.status).toBe(503);
   });
 
+  it.each(["/dashboard/candidates/import/run-1/results.csv", "/dashboard/review/card?application=a"])(
+    "refuses %s with a code instead of redirecting",
+    async (path) => {
+      setLookups({ require2fa: true });
+      const response = await proxy(request(path));
+      expect(response.status).toBe(403);
+      expect(await response.json()).toMatchObject({ code: "two_factor_required" });
+    },
+  );
+
   it("fails closed (503) when the policy lookup errors", async () => {
     setLookups({});
     state.fail = true;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -38,6 +38,8 @@ import {
 } from "@/components/ui/select";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyValues, useSafeRequest, useSafeToggle, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 const PROVIDER_LABEL: Record<EmailProviderId, string> = {
   resend: "Resend",
@@ -53,7 +55,7 @@ export function EmailSettingsCard({
 }) {
   const t = useTranslations("features.workspaces.emailSettingsCard");
   const router = useRouter();
-  const [togglePending, startToggle] = useTransition();
+  const [togglePending, startToggle] = useSafeToggle();
 
   const isConfigured = Boolean(status.from);
 
@@ -92,7 +94,7 @@ export function EmailSettingsCard({
   return (
     <div className="space-y-5">
       {!status.encryptionReady ? <EncryptionWarning /> : null}
-      <Card className="gap-0 overflow-hidden p-0">
+      <Card id="email-delivery" className="gap-0 overflow-hidden p-0">
         <div className="p-6">
           <SectionHeader
             icon={MailIcon}
@@ -185,8 +187,12 @@ export function EmailSettingsForm({ status }: {
   const [enabled, setEnabled] = useState(
     status.enabled || (!status.from && !status.hasSecret),
   );
-  const [testing, startTest] = useTransition();
-  const [saving, startSave] = useTransition();
+  const [testing, startTest] = useSafeRequest();
+  const [saving, startSave, saveFailure] = useSafeTransition();
+
+  const markSaved = useDirtyValues([
+    provider, from, apiKey, smtpHost, smtpPort, smtpSecure, smtpUser, enabled,
+  ]);
 
   function fieldsForAction() {
     return {
@@ -223,6 +229,7 @@ export function EmailSettingsForm({ status }: {
         toast.error(result.error ?? t("couldNotSave"));
         return;
       }
+      markSaved();
       toast.success(t("saved"));
       router.refresh();
     });
@@ -238,7 +245,6 @@ export function EmailSettingsForm({ status }: {
     <DrawerLayout
       title={t("title")}
       description={t("description")}
-      surface="page"
       footer={
         <Button onClick={save} disabled={saving || !from.trim()}>
           {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
@@ -253,7 +259,7 @@ export function EmailSettingsForm({ status }: {
             value={provider}
             onValueChange={(value) => setProvider(value as EmailProviderId)}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger aria-label={t("provider")} className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -360,6 +366,8 @@ export function EmailSettingsForm({ status }: {
           description={<>{t("enableDescription")}</>}
           control={<Switch id="emailsettingscard-switch-2" checked={enabled} onCheckedChange={setEnabled} />}
         />
+
+        <SaveError failure={saveFailure} />
 
         <Button
           type="button"

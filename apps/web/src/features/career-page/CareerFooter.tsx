@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 
 import { CookiePreferencesButton } from "@/components/CookiePreferencesButton";
+import { JobAlertSlot } from "@/features/job-alerts/slot";
 
 import { SocialIcon, socialLabel } from "./social-icons";
 import type { CareerPageConfig } from "./config";
@@ -27,7 +28,8 @@ export function CareerFooter({
   const tSocial = useTranslations("labels.careerPage.social");
   const socials = config.footer.socials.filter((s) => s.url.trim());
   const legalLinks = config.footer.legalLinks ?? [];
-  const year = new Date().getFullYear();
+  // UTC: the server and every reader agree on it, also on New Year's Eve.
+  const year = new Date().getUTCFullYear();
   // Top tier: the Harly credit and the socials. Without either it is skipped,
   // and the bottom tier drops its divider (the page footer already has one).
   const showTopTier = !hideHarlyBranding || socials.length > 0;
@@ -41,6 +43,7 @@ export function CareerFooter({
 
   return (
     <div className={`mx-auto ${maxWidth} px-6`}>
+      <JobAlertSlot legalBasePath={legalBasePath} />
       {/* Top tier: brand + socials. Without the Harly credit the socials sit
           on the right; with neither, the tier is not rendered. */}
       {showTopTier ? (

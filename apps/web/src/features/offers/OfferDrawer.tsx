@@ -1,8 +1,10 @@
 "use client";
 
+import { DecisionNoteField, useRecordDecisionNote } from "@/features/evaluations/compare/DecisionNote";
+import { SidePanel, SidePanelClose } from "@/components/ui/side-panel";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Search } from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
 
@@ -19,7 +21,6 @@ import {
   startOfWorkDay,
 } from "@/features/offers/dates";
 import type { CandidateOfferItem } from "@/features/offers/shared";
-import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,7 +31,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 
 const CURRENCIES = ["USD", "EUR", "GBP", "CLP", "MXN", "ARS", "BRL", "CAD", "AUD", "JPY"];
@@ -56,6 +56,7 @@ export function OfferDrawer({
   /** Who the offer is for; accepted for callers that pass it. */
   subject?: { name: string; avatarUrl?: string | null; stageName?: string | null };
 }) {
+  const locale = useLocale();
   const t = useTranslations("features.offers.offerDrawer");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -73,12 +74,17 @@ export function OfferDrawer({
   const [documentQuery, setDocumentQuery] = useState("");
   const [defaults, setDefaults] = useState<OfferFormDefaults | null>(null);
   const [letterTemplateId, setLetterTemplateId] = useState(DEFAULT_TEMPLATE);
+  const [rationale, setRationale] = useState("");
+  const recordDecisionNote = useRecordDecisionNote();
   const [supersedesId, setSupersedesId] = useState(NO_PREVIOUS);
   const timeZone = defaults?.timeZone ?? "UTC";
 
   // Hydrate fields when switching into edit mode (or reset for create). Done as
   // a render-time sync keyed on the drawer target , the React-recommended
   // "adjust state when a prop changes" pattern, no effect/cascading render.
+  // Set by typing or choosing, not by the defaults that load after opening.
+  const [touched, setTouched] = useState(false);
+  const dirty = open && touched;
   const syncKey = open ? (offer?.id ?? `__new__:${reissueFrom?.id ?? ""}:${applicationId}`) : "__closed__";
   const [syncedKey, setSyncedKey] = useState<string | null>(null);
   if (syncKey !== syncedKey) {
@@ -86,6 +92,8 @@ export function OfferDrawer({
       open && !offer && !reissueFrom && syncedKey?.startsWith("__new__:") === true;
     setSyncedKey(syncKey);
     setDefaults(null);
+    setTouched(false);
+    setRationale("");
     if (open) {
       if (!switchingApplication) {
         const source = offer ?? reissueFrom ?? null;
@@ -177,6 +185,7 @@ export function OfferDrawer({
         toast.error(result.error ?? t("saveFailed"));
         return;
       }
+      if (!offer) recordDecisionNote({ applicationId, outcome: "hire", rationale });
       toast.success(offer ? t("updated") : t("drafted"));
       onOpenChange(false);
       router.refresh();
@@ -188,24 +197,30 @@ export function OfferDrawer({
   );
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} mobilePresentation="bottom-on-mobile">
-      <DrawerLayout
+    <SidePanel
+      open={open}
+      onOpenChange={onOpenChange}
+      dirty={dirty}
+      busy={isPending}
         title={offer ? t("editTitle") : t("newTitle")}
         description={offer ? t("editDescription") : t("newDescription")}
         footer={
           <>
-            <SheetClose asChild>
+            <SidePanelClose>
               <Button variant="outline" disabled={isPending}>
                 {t("cancel")}
               </Button>
-            </SheetClose>
+            </SidePanelClose>
             <Button onClick={submit} disabled={isPending}>
               {isPending ? t("saving") : offer ? t("saveChanges") : t("createDraft")}
             </Button>
           </>
         }
-      >
-        <div className="space-y-5">
+    >
+        <div className="space-y-5" onChange={() => setTouched(true)} onClick={(event) => {
+          // Selects and toggles change without a change event.
+          if ((event.target as HTMLElement).closest("[role=option],[role=checkbox],[role=switch]")) setTouched(true);
+        }}>
           {!offer && applications.length > 1 ? (
             <div className="space-y-2">
               <Label>{t("application")}</Label>
@@ -216,7 +231,7 @@ export function OfferDrawer({
                   setSupersedesId(NO_PREVIOUS);
                 }}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label={t("application")} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -274,7 +289,7 @@ export function OfferDrawer({
             <div className="space-y-2">
               <Label>{t("currency")}</Label>
               <Select value={currency} onValueChange={setCurrency}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label={t("currency")} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -292,7 +307,7 @@ export function OfferDrawer({
                 value={period}
                 onValueChange={(v) => setPeriod(v as "annual" | "monthly")}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label={t("period")} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -308,7 +323,7 @@ export function OfferDrawer({
               {t("salaryRangeHint", {
                 range: [defaults.salaryRange.min, defaults.salaryRange.max]
                   .filter((value) => value !== null)
-                  .map((value) => new Intl.NumberFormat().format(value as number))
+                  .map((value) => new Intl.NumberFormat(locale).format(value as number))
                   .join(" – "),
               })}
             </p>
@@ -353,7 +368,7 @@ export function OfferDrawer({
             <div className="space-y-2">
               <Label>{t("letterTemplate")}</Label>
               <Select value={letterTemplateId} onValueChange={setLetterTemplateId}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label={t("letterTemplate")} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -373,7 +388,7 @@ export function OfferDrawer({
             <div className="space-y-2">
               <Label>{t("supersedes")}</Label>
               <Select value={supersedesId} onValueChange={setSupersedesId}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label={t("supersedes")} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -388,6 +403,10 @@ export function OfferDrawer({
             </div>
           ) : null}
 
+          {!offer && defaults?.canRecordDecision ? (
+            <DecisionNoteField value={rationale} onChange={setRationale} disabled={isPending} />
+          ) : null}
+
           <div className="space-y-2">
             <Label htmlFor="offer-notes">{t("notes")}</Label>
             <Textarea
@@ -399,7 +418,6 @@ export function OfferDrawer({
             />
           </div>
         </div>
-      </DrawerLayout>
-    </Sheet>
+      </SidePanel>
   );
 }

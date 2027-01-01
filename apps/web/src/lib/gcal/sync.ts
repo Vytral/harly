@@ -51,6 +51,7 @@ export async function syncInterviewToGCal(opts: {
   location?: string;
   mode?: string;
   timeZone?: string;
+  onResult?: (outcome: GCalOutcome) => void;
 }): Promise<GCalSyncResult> {
   try {
     const startedAt = new Date();
@@ -102,11 +103,25 @@ export async function syncInterviewToGCal(opts: {
     };
   } catch (err) {
     log.error({ err: safeErrorFields(err) }, "[gcal-sync] Failed to create event");
-    if (await recordGCalCallFailure(opts.workspaceId, err)) {
+    const reconnect = await recordGCalCallFailure(opts.workspaceId, err);
+    opts.onResult?.({ ok: false, reason: failureOf(err, reconnect) });
+    if (reconnect) {
       return { ok: false, reason: "invalid_grant" };
     }
     return { ok: false, reason: "failed" };
   }
+}
+
+export type GCalFailure = "not_connected" | "needs_reconnect" | "transient" | "rejected";
+
+/** How an update or cancel went, for the caller that needs more than a boolean. */
+type GCalOutcome = { ok: true; meetLink?: string } | { ok: false; reason: GCalFailure };
+
+/** A request Google will not accept however often it is sent. */
+function failureOf(error: unknown, reconnect: boolean): GCalFailure {
+  if (reconnect) return "needs_reconnect";
+  const message = error instanceof Error ? error.message : String(error);
+  return /Google Calendar API (400|404|410|422)\b/.test(message) ? "rejected" : "transient";
 }
 
 /**
@@ -116,11 +131,15 @@ export async function cancelInterviewGCalEvent(opts: {
   workspaceId: string;
   interviewId: string;
   gcalEventId: string;
+  onResult?: (outcome: GCalOutcome) => void;
 }): Promise<boolean> {
   try {
     const startedAt = new Date();
     const config = await getWorkspaceGCalConfig(opts.workspaceId);
-    if (!config) return false;
+    if (!config) {
+      opts.onResult?.({ ok: false, reason: "not_connected" });
+      return false;
+    }
 
     await deleteEvent(config.oauth2Client, config.calendarId, opts.gcalEventId);
 
@@ -137,7 +156,8 @@ export async function cancelInterviewGCalEvent(opts: {
     return true;
   } catch (err) {
     log.error({ err: safeErrorFields(err) }, "[gcal-sync] Failed to cancel event");
-    await recordGCalCallFailure(opts.workspaceId, err);
+    const reconnect = await recordGCalCallFailure(opts.workspaceId, err);
+    opts.onResult?.({ ok: false, reason: failureOf(err, reconnect) });
     return false;
   }
 }
@@ -161,11 +181,15 @@ export async function updateInterviewGCalEvent(opts: {
   timeZone?: string;
   /** Attach a Google Meet link to an event that has none (phone to video). */
   conferenceData?: boolean;
+  onResult?: (outcome: GCalOutcome) => void;
 }): Promise<boolean> {
   try {
     const startedAt = new Date();
     const config = await getWorkspaceGCalConfig(opts.workspaceId);
-    if (!config) return false;
+    if (!config) {
+      opts.onResult?.({ ok: false, reason: "not_connected" });
+      return false;
+    }
 
     const event = await updateEvent(
       config.oauth2Client,
@@ -195,10 +219,14 @@ export async function updateInterviewGCalEvent(opts: {
         );
     }
     await recordIntegrationSuccess(opts.workspaceId, "gcal", { startedAt });
+    opts.onResult?.({ ok: true, meetLink: event.hangoutLink });
     return true;
   } catch (err) {
     log.error({ err: safeErrorFields(err) }, "[gcal-sync] Failed to update event");
-    await recordGCalCallFailure(opts.workspaceId, err);
+    // One event that is gone says nothing about the connection.
+    const gone = /Google Calendar API (404|410)\b/.test(err instanceof Error ? err.message : "");
+    const reconnect = gone ? false : await recordGCalCallFailure(opts.workspaceId, err);
+    opts.onResult?.({ ok: false, reason: failureOf(err, reconnect) });
     return false;
   }
 }

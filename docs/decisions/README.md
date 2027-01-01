@@ -9,5 +9,6 @@
 | [ADR-006](ADR-006-automations-v2-durable-graph.md) | Automations v2: PostgreSQL durable graph runtime |
 | [ADR-007](ADR-007-mcp-server-architecture.md) | MCP server architecture |
 | [ADR-008](ADR-008-hiring-email-policy.md) | Who gets an email when an application moves (proposed) |
+| [ADR-009](ADR-009-interview-accommodation-requests.md) | Requests for interview accommodations (proposed) |
 
 ADR-001 was never written; numbering starts at ADR-002.

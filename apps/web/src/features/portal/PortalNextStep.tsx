@@ -5,13 +5,23 @@ import { CalendarDays, FileSignature, Upload, Coffee } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { CandidateExpectation } from "./expectations-data";
+import { PortalExpectation } from "./PortalExpectation";
 import { PortalInterviewItem } from "./PortalInterviewItem";
 import type { PortalTask } from "./tasks";
 
-export type PortalNextStepData = PortalTask | { kind: "waiting"; headline: string; body: string };
+export type PortalNextStepData =
+  | PortalTask
+  | {
+      kind: "waiting";
+      headline: string;
+      body: string;
+      expectation?: (CandidateExpectation & { now: Date }) | null;
+    };
 
 function taskTitle(t: ReturnType<typeof useTranslations<"portal.nextStep">>, task: PortalTask): string {
   if (task.kind === "interview") return task.interview.title;
+  if (task.kind === "booking") return t("bookingTitle");
   if (task.kind === "documents") {
     return t(task.action === "sign" ? "signDocumentsTitle" : "documentsTitle", { count: task.count });
   }
@@ -19,8 +29,13 @@ function taskTitle(t: ReturnType<typeof useTranslations<"portal.nextStep">>, tas
   return t(task.requiresSignature ? "reviewAndSign" : "reviewOfferTitle", { title: task.offerTitle });
 }
 
+const TASK_ANCHOR: Partial<Record<PortalTask["kind"], string>> = {
+  documents: "#documents",
+  booking: "#interview-times",
+};
+
 function taskHref(task: PortalTask): Route {
-  return `/portal/applications/${task.applicationId}${task.kind === "documents" ? "#documents" : ""}` as Route;
+  return `/portal/applications/${task.applicationId}${TASK_ANCHOR[task.kind] ?? ""}` as Route;
 }
 
 /**
@@ -44,7 +59,8 @@ export function PortalNextStep({ step, orgName }: { step: PortalNextStepData; or
             {step.jobTitle}
           </Link>
         </div>
-        <PortalInterviewItem interview={step.interview} orgName={orgName} />
+        {/* Keyed: an open panel or a notice belongs to one interview. */}
+        <PortalInterviewItem key={step.interview.id} interview={step.interview} orgName={orgName} />
       </section>
     );
   }
@@ -68,7 +84,16 @@ export function PortalNextStep({ step, orgName }: { step: PortalNextStepData; or
             cta: t(step.action === "sign" ? "signDocuments" : "uploadDocuments"),
             href: taskHref(step),
           }
-        : null;
+        : step.kind === "booking"
+          ? {
+              icon: CalendarDays,
+              eyebrow: t("actionNeeded"),
+              title: taskTitle(t, step),
+              body: t("bookingBody", { orgName, jobTitle: step.jobTitle, interview: step.interviewTitle }),
+              cta: t("chooseTime"),
+              href: taskHref(step),
+            }
+          : null;
 
   if (!action) {
     if (step.kind !== "waiting") return null;
@@ -80,6 +105,9 @@ export function PortalNextStep({ step, orgName }: { step: PortalNextStepData; or
         <div className="min-w-0">
           <p className="text-[15px] font-semibold text-near-ink">{step.headline}</p>
           <p className="mt-1 text-[13.5px] leading-5 text-soft-ink">{step.body}</p>
+          {step.expectation ? (
+            <PortalExpectation {...step.expectation} company={orgName} className="mt-4" />
+          ) : null}
         </div>
       </section>
     );
@@ -109,7 +137,19 @@ export function PortalNextStep({ step, orgName }: { step: PortalNextStepData; or
   );
 }
 
-const TASK_ICON = { offer: FileSignature, upload: Upload, sign: FileSignature, interview: CalendarDays };
+const TASK_ICON = {
+  offer: FileSignature,
+  upload: Upload,
+  sign: FileSignature,
+  booking: CalendarDays,
+  interview: CalendarDays,
+};
+
+function taskKey(task: PortalTask): string {
+  if (task.kind === "interview") return task.interview.id;
+  if (task.kind === "booking") return task.invitationId;
+  return task.kind === "documents" ? task.action : task.kind;
+}
 
 /** Whatever else is waiting on the candidate, in the same order. */
 export function PortalMoreTasks({ tasks, timeZone }: { tasks: PortalTask[]; timeZone?: string }) {
@@ -125,7 +165,7 @@ export function PortalMoreTasks({ tasks, timeZone }: { tasks: PortalTask[]; time
         {tasks.map((task) => {
           const Icon = TASK_ICON[task.kind === "documents" ? task.action : task.kind];
           return (
-            <li key={`${task.applicationId}:${task.kind === "interview" ? task.interview.id : task.kind === "documents" ? task.action : task.kind}`}>
+            <li key={`${task.applicationId}:${taskKey(task)}`}>
               <Link
                 href={taskHref(task)}
                 className="flex items-center gap-3 rounded-2xl px-4 py-3 transition-colors hover:bg-card-inset focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"

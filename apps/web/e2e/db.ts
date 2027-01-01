@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 
 import {
@@ -8,15 +10,16 @@ import {
   documents,
   interviews,
   jobs,
+  jobStages,
   offers,
   scorecards,
   signatureEnvelopes,
   signatureRecipients,
 } from "@harly/db";
 
-import { E2E_DATABASE_URL, FIXTURE } from "./constants";
+import { E2E_DATABASE_URL, FIXTURE, STAGE_KINDS, STAGE_NAMES } from "./constants";
 
-export async function readHiringState(email = FIXTURE.candidateEmail) {
+export async function readHiringState(jobId: string, email: string = FIXTURE.candidateEmail) {
   const { db, sql } = createDatabaseClient(E2E_DATABASE_URL);
 
   try {
@@ -52,7 +55,7 @@ export async function readHiringState(email = FIXTURE.candidateEmail) {
         and(
           eq(applications.workspaceId, FIXTURE.workspaceId),
           eq(applications.candidateId, candidate.id),
-          eq(applications.jobId, FIXTURE.jobId),
+          eq(applications.jobId, jobId),
         ),
       )
       .orderBy(desc(applications.appliedAt))
@@ -216,6 +219,46 @@ export async function setFixtureApplicationConfig(
     return previous;
   } finally {
     await sql.end();
+  }
+}
+
+/**
+ * A copy of the fixture job with its own stages, for a spec that hires: filling
+ * the only opening closes the job, and the shared one has to stay open for the
+ * others (the public apply endpoints, the portal and invitations need it).
+ */
+export async function createOwnJob(prefix: string) {
+  const { db, sql } = createDatabaseClient(E2E_DATABASE_URL);
+  const jobId = randomUUID();
+  const jobSlug = `${prefix}-${jobId.slice(0, 8)}`;
+  const stageIds = STAGE_NAMES.map(() => randomUUID());
+  try {
+    const [shared] = await db.select().from(jobs).where(eq(jobs.id, FIXTURE.jobId));
+    await db.insert(jobs).values({ ...shared!, id: jobId, slug: jobSlug });
+    await db.insert(jobStages).values(
+      stageIds.map((id, order) => ({
+        id,
+        workspaceId: FIXTURE.workspaceId,
+        jobId,
+        name: STAGE_NAMES[order]!,
+        kind: STAGE_KINDS[order]!,
+        order,
+        color: "#c8f560",
+      })),
+    );
+    return { jobId, jobSlug, stageIds };
+  } finally {
+    await sql.end({ timeout: 1 });
+  }
+}
+
+/** Filling the opening already closes it; this covers a run that failed earlier. */
+export async function closeJob(jobId: string) {
+  const { db, sql } = createDatabaseClient(E2E_DATABASE_URL);
+  try {
+    await db.update(jobs).set({ status: "closed" }).where(eq(jobs.id, jobId));
+  } finally {
+    await sql.end({ timeout: 1 });
   }
 }
 

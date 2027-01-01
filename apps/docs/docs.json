@@ -35,10 +35,13 @@
         "pages": [
           "product/overview",
           "product/jobs",
+          "product/scoring-criteria",
           "product/candidates-and-pipeline",
           "product/interviews-and-scheduling",
+          "product/scheduling-data",
           "product/offers-and-signatures",
           "product/inbox-and-email",
+          "product/team-email",
           "product/tasks-and-scorecards",
           "product/documents",
           "product/career-page",
@@ -73,9 +76,11 @@
           "integrations/lever",
           "integrations/email",
           "integrations/google-calendar",
+          "integrations/calendar-feeds",
           "integrations/microsoft",
           "integrations/video",
           "integrations/notifications",
+          "integrations/n8n",
           "integrations/signatures",
           "integrations/storage"
         ]
@@ -98,6 +103,7 @@
           "developers/api-reference",
           "developers/mcp",
           "developers/webhooks",
+          "developers/webhook-events",
           "developers/realtime",
           "developers/automations"
         ]

@@ -6,7 +6,8 @@ import { z } from "zod";
 import { getTranslations } from "@/i18n/server";
 
 import { db } from "@harly/db";
-import { activityEvents, notifications, tasks } from "@harly/db";
+import { notify } from "@/features/comms/notify";
+import { activityEvents, tasks } from "@harly/db";
 import type { Permission } from "@/features/workspaces/permissions";
 import {
   getRolePolicy,
@@ -19,6 +20,7 @@ import {
 import { taskScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
 import { createLogger } from "@/lib/logger";
 import { logAuditEvent } from "@/lib/audit-log";
+import { assertFollowUpOwner, FollowUpError } from "./follow-up";
 import { assertTaskReferences, serializeTask, TaskMessageError } from "./service";
 import { emitRealtimeInvalidation } from "@/server/events/emit";
 import {
@@ -28,7 +30,7 @@ import {
 } from "@/server/events/emit";
 import { REALTIME_EVENTS } from "@/server/events/registry";
 import { emitWebhookEvent, webhookOptionsAfterPersist } from "@/server/webhooks/emit";
-import { withNotificationCopy } from "@/features/notifications/copy";
+import { keepAlive } from "@harly/db/background";
 
 const log = createLogger("tasks");
 
@@ -204,19 +206,28 @@ export async function createTask(input: CreateTaskInput): Promise<{
       });
 
       if (data.ownerId !== user.id) {
-        await tx.insert(notifications).values({
-          workspaceId: workspace.id,
-          userId: data.ownerId,
-          actorId: user.id,
-          type: "task.assigned",
-          title: `New task: ${data.title}`,
-          body: `${user.name} assigned you a task.`,
-          href: "/dashboard/tasks",
-          metadata: withNotificationCopy(undefined, {
-            key: "taskAssigned",
-            values: { title: data.title, actor: user.name },
-          }),
-        });
+        await notify(
+          {
+            workspaceId: workspace.id,
+            actorUserId: user.id,
+            surface: "dashboard",
+            event: {
+              kind: "team",
+              type: "assignment",
+              candidateId: data.candidateId ?? undefined,
+              applicationId: data.applicationId ?? undefined,
+              recipients: [data.ownerId],
+              ownRecord: true,
+            },
+            notificationType: "task.assigned",
+            title: `New task: ${data.title}`,
+            body: `${user.name} assigned you a task.`,
+            href: "/dashboard/tasks",
+            copy: { key: "taskAssigned", values: { title: data.title, actor: user.name } },
+            dedupeKey: `task-assigned:${created.id}`,
+          },
+          tx,
+        );
       }
 
       domainEvent = await persistDomainEvent(tx, {
@@ -225,7 +236,18 @@ export async function createTask(input: CreateTaskInput): Promise<{
         actorId: user.id,
         aggregateType: "task",
         aggregateId: created.id,
-        payload: { task: { id: created.id, status: data.status } },
+        // The links let automations filter by job and act on the candidate.
+        payload: {
+          task: {
+            id: created.id,
+            status: data.status,
+            ownerId: data.ownerId,
+            candidateId: data.candidateId ?? null,
+            applicationId: data.applicationId ?? null,
+            jobId: data.jobId ?? null,
+            interviewId: data.interviewId ?? null,
+          },
+        },
       });
 
       return created;
@@ -245,11 +267,11 @@ export async function createTask(input: CreateTaskInput): Promise<{
 
     revalidatePath("/dashboard/tasks");
     revalidatePath("/dashboard");
-    void emitRealtimeInvalidation({
+    keepAlive(emitRealtimeInvalidation({
       eventName: REALTIME_EVENTS.DASHBOARD_INVALIDATE,
       workspaceId: workspace.id,
       payload: { area: "tasks", taskId: task.id },
-    }).catch(() => undefined);
+    }).catch(() => undefined), "emitRealtimeInvalidation");
     return {
       success: true,
       taskId: task.id,
@@ -310,6 +332,7 @@ export async function updateTask(
         applicationId: tasks.applicationId,
         jobId: tasks.jobId,
         interviewId: tasks.interviewId,
+        kind: tasks.kind,
       })
       .from(tasks)
       .where(
@@ -350,6 +373,9 @@ export async function updateTask(
       ownerId,
       links,
     });
+    if (existing.kind === "follow_up" && ownerId !== existing.ownerId && links.applicationId) {
+      await assertFollowUpOwner(workspace.id, links.applicationId, ownerId);
+    }
 
     const set: Record<string, unknown> = {};
     if (fields.title !== undefined) set.title = fields.title;
@@ -406,19 +432,28 @@ export async function updateTask(
       });
 
       if (fields.ownerId && fields.ownerId !== user.id) {
-        await tx.insert(notifications).values({
-          workspaceId: workspace.id,
-          userId: fields.ownerId,
-          actorId: user.id,
-          type: "task.assigned",
-          title: "Task reassigned to you",
-          body: `${user.name} assigned you a task.`,
-          href: "/dashboard/tasks",
-          metadata: withNotificationCopy(undefined, {
-            key: "taskReassigned",
-            values: { actor: user.name },
-          }),
-        });
+        await notify(
+          {
+            workspaceId: workspace.id,
+            actorUserId: user.id,
+            surface: "dashboard",
+            event: {
+              kind: "team",
+              type: "assignment",
+              candidateId: task.candidateId ?? undefined,
+              applicationId: task.applicationId ?? undefined,
+              recipients: [fields.ownerId],
+              ownRecord: true,
+            },
+            notificationType: "task.assigned",
+            title: "Task reassigned to you",
+            body: `${user.name} assigned you a task.`,
+            href: "/dashboard/tasks",
+            copy: { key: "taskReassigned", values: { actor: user.name } },
+            dedupeKey: `task-assigned:${task.id}:${task.updatedAt.getTime()}`,
+          },
+          tx,
+        );
       }
 
       domainEvent = await persistDomainEvent(tx, {
@@ -455,14 +490,18 @@ export async function updateTask(
 
     revalidatePath("/dashboard/tasks");
     revalidatePath("/dashboard");
-    void emitRealtimeInvalidation({
+    keepAlive(emitRealtimeInvalidation({
       eventName: REALTIME_EVENTS.DASHBOARD_INVALIDATE,
       workspaceId: workspace.id,
       payload: { area: "tasks", taskId: updated.id },
-    }).catch(() => undefined);
+    }).catch(() => undefined), "emitRealtimeInvalidation");
     return { success: true };
   } catch (error) {
     log.error(error, "updateTask failed");
+    if (error instanceof FollowUpError) {
+      const tFollowUp = await getTranslations("features.followUps.errors");
+      return { success: false, error: tFollowUp(error.key) };
+    }
     return {
       success: false,
       error:
@@ -552,11 +591,11 @@ export async function completeMyOpenTasks(): Promise<{
     revalidatePath("/dashboard/tasks");
     revalidatePath("/dashboard");
     if (updated.length > 0) {
-      void emitRealtimeInvalidation({
+      keepAlive(emitRealtimeInvalidation({
         eventName: REALTIME_EVENTS.DASHBOARD_INVALIDATE,
         workspaceId: workspace.id,
         payload: { area: "tasks", count: updated.length },
-      }).catch(() => undefined);
+      }).catch(() => undefined), "emitRealtimeInvalidation");
     }
     return { success: true, updatedCount: updated.length };
   } catch (error) {
@@ -591,7 +630,7 @@ export async function deleteTask(
               : undefined,
           ),
         )
-        .returning({ id: tasks.id });
+        .returning({ id: tasks.id, jobId: tasks.jobId, applicationId: tasks.applicationId, candidateId: tasks.candidateId });
 
       if (rows[0]) {
         await tx.insert(activityEvents).values({
@@ -608,7 +647,8 @@ export async function deleteTask(
           actorId: user.id,
           aggregateType: "task",
           aggregateId: rows[0].id,
-          payload: { task: { id: rows[0].id } },
+          // The job, so an endpoint limited to some jobs gets only its own.
+          payload: { task: rows[0] },
         });
       }
       return rows;
@@ -637,11 +677,11 @@ export async function deleteTask(
 
     revalidatePath("/dashboard/tasks");
     revalidatePath("/dashboard");
-    void emitRealtimeInvalidation({
+    keepAlive(emitRealtimeInvalidation({
       eventName: REALTIME_EVENTS.DASHBOARD_INVALIDATE,
       workspaceId: workspace.id,
       payload: { area: "tasks", taskId: deleted[0].id },
-    }).catch(() => undefined);
+    }).catch(() => undefined), "emitRealtimeInvalidation");
     return { success: true };
   } catch (error) {
     log.error(error, "deleteTask failed");

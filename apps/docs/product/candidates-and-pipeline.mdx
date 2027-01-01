@@ -92,15 +92,16 @@ From the pipeline, drag an application to the next stage, or open it and choose
 a stage. Each move is recorded on the timeline and can trigger an
 [automation](/developers/automations) such as a notification or a task.
 
-Moving a candidate never emails them on its own. When the stage you move them
-into suggests an update email (a forward move into a stage that has **Suggest
-emailing candidates when they move here** on), Harly offers it:
+Whether a move emails the candidate is decided by the
+[stage email rule](#stage-email-rule). The rule matters for a forward move into a
+stage that has **Suggest emailing candidates when they move here** on. In a
+workspace with no rule, or set to **Ask each time**, nothing is sent unless you
+say so:
 
 - From the candidate page or a pipeline row, choosing that stage opens a
-  confirmation with an **Email the candidate** switch, off by default. It names
-  the template and the subject the candidate would receive.
+  confirmation with an **Email the candidate** switch, off to start with.
 - In a bulk move, the confirmation has an **Email the candidates** checkbox,
-  also off by default.
+  also off to start with.
 - When you drag a card on the board, the move happens right away and a toast
   says **Moved to** the stage with an **Email candidate** action. Choosing it
   sends that stage's update for that move. It does nothing if the candidate has
@@ -108,6 +109,158 @@ emailing candidates when they move here** on), Harly offers it:
 
 Stages without a suggested email, and moves backward, go straight through.
 Undoing or reopening an application doesn't email the candidate either.
+
+### Order within a column
+
+A column shows the first 50 applications of its stage, and **Show more** adds the
+next 50. The number in the header is the whole column. The list view pages the
+same way, with one **Show more** for the tab you are on.
+
+Dragging changes the order, and only of the card you move:
+
+- Dropped on another card, it goes next to it: below it when you drag down the
+  same column, above it otherwise.
+- Dropped at the bottom of a column that has more to load, it goes right after
+  the last card shown. In a fully loaded column it goes to the end.
+- With a filter on, the same rules apply to the cards you see. Hidden
+  candidates keep their order.
+- If someone else moved the card you dropped next to, nothing changes and the
+  board reloads so you can try again.
+
+With the keyboard, focus a card's drag handle, press Space, move with the arrow
+keys and press Space again. Moving a selection with **Move to stage** adds it to
+the end of that column.
+
+### Stage email rule
+
+The rule decides when a forward move sends the stage update email. It can be set
+in three places, and the most specific one wins: the stage, then the job, then
+the workspace. **Never send** is the exception, because it is an upper limit:
+
+- Where the workspace says **Never send**, no job or stage can send.
+- Where a job says **Never send**, none of its stages can send.
+- Jobs and stages can always be stricter than the level above. Under **Ask each
+  time**, a job or stage may still choose **Send automatically**: that is how a
+  workspace that asks automates one step.
+
+A looser rule saved before the limit applied is kept but has no effect. The
+stage editor and the settings card say it is not in effect, and it applies again
+if the level above stops saying **Never send**.
+
+- **Workspace:** **Settings → Email → Candidate emails** (needs permission to
+  edit settings).
+- **Job:** **Edit stages** on the job or its pipeline, **Stage emails for this
+  job** (needs permission to edit that job).
+- **Stage:** **Stage email rule** under the stage in the same panel. Hired,
+  rejected and withdrawn stages have none.
+
+The stage editor shows the rule in force for each stage and where it comes from.
+The settings card lists the jobs and stages that have their own, and previews
+the update in any email language with an invented candidate and job.
+
+| Rule | Board drag | Candidate page, pipeline list, bulk move | Automations, API, MCP |
+| --- | --- | --- | --- |
+| As before (workspaces created before 0.7.0) | Offers the email after the move | Asks, off by default | A move sends it |
+| Ask each time (new workspaces) | Offers the email after the move | Asks, off by default | A move sends nothing |
+| Send automatically | Sends after the wait, with **Don't send** | Confirms with the email on; **Don't send** after the move | A move sends it after the wait |
+| Never send | Nothing; says why | Nothing; says why | Nothing, rejections included; asking to send is refused |
+
+Integrations and AI clients can also state the choice on each change, and read
+or set the job and stage rules. See
+[the candidate's email](/developers/api-reference#the-candidates-email) in the
+REST reference.
+
+The same settings card has **Application confirmation**, the email that tells a
+candidate their application arrived. It is on unless somebody switches it off.
+With the candidate portal it carries the candidate's way in, so switching it off
+means new applicants get no sign-in email. It does not silence the notice to
+someone who applies again for the same job.
+
+The wait in **Send automatically** is 2 minutes by default. Moving the
+application again before then drops the waiting email.
+
+#### The application confirmation
+
+**Settings → Email → Candidate emails** also has a switch, **Application
+confirmation**, for the email that tells a candidate their application arrived.
+It is on unless you turn it off. With the candidate portal that email is also the
+candidate's way in. Someone who applies again for the same job is still emailed
+that their application is already on file.
+
+#### Who is told
+
+The confirmation on the candidate page, the pipeline list and bulk moves shows,
+before you move, how many candidates are emailed and when, why anyone is not,
+and how many teammates are notified in Harly. Open **Who will be told** for each
+candidate's address and language, the email as it will be written, and the
+teammates' names (shown to members who may see members). Bulk moves list ten
+candidates per page. Addresses are left out while identity masking is on.
+
+Dragging a card never asks first. The message that follows the move says what
+happened.
+
+**Don't send** stops the emails that move left waiting. It works until a worker
+picks an email up, and the message says how many it could not stop. After the
+message closes, cancel a waiting email in **Settings → Delivery log**.
+
+The server applies the rule again when the move is saved. A confirmation opened
+before somebody tightened the rule sends nothing it no longer allows.
+
+[Review sessions](#review-sessions) follow the same rule.
+
+A workspace created before 0.7.0 has no rule, and nothing changes for it until
+somebody saves one. **As before** cannot be selected again afterwards. Saving any
+other setting does not set a rule.
+
+Under every rule:
+
+- A backward move sends nothing, and neither does a move by the built-in
+  assistant.
+- A move into an offer stage sends nothing by itself until an offer has been
+  sent.
+- A stage with **Suggest emailing candidates** switched off never sends.
+- A workspace that hides application status from candidates sends no stage
+  updates.
+- A workflow's **Send email** step is a separate message and is not governed by
+  the rule.
+- An email already waiting to be sent still goes out if the rule changes,
+  unless the rule in force for its stage is now **Never send**: Harly checks
+  again just before sending, and cancels it. An email already with the provider
+  cannot be recalled.
+
+A REST request that asks to email where the rule is **Never send** fails with
+422 `stage_emails_disabled` and changes nothing.
+
+#### What Never send does not stop
+
+It governs the stage update email, and the rejection email of integrations and
+automations. It does not stop:
+
+- A rejection email chosen by the person who rejects in Harly.
+- Messages a person writes, including email to many candidates.
+- Emails about interviews, offers and signatures, the application confirmation
+  and portal sign-in links.
+- **Send email** and other message steps in workflows.
+
+#### Rejection emails
+
+In Harly, the person who rejects chooses whether to send the email, under every
+rule. Elsewhere it depends on the rule in force for the job:
+
+- Under **Never send**, a rejection over the REST API, from an AI client (MCP) or
+  in a workflow sends no email. The application is still rejected. A REST or MCP
+  request that explicitly asks for the email is refused and rejects nobody. A
+  workflow step set to send it rejects without the email.
+- Under any other rule, `/reject` and a workflow's **Set status** step send it
+  unless told not to, and a move into a rejected stage sends nothing unless told
+  to.
+
+A rejection email that is already waiting is not stopped by changing the rule. A
+delayed rejection email stays hidden from the candidate until it is due: the
+portal shows the application as before and workflow emails about it wait.
+Interview, offer and signature emails, messages a person writes, and webhooks or
+chat notifications to your team are not held. The hold for rejections made in a
+review session is set in **Settings → Hiring process**.
 
 Hired, rejected and withdrawn stages are decisions, not moves. Choosing one from
 the stage menu, the bulk **Move to stage** menu or by dragging a card opens the
@@ -168,6 +321,139 @@ overdue reminders that chase interview feedback also nudge requests that pass
 their due date (in the app only, not by email). You can withdraw an open request
 from the same dialog. Asking someone again refreshes their open request.
 Requesting feedback needs the `collab:write` permission.
+
+A hire, rejection or withdrawal closes the application's open requests,
+including a rejection the candidate has not been told about yet: they leave the
+feedback lists and nobody is reminded. Reopening the application, or undoing the
+decision, brings them back. Erasing or anonymizing a candidate closes their
+requests for good, and merging two profiles moves them.
+
+### Ask about many applications
+
+Tick up to 50 applications in the candidate list or a pipeline and choose **Ask
+for feedback**, or choose **Ask for a second opinion** at the end of a review
+session. Pick up to 10 reviewers, a due date and an optional note. Harly tells
+you what happened to each application: asked, or left out because it is closed,
+outside your access or none of the reviewers can see it. Each reviewer gets one
+notice for all of them, with a link that opens those applications as one review
+session.
+
+### Hand over a review
+
+**Copy review link** (in the selection bar, on a feedback request and at the top
+of a review session) copies the address of a review session over those
+applications, up to 100. Send it to a hiring manager any way you like. The link
+gives no access: whoever opens it signs in and sees only the applications, and
+the parts of them, that their own role allows.
+
+## Review sessions
+
+A review session is one full screen for clearing a list: the resume beside the
+answers and your scorecard, and one key per decision.
+
+Start one from:
+
+- **Start reviewing** on the Review queue (`g` then `r`, then Enter).
+- **Review this stage** in the menu of a pipeline column, or above a stage tab
+  of the pipeline list. It holds the active applications the current filters
+  show.
+- **Start reviewing** on **Candidates** when a filter is on.
+- **Prepare** on the Home card with today's interviews.
+- A list of applications: `/dashboard/review?source=ids&ids=<id>,<id>`.
+
+The list is fixed when the session starts (up to 500 people), so deciding on
+someone does not reshuffle it. Reloading the page keeps your place.
+
+| Key | Action |
+| --- | --- |
+| `a` | Advance to the next stage |
+| `m` | Move to another open stage |
+| `r` | Reject: press the number of a reason, then Enter |
+| `u` | Undo the last decision |
+| `j` / `k` | Skip / go back |
+| `e`, then `1` `2` `3` | Scorecard rating |
+| `f`, `s`, `.` | Follow up, schedule, open the full profile |
+| `Esc` | Close a panel, or leave the session |
+
+The buttons you see follow your permissions. You only see your own scorecard
+here; other people's feedback stays on the profile. If someone else moved a
+person while you were reviewing, nothing is decided: you are told what changed
+and choose to keep it or decide again.
+
+### The rejection email and Undo
+
+Whether to email the candidate, and with which template, is chosen once for the
+session and stays visible. A rejection email is held for **10 minutes** before it
+leaves, and the screen shows the exact time. Until then the candidate portal does
+not change, and **Undo** cancels the email and puts the person back in their
+stage.
+
+Change the wait under **Settings → Hiring process → Undo time for rejections in
+review sessions**, from 0 to 1440 minutes (24 hours). With **0** the email leaves
+at once and Undo cannot recall it. A change applies to later rejections only.
+
+- Without an email, the rejection is immediate: the portal shows it right away,
+  if your workspace shows application status.
+- Undo is refused once the email is being sent or has been sent. Reactivate the
+  person from their profile if you need to.
+- Rejecting someone with a sent offer withdraws the offer and emails them at
+  once. You are asked to confirm, and Undo does not restore the offer.
+- Undo does not restore interviews that were already cancelled.
+- The switch for advancing or moving follows the
+  [stage email rule](#stage-email-rule). Where stage emails are automatic it
+  starts on, the email waits, and Undo stops it until then. Where they are
+  turned off there is no switch. Otherwise it is off to start with and the email
+  leaves at once.
+
+## Who hears about a candidate
+
+Harly tells your team about candidates with in-app notifications and some
+emails. A new application, for example, is emailed to the job's hiring team, or
+to the workspace owners when the job has none, and owners and admins also get
+the in-app notification.
+
+Two rules apply to every one of these notices:
+
+- Only active members whose role can open the candidate or the job receive it.
+  Someone who was removed, or whose role or [job access](/security/access-control) no
+  longer covers the record, receives nothing. Queued emails are checked again
+  just before they are sent.
+- A member who is also the candidate receives nothing about their own
+  application. Harly compares their sign-in address with the address on the
+  candidate's profile and application, ignoring capital letters, surrounding
+  spaces and a `+tag`. It cannot recognize a member who applied with a
+  different address.
+
+People assigned to an interview keep receiving that interview's emails even if
+their role is limited to assigned jobs and they are not on the hiring team.
+
+Slack, Discord, Telegram and Outlook notifications go to the channel your
+workspace configured and are not filtered per person.
+
+### Also tell the team at a stage
+
+A stage can name who on the team hears that somebody entered it. In **Edit
+stages**, open **Also tell the team** under the stage and choose the application's
+owner, the whole hiring team, hiring team roles or individual members. It is
+internal: the candidate is never told, and **Never send**, which is about emails
+to candidates, does not stop it. No stage has a rule until you set one, and a
+rule is set stage by stage: there is no job or workspace default.
+
+- Each person named gets one notice in Harly per move, however many ways they
+  are named, and an email unless they or the workspace team defaults chose
+  otherwise under **Stage outcomes**. Their digest, batch and quiet hours apply.
+- The email needs the team email job (`team-digests`) to run; without it only
+  the notice in Harly arrives.
+- Moving many people at once gives each person one notice, and one email that
+  lists them.
+- The access rules above apply, so someone who may not see the candidate is not
+  told even if the rule names them. Muting the job or candidate silences it, and
+  the person who moved them is never told.
+- With review without names on, the notice in Harly and the email name nobody.
+- **Who will be told** counts these people before a move.
+- Undoing a bulk move and merging stages tell nobody. New applications have
+  their own notification.
+- Copying a job copies each stage's rule.
 
 ## Customize your pipeline
 
@@ -289,6 +575,124 @@ applications, Harly asks which application it applies to. Hired candidates can't
 be moved to the trash, and the pipeline board leaves out candidates in the
 trash.
 
+### Actions on many people
+
+Small selections act at once, as before: up to 100 applications for move,
+reject, hire, withdraw and reactivate, 200 for owners and 50 people for email.
+A larger selection, **every match of a filter**, and **Add tag** or **Add to
+talent pool** of any size run in the background, up to 10,000 people at a time.
+The candidates list, the pipeline list and the board offer move, reject, set
+owner, add tag, add to talent pool and email. From the candidates list, moving
+needs everyone selected to be in one job: filter by job first. Hiring,
+reactivating and moving to the trash stay one request at a time. The board
+selects at most 200 per column; use the list view to reach everyone.
+
+1. Choose what to do, then **Review**. Harly counts exactly who it applies to and
+   who is left out, by reason, with a few names. For email it shows how many get
+   one and a sample.
+2. Confirm. The selection is fixed at that moment: people who start matching
+   later are not added, and anyone whose application changed after the review is
+   left out.
+3. Watch the progress or leave the page. **Stop** ends it before the next person;
+   what is done stays done.
+4. **View results** lists who was done, left out or failed, with the reason, and
+   downloads it as CSV. **Retry** runs the failed ones again. The result stays on
+   the page for a day.
+
+Each person is checked again when their turn comes: still in the stage you saw,
+still open, not merged or anonymized, and still within your role. If you lose the
+permission or leave the workspace, the rest fails. Candidate email follows the
+[stage email rule](#stage-email-rule), and nobody gets more than one email from
+one action. People who cannot be emailed right now are left out. People whose
+role is limited to certain jobs only act on those jobs.
+
+An action is visible to whoever started it. Owners and admins whose role reaches
+every job also see other people's running and recent actions, with who started
+them, and can **Stop** them; the author gets a notification and the audit log
+records who stopped it. They can undo one if their own role allows the change,
+and names in the results follow their own access. Only the author retries. If
+the author is removed or suspended, the action stops within one batch of 25
+people and the rest are marked failed.
+
+A rejection keeps its reason and note, and can hold the email. People with a sent
+offer are left out unless you include them, which withdraws the offer. An offer
+waiting for a signature at an outside provider is always rejected one at a time.
+
+**Undo** is offered after a move or a rejection until one of its emails has been
+sent. It puts each application back if nothing changed it since, without emailing
+anyone. It does not restore withdrawn offers or canceled interviews.
+
+Webhooks and automations receive every change, one per person; automation rate
+limits apply, so their runs can trail behind. Team members get **one** notice per
+action instead of one per person, chat integrations get none, and a new owner is
+told once. Harly deletes finished actions after 90 days; the changes stay in each
+record's timeline.
+
+### Filter the candidate list
+
+A filter can hold several values: **Stage: Screening, Interview** matches either
+one, and different filters narrow each other. **Add filter** offers stage type,
+owner, tags (any or all), skill, rejection reason, applied dates, days in the
+current stage, no email sent since a date, follow-up (needs permission to see
+tasks), talent pool and referrals. The filters are kept in the page address, so
+a link or a saved view restores them, and links made before 0.7.0 still work.
+
+The pipeline board and list have the same filters except department, job and
+stage, which the job picker and the columns or tabs cover. They search name,
+email and application source. Counts on columns and tabs reflect the filters.
+
+On the pipeline, **Select all in this column** (board) selects applications that
+are not loaded yet, up to 200. On the candidates and pipeline lists, the header
+checkbox selects the rows shown, and **Select all … that match** in the selection
+bar reaches every match (on the pipeline, of the stage tab you are on); past what
+one request takes, the action runs as a
+[background action](#actions-on-many-people). The bar says how many people an
+action covers. Changing a filter, the sort or the stage tab clears the selection,
+and so does `Escape`. On both lists `j` and `k` move between rows, `o` opens one,
+`x` selects it and `f` goes to the search box (on a focused row, `f` adds a
+follow-up).
+
+The lists load 50 people at a time. **Load more** adds the next ones and keeps
+your selection. Totals above 1,000 show as **1,000+**. If nothing matches, Harly
+offers to remove the filter you added last.
+
+Anonymized people never match a search, tag, skill or rejection reason filter.
+Roles limited to certain jobs only see, filter and count what those jobs hold.
+
+**Most recent** orders people by their latest activity: a change to their
+profile or a new application. After upgrading, Harly fills that date for
+existing people in the background, a few thousand per minute. The order is
+already correct while this runs, though large lists load more slowly until it
+finishes.
+
+### Search everything (⌘K)
+
+Press ⌘K, or Ctrl+K, anywhere in the dashboard. Candidates are found by name,
+email, phone, headline and location, and also by **tag**, **note**, **skill**,
+past **employer** and job title. The candidate list's search box matches the
+same things. Matches on name and contact details come first. The other matches
+need at least three characters.
+
+Each candidate shows their latest application (status, job and month) and, when
+the name is not what matched, where the words were found. The text of a note is
+never shown in the results.
+
+You only find what you may open: your role's permissions and job access apply,
+and candidates in the trash or anonymized never appear. With resume
+anonymization on, search still finds and shows people by name, as the candidate
+list does.
+
+Skills and employers are indexed by the `candidate-deletions` job, within about
+a minute of a change. After upgrading it indexes existing candidates, up to
+10,000 per minute.
+
+**Actions on a result.** Highlight a candidate and press the right arrow (or
+choose the arrow on the row): open, copy the link, write an email, add a note,
+schedule, set a follow-up, move stage, assign an owner, add to the talent pool or
+assign to a job. You only see the ones your role allows. Each opens the usual
+dialog or asks you to confirm; nothing is changed or sent by choosing it.
+Saved views also appear when you type their name.
+
 <Frame caption="Global candidate search and navigation across the recruiting workspace.">
   <img
     src="/images/features/candidate-search.webp"
@@ -320,17 +724,55 @@ sat in its stage for at least that long is **over SLA**: its card, row or
 directory entry says so, and **No movement** on the pipeline and on
 **Candidates** shows only those applications. Time in a stage counts from the
 last stage move, or from when the application was created. Hired, rejected and
-withdrawn applications are never over SLA. The dashboard lists your over-SLA
-applications, longest overdue first, under **No movement**.
+withdrawn applications are never over SLA. On Home, **For you today** counts
+your own stalled candidates, and **Show who is stalled** lists the ones waiting
+longest past their limit. See
+[For you today](/product/overview#home-for-you-today).
+
+A stage time limit is for your team. What candidates are told about timing is
+set separately, with **Reply within** on the stage. See
+[what happens next, and by when](/product/candidate-portal#what-happens-next-and-by-when).
+
+An application with a [follow-up](/product/tasks-and-scorecards#follow-ups) that
+is not due yet is left out of **No movement** and of these counts, although its
+card or row still says it is over SLA.
 
 ## Saved views
 
-The **Views** button on **Candidates** and on the pipeline saves the filters you
-have set (search, job, stage, status, source, tag, **My candidates**,
-**No movement**, sort, and the pipeline's job and view) under a name. Apply,
-rename or delete a view from the same menu. Views are private to you and apply
-through your own permissions; to share a list with a colleague, send them its
-link. You can keep up to 25 views for each screen.
+The **Views** button on **Candidates**, the pipeline, **Tasks** and
+**Talent pool** saves the filters you have set (and, on the pipeline and tasks,
+the job or board layout) under a name. The menu has two tabs: **Mine** and
+**Team**. You can keep up to 25 views of your own on each list, shared ones
+included.
+
+For each view you can:
+
+- open it;
+- **Open this list with this view**: your own default, used when you open the
+  list from the navigation. It changes nothing for anyone else;
+- **Duplicate as my own**;
+- **Rename** it, or **Replace filters with the current ones**;
+- **Share with the team**, **Stop sharing** or **Delete** it.
+
+### Views shared with the team
+
+Sharing a view needs the `candidates:edit` permission. A shared view can be
+changed by its author, while they keep that permission, and by workspace owners
+and admins. If two people change it at the same time, the second is told and
+nothing is overwritten.
+
+A shared view carries only filters, never results. Whoever opens it gets what
+their own permissions and job access allow. The search text is not shared,
+because it may hold a person's name. The view's name is visible to everyone who
+can open the list, so do not put names of people in it.
+
+If a view points at a job, department, stage, tag, skill, source or member that
+no longer exists, it still opens and says what is missing. For someone with
+access limited to certain jobs, values outside that access are blanked out, and
+the view shows as **Shared view** instead of its name.
+
+When a member leaves the workspace, their shared views stay and owners and
+admins can manage them.
 
 ## Merge duplicate candidates
 
@@ -339,7 +781,9 @@ When Harly shows possible duplicates on a candidate, a user with the
 fold the other profile into the one they're viewing (or the reverse, with
 **Keep ... instead**). The dialog first shows what moves, and asks you to choose
 a value for every profile field where the two profiles disagree. Skills are
-combined, and gaps in one profile are filled from the other.
+combined, and gaps in one profile are filled from the other. It also shows both
+records side by side and what will be lost, such as the duplicate's portal
+sessions, emailed links and open booking invitations.
 
 Everything the duplicate has moves to the survivor in one step: applications
 with their offers, interviews and scorecards, notes, files, messages and email
@@ -348,7 +792,10 @@ details, talent pool entries, referrals and documents. Harly refuses the merge,
 and tells you why, when:
 
 - both candidates have an application to the same job that is active or hired;
-- either has an open privacy request, or has already been anonymized;
+- either has an open privacy request or deletion, or has already been anonymized;
+- a document or signature of either is under a legal hold that was not released;
+- a background action still has one of them left to do;
+- a rejection email for either has not been sent yet (merge once it has);
 - you can't see one of them, or one of them has applications on jobs outside
   your role's scope.
 
@@ -360,27 +807,137 @@ the consent and privacy records move to the survivor and are kept. The other
 email address is not kept as an alias. A merge cannot be undone, and it's
 recorded on the survivor's timeline and in the audit log.
 
+### The Duplicates tab
+
+**Candidates → Duplicates** (needs `candidates:edit`) lists pairs that share an
+email address, phone number, LinkedIn or GitHub profile, or full name, and says
+which. Pairs with a shared email, phone or profile come first. **Not the same
+person** removes a pair for good; **Review merge** (needs `candidates:delete`
+too) opens the merge preview. The list shows at most 100 pairs; more appear as
+you work through them. Deleted and anonymized records are never listed, and a
+role limited to some jobs only compares the candidates it can see.
+
 ## Talent pool
 
 Candidates you want to revisit later can be kept in the talent pool rather than
 left in a closed job. Add them with a tag and a note describing why, and respect
 the retention period recorded in your [privacy settings](/security/privacy).
+The **Talent pool** list can be filtered by text, how the person entered the
+pool, consent, tag (any or all), applied role, application status, "last
+contacted before" and referrals; several values at once where it makes sense. The
+filters are in the page address, so you can save them as a view and share it with
+your team. **Load more** brings the next candidates.
+
+Select people, or choose **Select all** to act on everyone who matches, up to
+10,000 at a time, in the background:
+
+- **Email** (needs `collab:write`). Anyone whose talent pool consent expired or
+  was withdrawn is left out, and the review says how many. People who were never
+  asked for consent are not left out; filter by **Consent** if your policy
+  requires it. Consent is checked again when each email is queued. An email sent
+  from the candidates list also leaves them out, unless they have an active
+  application.
+- **Add tag** and **Remove from talent pool** (need `candidates:edit`). Removing
+  keeps the candidate; you can add them again.
+- **Assign to job**, for up to 50 selected people.
+
+Those rows are marked **Consent ended**. Anonymized people never appear.
 
 ## Import candidates
 
-Owners and administrators can import candidates from a CSV file or a supported
-ATS from **Candidates → Import candidates**. Select the destination job before
-starting the import.
+People who can edit candidates on a job can import them into it from a CSV file,
+Ashby, Lever, Workable, JOIN or Greenhouse (beta). Open **Candidates → Import candidates** (the
+**Imports** page), choose the source, then the job. The job must be published and
+accepting applications.
 
-For an ATS import, create the provider credential first, then choose the ATS,
-paste the credential, and select its import action. The credential is used for
-that import and is not saved by Harly. Profiles missing a first name, last name,
-or email are skipped. See the detailed guides for [JOIN.com](/integrations/join),
-[Workable](/integrations/workable), [Ashby](/integrations/ashby), and
-[Lever](/integrations/lever) for provider permissions, field mapping, limits,
-and document limitations. The Greenhouse import no longer works because
-Greenhouse removed the API it uses. Import a CSV export instead, as described in
-[Greenhouse candidate import](/integrations/greenhouse).
+### What an import brings
+
+Each source page lists what comes over and what does not. In every case:
+
+- Everyone goes into the one job you choose, in its first stage, dated the day of
+  the import. Other jobs, closed jobs, drafts, stages, outcomes and application
+  dates are not imported.
+- Notes, feedback, scorecards, messages, interviews and offers are not imported.
+- People are matched by email address only. Someone already in Harly is added to
+  the job and their profile is not changed. Harly does not look for the same
+  person under another address during an import.
+- Running an import again adds only what is missing. It does not update anyone.
+- If you permanently erased a person, Harly no longer knows them. Importing them
+  again creates a new profile. The import says so before you start: take them out
+  of the file or the other system first.
+
+### Check, then start
+
+Nothing is added until you start it. For a CSV file, choose which column holds
+which field. Harly then lists every row with what would happen to it: new
+profile, added to the job as an existing person, already in the job, in the
+trash, anonymized, the same email as an earlier row, invalid or unreadable.
+An import that is not started within 24 hours is discarded.
+
+An import is silent by default. Imported people get no email, nobody is notified
+of new applicants, they are not counted as new applicants on jobs, and no
+automation or webhook runs. You can turn on **Treat them as new applications**
+before starting. Automations you enabled may then email them, and that cannot be
+taken back. The profile and its timeline say **CSV import** or **Imported from**
+the system the run read (Ashby, Greenhouse, JOIN, Lever or Workable).
+[Reports](/product/reports-and-analytics#imported-applications) do not count
+imported people as applications received or in time to hire. In automation conditions and the API the stored source of every import is still
+`csv_import`.
+
+A silent import also keeps [time triggers](/developers/automations#time-triggers)
+quiet: neither the import date nor the stage they landed in starts one.
+
+No reply-date notice is raised for an imported person until someone on your team
+moves them to another stage.
+
+An import holds up to 50,000 people. A CSV file can be up to 20 MB.
+
+### While it runs, and afterwards
+
+An import runs in the background. You can leave the page and find it again on the
+**Imports** page, where you can pause, resume or cancel it. People already added
+stay when you cancel. Only one import per source can be active in a workspace.
+The person who started an import is told when it finishes. That person, and
+members who manage integrations and can edit candidates on the job, see it.
+
+The finished import shows what was added and what was not, with the reason. You
+can retry records that failed for a passing reason and download the results as a
+CSV file that is safe to open in a spreadsheet. Email addresses of records that
+were not added are erased a week after the import ends.
+
+### Source credentials
+
+An ATS import needs a credential from that system. Harly stores it encrypted
+only while the import needs it, for at most 72 hours, and erases it when the
+import finishes, fails or is cancelled. **Forget now** on the import's page erases
+it at once, and an import that still needs it stops until you enter it again. The credential is never
+shown again, logged or exported.
+
+A run also stops if the person who started it loses permission to add candidates
+to the job, or if the job stops accepting applications.
+
+### Resumes
+
+For Ashby, Lever, Workable and Greenhouse you can also import resumes. Files up to 10 MB in
+PDF, Word, JSON or plain text are stored with the candidate and are not parsed
+or scored. Downloads never follow a link into a private network. Resume
+downloads are not available on Cloudflare Workers, where the summary reports
+those files as not imported.
+
+### Undo
+
+An import can be undone for 30 days. You first review what would be removed and
+what would be kept. Undo removes only what the import created and nobody has
+touched since. A candidate that was edited, moved, contacted, merged
+or anonymized, or that has notes, interviews, offers, scorecards, tasks,
+documents, tags or consent records, is kept and listed with the reason. A
+candidate who existed before the import is never removed. Undo needs permission
+to delete candidates.
+
+See the guides for [JOIN.com](/integrations/join), [Workable](/integrations/workable),
+[Ashby](/integrations/ashby), [Lever](/integrations/lever) and
+[Greenhouse](/integrations/greenhouse) for provider permissions and field
+mapping.
 
 ## Next steps
 

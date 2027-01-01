@@ -18,10 +18,6 @@ vi.mock("@/features/workspaces/permissions-server", () => ({
 }));
 vi.mock("@/features/pipeline/stage-notify", () => ({
   sendStageUpdateForLastMove: mocks.sendStageUpdateForLastMove,
-  previewStageUpdateEmail: vi.fn(),
-}));
-vi.mock("@/features/pipeline/offer-stage-email", () => ({
-  automaticMoveNotification: vi.fn(async () => undefined),
 }));
 vi.mock("@/features/pipeline/session-actor", () => ({
   sessionTransitionActor: mocks.sessionTransitionActor,
@@ -63,21 +59,35 @@ function lastTransition() {
 }
 
 describe("moveApplicationInPipeline", () => {
-  it("moves through the core with the drag's column order and origin stage", async () => {
+  it("moves through the core from the origin stage and places the card in the same transaction", async () => {
     const result = await moveApplicationInPipeline({
       workspaceId: WORKSPACE_ID,
       applicationId: "a1",
       fromStageId: "s1",
       toStageId: "s2",
-      orderedApplicationIds: ["a0", "a1"],
+      placement: { before: "00000000-0000-4000-8000-000000000001" },
     });
+    expect(lastTransition()).toHaveProperty("inTransaction");
+    // The core's column order is never used: it would renumber only the listed cards.
+    expect(lastTransition().transition).not.toHaveProperty("orderedApplicationIds");
     expect(result.success).toBe(true);
     expect(lastTransition()).toMatchObject({
       applicationIds: ["a1"],
-      transition: { kind: "move", toStageId: "s2", fromStageId: "s1", orderedApplicationIds: ["a0", "a1"] },
+      transition: { kind: "move", toStageId: "s2", fromStageId: "s1" },
     });
     // A plain move never routes a decision stage; that is the caller's job.
     expect(lastTransition().transition.terminalDestination).toBeUndefined();
+  });
+
+  it("puts a card at the end when no usable placement is given", async () => {
+    await moveApplicationInPipeline({
+      workspaceId: WORKSPACE_ID,
+      applicationId: "a1",
+      fromStageId: "s1",
+      toStageId: "s2",
+      placement: { before: "not-an-id" },
+    });
+    expect(lastTransition()).not.toHaveProperty("inTransaction");
   });
 
   it("surfaces a decision destination as a typed decisionRequired result", async () => {
@@ -89,7 +99,6 @@ describe("moveApplicationInPipeline", () => {
       applicationId: "a1",
       fromStageId: null,
       toStageId: "s-rejected",
-      orderedApplicationIds: [],
     });
     expect(result).toMatchObject({ success: false, code: "decisionRequired", decision: "rejected" });
     expect(result.error).toMatch(/reject/i);
@@ -102,7 +111,6 @@ describe("moveApplicationInPipeline", () => {
       applicationId: "a1",
       fromStageId: null,
       toStageId: "s2",
-      orderedApplicationIds: [],
     });
     expect(result).toMatchObject({ success: false, code: "permissionDenied" });
     expect(result.error).toMatch(/permission/i);
@@ -111,12 +119,12 @@ describe("moveApplicationInPipeline", () => {
   it("maps a lost race to the conflict message and an unexpected error to the fallback", async () => {
     mocks.transitionApplications.mockRejectedValueOnce(new ConcurrencyConflictError());
     expect(
-      await moveApplicationInPipeline({ workspaceId: WORKSPACE_ID, applicationId: "a1", fromStageId: null, toStageId: "s2", orderedApplicationIds: [] }),
+      await moveApplicationInPipeline({ workspaceId: WORKSPACE_ID, applicationId: "a1", fromStageId: null, toStageId: "s2" }),
     ).toMatchObject({ success: false, code: "concurrencyConflict" });
 
     mocks.transitionApplications.mockRejectedValueOnce(new Error("boom"));
     expect(
-      await moveApplicationInPipeline({ workspaceId: WORKSPACE_ID, applicationId: "a1", fromStageId: null, toStageId: "s2", orderedApplicationIds: [] }),
+      await moveApplicationInPipeline({ workspaceId: WORKSPACE_ID, applicationId: "a1", fromStageId: null, toStageId: "s2" }),
     ).toMatchObject({ success: false, code: "failed" });
   });
 
@@ -126,7 +134,6 @@ describe("moveApplicationInPipeline", () => {
       applicationId: "a1",
       fromStageId: null,
       toStageId: "s2",
-      orderedApplicationIds: [],
     });
     expect(result.success).toBe(false);
     expect(mocks.transitionApplications).not.toHaveBeenCalled();
@@ -186,7 +193,8 @@ describe("updateApplicationStatus", () => {
 
   it("reactivates without emailing the candidate unless asked", async () => {
     await updateApplicationStatus({ ...base, status: "active" });
-    expect(lastTransition().transition).toEqual({ kind: "reactivate", sendEmail: false });
+    // Nobody was asked, which the core does not treat as a request to email.
+    expect(lastTransition().transition).toEqual({ kind: "reactivate", sendEmail: undefined });
     await updateApplicationStatus({ ...base, status: "active", reactivation: { sendEmail: true } });
     expect(lastTransition().transition).toEqual({ kind: "reactivate", sendEmail: true });
   });
@@ -217,7 +225,6 @@ describe("who is emailed by a move", () => {
       applicationId: "a1",
       fromStageId: "s1",
       toStageId: "s2",
-      orderedApplicationIds: [],
       notifyCandidate: false,
     });
     expect(lastTransition().transition.notifyCandidate).toBe(false);
@@ -227,7 +234,6 @@ describe("who is emailed by a move", () => {
       applicationId: "a1",
       fromStageId: "s1",
       toStageId: "s2",
-      orderedApplicationIds: [],
       notifyCandidate: true,
     });
     expect(lastTransition().transition.notifyCandidate).toBe(true);
@@ -243,13 +249,12 @@ describe("who is emailed by a move", () => {
     expect(lastTransition().transition.notifyCandidate).toBe(true);
   });
 
-  it("leaves the stage setting in charge when a caller sends no choice (MCP, assistant defaults)", async () => {
+  it("passes no choice on when the caller sends none", async () => {
     await moveApplicationInPipeline({
       workspaceId: WORKSPACE_ID,
       applicationId: "a1",
       fromStageId: null,
       toStageId: "s2",
-      orderedApplicationIds: [],
     });
     expect("notifyCandidate" in lastTransition().transition).toBe(false);
     await bulkMoveApplications({ workspaceId: WORKSPACE_ID, applicationIds: ["a"], toStageId: "s" });

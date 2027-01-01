@@ -44,6 +44,11 @@ function literalMissing(node: Extract<WorkflowNode, { type: "action" }>, key: st
   return false;
 }
 
+function literalValueOf(node: Extract<WorkflowNode, { type: "action" }>, key: string): unknown {
+  const binding = node.input?.[key];
+  return binding?.kind === "literal" ? binding.value : undefined;
+}
+
 export function requiredConfigIssues(graph: WorkflowGraphV2, t: BuilderT): GraphValidationIssue[] {
   const issues: GraphValidationIssue[] = [];
   for (const node of graph.nodes) {
@@ -63,6 +68,20 @@ export function requiredConfigIssues(graph: WorkflowGraphV2, t: BuilderT): Graph
           message: t("validation.chooseEmailTemplate"),
         });
       }
+    }
+
+    const toYes = (key: string) => literalValueOf(node, key) === true || literalValueOf(node, key) === "true";
+    const noMembers = () => {
+      const members = literalValueOf(node, "members");
+      return !Array.isArray(members) || members.length === 0;
+    };
+    const chooseMembers = (node.actionType === "assign_owner" && literalValueOf(node, "pool") === "members") ||
+      (node.actionType === "request_feedback" && literalValueOf(node, "reviewers") === "members");
+    if (chooseMembers && noMembers()) {
+      issues.push({ nodeId: node.id, fieldPath: "input.members", message: t("validation.chooseMembers") });
+    }
+    if (node.actionType === "notify_team" && !toYes("toOwner") && !toYes("toJobTeam") && noMembers()) {
+      issues.push({ nodeId: node.id, fieldPath: "input.toOwner", message: t("validation.chooseRecipients") });
     }
 
     for (const field of meta.config) {

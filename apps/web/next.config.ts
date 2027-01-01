@@ -22,27 +22,12 @@ const harlyVersion = (
 // (/embed/widget.js is loaded with <script>, which frame-ancestors never
 // affects), not through an iframe.
 //
-// Report-Only: the stricter script/frame policy. Next.js inlines bootstrap
-// scripts and our theme bootstrap is inline, so a nonce-based `script-src`
-// would need per-request nonces from proxy.ts and fully dynamic rendering.
-// Until then this only restricts script sources and frame targets to known
-// origins; violations show in the browser console without breaking anything.
-const isProd = process.env.NODE_ENV === "production";
-const embedHosts =
-  "https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.loom.com";
+// The stricter report-only policy depends on the operator's configuration, so
+// proxy.ts builds it at run time (src/lib/csp.ts).
 const contentSecurityPolicy = [
   "frame-ancestors 'self'",
   "object-src 'none'",
   "base-uri 'self'",
-].join("; ");
-const contentSecurityPolicyReportOnly = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
-  `frame-src 'self' blob: ${embedHosts}`,
-  "worker-src 'self' blob:",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "frame-ancestors 'self'",
 ].join("; ");
 const workersBuild = process.env.HARLY_WORKERS_BUILD === "1";
 
@@ -64,14 +49,22 @@ const nextConfig: NextConfig = {
     // Native signing embeds this font in offer letters and signed PDFs; it is
     // read from disk at runtime (src/lib/esign/native/unicode-font-node.ts).
     // The reader is started from disk (src/lib/reader/run.ts), so a standalone
-    // server needs it next to the server, in Docker or not.
-    "/*": ["./src/lib/esign/native/fonts/NotoSans-Variable.ttf", "./reader/reader.mjs"],
+    // server needs it next to the server, in Docker or not. The message
+    // catalogues are read from disk too (src/i18n/catalogs.ts).
+    "/*": [
+      "./src/lib/esign/native/fonts/NotoSans-Variable.ttf",
+      "./reader/reader.mjs",
+      "./messages/*.json",
+    ],
   },
   // These controls make the standalone production build deterministic and
   // memory-aware. Turbopack does not need them during `next dev`, and keeping
   // them out of development avoids reserving build workers on small machines.
-  experimental:
-    process.env.NODE_ENV === "production"
+  experimental: {
+    // The proxy buffers request bodies and truncates them past 10 MB. A 10 MB
+    // resume sent as base64 (`POST /api/v1/candidates/{id}/files`) is 13.4 MB.
+    proxyClientMaxBodySize: "15mb",
+    ...(process.env.NODE_ENV === "production"
       ? {
           cpus: 2,
           memoryBasedWorkersCount: false,
@@ -88,7 +81,8 @@ const nextConfig: NextConfig = {
           // Keep development predictable across machines. Turbopack's
           // persistent cache can otherwise grow to several GB under .next/dev.
           turbopackFileSystemCacheForDev: false,
-        },
+        }),
+  },
   // Dev only: lets another device on the LAN load dev assets and HMR
   // (hosts from `HARLY_DEV_ORIGINS`, the same list the auth origin check uses).
   allowedDevOrigins: (process.env.HARLY_DEV_ORIGINS ?? "")
@@ -96,6 +90,8 @@ const nextConfig: NextConfig = {
     .map((origin) => origin.trim().replace(/^https?:\/\//, "").replace(/:\d+$/, ""))
     .filter(Boolean),
   typedRoutes: true,
+  // The address of a candidate link is its secret: keep it out of the dev request log.
+  logging: { incomingRequests: { ignore: [/^\/c\//] } },
   transpilePackages: [
     "@harly/db",
     "@harly/auth",
@@ -108,17 +104,26 @@ const nextConfig: NextConfig = {
     "postgres", "unpdf",
     ...(workersBuild ? ["@pdf-lib/fontkit", "pdf-lib", "imapflow", "mailparser", "nodemailer", "mammoth"] : []),
   ],
-  ...(workersBuild && {
-    // Check types in a separate process so Webpack can release its heap first.
-    typescript: { ignoreBuildErrors: true },
-    webpack(config, { isServer, webpack }) {
+  // A Workers build checks types in a separate process, so Webpack can release
+  // its heap first.
+  typescript: workersBuild ? { ignoreBuildErrors: true } : { tsconfigPath: "tsconfig.build.json" },
+  webpack(config, { dev, isServer, webpack }) {
+    // Webpack's cache on disk held another gigabyte of heap during the server
+    // compile, and the image build (4096 MB) ran out. A cold compile is no
+    // slower without it. See "Build memory" in CONTRIBUTING.md.
+    if (!dev) config.cache = false;
+    if (workersBuild) {
       if (isServer) {
+        // Only ever run in a browser (canvas, PDF viewer, automation layout), so
+        // the Worker bundle does without them.
+        config.resolve.alias = { ...config.resolve.alias, "pdfjs-dist$": false, "elkjs/lib/elk.bundled.js$": false };
         config.plugins.push(new webpack.NormalModuleReplacementPlugin(
           /code-highlight-client$/,
           path.join(process.cwd(), "cloudflare/shiki-server.ts"),
         ));
         config.plugins.push(new webpack.NormalModuleReplacementPlugin(
-          /^\.\/catalogs$/,
+          // Both spellings: "./catalogs" and "@/i18n/catalogs".
+          /^(?:\.|@\/i18n)\/catalogs$/,
           path.join(process.cwd(), "src/i18n/catalogs-workers.ts"),
         ));
         config.plugins.push(new webpack.NormalModuleReplacementPlugin(
@@ -126,9 +131,9 @@ const nextConfig: NextConfig = {
           path.join(process.cwd(), "src/lib/image-processor-workers.ts"),
         ));
       }
-      return config;
-    },
-  }),
+    }
+    return config;
+  },
   async headers() {
     return [
       {
@@ -145,10 +150,6 @@ const nextConfig: NextConfig = {
           {
             key: "Content-Security-Policy",
             value: contentSecurityPolicy,
-          },
-          {
-            key: "Content-Security-Policy-Report-Only",
-            value: contentSecurityPolicyReportOnly,
           },
           {
             key: "Referrer-Policy",

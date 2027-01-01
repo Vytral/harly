@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore, type ReactNode } from "react";
 import { useLocale } from "next-intl";
+import { currentTaskDateKey } from "@/features/tasks/shared";
 import { formatShort, formatRelative, formatTime, daysSince } from "./date";
 
 /**
@@ -50,4 +51,33 @@ export function DaysSince({ value }: { value: Date | string }): ReactNode {
 /** Hydration-safe days-since as a number, for banding/coloring logic (not just display). */
 export function useDaysSince(value: Date | string): number {
   return useClientValue(() => daysSince(value), 0);
+}
+
+/**
+ * Pass as `timeZone` to a formatter whose text is server rendered: UTC there and
+ * during hydration, so both match, then the viewer's own zone.
+ */
+export function useViewerTimeZone(): string | undefined {
+  return useClientValue<string | undefined>(() => undefined, "UTC");
+}
+
+/** Renders `children` in the browser only: for views laid out by the viewer's time zone. */
+export function ViewerOnly({ children, fallback }: { children: ReactNode; fallback: ReactNode }): ReactNode {
+  return useClientValue(() => true, false) ? children : fallback;
+}
+
+/**
+ * The address the browser is on. Empty on the server and during hydration, so
+ * both draw the same, then the real one.
+ */
+export function useBrowserOrigin(): string {
+  return useClientValue(() => window.location.origin, "");
+}
+
+/**
+ * Today as `YYYY-MM-DD`, for "overdue" and "today": the UTC day while the server
+ * and the first drawing must agree, then the viewer's own.
+ */
+export function useViewerToday(): string {
+  return useClientValue(() => currentTaskDateKey(), new Date().toISOString().slice(0, 10));
 }

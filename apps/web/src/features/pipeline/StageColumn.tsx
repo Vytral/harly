@@ -1,5 +1,7 @@
 "use client";
 
+import type { Route } from "next";
+import Link from "next/link";
 import { useDroppable } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -19,6 +21,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { reviewSessionHref } from "@/features/review-session/shared";
 import type { StageKind } from "@harly/db/stage-kind";
 
 import { isTerminalStage, kindOf, stageDisplayName } from "@/lib/stage-visuals";
@@ -27,14 +30,18 @@ import { cn } from "@/lib/utils";
 
 type StageColumnProps = {
   stage: PipelineStage;
-  /** The cards to render (already capped by the board). */
+  jobId: string;
+  /** The board's filters, so reviewing the stage reviews what it shows. */
+  search: string;
+  /** The loaded cards. */
   applications: PipelineApplication[];
   /** The true number of candidates in this column after filters. */
   totalCount: number;
-  /** Cards not rendered yet. */
+  /** Cards not loaded yet. */
   remainingCount: number;
   /** How many the "Show more" control reveals (one page, or what is left). */
   revealCount: number;
+  loading: boolean;
   selectedIds: Set<string>;
   pendingIds: Set<string>;
   /** Column position, so the header dot can show funnel progression. */
@@ -79,10 +86,13 @@ function terminalDotClass(kind: StageKind) {
 
 export function StageColumn({
   stage,
+  jobId,
+  search,
   applications,
   totalCount,
   remainingCount,
   revealCount,
+  loading,
   selectedIds,
   pendingIds,
   index,
@@ -101,6 +111,7 @@ export function StageColumn({
   const kind = kindOf(stage);
   const terminal = isTerminalStage(stage);
   const t = useTranslations("features.pipeline.StageColumn");
+  const tReview = useTranslations("features.reviewSession.entry");
   const tStages = useTranslations("labels.pipeline.stages");
   const displayName = stageLabel(stageDisplayName(stage), tStages);
 
@@ -170,6 +181,13 @@ export function StageColumn({
               </svg>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-56">
+              {!terminal ? (
+                <DropdownMenuItem asChild className="gap-2.5">
+                  <Link href={reviewSessionHref({ kind: "stage", jobId, stageId: stage.id, search }) as Route}>
+                    {tReview("reviewStage")}
+                  </Link>
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuItem
                 className="gap-2.5"
                 disabled={totalCount === 0}
@@ -214,6 +232,8 @@ export function StageColumn({
             <button
               type="button"
               onClick={() => onShowMore(stage.id)}
+              disabled={loading}
+              aria-busy={loading || undefined}
               aria-label={t("showMoreHidden", { count: revealCount, remaining: remainingCount, name: displayName })}
               className="font-chrome rounded-[var(--radius-md)] px-2 py-2 text-center text-[12px] text-soft-ink transition-colors hover:bg-row-wash hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
             >

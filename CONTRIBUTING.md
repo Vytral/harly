@@ -129,6 +129,44 @@ without a planned major-version upgrade:
   `engines` fields all use it, and `.nvmrc` matches. `@types/node` is aligned
   to the 22 line.
 
+### Type-check cost
+
+The image build type-checks the application with 4096 MB of heap. `pnpm
+typecheck` checks the same files with 3584 MB
+(`apps/web/scripts/typecheck.mjs`), so CI fails before an image build would,
+and then checks tests and scripts in a second process. If the first pass runs
+out of memory, make the types cheaper rather than raising the budget. Find the
+cause with:
+
+```bash
+cd apps/web
+npx tsc -p tsconfig.build.json --incremental false --extendedDiagnostics
+npx tsc -p tsconfig.build.json --incremental false --generateTrace /tmp/trace
+```
+
+- Delete `*.tsbuildinfo` or pass `--incremental false` when comparing numbers;
+  an incremental run skips unchanged files and reports a fraction of the cost.
+- Import large data as `unknown` or through a small declaration (see
+  `apps/web/messages/*.d.json.ts`) instead of letting TypeScript infer it.
+
+### Build memory
+
+The image runs `next build` with 4096 MB of heap (`Dockerfile`). The
+**Production web build** job runs the same build and reads how full the heap got
+(`pnpm --filter web check:build-memory`): for the compile it warns with less
+than 1024 MB to spare and fails with less than 512 MB. It also prints the type
+check's heap, which [`pnpm typecheck`](#type-check-cost) holds to its own
+budget. Make the build need less rather than raising the limit:
+
+- Webpack's cache on disk is off for production builds (`next.config.ts`): it
+  held about a gigabyte of heap during the server compile.
+- A large data file imported as a module is compiled into every server layer
+  that reaches it. Read it from disk instead, as `src/i18n/catalogs.ts` does, and
+  list it in `outputFileTracingIncludes`.
+- A library that only runs on the server belongs in `serverExternalPackages`
+  in `apps/web/next.config.ts`. It must be a direct dependency of `apps/web`, or
+  Next bundles it anyway.
+
 ## Database changes
 
 Keep migrations append-only and review the generated SQL before committing.
@@ -207,6 +245,55 @@ that a nav entry's `requiredPermission` matches the guard of the page it links t
   `requireOwnerOrAdmin()`; use `requireOwner()` when admins are excluded too.
 - Keep responses for denied and unknown records identical when that protects
   against account enumeration.
+
+## How to add an automation entry
+
+Automation actions, triggers and condition fields live in
+`apps/web/src/features/automations/catalog/`, one file each. The file name is the
+id, and the file default-exports its definition:
+
+| Entry | File | Helper |
+| --- | --- | --- |
+| Action | `actions/<type>.ts`, for example `actions/add_tag.ts` | `defineAction` |
+| Trigger | `triggers/<event>.ts`, for example `triggers/offer.accepted.ts` | `defineTrigger` |
+| Condition field | `fields/<kind>.<path>.ts`, for example `fields/job.title.ts` | `defineField` |
+
+1. Copy the closest entry and fill in the definition. `catalog/define.ts`
+   documents every property. Ids are stored in published workflows: never rename
+   one, and never change the contract of a published `version`.
+2. Add the English text under `labels.automations.catalog` in
+   `apps/web/messages/en.json`, in an object of its own for the entry, and add it
+   to the other five catalogs too (the check fails on a missing key). A trigger
+   needs `label`, `blurb` and `phrase`; an action needs `label`, `blurb` and a key
+   for each inspector field, option, translated placeholder and new binding
+   output.
+3. Run `pnpm --filter web generate:automation-capabilities` and commit the files
+   it changes. CI runs `check:automation-capabilities`. If `catalog/generated/`
+   or the capability matrix conflicts in a merge, do not edit it by hand: run the
+   generator again.
+4. `catalog/__goldens__/` records the entries that predate the split
+   (`legacy-order.ts`). A new entry does not change it; if a golden test fails,
+   your change altered existing behaviour.
+
+Rules for actions:
+
+- The generator evaluates entry files without a database or environment. Keep
+  top-level imports light (schemas and pure helpers) and load services, `@harly/db`
+  and `catalog/support/runtime` with `await import()` inside `run`.
+- `run` acts as the workflow's creator. Enforce workspace scope in every query
+  and make the effect idempotent with `ctx.effectKey`.
+- Declare `candidateVisible`: whether the candidate could notice the step. Use a
+  function of the input when it depends on the recipient. It is what keeps a
+  delayed rejection from being given away (`rejection-hold.ts`).
+- Declare `publish.requires` for the records the step needs, and the trigger's
+  `provides` for the records its payload always carries.
+- Declare `rejects` when the step can reject or erase a candidate, so a score can
+  never do it without approval.
+
+A new trigger also needs its domain event in `server/events/registry.ts` and
+`server/webhooks/events.ts`. A condition field entry only controls the builder's
+quick picks (`quickPick`); evaluation is in `conditions.ts`, and the values and
+dead fields told to the builder, AI and MCP are in `condition-fields.ts`.
 
 ## Documentation, configuration, and release changes
 

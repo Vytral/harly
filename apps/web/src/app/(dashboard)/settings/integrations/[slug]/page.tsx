@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import type { Metadata, Route } from "next";
+import { pageTitle } from "@/lib/page-title";
 import type { ComponentType, ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 
@@ -14,8 +15,12 @@ import { BadgeCheckIcon } from "lucide-react";
 import { DemoLockedNotice } from "@/features/demo/DemoLockedNotice";
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { integrationHealthKeyForSlug } from "@/features/integrations/health/registry-mapping";
+import { INTEGRATION_CATALOG } from "@/features/integrations/catalog";
+import { getIntegrationHub } from "@/features/integrations/hub";
+import { IntegrationRow } from "@/features/integrations/ui/IntegrationRow";
+import { StatusRowProvider } from "@/features/integrations/ui/StatusRowSlot";
 import { CalConnectPanel } from "@/features/workspaces/CalConnectPanel";
-import { DiscordConnectPanel } from "@/features/workspaces/DiscordConnectPanel";
+import { ChatWebhookPanel } from "@/features/workspaces/ChatWebhookPanel";
 import { EsignConnectPanel } from "@/features/workspaces/EsignConnectPanel";
 import { HarlySignConnectPanel } from "@/features/workspaces/HarlySignConnectPanel";
 import { GCalConnectPanel } from "@/features/workspaces/GCalConnectPanel";
@@ -37,11 +42,14 @@ import {
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
 import { getWorkspaceCalStatus } from "@/lib/cal/config";
 import { getWorkspaceEsignStatus } from "@/lib/esign/config";
+import { memberCalendarsChoice, outlookIsWriter } from "@/lib/calendar/writer";
 import { getWorkspaceGCalStatus } from "@/lib/gcal/config";
+import { outlookAccountKind } from "@/lib/outlook/account";
 import { getWorkspaceJitsiStatus } from "@/lib/jitsi/config";
 import { getWorkspaceChatStatus } from "@/lib/notify/config";
 import { getWorkspaceOutlookStatus } from "@/lib/outlook/config";
 import { getWorkspaceSlackStatus } from "@/lib/slack/config";
+import { teamsSupported } from "@/lib/notify/teams-url";
 import { getWorkspaceTelegramStatus } from "@/lib/telegram/config";
 import { getWorkspaceCaptchaStatus } from "@/lib/captcha";
 import { getZoomConfig } from "@/lib/zoom/config";
@@ -82,6 +90,7 @@ const DETAIL_LOGOS: Record<IntegrationSlug, Logo> = {
   slack: svgBrand("slack", "Slack"),
   outlook: svgBrand("microsoft-outlook", "Microsoft Outlook"),
   discord: svgBrand("discord", "Discord"),
+  "teams-notifications": svgBrand("microsoft-teams", "Microsoft Teams"),
   telegram: svgBrand("telegram", "Telegram"),
   gmail: svgBrand("gmail", "Gmail"),
   linkedin: svgBrand("linkedin", "LinkedIn"),
@@ -94,6 +103,14 @@ const DETAIL_LOGOS: Record<IntegrationSlug, Logo> = {
   hcaptcha: HCaptchaLogo,
 };
 
+/** The integrations that are connected by signing in at the provider. */
+const OAUTH_INSTALL: Partial<Record<string, string>> = {
+  zoom: "zoom",
+  gcal: "google",
+  outlook: "outlook",
+  slack: "slack",
+};
+
 type DetailPageProps = {
   params: Promise<{ slug: string }>;
 };
@@ -103,7 +120,7 @@ export async function generateMetadata({
 }: DetailPageProps): Promise<Metadata> {
   const { slug } = await params;
   const integration = getIntegration(slug);
-  if (!integration) return {};
+  if (!integration) return pageTitle("pages.titles.notFound");
   const t = await getTranslations("pages.settingsIntegrationsSlug.page");
   return { title: t("metaTitle", { name: integration.name }) };
 }
@@ -140,6 +157,25 @@ export default async function IntegrationDetailPage({
   const t = await getTranslations("pages.settingsIntegrationsSlug.page");
   const tNav = await getTranslations("shell.settingsNav");
 
+  // Test, last problem and activity, the same for every provider.
+  const manifest = INTEGRATION_CATALOG.find((entry) =>
+    (entry.slugs as readonly string[]).includes(integration.slug),
+  );
+  const check = manifest
+    ? (await getIntegrationHub()).find((entry) => entry.key === manifest.key)
+    : undefined;
+  const signIn = manifest ? OAUTH_INSTALL[manifest.key] : undefined;
+  const statusRow =
+    check && check.state !== "not_connected" && !demoLocked ? (
+      <ul className="border-y border-hairline">
+        <IntegrationRow
+          entry={check}
+          onOwnPage
+          reconnectHref={canEdit && signIn ? `/api/integrations/${signIn}/install?ws=${organization.id}` : undefined}
+        />
+      </ul>
+    ) : null;
+
   const panel = await renderPanel(integration, {
     organizationId: organization.id,
     canEdit,
@@ -155,7 +191,9 @@ export default async function IntegrationDetailPage({
         <DemoLockedNotice>{t("demoLocked")}</DemoLockedNotice>
       ) : null}
 
-      {panel ?? (
+      {panel ? (
+        <StatusRowProvider row={statusRow}>{panel}</StatusRowProvider>
+      ) : (
         <ComingSoon
           integration={integration}
           title={t("comingSoon")}
@@ -224,9 +262,15 @@ async function renderPanel(
       );
     }
     case "google-calendar": {
-      const status = await getWorkspaceGCalStatus(ctx.organizationId);
+      const [status, outlookWrites, readMembers] = await Promise.all([
+        getWorkspaceGCalStatus(ctx.organizationId),
+        outlookIsWriter(ctx.organizationId),
+        memberCalendarsChoice(ctx.organizationId),
+      ]);
       return (
         <GCalConnectPanel
+          outlookWrites={outlookWrites}
+          readMembers={readMembers}
           health={ctx.health}
           status={status}
           canEdit={ctx.canEdit}
@@ -275,10 +319,13 @@ async function renderPanel(
         />
       );
     }
-    case "discord": {
+    case "discord":
+    case "teams-notifications": {
       const status = await getWorkspaceChatStatus(ctx.organizationId);
       return (
-        <DiscordConnectPanel
+        <ChatWebhookPanel
+          provider={integration.slug === "discord" ? "discord" : "teams"}
+          available={integration.slug === "discord" || teamsSupported()}
           status={status}
           events={ctx.eventOptions}
           canEdit={ctx.canEdit}
@@ -302,9 +349,17 @@ async function renderPanel(
     }
     case "outlook":
     case "outlook-calendar": {
-      const status = await getWorkspaceOutlookStatus(ctx.organizationId);
+      const [status, google, accountKind, readMembers] = await Promise.all([
+        getWorkspaceOutlookStatus(ctx.organizationId),
+        getWorkspaceGCalStatus(ctx.organizationId),
+        outlookAccountKind(ctx.organizationId),
+        memberCalendarsChoice(ctx.organizationId),
+      ]);
       return (
         <OutlookConnectPanel
+          accountKind={accountKind}
+          readMembers={readMembers}
+          googleConnected={google.enabled && google.hasRefreshToken}
           health={ctx.health}
           status={status}
           events={ctx.eventOptions}

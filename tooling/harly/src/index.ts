@@ -80,7 +80,16 @@ import {
   type Row,
 } from "./theme.js";
 import {
+  assertPreparedForDowngrade,
+  describeDowngrade,
+  discardDowngrade,
+  downgradeActions,
+  runDowngrade,
+  type DowngradeAction,
+} from "./downgrade.js";
+import {
   compareSemver,
+  crossesDowngradeBoundary,
   describeImage,
   envVersion,
   isReleaseVersion,
@@ -196,7 +205,7 @@ setQuiet(quiet);
 const interactive = Boolean(
   !json && !flags.has("--non-interactive") && process.stdin.isTTY && process.stdout.isTTY && !process.env.CI,
 );
-const cliVersion = "0.8.1";
+const cliVersion = "0.9.0";
 let jsonResultWritten = false;
 
 function humanOut(message: string): void {
@@ -419,6 +428,7 @@ const commandHelp: HelpEntry[] = [
   ["harly backup [directory] [--encrypt]", "Write a private rollback archive (`backup prune --keep N` removes old ones)"],
   ["harly restore <archive> [directory] --force", "Restore from an archive"],
   ["harly update [directory] [--to version]", "Update the install here to the current stable release"],
+  ["harly downgrade <status|check|prepare|restore|discard> [directory]", "Make the data safe for 0.6 before going back, and undo it"],
   ...updaterHelp,
   ["harly uninstall [directory] [--remove-data]", "Stop and remove Harly"],
   ["harly deploy <railway|fly|digitalocean>", "Generate a cloud-platform config"],
@@ -728,26 +738,36 @@ function progressStep(message: string, success: string, action: () => void) {
 }
 
 function normalizeUrl(value: string, mode: ProxyMode): URL {
-  const candidate = value.includes("://")
-    ? value
-    : `${mode === "local" ? "http" : "https"}://${value}`;
+  const candidate = value.includes("://") ? value : `https://${value}`;
   const url = new URL(candidate);
   if (!["http:", "https:"].includes(url.protocol) || url.pathname !== "/")
     throw new CliError(
       "Public URL must be an HTTP(S) origin without a path.",
       2,
     );
-  if (mode !== "local" && url.protocol !== "https:")
+  // The production image refuses to start otherwise, in every proxy mode.
+  if (url.protocol !== "https:" || isLocalHost(url.hostname))
     throw new CliError(
-      "Caddy and external proxy modes require an HTTPS public URL.",
+      "Harly only starts with a public https:// address: not http://, localhost or a loopback address. For development on this machine, run `pnpm dev` from the source repository.",
       2,
     );
-  if (mode !== "local" && (isIP(url.hostname) || ["localhost", "127.0.0.1", "::1"].includes(url.hostname)))
+  if (mode !== "local" && isIP(url.hostname))
     throw new CliError(
       "Use a real domain or subdomain for HTTPS (for example careers.example.com), not a VPS IP or localhost.",
       2,
     );
   return url;
+}
+
+/** The hosts the app rejects as HARLY_URL: itself, or a bind address. */
+function isLocalHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    /^127\.\d+\.\d+\.\d+$/.test(host) ||
+    ["0.0.0.0", "[::1]", "[::]"].includes(host)
+  );
 }
 
 async function verifyPublicDns(
@@ -1024,7 +1044,7 @@ async function collectNonInteractiveAnswers(
       throw usageError("--url and --domain resolve to different origins.");
   }
   const port = Number(
-    option(parsed, "--port") ?? process.env.HARLY_PORT ?? (mode === "local" && url.port ? url.port : 3000),
+    option(parsed, "--port") ?? process.env.HARLY_PORT ?? 3000,
   );
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw usageError("Port must be an integer between 1 and 65535.");
@@ -1138,7 +1158,7 @@ async function collectInteractiveAnswers(
           hint: "recommended",
         },
         { value: "external", label: "External Nginx or Traefik" },
-        { value: "local", label: "Local HTTP only", hint: "development" },
+        { value: "local", label: "Internal only, you terminate TLS", hint: "no public DNS check" },
       ],
     }),
   );
@@ -1153,7 +1173,7 @@ async function collectInteractiveAnswers(
   preflightSpinner.start("Checking ports and DNS");
   let dnsAnswers: string[] = [];
   let requestedPort = Number(
-    option(parsed, "--port") ?? process.env.HARLY_PORT ?? (mode === "local" && url.port ? url.port : 3000),
+    option(parsed, "--port") ?? process.env.HARLY_PORT ?? 3000,
   );
   let preflightComplete = false;
   try {
@@ -1311,7 +1331,7 @@ async function collectInteractiveAnswers(
       `Ports       ${mode === "caddy" ? "80, 443" : `127.0.0.1:${localPort}`}`,
       `Storage     ${storage === "local" ? "Local" : "S3-compatible"}`,
       `Profile     ${resourceProfile}`,
-      `HTTPS       ${mode === "caddy" ? "Managed automatically by Caddy" : mode === "external" ? "Managed by external proxy" : "Disabled"}`,
+      `HTTPS       ${mode === "caddy" ? "Managed automatically by Caddy" : mode === "external" ? "Managed by external proxy" : "Terminated by you"}`,
     ].join("\n"),
     "Installation summary",
   );
@@ -1374,6 +1394,8 @@ POSTGRES_PASSWORD=<secret>
 POSTGRES_DB=harly
 BETTER_AUTH_SECRET=<secret>
 AI_ENCRYPTION_KEY=<secret>
+# Set to off to skip the second AI call that checks evaluation quotes.
+HARLY_AI_SUPPORT_CHECK=
 STORAGE_UPLOAD_SECRET=<secret>
 CRON_SECRET=<secret>
 HARLY_SETUP_SECRET=<secret>
@@ -1391,6 +1413,7 @@ S3_ENDPOINT=
 S3_PUBLIC_URL=
 HARLY_ALLOW_PRIVATE_WEBHOOKS=false
 HARLY_ALLOW_PRIVATE_MAIL_HOSTS=false
+HARLY_ALLOW_PRIVATE_CALENDAR_FEEDS=false
 
 # Email (Resend). Without a key, outgoing email is skipped.
 RESEND_API_KEY=
@@ -1450,6 +1473,7 @@ HARLY_MODELS_DEV_URL=
 AUTOMATION_PREVIEW_SECRET=
 AUTOMATIONS_DISABLE_V1_DISPATCH=
 SLACK_DELIVERY_RETENTION_DAYS=90
+WEBHOOK_DELIVERY_RETENTION_DAYS=90
 API_V1_SUNSET=
 
 # Updates
@@ -2946,6 +2970,42 @@ async function resolveInstallDirectory(explicitDirectory?: string): Promise<stri
   );
 }
 
+async function downgradeCommand() {
+  const requested = positionals[0] ?? "status";
+  if (requested === "discard") {
+    const directory = await resolveInstallDirectory(positionals[1]);
+    if (!yes && !(await confirm("Delete for good what was set aside for 0.7? Upgrading again will not bring it back."))) {
+      throw new CliError(interactive ? "Cancelled." : "--yes is required in non-interactive mode.", 2);
+    }
+    discardDowngrade(directory);
+    if (json) writeResult(resultOk("downgrade", "discard", {}));
+    else process.stdout.write("Set-aside data deleted.\n");
+    return;
+  }
+  const action = requested as DowngradeAction;
+  if (!downgradeActions.includes(action)) {
+    throw new CliError(`${cliCommand("downgrade")} takes one of: ${downgradeActions.join(", ")}, discard.`, 2);
+  }
+  const directory = await resolveInstallDirectory(positionals[1]);
+  if (action === "prepare") {
+    if (!yes && !(await confirm("Stop Harly and prepare the data for 0.6?"))) {
+      throw new CliError(interactive ? "Cancelled." : "--yes is required in non-interactive mode.", 2);
+    }
+    // Nothing may write 0.7 data between preparing and starting the old release.
+    await backup(directory, false, false, true);
+    compose(directory, ["stop", "app", "scheduler"]);
+  }
+  const report = runDowngrade(directory, action);
+  if (action === "restore") compose(directory, ["up", "-d", "app", "scheduler"]);
+  if (json) writeResult(resultOk("downgrade", action, { ...report }));
+  else process.stdout.write(`${describeDowngrade(report)}\n`);
+  if (action === "prepare" && !json) {
+    process.stdout.write(
+      `Harly is stopped. Now run ${cliCommand("update --to 0.6.6")}. To stay on this release instead, run ${cliCommand("downgrade restore")}.\n`,
+    );
+  }
+}
+
 async function upgrade(explicitDirectory?: string) {
   const directory = await resolveInstallDirectory(explicitDirectory);
   const config = await readConfig(directory);
@@ -3013,6 +3073,9 @@ async function upgrade(explicitDirectory?: string) {
     );
   }
   await preflight(config.proxyMode, false);
+  if (currentVersion && targetVersion && crossesDowngradeBoundary(currentVersion, targetVersion)) {
+    assertPreparedForDowngrade(directory, currentVersion, targetVersion);
+  }
   if (
     !yes &&
     !(await confirm(
@@ -4074,6 +4137,8 @@ async function main() {
     case "upgrade":
     case "update":
       return upgrade();
+    case "downgrade":
+      return downgradeCommand();
     case "updater": {
       const result = await updaterCommand({ positionals, flags, values: parsed.values, cliVersion });
       if (result) writeResult(result);

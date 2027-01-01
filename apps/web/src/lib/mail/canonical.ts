@@ -10,6 +10,7 @@ import {
   mailThreads,
   type NewMailMessage,
 } from "@harly/db";
+import { redactCandidateLinks } from "@/lib/candidate-link-redaction";
 
 export type MailSource = "imap" | "legacy-webhook" | "provider" | "smtp";
 
@@ -45,6 +46,11 @@ export type CanonicalMessageInput = CanonicalThreadInput & {
   htmlBody?: string | null;
   readAt?: Date | null;
   attachments?: CanonicalAttachment[];
+  /** Runs in the transaction that inserts the message, only for a new one. */
+  onStored?: (
+    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+    stored: { id: string; threadId: string },
+  ) => Promise<void>;
 };
 
 export function normalizeMailSubject(subject: string) {
@@ -187,6 +193,26 @@ export async function findOrCreateCanonicalThread(input: CanonicalThreadInput) {
   return created;
 }
 
+/** Drop the thread opened for a message that was then not stored in it. */
+export async function deleteThreadIfEmpty(workspaceId: string, threadId: string) {
+  await db.delete(mailThreads).where(
+    and(
+      eq(mailThreads.id, threadId),
+      eq(mailThreads.workspaceId, workspaceId),
+      notExists(
+        db.select({ id: mailMessages.id })
+          .from(mailMessages)
+          .where(
+            and(
+              eq(mailMessages.threadId, threadId),
+              eq(mailMessages.workspaceId, workspaceId),
+            ),
+          ),
+      ),
+    ),
+  );
+}
+
 export async function insertCanonicalMessage(input: CanonicalMessageInput) {
   const existing = input.messageId
     ? (await db.select({ id: mailMessages.id, threadId: mailMessages.threadId })
@@ -210,41 +236,42 @@ export async function insertCanonicalMessage(input: CanonicalMessageInput) {
     fromEmail: input.fromEmail,
     toEmails: input.toEmails,
     subject: input.subject || "(No subject)",
-    textBody: input.textBody,
-    htmlBody: input.htmlBody ?? null,
+    textBody: redactCandidateLinks(input.textBody),
+    htmlBody: redactCandidateLinks(input.htmlBody ?? null),
     receivedAt: input.receivedAt,
     readAt: input.readAt ?? null,
   };
 
-  const insert = db.insert(mailMessages).values(values);
-  const createdRows = input.messageId
-    ? await insert
-        .onConflictDoNothing({
-          target: [mailMessages.workspaceId, mailMessages.messageId],
+  const insertMessage = (executor: Pick<typeof db, "insert">) => {
+    const insert = executor.insert(mailMessages).values(values);
+    const returned = { id: mailMessages.id, threadId: mailMessages.threadId };
+    return input.messageId
+      ? insert
+          .onConflictDoNothing({
+            target: [mailMessages.workspaceId, mailMessages.messageId],
+          })
+          .returning(returned)
+      : insert.returning(returned);
+  };
+  const { onStored } = input;
+  const createdRows = onStored
+    ? await db
+        .transaction(async (tx) => {
+          const rows = await insertMessage(tx);
+          if (rows[0]) await onStored(tx, rows[0]);
+          return rows;
         })
-        .returning({ id: mailMessages.id, threadId: mailMessages.threadId })
-    : await insert.returning({ id: mailMessages.id, threadId: mailMessages.threadId });
+        .catch(async (error: unknown) => {
+          await deleteThreadIfEmpty(input.workspaceId, thread.id).catch(() => undefined);
+          throw error;
+        })
+    : await insertMessage(db);
   const [created] = createdRows;
   if (!created) {
     // A concurrent delivery can create a second empty thread before the
     // unique message identity wins. Remove only the empty thread created by
     // this attempt; never touch a thread that contains a message.
-    await db.delete(mailThreads).where(
-      and(
-        eq(mailThreads.id, thread.id),
-        eq(mailThreads.workspaceId, input.workspaceId),
-        notExists(
-          db.select({ id: mailMessages.id })
-            .from(mailMessages)
-            .where(
-              and(
-                eq(mailMessages.threadId, thread.id),
-                eq(mailMessages.workspaceId, input.workspaceId),
-              ),
-            ),
-        ),
-      ),
-    );
+    await deleteThreadIfEmpty(input.workspaceId, thread.id);
     // Return the row that won the race: its UUID (not the provider
     // Message-ID) is what callers use for attachments and links, and its
     // thread is the one that actually holds the message.

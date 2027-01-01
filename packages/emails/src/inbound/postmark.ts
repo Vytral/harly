@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 
 import {
   InboundPayloadError,
+  isAutomaticMail,
   senderAuthenticationPassed,
   type CanonicalInboundEmail,
   type InboundEmailAdapter,
@@ -91,6 +92,10 @@ async function parse(rawBody: string): Promise<CanonicalInboundEmail> {
       content: Buffer.from(a.Content, "base64"),
     })),
     receivedAt: payload.Date ? new Date(payload.Date) : new Date(),
+    automatic: isAutomaticMail({
+      from: payload.From,
+      header: (name) => findHeader(payload.Headers, name),
+    }),
     senderAuthenticated: senderAuthenticationPassed({
       authenticationResults: findHeader(payload.Headers, "Authentication-Results"),
       receivedSpf: findHeader(payload.Headers, "Received-SPF"),

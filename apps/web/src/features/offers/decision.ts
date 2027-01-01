@@ -17,6 +17,7 @@ import {
   finishTransitionEffects,
   type AppliedTransition,
 } from "@/features/applications/transitions";
+import { settleOfferRequests } from "@/features/candidate-requests/state";
 import { getOfferRecipient, offerHasExpired } from "./core";
 import {
   persistOfferEvent,
@@ -212,6 +213,12 @@ export async function applyOfferDecision(
     )
     .returning();
   if (!updated) throw new OfferDecisionError("offerChanged");
+  await settleOfferRequests(tx, {
+    workspaceId,
+    offerIds: [offer.id],
+    change: decision,
+    actorUserId,
+  });
 
   const offerEvent = await persistOfferEvent(
     tx,
@@ -220,6 +227,8 @@ export async function applyOfferDecision(
     {
       actorUserId,
       automationParentRunId: input.automationParentRunId,
+      // A signature is the candidate's own act, whoever sent the document.
+      causedByPerson: SIGNATURE_SOURCES.includes(source),
       extra: { source },
     },
   );

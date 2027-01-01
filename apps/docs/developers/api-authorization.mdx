@@ -76,30 +76,33 @@ always limited by the creator's role scope as described above.
 
 | Scope | Endpoints |
 | --- | --- |
-| `jobs:read` | `GET /jobs`, `GET /jobs/{id}` |
-| `jobs:write` | `POST /jobs`, `PATCH /jobs/{id}`; also covers `jobs:publish` and `jobs:delete` for keys created before they existed |
+| `jobs:read` | `GET /jobs`, `GET /jobs/{id}`, `GET /jobs/{id}/email-policy`, `GET /jobs/{id}/team-notices`, `GET /rejection-reasons` (secret keys only) |
+| `jobs:write` | `POST /jobs`, `PATCH /jobs/{id}`, `PATCH /jobs/{id}/email-policy`; also covers `jobs:publish` and `jobs:delete` for keys created before they existed |
 | `jobs:publish` | `POST /jobs/{id}/publish`, and setting a job `open` on create or update. Closing a job (`POST /jobs/{id}/close`) needs `jobs:write`, like the dashboard. |
 | `jobs:delete` | `DELETE /jobs/{id}` |
 | `stages:read` | `GET /jobs/{id}/stages` |
-| `stages:write` | Create, update, reorder, archive, and delete job stages |
+| `stages:write` | Create, update, reorder, archive, and delete job stages, and `PATCH /jobs/{id}/stages/{stageId}/email-policy` and `/team-notice` |
 | `candidates:read` | `GET /candidates`, `GET /candidates/{id}` |
 | `candidates:write` | `POST /candidates`, `PATCH /candidates/{id}` |
 | `candidates:delete` | `DELETE /candidates/{id}`: moves the candidate to the trash (refused with `409` while a hired application exists). Not implied by `candidates:write`: keys created before this scope existed must be recreated with it to keep deleting. |
 | `notes:read` / `notes:write` | List and create candidate notes |
 | `tags:read` / `tags:write` | List, add, and remove candidate tags |
-| `files:read` | `GET /candidates/{id}/files` |
-| `applications:read` | `GET /applications`, `GET /applications/{id}` |
-| `applications:write` | Create, move, and bulk-create applications, and `PATCH /applications/{id}` to set or clear its owner; also covers `applications:reject` and `applications:hire` for older keys |
+| `files:read` | `GET /candidates/{id}/files`, `GET /candidates/{id}/files/{fileId}/content` |
+| `files:write` | `POST /candidates/{id}/files` (the creator needs `candidates:edit`) |
+| `members:read` | `GET /members` |
+| `hiring_team:read` / `hiring_team:write` | `GET /jobs/{id}/hiring-team`; `PUT` and `DELETE /jobs/{id}/hiring-team/{userId}`. Both need the creator to hold `hiring_team:manage` |
+| `applications:read` | `GET /applications`, `GET /applications/{id}`, `GET /applications/{id}/answers` |
+| `applications:write` | Create, move, and bulk-create applications, cancel a waiting candidate email, and `PATCH /applications/{id}` to set or clear its owner; also covers `applications:reject` and `applications:hire` for older keys |
 | `applications:reject` | `POST /applications/{id}/reject` |
 | `applications:hire` | `POST /applications/{id}/hire` |
 | `interviews:read` / `interviews:write` | List, read, schedule, update, cancel, and complete interviews |
-| `offers:read` / `offers:write` | List, read, draft, update and send offers, request approval and extend the respond-by deadline; `offers:write` also covers `offers:decide` for older keys |
+| `offers:read` / `offers:write` | List, read, draft, update and send offers, request approval and extend the respond-by deadline; list and answer candidate requests (`/candidate-requests`; the key creator needs `offers:manage`, and `offers:decide` to confirm an acceptance); `offers:write` also covers `offers:decide` for older keys |
 | `offers:decide` | Record a decision on an offer (with the candidate's decline reason) and withdraw it |
 | `offers:approve` | Approve or reject an offer that is waiting for approval (`POST /offers/{id}/approval/decision`). The key's creator also needs the `offers:approve` permission and cannot decide their own request. Requesting approval, cancelling the request and extending the deadline use `offers:write`. |
 | `scorecards:read` / `scorecards:write` | List and create scorecards |
 | `tasks:read` / `tasks:write` | List, read, create, update, and delete tasks |
 | `pool:read` / `pool:write` | List, add, remove, and assign talent-pool entries |
-| `activity:read` | `GET /activity-events` |
+| `activity:read` | `GET /activity-events` (the key must be created by a member whose role is not limited to specific jobs; otherwise `403`) |
 | `automations:read` / `automations:write` | List and read automations and runs; create, update, delete, retry, and cancel |
 | `webhooks:read` / `webhooks:write` | List and read endpoints and deliveries; create, update, delete, test, and replay |
 | `api_keys:read` / `api_keys:write` | List keys; create, delete, and rotate keys |
@@ -116,6 +119,10 @@ always limited by the creator's role scope as described above.
   grants both webhook scopes.
 
 ## Creating keys with finer scopes
+
+`files:write`, `members:read`, `hiring_team:read` and `hiring_team:write` are
+not implied by any other scope. A key created before they existed cannot reach
+those endpoints; create a new key with them.
 
 Keys created before `jobs:publish`, `jobs:delete`, `applications:reject`,
 `applications:hire` and `offers:decide` existed keep working: the umbrella scope

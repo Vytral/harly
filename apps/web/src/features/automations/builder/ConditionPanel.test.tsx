@@ -6,12 +6,13 @@ import en from "../../../../messages/en.json";
 import type { ConditionNode } from "../schema";
 import { ConditionPanel } from "./ConditionPanel";
 
-const render = (value: ConditionNode[]) =>
+const render = (value: ConditionNode[], trigger?: string) =>
   renderToStaticMarkup(
     <NextIntlClientProvider locale="en" messages={en}>
       <ConditionPanel
         value={value}
         onChange={() => {}}
+        trigger={trigger}
       />
     </NextIntlClientProvider>,
   );
@@ -31,5 +32,32 @@ describe("ConditionPanel", () => {
     ]);
     expect(html).toContain('aria-label="Stage condition value"');
     expect(html).not.toContain("does not exist");
+  });
+
+  const score: ConditionNode = { type: "leaf", field: { kind: "ai", path: "score" }, op: "gte", value: 50 };
+
+  it("says why a condition cannot match this trigger and what to use", () => {
+    expect(render([score], "candidate.created")).toContain(
+      "“Candidate added” has no application. It never matches.",
+    );
+    const html = render(
+      [{ type: "leaf", field: { kind: "trigger", path: "jobId" }, op: "eq", value: "j" }],
+      "application.created",
+    );
+    expect(html).toContain("does not send “Job named by the event”");
+    expect(html).toContain("Use Job applied for instead");
+  });
+
+  it("states what a candidate without a score does", () => {
+    const html = render([score], "application.created");
+    expect(html).toContain("No score is not zero");
+    expect(html).not.toContain("cannot match");
+    expect(render([{ type: "not", child: score }], "application.created")).toContain(
+      "someone with no value does match",
+    );
+  });
+
+  it("leaves an empty threshold empty", () => {
+    expect(render([{ ...score, value: "" } as ConditionNode])).toContain('value=""');
   });
 });

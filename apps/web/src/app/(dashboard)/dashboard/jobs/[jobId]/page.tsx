@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ExternalLink, KanbanSquare, Pencil } from "lucide-react";
+import { ArrowLeft, ClipboardList, ExternalLink, KanbanSquare, ListChecks, Pencil } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Button } from "@/components/ui/button";
@@ -11,8 +11,13 @@ import { StatTile } from "@/components/ui/stat-tile";
 import { getJobApprovalSummary, listEligibleApprovers } from "@/features/jobs/approval";
 import { getDashboardJob } from "@/features/jobs/data";
 import { listJobHiringTeam } from "@/features/jobs/hiring-team-data";
+import { FollowButton } from "@/features/comms/FollowButton";
+import { getFollowState } from "@/features/comms/follow";
 import { JobActionsMenu } from "@/features/jobs/JobActionsMenu";
 import { JobApprovalPanel } from "@/features/jobs/JobApprovalPanel";
+import { CriteriaPrompt } from "@/features/jobs/CriteriaPrompt";
+import { shouldPromptForCriteria } from "@/features/jobs/criteria-prompt";
+import { getCriteria } from "@/features/evaluations/criteria";
 import {
   JobOverviewActivity,
   JobOverviewInterviews,
@@ -35,9 +40,12 @@ import { actorHasPermission } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { roleIsAllPowerful } from "@/features/workspaces/permissions";
+import { JobRuns } from "@/features/evaluations/ui/JobRuns";
 import { can, requirePagePermission } from "@/features/workspaces/permissions-server";
 import { enumLabels } from "@/lib/enum-labels";
 import { getPublicBoardLinks } from "@/lib/public-urls";
+import type { Metadata } from "next";
+import { recordTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +53,12 @@ type JobOverviewPageProps = {
   params: Promise<{ jobId: string }>;
   searchParams?: Promise<{ published?: string }>;
 };
+
+export async function generateMetadata({ params }: { params: Promise<{ jobId: string }> }): Promise<Metadata> {
+  const { jobId } = await params;
+  return recordTitle("pages.titles.job", async () =>
+    (await can("jobs:view")) ? (await getDashboardJob(jobId))?.job.title : null);
+}
 
 /**
  * One job at a glance: its status and the next thing to do, how far the hiring
@@ -106,6 +120,7 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
     can("jobs:approve"),
     can("hiring_team:manage"),
   ]);
+  const follow = await getFollowState({ jobId: job.id });
   const approvers =
     canEdit && job.status === "draft" ? await listEligibleApprovers(workspace.id, job, user.id) : [];
 
@@ -114,6 +129,12 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
   const boardLinks = await getPublicBoardLinks(workspace.slug);
   const publicUrl = boardLinks.jobUrl(job.slug);
   const subtitle = labels.jobMeta(job).join(" · ");
+
+  const criteriaCheck = { status: job.status, publishedAt: job.publishedAt, canEdit };
+  // Asked only when the answer could matter.
+  const promptForCriteria =
+    shouldPromptForCriteria({ ...criteriaCheck, hasCriteria: false }) &&
+    (await getCriteria(job.id).then((state) => shouldPromptForCriteria({ ...criteriaCheck, hasCriteria: Boolean(state.published ?? state.draft) })));
 
   return (
     <div className="space-y-5">
@@ -138,6 +159,7 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
             <p className="text-[13.5px] text-soft-ink">{subtitle}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <FollowButton target={{ jobId: job.id }} initial={follow} />
             {canSeeCandidates ? (
               <Button asChild variant="outline">
                 <Link href={`/dashboard/pipeline?jobId=${job.id}` as Route}>
@@ -167,6 +189,8 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
           </div>
         </div>
       </div>
+
+      {promptForCriteria ? <CriteriaPrompt jobId={job.id} /> : null}
 
       <Card className="p-3">
         <section aria-label={t("summary")} className="grid grid-cols-2 gap-2 lg:grid-cols-4">
@@ -253,6 +277,18 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
                   <JobShareButton url={publicUrl} title={job.title} workspaceSlug={workspace.slug} slug={job.slug} />
                 </>
               ) : null}
+              <Button asChild variant="outline" size="sm" className="w-full justify-start">
+                <Link href={`/dashboard/jobs/${job.id}/criteria` as Route}>
+                  <ListChecks className="size-4" />
+                  {t("criteria")}
+                </Link>
+              </Button>
+              <Button asChild variant="outline" size="sm" className="w-full justify-start">
+                <Link href={`/dashboard/jobs/${job.id}/interview-kits` as Route}>
+                  <ClipboardList className="size-4" />
+                  {t("interviewKits")}
+                </Link>
+              </Button>
               <JobStatusActions
                 job={job}
                 canPublish={canPublish}
@@ -276,6 +312,7 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
             />
           </Card>
           <JobOverviewTeam jobId={job.id} team={hiringTeam} canManage={canEdit || canManageTeam} />
+          <JobRuns jobId={job.id} canEdit={canEdit} applications={counts?.applications ?? 0} />
         </aside>
       </div>
     </div>

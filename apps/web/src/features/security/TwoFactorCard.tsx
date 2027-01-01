@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { AnimatePresence, motion } from "motion/react";
@@ -23,6 +23,8 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { duration, easing, useMotionSafe } from "@/lib/motion";
+import { SaveError } from "@/components/ui/save-error";
+import { useSafeTransition } from "@/components/ui/use-safe-transition";
 
 type Step = "idle" | "password" | "configure" | "done" | "disable";
 
@@ -42,7 +44,7 @@ export function TwoFactorCard({ enabled }: { enabled: boolean }) {
   const [backupCodes, setBackupCodes] = useState<string[]>([]);
   const [otp, setOtp] = useState("");
   const [password, setPassword] = useState("");
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition, saveFailure] = useSafeTransition();
 
   function reset() {
     setStep("idle");
@@ -346,6 +348,7 @@ export function TwoFactorCard({ enabled }: { enabled: boolean }) {
           </motion.div>
         )}
       </AnimatePresence>
+      <SaveError failure={saveFailure} />
     </Card>
   );
 }

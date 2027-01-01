@@ -12,7 +12,9 @@ describe("enumerated list filters", () => {
     for (const contract of apiContracts) {
       const status = contract.parameters?.query?.shape.status;
       if (!status) continue;
-      const inner = status instanceof z.ZodOptional ? status.unwrap() : status;
+      const value = status instanceof z.ZodOptional ? status.unwrap() : status;
+      // A repeated parameter is a list of the same choices.
+      const inner = value instanceof z.ZodArray ? value.element : value;
       expect(inner, `${contract.operationId} status`).toBeInstanceOf(z.ZodEnum);
     }
   });

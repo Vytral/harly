@@ -32,6 +32,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { toast } from "@/lib/notification-island/toast";
 import { DocumentsWorkspaceTabs } from "@/features/documents/DocumentsWorkspaceTabs";
 import { formatDate } from "@/features/documents/DocumentShared";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 import { GenerateDocumentDialog } from "@/features/documents/GenerateDocumentDialog";
 
 import {
@@ -56,6 +57,7 @@ export function DocumentTemplatesManager({
   const router = useRouter();
   const t = useTranslations("features.documentTemplates.documentTemplatesManager");
   const locale = useLocale();
+  const viewerZone = useViewerTimeZone();
   const confirm = useConfirm();
   const [pending, startTransition] = useTransition();
   const [generateFor, setGenerateFor] = useState<string | null>(null);
@@ -159,7 +161,7 @@ export function DocumentTemplatesManager({
                       )}
                     </span>
                   </span>
-                  <span className="pl-12 text-xs text-soft-ink md:pl-0">{formatDate(template.updatedAt.toISOString(), locale)}</span>
+                  <span className="pl-12 text-xs text-soft-ink md:pl-0">{formatDate(template.updatedAt.toISOString(), locale, viewerZone)}</span>
                   <span className="absolute top-3 right-3 z-10 md:static">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -220,7 +222,7 @@ export function DocumentTemplatesManager({
                   <p className="truncate text-sm text-near-ink">{template.name}</p>
                   <p className="text-xs text-soft-ink">
                     {t("archivedOn", {
-                      date: template.archivedAt ? formatDate(template.archivedAt.toISOString(), locale) : "",
+                      date: template.archivedAt ? formatDate(template.archivedAt.toISOString(), locale, viewerZone) : "",
                     })}
                   </p>
                 </div>

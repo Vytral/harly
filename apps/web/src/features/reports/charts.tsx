@@ -164,7 +164,7 @@ export function TrendChart({ series }: { series: TrendSeries[] }) {
           width={W}
           height={H}
           className="block w-full select-none"
-          role="img"
+          role="group"
           aria-label={t("trendLabel")}
           onMouseLeave={() => setActive(Math.max(n - 1, 0))}
         >
@@ -408,7 +408,7 @@ export function SourceBars({ sources }: { sources: SourceDatum[] }) {
               <span className="truncate text-sm font-medium text-near-ink">{row.label}</span>
             </span>
             <span className="flex min-w-0 flex-col gap-1">
-              <span className="flex items-baseline justify-between text-[11px] tabular-nums text-soft-ink">
+              <span className="flex flex-wrap items-baseline justify-between gap-x-2 text-[11px] tabular-nums text-soft-ink">
                 <span>{t("applicationsCount", { count: row.candidates })}</span>
                 <span>{t("hiredCount", { count: fmt.format(row.hires) })}</span>
               </span>

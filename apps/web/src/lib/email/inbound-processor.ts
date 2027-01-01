@@ -11,6 +11,11 @@ import {
   mailAttachments,
 } from "@harly/db";
 
+import {
+  afterInboundCandidateMessage,
+  onInboundCandidateMessage,
+  type InboundCandidateMessage,
+} from "@/features/candidate-messages/inbound";
 import { createLogger } from "@/lib/logger";
 import { validateMailboxAttachment } from "@/lib/mailbox/attachments";
 import { storage } from "@/lib/storage";
@@ -20,6 +25,7 @@ import {
   legacyMailFingerprint,
 } from "@/lib/mail/canonical";
 import { htmlToPlainText } from "@/lib/mail/html-text";
+import { keepAlive } from "@harly/db/background";
 
 const log = createLogger("inbound-email");
 
@@ -303,6 +309,20 @@ export async function processInboundEmail(
       body: textBody,
       createdAt: email.receivedAt,
     });
+  const inbound = (messageRowId: string, threadId: string): InboundCandidateMessage | null =>
+    candidateId
+      ? {
+          workspaceId,
+          candidateId,
+          applicationId,
+          threadId,
+          messageId: messageRowId,
+          channel: "provider",
+          receivedAt: email.receivedAt,
+          alreadyRead: false,
+          automatic: email.automatic,
+        }
+      : null;
   const inserted = await insertCanonicalMessage({
     workspaceId,
     source: "legacy-webhook",
@@ -318,7 +338,16 @@ export async function processInboundEmail(
     fromEmail: email.from,
     toEmails: email.to,
     textBody,
+    ...(candidateId
+      ? {
+          onStored: (tx, stored) =>
+            onInboundCandidateMessage(inbound(stored.id, stored.threadId)!, tx),
+        }
+      : {}),
   });
+  // Before the attachments: if storing them fails, the retry finds a duplicate.
+  const message = inbound(inserted.messageId, inserted.threadId);
+  if (message && !inserted.duplicate) await afterInboundCandidateMessage(message);
 
   const attachmentScope = applicationId ?? candidateId ?? "unlinked";
   await persistInboundAttachments({
@@ -335,7 +364,7 @@ export async function processInboundEmail(
 
   // A notification failure must never make a verified provider retry the
   // inbound message. The reply is already durable at this point.
-  void notifyInboundEmail({
+  keepAlive(notifyInboundEmail({
     workspaceId,
     jobId: target?.jobId ?? null,
     candidateId,
@@ -343,7 +372,7 @@ export async function processInboundEmail(
     subject: email.subject,
     messageId,
     threadId: inserted.threadId,
-  });
+  }), "notifyInboundEmail");
 
   const { revalidatePath } = await import("next/cache");
   if (candidateId) revalidatePath(`/dashboard/candidates/${candidateId}`);

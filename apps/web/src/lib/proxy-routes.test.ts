@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { isNoindexPath, PUBLIC_PATHS, matchesPathPrefix, requiresSession } from "./proxy-routes";
+import { isNoindexPath, PUBLIC_PATHS, matchesPathPrefix, requiresSession, isTokenLinkPath } from "./proxy-routes";
 
 /**
  * Walks `src/app` so the proxy's path lists cannot drift from the real routes:
@@ -60,6 +60,7 @@ const TOP_LEVEL: Record<string, "staff" | "auth" | "public" | "api"> = {
   oauth: "auth",
   "setup-2fa": "auth",
   sign: "auth",
+  schedule: "auth",
   "(public)": "public",
   embed: "public",
   docs: "public",
@@ -69,8 +70,8 @@ const TOP_LEVEL: Record<string, "staff" | "auth" | "public" | "api"> = {
   uploads: "api",
 };
 
-/** Pages inside `(public)` that are sign-in screens, not career pages. */
-const PUBLIC_GROUP_AUTH = new Set(["setup", "enter"]);
+/** Pages inside `(public)` that are sign-in or private-link screens, not career pages. */
+const PUBLIC_GROUP_AUTH = new Set(["setup", "enter", "c", "preview", "job-alerts"]);
 
 function kindOf(route: AppRoute) {
   const top = route.segments[0];
@@ -155,4 +156,15 @@ describe("proxy path rules", () => {
       expect(isNoindexPath(path), path).toBe(false);
     }
   });
+});
+
+describe("isTokenLinkPath", () => {
+  it.each(["/c/x", "/schedule/x", "/sign/x", "/job-alerts/x", "/preview/career/x", "/portal/email-change/x"])(
+    "covers %s, so its address is never sent on or cached",
+    (path) => expect(isTokenLinkPath(path)).toBe(true),
+  );
+
+  it.each(["/careers", "/login", "/signup", "/portal", "/dashboard"])("leaves %s alone", (path) =>
+    expect(isTokenLinkPath(path)).toBe(false),
+  );
 });

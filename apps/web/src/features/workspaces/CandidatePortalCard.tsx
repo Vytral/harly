@@ -1,8 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { SidePanel, SidePanelClose } from "@/components/ui/side-panel";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { toast } from "@/lib/notification-island/toast";
 import Link from "next/link";
 import type { Route } from "next";
@@ -12,6 +15,7 @@ import {
   savePortalOAuthAction,
   disconnectPortalOAuthAction,
   savePortalUiOptionsAction,
+  saveCandidateResponseDaysAction,
 } from "@/features/workspaces/portal-settings-actions";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -20,8 +24,6 @@ import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { Input } from "@/components/ui/input";
 import { SecretInput } from "@/components/ui/secret-input";
 import { Label } from "@/components/ui/label";
-import { DrawerLayout } from "@/features/candidates/DrawerLayout";
-import { Sheet, SheetClose, SheetTrigger } from "@/components/ui/sheet";
 import { GithubIcon } from "@/components/ui/icons/GithubIcon";
 import { LinkedinLogo } from "@/components/ui/icons/brands";
 import { PortalAuthMethodsSection } from "@/features/workspaces/PortalAuthMethodsSection";
@@ -35,6 +37,11 @@ import {
   LoaderCircleIcon,
   IdCardIcon,
 } from "lucide-react";
+import { Callout } from "@/components/ui/callout";
+import { PortalFacts } from "@/features/portal-setup/PortalFacts";
+import type { PortalOverview } from "@/features/portal-setup/overview-model";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyState, useSafeRequest, useSafeToggle, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 // Inline SVG logos , no external deps
 function GoogleLogo({ className }: { className?: string }) {
@@ -87,9 +94,12 @@ function OAuthProviderSection({
   const [open, setOpen] = useState(false);
   const [clientId, setClientId] = useState(savedClientId);
   const [clientSecret, setClientSecret] = useState("");
-  const [saving, startSave] = useTransition();
-  const [disconnecting, startDisconnect] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
+  const [disconnecting, startDisconnect] = useSafeRequest();
   const t = useTranslations("features.workspaces.candidatePortalCard");
+  const confirm = useConfirm();
+
+  const [dirty, markSaved] = useDirtyState([clientId, clientSecret]);
 
   function handleOpenChange(next: boolean) {
     if (!next) {
@@ -112,12 +122,20 @@ function OAuthProviderSection({
       }
       toast.success(t("providerConnected", { provider: label }));
       setClientSecret("");
+      markSaved();
       setOpen(false);
       router.refresh();
     });
   }
 
-  function disconnect() {
+  async function disconnect() {
+    const ok = await confirm({
+      tone: "warning",
+      title: t("disconnectTitle", { provider: label }),
+      description: t("disconnectBody", { provider: label }),
+      confirmLabel: t("disconnect"),
+    });
+    if (!ok) return;
     startDisconnect(async () => {
       const result = await disconnectPortalOAuthAction(provider);
       if (!result.ok) {
@@ -133,7 +151,7 @@ function OAuthProviderSection({
   }
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3.5">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3.5">
       <div className="flex items-center gap-3">
         <span className="flex size-8 items-center justify-center rounded-lg border bg-muted/50">
           <Logo className="size-4" />
@@ -143,6 +161,7 @@ function OAuthProviderSection({
           <p className="text-xs text-muted-foreground">{description}</p>
         </div>
       </div>
+      <SaveError failure={saveFailure} />
       <div className="flex items-center gap-2">
         {configured ? (
           <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
@@ -154,8 +173,10 @@ function OAuthProviderSection({
           </span>
         )}
         {canEdit ? (
-          <Sheet open={open} onOpenChange={handleOpenChange} mobilePresentation="bottom-on-mobile">
-            <SheetTrigger asChild>
+          <SidePanel
+      open={open}
+      onOpenChange={handleOpenChange}
+      trigger={
               <Button
                 variant={configured ? "ghost" : "outline"}
                 size="sm"
@@ -163,8 +184,9 @@ function OAuthProviderSection({
               >
                 {configured ? t("edit") : t("configure")}
               </Button>
-            </SheetTrigger>
-            <DrawerLayout
+      }
+      dirty={dirty}
+      busy={saving}
               title={t("configureTitle", { provider: label })}
               description={t("configureDescription", { provider: label })}
               footer={
@@ -182,14 +204,14 @@ function OAuthProviderSection({
                       {t("disconnect")}
                     </Button>
                   ) : null}
-                  <SheetClose asChild>
+                  <SidePanelClose>
                     <Button
                       variant="outline"
                       disabled={saving || disconnecting}
                     >
                       {t("cancel")}
                     </Button>
-                  </SheetClose>
+                  </SidePanelClose>
                   <Button
                     onClick={save}
                     disabled={saving || disconnecting || !clientId.trim()}
@@ -199,7 +221,7 @@ function OAuthProviderSection({
                   </Button>
                 </>
               }
-            >
+    >
               <div className="space-y-5">
                 <div className="rounded-lg border bg-muted/30 px-3 py-2.5 text-xs text-muted-foreground">
                   <p>{t("credentialsNote")}</p>
@@ -244,8 +266,7 @@ function OAuthProviderSection({
                   </p>
                 </div>
               </div>
-            </DrawerLayout>
-          </Sheet>
+            </SidePanel>
         ) : null}
       </div>
     </div>
@@ -253,7 +274,7 @@ function OAuthProviderSection({
 }
 
 export function CandidatePortalCard({
-  enabled,
+  overview,
   canEdit,
   googleConfigured,
   googleClientId,
@@ -264,13 +285,15 @@ export function CandidatePortalCard({
   appUrl,
   showApplicationStatus,
   showHiringTeam,
+  responseDays,
+  candidateMessages,
+  candidateWithdraw,
   authConfig,
   authRequirements,
 }: {
   authConfig: PortalAuthConfig;
   authRequirements: PortalAuthRequirements;
-  enabled: boolean;
-  emailEnabled: boolean;
+  overview: PortalOverview;
   canEdit: boolean;
   googleConfigured: boolean;
   googleClientId: string;
@@ -281,6 +304,9 @@ export function CandidatePortalCard({
   appUrl: string;
   showApplicationStatus: boolean;
   showHiringTeam: boolean;
+  responseDays: number | null;
+  candidateMessages: boolean;
+  candidateWithdraw: boolean;
 }) {
   const t = useTranslations("features.workspaces.candidatePortalCard");
   const tMethods = useTranslations("features.workspaces.portalAuthMethodsSection");
@@ -289,6 +315,8 @@ export function CandidatePortalCard({
   const enabledMethodTitles = (Object.keys(authConfig) as (keyof PortalAuthConfig)[])
     .filter((key) => authConfig[key])
     .map((key) => tMethods(`methods.${key}.title`));
+  const tSetup = useTranslations("features.portalSetup");
+  const { enabled, takenByAnother } = overview;
   const [optimisticEnabled, setOptimisticEnabled] = useState(enabled);
   const [optimisticStatus, setOptimisticStatus] = useState(
     showApplicationStatus,
@@ -296,8 +324,10 @@ export function CandidatePortalCard({
   const [optimisticHiringTeam, setOptimisticHiringTeam] = useState(
     showHiringTeam,
   );
-  const [toggling, startToggle] = useTransition();
-  const [savingUi, startSaveUi] = useTransition();
+  const [optimisticMessages, setOptimisticMessages] = useState(candidateMessages);
+  const [optimisticWithdraw, setOptimisticWithdraw] = useState(candidateWithdraw);
+  const [toggling, startToggle] = useSafeToggle();
+  const [savingUi, startSaveUi] = useSafeToggle();
 
   const googleRedirect = `${appUrl}/api/portal/auth/callback/google`;
   const githubRedirect = `${appUrl}/api/portal/auth/callback/github`;
@@ -314,22 +344,40 @@ export function CandidatePortalCard({
       }
       toast.success(next ? t("portalEnabled") : t("portalDisabled"));
       router.refresh();
-    });
+    }, () => setOptimisticEnabled(!next));
   }
 
   function saveUiOptions(next: {
     showApplicationStatus: boolean;
     showHiringTeam: boolean;
+    candidateMessages?: boolean;
+    candidateWithdraw?: boolean;
   }) {
     startSaveUi(async () => {
       const result = await savePortalUiOptionsAction(next);
       if (!result.ok) {
         setOptimisticStatus(showApplicationStatus);
         setOptimisticHiringTeam(showHiringTeam);
+        setOptimisticMessages(candidateMessages);
+        setOptimisticWithdraw(candidateWithdraw);
         toast.error(result.error ?? t("updateFailed"));
         return;
       }
       router.refresh();
+    }, () => {
+      setOptimisticStatus(showApplicationStatus);
+      setOptimisticHiringTeam(showHiringTeam);
+      setOptimisticMessages(candidateMessages);
+      setOptimisticWithdraw(candidateWithdraw);
+    });
+  }
+
+  function toggleWithdraw(next: boolean) {
+    setOptimisticWithdraw(next);
+    saveUiOptions({
+      showApplicationStatus: optimisticStatus,
+      showHiringTeam: optimisticHiringTeam,
+      candidateWithdraw: next,
     });
   }
 
@@ -349,10 +397,19 @@ export function CandidatePortalCard({
     });
   }
 
+  function toggleMessages(next: boolean) {
+    setOptimisticMessages(next);
+    saveUiOptions({
+      showApplicationStatus: optimisticStatus,
+      showHiringTeam: optimisticHiringTeam,
+      candidateMessages: next,
+    });
+  }
+
   return (
     <div className="space-y-5">
       {/* Main card */}
-      <Card className="gap-0 overflow-hidden p-0">
+      <Card id="candidate-portal" className="gap-0 overflow-hidden p-0">
         <div className="p-6">
           {/* The switch is the one state indicator. */}
           <SectionHeader
@@ -364,9 +421,10 @@ export function CandidatePortalCard({
                 <label className="flex h-9 items-center gap-2 rounded-[var(--radius-btn)] border border-mist-border bg-pure-snow px-3 text-sm">
                   <Switch
                     checked={optimisticEnabled}
-                    disabled={toggling}
+                    disabled={toggling || (takenByAnother && !optimisticEnabled)}
                     onCheckedChange={toggleEnabled}
                     aria-label={t("enablePortalAria")}
+                    aria-describedby={takenByAnother ? "portal-taken" : undefined}
                   />
                   <span className="text-muted-foreground">
                     {optimisticEnabled ? t("on") : t("off")}
@@ -376,18 +434,39 @@ export function CandidatePortalCard({
             }
           />
 
-          {optimisticEnabled ? (
+          {takenByAnother ? (
+            <Callout id="portal-taken" tone={optimisticEnabled ? "warning" : "info"} className="mt-4">
+              {tSetup(optimisticEnabled ? "twoPortals" : "taken")}
+            </Callout>
+          ) : null}
+
+          {optimisticEnabled && !takenByAnother ? (
             <div className="mt-4 rounded-xl border bg-muted/30 px-4 py-3">
               <p className="text-xs text-muted-foreground">
                 {t("portalUrlLabel")}{" "}
                 <Link
                   href={"/portal/login" as Route}
                   target="_blank"
-                  className="font-mono text-xs text-primary underline-offset-2 hover:underline"
+                  className="break-all font-mono text-xs text-primary underline-offset-2 hover:underline"
                 >
                   {appUrl}/portal
                 </Link>
               </p>
+            </div>
+          ) : null}
+
+          {optimisticEnabled && !overview.emailReady ? (
+            <Callout tone="warning" className="mt-3" title={tSetup("noEmailTitle")}>
+              {tSetup("noEmailSettings")}{" "}
+              <Link href={"/settings/email" as Route} className="font-medium text-primary underline underline-offset-2">
+                {tSetup("setUpEmail")}
+              </Link>
+            </Callout>
+          ) : null}
+
+          {!optimisticEnabled && !takenByAnother ? (
+            <div className="mt-4 rounded-xl border bg-muted/30 p-4">
+              <PortalFacts overview={overview} inSettings />
             </div>
           ) : null}
 
@@ -416,7 +495,7 @@ export function CandidatePortalCard({
       />
 
       {/* OAuth providers */}
-      <div>
+      <div id="portal-oauth">
         <h2 className="mb-3 text-sm font-semibold tracking-tight text-near-ink">
           {t("oauthHeading")}
         </h2>
@@ -464,6 +543,9 @@ export function CandidatePortalCard({
         <h2 className="mb-3 text-sm font-semibold tracking-tight text-near-ink">
           {t("portalOptionsHeading")}
         </h2>
+        {optimisticEnabled ? null : (
+          <p className="-mt-2 mb-3 text-xs text-muted-foreground">{t("optionsWhenOff")}</p>
+        )}
         <Card className="gap-0 p-0">
           <SettingRows>
             <SettingRow
@@ -481,6 +563,7 @@ export function CandidatePortalCard({
                 />
               }
             />
+            <ResponseDaysRow saved={responseDays} disabled={!canEdit || !optimisticStatus} />
             <SettingRow
               htmlFor="portal-show-team"
               descriptionId="portal-show-team-desc"
@@ -496,10 +579,94 @@ export function CandidatePortalCard({
                 />
               }
             />
+            <SettingRow
+              htmlFor="portal-messages"
+              descriptionId="portal-messages-desc"
+              title={t("messagesTitle")}
+              description={t("messagesDescription")}
+              control={
+                <Switch
+                  id="portal-messages"
+                  aria-describedby="portal-messages-desc"
+                  checked={optimisticMessages}
+                  onCheckedChange={toggleMessages}
+                  disabled={!canEdit || savingUi}
+                />
+              }
+            />
+            <SettingRow
+              htmlFor="portal-withdraw"
+              descriptionId="portal-withdraw-desc"
+              title={t("withdrawTitle")}
+              description={t("withdrawDescription")}
+              control={
+                <Switch
+                  id="portal-withdraw"
+                  aria-describedby="portal-withdraw-desc"
+                  checked={optimisticWithdraw}
+                  onCheckedChange={toggleWithdraw}
+                  disabled={!canEdit || savingUi}
+                />
+              }
+            />
           </SettingRows>
         </Card>
       </div>
     </div>
+  );
+}
+
+/** The response time told to candidates. Empty tells them nothing. */
+function ResponseDaysRow({ saved, disabled }: { saved: number | null; disabled: boolean }) {
+  const t = useTranslations("features.workspaces.candidatePortalCard");
+  const router = useRouter();
+  const [draft, setDraft] = useState(saved?.toString() ?? "");
+  const [saving, startSave] = useSafeToggle();
+
+  function commit() {
+    const raw = draft.trim();
+    const next = raw === "" ? null : Number(raw);
+    if (next === saved) return;
+    startSave(async () => {
+      const result = await saveCandidateResponseDaysAction(next);
+      if (!result.ok) {
+        setDraft(saved?.toString() ?? "");
+        toast.error(result.error ?? t("updateFailed"));
+        return;
+      }
+      toast.success(t("responseDaysSaved"));
+      router.refresh();
+    }, () => setDraft(saved?.toString() ?? ""));
+  }
+
+  return (
+    <SettingRow
+      htmlFor="portal-response-days"
+      descriptionId="portal-response-days-desc"
+      title={t("responseDaysTitle")}
+      description={t("responseDaysDescription")}
+      control={
+        <Input
+          id="portal-response-days"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={365}
+          aria-describedby="portal-response-days-desc"
+          value={draft}
+          disabled={disabled || saving}
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={commit}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              commit();
+            }
+          }}
+          className="h-9 w-24"
+        />
+      }
+    />
   );
 }
 

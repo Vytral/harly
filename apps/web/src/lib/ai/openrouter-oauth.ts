@@ -116,7 +116,9 @@ export async function exchangeOpenRouterCode(
         code_verifier: input.verifier,
         code_challenge_method: "S256",
       }),
-      redirect: "error",
+      // workerd does not take "error". A redirect is not followed and, not
+      // being a 2xx, counts as a failure.
+      redirect: "manual",
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) return { ok: false };

@@ -76,7 +76,7 @@ export const planDelaySchema = z.object({
     .max(80)
     .regex(/^[A-Za-z][A-Za-z0-9_-]*$/, "Delay id must be alphanumeric."),
   name: z.string().trim().max(120).optional(),
-  mode: z.enum(["duration", "next_local"]).default("duration"),
+  mode: z.enum(["duration", "next_local", "until"]).default("duration"),
   durationMs: z
     .number()
     .int()
@@ -85,6 +85,8 @@ export const planDelaySchema = z.object({
     .optional(),
   localTime: z.string().max(8).optional(),
   timeZone: z.string().max(80).optional(),
+  until: bindingSchema.optional(),
+  offsetMs: z.number().int().optional(),
 });
 
 export type PlanDelay = z.infer<typeof planDelaySchema>;
@@ -457,6 +459,8 @@ export function compilePlanToGraph(plan: AutomationPlanV1): {
         durationMs: delay.durationMs,
         localTime: delay.localTime,
         timeZone: delay.timeZone,
+        until: delay.until,
+        offsetMs: delay.offsetMs,
       },
       250,
       y,
@@ -659,6 +663,8 @@ export function compilePlanToGraph(plan: AutomationPlanV1): {
               durationMs: item.durationMs,
               localTime: item.localTime,
               timeZone: item.timeZone,
+              until: item.until,
+              offsetMs: item.offsetMs,
             },
             x,
             y,

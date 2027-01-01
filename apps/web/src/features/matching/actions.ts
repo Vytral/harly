@@ -8,6 +8,7 @@ import {
   requireJobPermission,
   requirePermission,
 } from "@/features/workspaces/permissions-server";
+import { isAiLimitError } from "@/lib/ai/limit-error";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { supportsEmbeddings } from "@/lib/ai/embeddings";
 import { SEMANTIC_MATCH_LIMIT } from "@/features/matching/constants";
@@ -76,8 +77,13 @@ export async function indexCandidatesForMatchingAction(): Promise<IndexActionRes
   const resolved = await resolveEmbeddingConfig(workspace.id);
   if (!resolved.ok) return { success: false, error: resolved.error, reason: resolved.reason };
 
-  const result = await indexCandidateBatch(resolved.config, workspace.id, 20);
-  return { success: true, result };
+  try {
+    const result = await indexCandidateBatch(resolved.config, workspace.id, 20);
+    return { success: true, result };
+  } catch (error) {
+    if (!isAiLimitError(error)) throw error;
+    return { success: false, error: (await getTranslations("server.aiUsage"))("limitReached") };
+  }
 }
 
 /** Rank the whole candidate pool against a job by semantic similarity. */
@@ -120,11 +126,16 @@ export async function generateJobMatchesAction(
     };
   }
 
-  const matches = await matchCandidatesForJob(
-    resolved.config,
-    workspace.id,
-    parsed.data.jobId,
-    SEMANTIC_MATCH_LIMIT,
-  );
-  return { success: true, matches };
+  try {
+    const matches = await matchCandidatesForJob(
+      resolved.config,
+      workspace.id,
+      parsed.data.jobId,
+      SEMANTIC_MATCH_LIMIT,
+    );
+    return { success: true, matches };
+  } catch (error) {
+    if (!isAiLimitError(error)) throw error;
+    return { success: false, error: (await getTranslations("server.aiUsage"))("limitReached") };
+  }
 }

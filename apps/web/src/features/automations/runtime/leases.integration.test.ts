@@ -794,7 +794,7 @@ describe.skipIf(!url)("Postgres graph leases", () => {
       .where(eq(workspaceAutomationPolicies.workspaceId, workspaceId));
   });
 
-  it("serializes workspace pause against effect start", async () => {
+  it("lets a pause return once an effect has started, and starts none after it", async () => {
     await client!.db
       .insert(workspaceAutomationPolicies)
       .values({ workspaceId, enabled: true })
@@ -835,16 +835,15 @@ describe.skipIf(!url)("Postgres graph leases", () => {
       .then(() => {
         pauseReturned = true;
       });
-    await new Promise((resolve) => setTimeout(resolve, 25));
-    expect(pauseReturned).toBe(false);
+    // The effect holds no lock while it runs, so the pause does not wait for it.
+    await pause;
+    expect(pauseReturned).toBe(true);
 
     releaseEffect();
     await expect(effect).resolves.toEqual({
       started: true,
       value: "provider-call-finished",
     });
-    await pause;
-    expect(pauseReturned).toBe(true);
 
     let calledAfterPause = false;
     await expect(
@@ -948,6 +947,10 @@ describe.skipIf(!url)("Postgres graph leases", () => {
       },
     ]);
 
+    // Runs that failed in earlier cases reported it; this case counts only what it seeds.
+    await client!.db
+      .delete(domainEventOutbox)
+      .where(and(eq(domainEventOutbox.workspaceId, workspaceId), inArray(domainEventOutbox.eventName, ["automation.run_failed", "automation.paused"])));
     expect(
       await pruneDomainEventOutbox({
         retentionDays: 0,
@@ -2614,7 +2617,12 @@ describe.skipIf(!url)("Postgres graph leases", () => {
     const { replayRunFromStep } = await import("../data");
     const replay = await replayRunFromStep({
       database: client!.db,
-      workspaceId,
+      actor: {
+        workspaceId,
+        userId: fixtureUserId,
+        permissions: ["automations:manage"],
+        scope: { jobAccess: "all", departments: [], regions: [] },
+      },
       id: sourceRunId,
       stepIndex: 1,
     });
@@ -3551,7 +3559,7 @@ describe.skipIf(!url)("Postgres graph leases", () => {
       .where(eq(documents.id, documentId));
     // The scheduler must also discover this terminal document state if the
     // finalize callback committed successfully but the wake-up was lost.
-    expect(await findDueWorkflowRuns(client!.db)).toEqual(
+    expect(await findDueWorkflowRuns(client!.db, 10_000)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: runId, engineVersion: 2 }),
       ]),
@@ -3673,7 +3681,7 @@ describe.skipIf(!url)("Postgres graph leases", () => {
     expect(expiryEvent?.eventType).toBe("envelope_expired");
     // The native expiry transaction may commit before its wake callback runs.
     // The normal scheduler/worker path must still claim and resume the run.
-    expect(await findDueWorkflowRuns(client!.db)).toEqual(
+    expect(await findDueWorkflowRuns(client!.db, 10_000)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: runId, engineVersion: 2 }),
       ]),

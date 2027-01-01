@@ -226,6 +226,7 @@ export function ContentPanel({
       >
         <Field label={t("aboutUs")} path="intro.body">
           <RichTextEditor
+            label={t("aboutUs")}
             key={`${config.template}-${contentKey}`}
             defaultValue={config.intro.body}
             placeholder={t("aboutUsPlaceholder")}

@@ -138,6 +138,8 @@ export function portalApplicationProgress(
     status: PortalApplicationStatus;
     /** Workspace setting: when false, the steps stay private. */
     showStages: boolean;
+    /** The job no longer takes applications. */
+    jobClosed?: boolean;
     orgName?: string;
   },
   t: PortalProgressTranslator,
@@ -185,6 +187,10 @@ export function portalApplicationProgress(
   }
 
   const current = steps[stepIndex];
+  // An open application on a closed job: say so, and promise nothing. An offer
+  // on the table keeps its own words.
+  const closedBody =
+    input.jobClosed && input.showStages && current?.phase !== "offer" ? t("closedJobBody", { org }) : null;
   if (!current) {
     return {
       ...base,
@@ -193,7 +199,7 @@ export function portalApplicationProgress(
       tone: "info",
       label: t("reviewLabel"),
       headline: t("reviewLabel"),
-      body: t("reviewBody", { org }),
+      body: closedBody ?? t("reviewBody", { org }),
     };
   }
 
@@ -205,6 +211,6 @@ export function portalApplicationProgress(
     tone: "info",
     label: t("inProgressLabel"),
     headline: current.label,
-    body: t(bodyKey, { org }),
+    body: closedBody ?? t(bodyKey, { org }),
   };
 }

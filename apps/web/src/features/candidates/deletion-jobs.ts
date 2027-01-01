@@ -17,7 +17,7 @@ import {
 
 import { candidateDeletionJobs, candidates, db } from "@harly/db";
 
-const MAX_ATTEMPTS = 8;
+export const MAX_ATTEMPTS = 8;
 const RETRY_DELAYS_MS = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000];
 type DeletionDatabase = Pick<typeof db, "select" | "update" | "insert">;
 
@@ -65,6 +65,7 @@ async function enqueueCandidateDeletionJobWithDatabase(
         .set({
           status: "pending",
           phase: "queued",
+          attempts: 0,
           blockedReason: null,
           lastError: null,
           nextRetryAt: new Date(),
@@ -107,6 +108,7 @@ async function enqueueCandidateDeletionJobWithDatabase(
         .set({
           status: "pending",
           phase: "queued",
+          attempts: 0,
           blockedReason: null,
           lastError: null,
           nextRetryAt: new Date(),
@@ -469,4 +471,76 @@ export async function claimDueCandidateDeletionJobs(input: {
       );
     return rows;
   });
+}
+
+/** A restored person is no longer to be erased by an old attempt. A privacy request stands. */
+export async function forgetCandidateDeletion(workspaceId: string, candidateId: string): Promise<void> {
+  await db
+    .delete(candidateDeletionJobs)
+    .where(
+      and(
+        eq(candidateDeletionJobs.workspaceId, workspaceId),
+        eq(candidateDeletionJobs.candidateId, candidateId),
+        eq(candidateDeletionJobs.requestType, "candidate_delete"),
+        inArray(candidateDeletionJobs.status, ["pending", "failed", "blocked", "dead_letter"]),
+      ),
+    );
+}
+
+/** The unfinished erasure of each of these candidates, when an attempt has failed. */
+export async function unfinishedDeletions(workspaceId: string, candidateIds: string[]) {
+  if (candidateIds.length === 0) return new Map<string, UnfinishedDeletion>();
+  const rows = await db
+    .select({
+      candidateId: candidateDeletionJobs.candidateId,
+      status: candidateDeletionJobs.status,
+      lastError: candidateDeletionJobs.lastError,
+      blockedReason: candidateDeletionJobs.blockedReason,
+    })
+    .from(candidateDeletionJobs)
+    .where(
+      and(
+        eq(candidateDeletionJobs.workspaceId, workspaceId),
+        inArray(candidateDeletionJobs.candidateId, candidateIds),
+        inArray(candidateDeletionJobs.status, ["failed", "blocked", "dead_letter"]),
+      ),
+    )
+    .orderBy(asc(candidateDeletionJobs.updatedAt));
+  return new Map<string, UnfinishedDeletion>(
+    rows.map((row) => [
+      row.candidateId!,
+      {
+        state: row.status === "failed" ? "retrying" : row.status === "blocked" ? "blocked" : "stopped",
+        reason: row.status === "blocked" ? row.blockedReason : row.lastError,
+      },
+    ]),
+  );
+}
+
+export type UnfinishedDeletion = {
+  state: "retrying" | "blocked" | "stopped";
+  reason: string | null;
+};
+
+/** Hand back claimed jobs that a run had no time for. They have not been tried. */
+export async function releaseCandidateDeletionJobs(jobIds: string[], workerId: string) {
+  if (jobIds.length === 0) return;
+  await db
+    .update(candidateDeletionJobs)
+    .set({
+      status: "pending",
+      phase: "queued",
+      attempts: sql`${candidateDeletionJobs.attempts} - 1`,
+      lockedAt: null,
+      lockedBy: null,
+      startedAt: null,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        inArray(candidateDeletionJobs.id, jobIds),
+        eq(candidateDeletionJobs.status, "processing"),
+        eq(candidateDeletionJobs.lockedBy, workerId),
+      ),
+    );
 }

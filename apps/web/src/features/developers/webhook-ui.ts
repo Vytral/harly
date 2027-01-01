@@ -9,7 +9,7 @@ import type { useTranslations } from "next-intl";
 /** Translator for the `labels.developers.webhooks` catalog namespace. */
 export type WebhookTranslator = ReturnType<typeof useTranslations>;
 
-export type EventOption = { value: string; label: string };
+export type EventOption = { value: string; label: string; sample?: string };
 
 export type EventGroup = {
   key: string;
@@ -31,6 +31,9 @@ const GROUP_KEYS = [
   "webhook",
 ] as const;
 
+/** Event prefixes that belong to another group. */
+const GROUP_ALIASES: Record<string, string> = { criteria: "evaluation", evaluation_run: "evaluation", document_request: "document", feedback: "scorecard" };
+
 /** Catalog key under `eventDescriptions` for each known event name. */
 const EVENT_DESCRIPTION_KEYS: Record<string, string> = {
   "application.created": "applicationCreated",
@@ -39,9 +42,12 @@ const EVENT_DESCRIPTION_KEYS: Record<string, string> = {
   "application.hired": "applicationHired",
   "application.withdrawn": "applicationWithdrawn",
   "application.rejected": "applicationRejected",
+  "application.owner_changed": "applicationOwnerChanged",
   "candidate.created": "candidateCreated",
   "candidate.updated": "candidateUpdated",
   "candidate.referred": "candidateReferred",
+  "candidate.tag_added": "candidateTagAdded",
+  "candidate.tag_removed": "candidateTagRemoved",
   "candidate.referral_deleted": "candidateReferralDeleted",
   "interview.scheduled": "interviewScheduled",
   "interview.canceled": "interviewCanceled",
@@ -67,6 +73,26 @@ const EVENT_DESCRIPTION_KEYS: Record<string, string> = {
   "job.closed": "jobClosed",
   "evaluation.completed": "evaluationCompleted",
   "webhook.received": "webhookReceived",
+  "criteria.published": "criteriaPublished",
+  "evaluation.reviewed": "evaluationReviewed",
+  "evaluation_run.completed": "evaluationRunCompleted",
+  "automation.paused": "automationPaused",
+  "automation.run_failed": "automationRunFailed",
+  "candidate.merged": "candidateMerged",
+  "candidate.message_received": "candidateMessageReceived",
+  "candidate.request_created": "candidateRequestCreated",
+  "candidate.request_decided": "candidateRequestDecided",
+  "candidate.resume_updated": "candidateResumeUpdated",
+  "candidate.talent_consent_changed": "candidateTalentConsentChanged",
+  "document_request.completed": "documentRequestCompleted",
+  "email.delivery_failed": "emailDeliveryFailed",
+  "feedback.requested": "feedbackRequested",
+  "import.completed": "importCompleted",
+  "import.undone": "importUndone",
+  "integration.state_changed": "integrationStateChanged",
+  "job.approval_decided": "jobApprovalDecided",
+  "offer.approval_decided": "offerApprovalDecided",
+  "task.due": "taskDue",
 };
 
 /** Group a flat event list by its prefix (`application.created` -> Applications). */
@@ -92,7 +118,8 @@ export function groupWebhookEvents(
     events: [],
   };
   for (const event of events) {
-    const group = known.get(event.value.split(".")[0]) ?? other;
+    const prefix = event.value.split(".")[0]!;
+    const group = known.get(GROUP_ALIASES[prefix] ?? prefix) ?? other;
     const descriptionKey = EVENT_DESCRIPTION_KEYS[event.value];
     group.events.push({
       ...event,
@@ -128,14 +155,16 @@ export type DeliveryLike = {
   createdAt: string;
 } | null;
 
-export type EndpointHealth = "active" | "paused" | "failing" | "new";
+export type EndpointHealth = "active" | "paused" | "off" | "failing" | "new";
 
 /** `failing` means the latest delivery did not succeed (retries may be queued). */
 export function endpointHealth(
   enabled: boolean,
   last: DeliveryLike,
+  paused = false,
 ): EndpointHealth {
-  if (!enabled) return "paused";
+  if (!enabled) return "off";
+  if (paused) return "paused";
   if (!last) return "new";
   if (last.status === "failed" || last.status === "dead_letter") return "failing";
   return "active";

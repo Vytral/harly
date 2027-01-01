@@ -1,5 +1,8 @@
 import { toast } from "sonner";
 
+import { showMoveNotice } from "@/features/comms/move-email-toast";
+import type { MoveEmailReport } from "@/features/comms/move-report";
+
 import {
   bulkMoveApplications,
   emailCandidateStageUpdate,
@@ -39,9 +42,14 @@ function toWriteOutcome(result: {
   success: boolean;
   error?: string;
   emailWarning?: string;
+  candidateEmail?: MoveEmailReport;
 }): WriteOutcome {
   return result.success
-    ? { ok: true, warning: result.emailWarning }
+    ? {
+        ok: true,
+        warning: result.emailWarning,
+        ...(result.candidateEmail ? { candidateEmail: result.candidateEmail } : {}),
+      }
     : { ok: false, thrown: false, error: result.error };
 }
 
@@ -58,9 +66,8 @@ export async function runBoardWrite(operation: BoardOperation): Promise<WriteOut
           fromStageId: operation.fromStageId,
           toStageId: operation.toStageId,
           workspaceId: operation.workspaceId,
-          orderedApplicationIds: operation.orderedApplicationIds,
-          // A board move is quiet; the toast offers the email afterwards.
-          notifyCandidate: false,
+          placement: operation.placement,
+          // Nobody was asked: the rule decides, and the toast says what it did.
         }),
       );
     }
@@ -81,7 +88,7 @@ export async function runBoardWrite(operation: BoardOperation): Promise<WriteOut
         applicationIds: operation.applicationIds,
         toStageId: operation.toStageId,
         workspaceId: operation.workspaceId,
-        notifyCandidate: operation.notifyCandidate ?? false,
+        notifyCandidate: operation.notifyCandidate,
       }),
     );
   } catch (error) {
@@ -94,7 +101,8 @@ export async function runBoardWrite(operation: BoardOperation): Promise<WriteOut
 
 /** Shows one settlement toast; used by a mounted board or, when none is, the queue. */
 export function showSettledToast(item: SettledToast) {
-  if (item.tone === "moved") {
+  if (item.tone === "notice") showMoveNotice(item.notice);
+  else if (item.tone === "moved") {
     const { emailAction } = item;
     toast.message(item.message, {
       duration: 10_000,

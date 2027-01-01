@@ -25,6 +25,7 @@ import {
   assertWorkflowWebhookPayloadSchema,
   validateWorkflowWebhookPayload,
 } from "./webhook-schema";
+import { deeperThan, MAX_WEBHOOK_DEPTH } from "./refusals";
 
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const SIGNATURE_MAX_AGE_SECONDS = 5 * 60;
@@ -194,7 +195,7 @@ export type WorkflowWebhookReceiptResult =
       workspaceId: string;
       payload: Record<string, unknown>;
     }
-  | { ok: false; status: 401 | 404 | 409 | 413 | 422 | 500; error: string };
+  | { ok: false; status: 400 | 401 | 404 | 409 | 413 | 422 | 500; error: string };
 
 /**
  * Verify and durably accept one inbound webhook. The endpoint token identifies
@@ -277,6 +278,9 @@ export async function receiveWorkflowWebhook(input: {
   }
   if (!incomingPayload || typeof incomingPayload !== "object" || Array.isArray(incomingPayload)) {
     return { ok: false, status: 422, error: "Webhook payload must be a JSON object." };
+  }
+  if (deeperThan(incomingPayload, MAX_WEBHOOK_DEPTH)) {
+    return { ok: false, status: 400, error: `Webhook payload is nested more than ${MAX_WEBHOOK_DEPTH} levels deep.` };
   }
 
   const payloadValidation = validateWorkflowWebhookPayload(endpoint.payloadSchema, incomingPayload);

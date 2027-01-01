@@ -4,7 +4,13 @@ import { randomUUID } from "node:crypto";
 
 import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
 
-import { db, emailOutbox, user as authUsers, workspaceSettings } from "@harly/db";
+import {
+  db,
+  emailOutbox,
+  interviewInvitations,
+  user as authUsers,
+  workspaceSettings,
+} from "@harly/db";
 
 import { getTranslations } from "@/i18n/server";
 
@@ -99,6 +105,12 @@ export async function resolveInterviewZone(input: {
   actorId?: string | null;
   database?: typeof db;
 }): Promise<string> {
+  // On a self-booked interview the zone the candidate last picked a time in wins:
+  // they may have moved it from somewhere else.
+  if (input.kind !== "interview.scheduled" && input.interviewId) {
+    const chosen = await bookingTimeZone(input.workspaceId, input.interviewId, input.database);
+    if (chosen) return chosen;
+  }
   const original =
     input.kind !== "interview.scheduled" && input.interviewId
       ? await resolveOriginalInviteTimeZone(input.workspaceId, input.interviewId, input.database)
@@ -114,6 +126,30 @@ export async function resolveInterviewZone(input: {
       input.workspaceId,
     ))
   );
+}
+
+/** The zone the candidate chose a time in, when they booked the interview themselves. */
+async function bookingTimeZone(
+  workspaceId: string,
+  interviewId: string,
+  database: typeof db = db,
+): Promise<string | null> {
+  try {
+    const [booking] = await database
+      .select({ timeZone: interviewInvitations.candidateTimeZone })
+      .from(interviewInvitations)
+      .where(
+        and(
+          eq(interviewInvitations.workspaceId, workspaceId),
+          eq(interviewInvitations.interviewId, interviewId),
+        ),
+      )
+      .limit(1);
+    return isValidTimeZone(booking?.timeZone) ? booking.timeZone : null;
+  } catch (error) {
+    log.warn({ error, interviewId }, "could not read the booking's time zone");
+    return null;
+  }
 }
 
 /**

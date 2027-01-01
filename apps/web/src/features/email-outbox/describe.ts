@@ -18,9 +18,14 @@ const KIND_KEYS: Record<string, string> = {
   "interview.scheduled": "interviewScheduled",
   "interview.rescheduled": "interviewRescheduled",
   "interview.canceled": "interviewCanceled",
+  "interview.invitation": "interviewInvitation",
+  "interview.reminder": "interviewReminder",
+  "interview.link.ready": "interviewLinkReady",
+  "interview.times.needed": "interviewTimesNeeded",
   "offer.extended": "offerExtended",
   "offer.reminder": "offerReminder",
   "offer.withdrawn": "offerWithdrawn",
+  "offer.request.answered": "offerRequestAnswered",
   "application.received.candidate": "applicationReceivedCandidate",
   "application.received.recruiter": "applicationReceivedRecruiter",
   "native.signature.invitation": "nativeSignatureInvitation",
@@ -28,6 +33,15 @@ const KIND_KEYS: Record<string, string> = {
   "report.scheduled": "reportScheduled",
   "automation.email": "automationEmail",
   "candidate.bulk": "candidateBulk",
+  "application.repeated.candidate": "applicationAlreadyReceived",
+  "candidate.entry.link": "candidateFirstEntryLink",
+  "application.draft.candidate": "applicationDraftLink",
+  "team.digest": "teamDigest",
+  "job.alert.confirm": "jobAlertConfirm",
+  "job.alert.digest": "jobAlertDigest",
+  "talent.consent.confirmed": "talentConsentConfirmed",
+  "talent.consent.reminder": "talentConsentReminder",
+  "survey.invitation": "surveyInvitation",
 };
 
 function text(payload: Record<string, unknown>, key: string): string | null {
@@ -78,6 +92,7 @@ export function summaryOf(
       return t("summary.offerFor", { job: job ?? t("summary.roleFallback") });
     case "offer.withdrawn":
       return t("summary.offerWithdrawn", { job: job ?? t("summary.roleFallback") });
+    case "application.repeated.candidate":
     case "application.received.candidate":
     case "application.received.recruiter":
       return t("summary.applicationFor", { job: job ?? t("summary.roleFallback") });

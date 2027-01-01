@@ -39,15 +39,20 @@ export const stepItem: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.42, ease: EASE_OUT } },
 };
 
+// The server cannot know the reduced-motion preference. What it renders (the
+// hidden state) must not depend on it, only how long the animation takes.
+const stillContainer: Variants = { hidden: {}, show: {} };
+const stillItem: Variants = { hidden: stepItem.hidden!, show: { opacity: 1, y: 0, transition: { duration: 0 } } };
+
 /** Wrap a step's content so its direct children fade+rise in sequence. Use
  *  <StepField> (or any motion element with variants={stepItem}) for children. */
 export function StepStagger({ children }: { children: React.ReactNode }) {
   const reduce = useReducedMotion();
   return (
     <motion.div
-      variants={reduce ? undefined : stepContainer}
-      initial={reduce ? false : "hidden"}
-      animate={reduce ? undefined : "show"}
+      variants={reduce ? stillContainer : stepContainer}
+      initial="hidden"
+      animate="show"
     >
       {children}
     </motion.div>
@@ -63,7 +68,7 @@ export function StepField({
 }) {
   const reduce = useReducedMotion();
   return (
-    <motion.div variants={reduce ? undefined : stepItem} className={className}>
+    <motion.div variants={reduce ? stillItem : stepItem} className={className}>
       {children}
     </motion.div>
   );
@@ -154,17 +159,17 @@ export function OnboardingShell({
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={current}
-                initial={reduce ? { opacity: 0 } : { opacity: 0, filter: "blur(4px)", y: 6 }}
-                animate={reduce ? { opacity: 1 } : { opacity: 1, filter: "blur(0px)", y: 0 }}
+                initial={{ opacity: 0, filter: "blur(4px)", y: 6 }}
+                animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
                 exit={reduce ? { opacity: 0 } : { opacity: 0, filter: "blur(4px)", y: -6 }}
-                transition={{ duration: 0.28, ease: EASE_OUT }}
+                transition={reduce ? { duration: 0 } : { duration: 0.28, ease: EASE_OUT }}
               >
                 {children}
               </motion.div>
             </AnimatePresence>
 
             {error && (
-              <p className="mt-5 rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+              <p role="alert" className="mt-5 rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-sm text-destructive">
                 {error}
               </p>
             )}

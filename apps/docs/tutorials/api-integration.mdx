@@ -17,7 +17,7 @@ at a public URL.
 ## Prerequisites
 
 - A running Harly installation at `https://hiring.example.com`
-- Owner access to **Settings → Developers**
+- Owner access to **Settings → API & webhooks**
 - Node.js 20+ for the webhook receiver
 
 ---
@@ -26,7 +26,7 @@ at a public URL.
 
 <Steps>
   <Step title="Open Developers settings">
-    Open **Settings → Developers → API keys** and select **Create key**.
+    Open **Settings → API & webhooks → API keys** and select **Create key**.
   </Step>
   <Step title="Name and scope the key">
     Name it descriptively (for example `ci-pipeline-sync`) and select only
@@ -129,7 +129,7 @@ curl --fail-with-body -X POST \
 
 <Steps>
   <Step title="Create the endpoint">
-    Open **Settings → Developers → Webhooks** and select **Create endpoint**.
+    Open **Settings → API & webhooks → Webhooks** and select **Create endpoint**.
 
     - URL: `https://your-receiver.example.com/harly/events`
     - Events: choose the events your integration cares about
@@ -247,7 +247,7 @@ async function processEvent(event: HarlyEvent): Promise<void> {
 }
 ```
 
-Replay failed deliveries from **Settings → Developers → Webhooks → Delivery
+Replay failed deliveries from **Settings → API & webhooks → Webhooks → Delivery
 history** after correcting the receiver.
 
 ---

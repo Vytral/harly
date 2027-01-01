@@ -15,6 +15,7 @@ import {
 } from "@harly/db";
 
 import { createLogger } from "@/lib/logger";
+import { storableError } from "@/lib/sanitize-error";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import {
   releaseUnstartedExternalActionReservation,
@@ -24,6 +25,7 @@ import {
   workspaceAutomationsEnabled,
 } from "./runtime/operational-policy";
 import { recordAutomationGuardDecision } from "@/server/observability/metrics";
+import { announce } from "@/server/events/product-events";
 
 import {
   evaluateConditions,
@@ -53,10 +55,12 @@ import {
 } from "./schema";
 import { rejectionHold } from "./rejection-hold";
 import { actionRejects, startedByScore } from "./score-rejection-guard";
+import { withSecretRedaction } from "./secrets/redact";
 import { conditionsUseEvaluation, isEvaluationTrigger } from "./score-rejection-policy";
 
 const log = createLogger("automations");
 const RUN_LEASE_MS = 5 * 60_000;
+const MAX_DURATION_MS = 2_147_483_647;
 
 async function claimRun(runId: string, workerId: string): Promise<boolean> {
   const now = new Date();
@@ -350,6 +354,8 @@ async function executeAction(
   const startedAt = new Date();
 
   const recordStep = async (result: ActionResult, status: "succeeded" | "failed") => {
+    // Also what the run keeps as its error. A raw message can quote candidate data.
+    if (result.error) result.error = storableError(new Error(result.error), "Action failed.");
     await db
       .insert(workflowRunSteps)
       .values({
@@ -479,7 +485,10 @@ async function executeAction(
     const permit = await withWorkspaceAutomationEffectPermit({
       workspaceId,
       database: actionCtx.database,
-      effect: () => handler.run(parsed.data, actionCtx),
+      effect: () =>
+        withSecretRedaction(actionCtx.database ?? db, workspaceId, parsed.data, () =>
+          handler.run(parsed.data, actionCtx),
+        ),
     });
     if (!permit.started) {
       if (externalReservation && actionCtx.workflowId) {
@@ -784,7 +793,9 @@ async function finishRun(
       deadLetteredAt: status === "dead_letter" ? new Date() : null,
       cancelledAt: status === "cancelled" ? new Date() : null,
       finishedAt,
-      durationMs: Math.max(0, finishedAt.getTime() - run.startedAt.getTime()),
+      // The column is a 32-bit integer, about 24 days. A run retried after longer
+      // than that must still be able to finish.
+      durationMs: Math.min(MAX_DURATION_MS, Math.max(0, finishedAt.getTime() - run.startedAt.getTime())),
       lockedAt: null,
       lockedBy: null,
       heartbeatAt: null,
@@ -801,6 +812,7 @@ async function finishRun(
     )
     .returning();
 
+  let pausedNow = false;
   if (status === "succeeded") {
     await db
       .update(workflowDefinitions)
@@ -832,10 +844,29 @@ async function finishRun(
       })
       .where(eq(workflowDefinitions.id, run.workflowId));
     if (shouldPause) {
+      pausedNow = true;
       log.warn(
         { workflowId: run.workflowId, failures },
         "[automations] workflow auto-paused after repeated failures",
       );
+    }
+  }
+
+  if (status === "failed" || status === "dead_letter") {
+    const about = { workspaceId: run.workspaceId, aggregateType: "workflow_run", aggregateId: run.id };
+    await announce({
+      ...about,
+      name: "automation.run_failed",
+      payload: { workflowId: run.workflowId, runId: run.id, errorCode: status },
+      automationParentRunId: run.id,
+    });
+    if (pausedNow) {
+      await announce({
+        ...about,
+        name: "automation.paused",
+        payload: { workflowId: run.workflowId, runId: run.id, errorCode: "repeated_failures" },
+        automationParentRunId: run.id,
+      });
     }
   }
 

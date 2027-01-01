@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  useActionState,
   useEffect,
   useRef,
   useState,
@@ -35,16 +34,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+import { SidePanel } from "@/components/ui/side-panel";
 import { Textarea } from "@/components/ui/textarea";
 import { cn, randomId } from "@/lib/utils";
+import { SaveError } from "@/components/ui/save-error";
+import { useSafeAction } from "@/components/ui/use-safe-action";
+import { useSafeRequest } from "@/components/ui/use-safe-transition";
 
 export type AssignableRole = { key: string; name: string };
 
@@ -97,10 +92,12 @@ export function InviteTeammatesSheet({
   const shouldRefresh = refreshOnSuccess ?? true;
   const t = useTranslations("features.workspaces.inviteTeammatesSheet");
   const router = useRouter();
+  // With only a trigger, the panel keeps its own state.
+  const [ownOpen, setOwnOpen] = useState(false);
 
   const [rows, setRows] = useState<InviteRow[]>([newRow(defaultRole)]);
   const [pasteRole, setPasteRole] = useState(defaultRole);
-  const [state, formAction, isPending] = useActionState(
+  const [state, formAction, isPending, inviteFailure] = useSafeAction(
     inviteWorkspaceMembersAction,
     bulkInitial,
   );
@@ -254,6 +251,7 @@ export function InviteTeammatesSheet({
     toast.success(t("csvImported", { count: toAdd.length }));
   }
 
+
   // Only submit rows with a valid email.
   const validRows = rows.filter((r) => EMAIL_RE.test(r.email.trim()));
   const pending = pendingInvitations?.filter((i) => i.status === "pending") ?? [];
@@ -276,19 +274,31 @@ export function InviteTeammatesSheet({
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} mobilePresentation="bottom-on-mobile">
-      {trigger ? <SheetTrigger asChild>{trigger}</SheetTrigger> : null}
-      <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-lg">
-        <SheetHeader className="border-b px-5 py-4 text-left">
-          <SheetTitle className="font-display text-lg font-semibold tracking-tight">
-            {t("title")}
-          </SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
-            {t("description")}
-          </SheetDescription>
-        </SheetHeader>
-
-        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
+    <SidePanel
+      open={open ?? ownOpen}
+      onOpenChange={onOpenChange ?? setOwnOpen}
+      trigger={trigger}
+      title={t("title")}
+      description={t("description")}
+      dirty={rows.some((r) => r.email.trim() !== "")}
+      busy={isPending}
+      className="sm:max-w-lg"
+      footer={
+        <div className="w-full">
+          <SaveError failure={inviteFailure} className="mb-2" />
+          <Button
+            type="button"
+            onClick={submit}
+            disabled={isPending || !validRows.length}
+            className="w-full"
+          >
+            <UserPlusIcon className="size-4" />
+            {isPending ? t("sending") : t("sendInvites", { count: validRows.length })}
+          </Button>
+        </div>
+      }
+    >
+        <div className="space-y-6">
           {/* Per-row email + role */}
           <div className="space-y-2">
             {rows.map((row) => {
@@ -315,7 +325,7 @@ export function InviteTeammatesSheet({
                     value={row.role}
                     onValueChange={(v) => updateRow(row.id, { role: v })}
                   >
-                    <SelectTrigger className="w-36 shrink-0">
+                    <SelectTrigger aria-label={t("roleLabel")} className="w-36 shrink-0">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -381,7 +391,7 @@ export function InviteTeammatesSheet({
                 {t("pasteList")}
               </Label>
               <Select value={pasteRole} onValueChange={setPasteRole}>
-                <SelectTrigger className="h-8 w-36">
+                <SelectTrigger aria-label={t("pasteRoleLabel")} className="h-8 w-36">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -441,27 +451,14 @@ export function InviteTeammatesSheet({
             </div>
           ) : null}
         </div>
-
-        <div className="border-t px-5 py-4">
-          <Button
-            type="button"
-            onClick={submit}
-            disabled={isPending || !validRows.length}
-            className="w-full"
-          >
-            <UserPlusIcon className="size-4" />
-            {isPending ? t("sending") : t("sendInvites", { count: validRows.length })}
-          </Button>
-        </div>
-      </SheetContent>
-    </Sheet>
+    </SidePanel>
   );
 }
 
 function CancelInvite({ invitationId }: { invitationId: string }) {
   const t = useTranslations("features.workspaces.inviteTeammatesSheet");
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useSafeRequest();
   return (
     <Button
       type="button"

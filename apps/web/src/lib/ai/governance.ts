@@ -27,7 +27,7 @@ export async function logAiCandidateDecision(input: {
     skillsCount: number;
   };
   outputSummary: {
-    score: number;
+    score: number | null;
     recommendation: string;
     criteriaCount: number;
   };

@@ -3,6 +3,8 @@
 import { useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import type { Route } from "next";
 import {
   AlertTriangle,
   Check,
@@ -10,6 +12,7 @@ import {
   ExternalLink,
   EyeOff,
   FileText,
+  ListChecks,
   MapPin,
   UserX,
   Pencil,
@@ -52,6 +55,7 @@ import { cn } from "@/lib/utils";
 
 import { InterviewBriefSheet } from "./InterviewBriefSheet";
 import { SummarizeNotesSheet } from "./SummarizeNotesSheet";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const INTERVIEW_MODE_ICON = {
   video: Video,
@@ -84,6 +88,7 @@ const INTERVIEW_STATUS_META = {
 
 function providerLabelFor(provider: string) {
   if (provider === "google_calendar") return "Google Calendar";
+  if (provider === "outlook_calendar") return "Outlook Calendar";
   if (provider === "microsoft_teams") return "Microsoft Teams";
   if (provider === "jitsi") return "Jitsi";
   return "Zoom";
@@ -107,12 +112,14 @@ export function InterviewCard({
   currentUserId?: string;
   aiConfigured: boolean;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.candidates.interviewCard");
+  const tKit = useTranslations("features.interviewKits");
   const ilt = useTranslations("labels.interviews");
   const locale = useLocale();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const interviewDateFmt = new Intl.DateTimeFormat(locale, {
+  const interviewDateFmt = new Intl.DateTimeFormat(locale, { timeZone: viewerZone,
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -475,6 +482,10 @@ export function InterviewCard({
                   Google Calendar
                 </a>
               </Button>
+            ) : interview.outlookEventId ? (
+              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                Outlook Calendar
+              </span>
             ) : interview.status === "scheduled" ? (
               <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                 <span className="size-1.5 rounded-full bg-amber-400" />
@@ -482,7 +493,15 @@ export function InterviewCard({
               </span>
             ) : null}
 
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+              {interview.status !== "canceled" ? (
+                <Button asChild size="sm" variant="outline">
+                  <Link href={`/dashboard/interviews/${interview.id}/kit` as Route}>
+                    <ListChecks className="size-4" />
+                    {tKit("link")}
+                  </Link>
+                </Button>
+              ) : null}
               {aiConfigured ? (
                 <>
                   <InterviewBriefSheet

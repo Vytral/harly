@@ -18,8 +18,12 @@ const SRC_ROOT = path.resolve(__dirname, "../..");
 
 /** File (relative to src) -> why listing every stage, archived included, is correct. */
 const ALLOWLIST: Record<string, string> = {
+  "features/portal/candidate-dates.ts":
+    "Dating past moves: history may point at a merged, archived stage, which must still read as a step.",
   "features/pipeline/stage-lifecycle.ts":
     "The lifecycle service must see archived stages to validate merges and show history.",
+  "features/portal/expectations-data.ts":
+    "History may point at an archived stage, whose kind decides whether a move counts; the steps drop archived ones.",
 };
 
 function sourceFiles(dir: string, out: string[] = []): string[] {

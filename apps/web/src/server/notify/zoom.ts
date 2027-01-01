@@ -5,6 +5,8 @@ import { db, workspaceSettings } from "@harly/db";
 
 import type { WebhookEvent } from "@/server/webhooks/events";
 import { createLogger } from "@/lib/logger";
+import { keepAlive } from "@harly/db/background";
+import { withoutCandidateNames } from "@/server/notify/names";
 
 const log = createLogger("notify-zoom");
 
@@ -32,15 +34,15 @@ export async function notifyZoomEvent(
     event,
     workspace_id: workspaceId,
     zoom_account_email: settings.zoomAccountEmail,
-    data,
+    data: await withoutCandidateNames(workspaceId, data),
     timestamp: new Date().toISOString(),
   };
 
-  fetch(webhookUrl, {
+  keepAlive(fetch(webhookUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   }).catch((error) => {
     log.error({ error }, "failed to send webhook");
-  });
+  }), "Zoom post");
 }

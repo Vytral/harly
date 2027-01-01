@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 
 import {
   db,
@@ -9,9 +9,18 @@ import {
   candidates,
   candidateTags,
   effectiveStageKind,
+  interviewInvitations,
+  interviews,
   jobs,
   jobStages,
 } from "@harly/db";
+
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
+import { daysInStage } from "@/features/pipeline/sla";
+import { stageEnteredAtSql } from "@/features/pipeline/sla-sql";
+
+import { fieldDefinition, parseDuration } from "./condition-fields";
+import { RUN_AGAIN_KEY, THRESHOLD_KEY } from "./time/config";
 
 import type {
   ConditionNode,
@@ -31,6 +40,10 @@ import { MAX_REGEX_INPUT_LENGTH, regexPatternProblem } from "./schema";
  * Field paths map to properties of the context objects. Unknown fields and
  * type mismatches evaluate to `false` (fail-safe) rather than throwing — a
  * misconfigured workflow should skip, not crash the hiring flow.
+ *
+ * A missing value is never zero, empty or false. For the fields and operators
+ * that say so it stays unknown through `not`, so it cannot turn into a match.
+ * Older fields keep their two-valued result: published workflows rely on it.
  */
 
 // ---------------------------------------------------------------------------
@@ -45,6 +58,8 @@ export type ConditionContext = {
   ai: Record<string, unknown> | null;
   /** Raw trigger payload — the `data` of the emitted event. */
   trigger: Record<string, unknown>;
+  /** The moment relative dates are measured from; the current time if absent. */
+  now?: Date;
 };
 
 /**
@@ -65,6 +80,7 @@ export async function loadConditionContext(input: {
   database?: typeof db;
 }): Promise<ConditionContext> {
   const database = input.database ?? db;
+  const now = new Date();
   let candidate: Record<string, unknown> | null = null;
   let application: Record<string, unknown> | null = null;
   let job: Record<string, unknown> | null = null;
@@ -78,6 +94,9 @@ export async function loadConditionContext(input: {
         job: jobs,
         // `name` first: Drizzle drops a joined object whose first column is null.
         stage: { name: jobStages.name, kind: jobStages.kind },
+        stageEnteredAt: stageEnteredAtSql(),
+        hasOpenInvitation: sql<boolean>`exists (select 1 from ${interviewInvitations} where ${interviewInvitations.workspaceId} = ${input.workspaceId} and ${interviewInvitations.applicationId} = ${applications.id} and ${interviewInvitations.status} = 'open' and ${interviewInvitations.expiresAt} > ${now.toISOString()})`,
+        hasUpcomingInterview: sql<boolean>`exists (select 1 from ${interviews} where ${interviews.workspaceId} = ${input.workspaceId} and ${interviews.applicationId} = ${applications.id} and ${interviews.status} = 'scheduled' and ${interviews.scheduledAt} > ${now.toISOString()})`,
       })
       .from(applications)
       .innerJoin(
@@ -115,6 +134,9 @@ export async function loadConditionContext(input: {
       application = {
         ...row.application,
         stageKind: row.stage ? effectiveStageKind(row.stage) : null,
+        daysInStage: daysInStage(row.stageEnteredAt, now),
+        hasUpcomingInterview: row.hasUpcomingInterview,
+        hasOpenInvitation: row.hasOpenInvitation,
       };
       candidate = row.candidate as unknown as Record<string, unknown>;
       job = row.job as unknown as Record<string, unknown>;
@@ -130,7 +152,16 @@ export async function loadConditionContext(input: {
         )
         .orderBy(desc(aiEvaluations.createdAt))
         .limit(1);
-      if (aiRow) ai = aiRow as unknown as Record<string, unknown>;
+      // A workflow can put these fields in an email or a webhook.
+      if (aiRow) {
+        const [shareable] = await shareableEvaluationText([aiRow], "outside", database);
+        ai = {
+          ...(shareable as unknown as Record<string, unknown>),
+          scoreStatus: aiRow.score === null ? "insufficient_evidence" : "scored",
+        };
+      } else {
+        ai = { scoreStatus: "not_evaluated" };
+      }
     }
   } else if (input.candidateId) {
     const [row] = await database
@@ -183,6 +214,7 @@ export async function loadConditionContext(input: {
     job,
     ai,
     trigger: input.trigger,
+    now,
   };
 }
 
@@ -236,7 +268,7 @@ function asString(value: unknown): string | undefined {
  *
  * Returns false on type mismatches instead of throwing (fail-safe).
  */
-function applyOp(op: Operator, left: unknown, right: unknown): boolean {
+function applyOp(op: Operator, left: unknown, right: unknown, now: Date): boolean {
   switch (op) {
     case "is_set":
       return isSet(left);
@@ -329,6 +361,15 @@ function applyOp(op: Operator, left: unknown, right: unknown): boolean {
       return false; // unreachable
     }
 
+    case "before_now_by":
+    case "within_last": {
+      const at = toTime(left);
+      const span = parseDuration(right);
+      if (at === undefined || span === null) return false;
+      const age = now.getTime() - at;
+      return op === "before_now_by" ? age >= span : age >= 0 && age <= span;
+    }
+
     case "regex": {
       const l = asString(left);
       const r = asString(right);
@@ -351,6 +392,21 @@ function applyOp(op: Operator, left: unknown, right: unknown): boolean {
   }
 }
 
+function toTime(value: unknown): number | undefined {
+  if (!(value instanceof Date) && typeof value !== "string") return undefined;
+  const time = new Date(value).getTime();
+  return Number.isNaN(time) ? undefined : time;
+}
+
+/** Whether the leaf cannot be answered at all, as opposed to answered "no". */
+function isUnknown(node: LeafCondition, left: unknown): boolean {
+  if (node.op === "is_set" || node.op === "is_empty") return false;
+  if (node.op === "before_now_by" || node.op === "within_last") {
+    return toTime(left) === undefined || parseDuration(node.value) === null;
+  }
+  return Boolean(fieldDefinition(node.field)?.unknownWhenMissing) && (left === undefined || left === null);
+}
+
 // ---------------------------------------------------------------------------
 // Evaluation
 // ---------------------------------------------------------------------------
@@ -363,11 +419,16 @@ export type LeafEvaluation = {
   matched: boolean;
 };
 
-export type ConditionEvaluation =
-  | { kind: "leaf"; matched: boolean; detail: LeafEvaluation }
-  | { kind: "and"; matched: boolean; children: ConditionEvaluation[] }
-  | { kind: "or"; matched: boolean; children: ConditionEvaluation[] }
-  | { kind: "not"; matched: boolean; child: ConditionEvaluation };
+export type ConditionEvaluation = {
+  matched: boolean;
+  /** Not matched because a value is missing; `not` does not reverse it. */
+  unknown?: true;
+} & (
+  | { kind: "leaf"; detail: LeafEvaluation }
+  | { kind: "and"; children: ConditionEvaluation[] }
+  | { kind: "or"; children: ConditionEvaluation[] }
+  | { kind: "not"; child: ConditionEvaluation }
+);
 
 function evaluateNode(node: ConditionNode, ctx: ConditionContext): ConditionEvaluation {
   switch (node.type) {
@@ -375,25 +436,33 @@ function evaluateNode(node: ConditionNode, ctx: ConditionContext): ConditionEval
       return evaluateLeaf(node, ctx);
     case "and": {
       const children = node.children.map((child) => evaluateNode(child, ctx));
-      return { kind: "and", matched: children.every((c) => c.matched), children };
+      const matched = children.every((c) => c.matched);
+      const unknown = !matched && children.every((c) => c.matched || c.unknown);
+      return { kind: "and", matched, children, ...(unknown ? { unknown } : {}) };
     }
     case "or": {
       const children = node.children.map((child) => evaluateNode(child, ctx));
-      return { kind: "or", matched: children.some((c) => c.matched), children };
+      const matched = children.some((c) => c.matched);
+      const unknown = !matched && children.some((c) => c.unknown);
+      return { kind: "or", matched, children, ...(unknown ? { unknown: true as const } : {}) };
     }
     case "not": {
       const child = evaluateNode(node.child, ctx);
-      return { kind: "not", matched: !child.matched, child };
+      return child.unknown
+        ? { kind: "not", matched: false, unknown: true, child }
+        : { kind: "not", matched: !child.matched, child };
     }
   }
 }
 
 function evaluateLeaf(node: LeafCondition, ctx: ConditionContext): ConditionEvaluation {
   const left = resolveField(node.field, ctx);
-  const matched = applyOp(node.op, left, node.value);
+  const unknown = isUnknown(node, left);
+  const matched = !unknown && applyOp(node.op, left, node.value, ctx.now ?? new Date());
   return {
     kind: "leaf",
     matched,
+    ...(unknown ? { unknown } : {}),
     detail: { field: node.field, op: node.op, left, right: node.value, matched },
   };
 }
@@ -489,15 +558,24 @@ export function matchesTriggerFilter(
   filter: Record<string, unknown> | undefined,
   payload: Record<string, unknown>,
 ): boolean {
-  if (!filter) return true;
+  return mismatchedFilterKey(filter, payload) === null;
+}
+
+/** The first filter the payload does not meet, or null when all match. */
+export function mismatchedFilterKey(
+  filter: Record<string, unknown> | undefined,
+  payload: Record<string, unknown>,
+): string | null {
+  if (!filter) return null;
   for (const [key, expected] of Object.entries(filter)) {
     if (expected === undefined || expected === null || expected === "") continue;
+    if (key === THRESHOLD_KEY || key === RUN_AGAIN_KEY) continue;
     const actual = readTriggerFilterValue(payload, key);
     if (Array.isArray(expected)) {
-      if (!expected.some((item) => scalarEquals(actual, item))) return false;
+      if (!expected.some((item) => scalarEquals(actual, item))) return key;
     } else if (!scalarEquals(actual, expected)) {
-      return false;
+      return key;
     }
   }
-  return true;
+  return null;
 }

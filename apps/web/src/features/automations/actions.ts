@@ -3,6 +3,7 @@
 import { translateIssueMessage } from "./definition/issues";
 import { getTranslations } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
+import { getWorkspaceContext } from "@/features/workspaces/context";
 
 import { ApiError } from "@harly/api";
 
@@ -24,7 +25,6 @@ import {
   rollbackWorkflow,
   requestCancelRun,
   replayRunFromStep,
-  retryRun,
   listWorkflows,
   listPendingWorkflowApprovals,
   serializeRun,
@@ -34,7 +34,11 @@ import {
   setWorkspaceAutomationEnabled,
   updateWorkflow,
 } from "./data";
+import { retryRun } from "./activity/retry";
+import { redactRun, redactStep } from "./activity/redact";
+import { assertRunInScope, restrictedRunIds } from "./activity/scope";
 import {
+  triggerSchema,
   workflowInputSchema,
   type Action,
   type Trigger,
@@ -47,6 +51,8 @@ import {
   type DryRunResult,
   type DryRunScenario,
 } from "./builder-data";
+import { previewTimeTrigger, type TimePreview } from "./time/preview";
+import { resolveSearchActor } from "@/features/search/workspace-search";
 import {
   jsonValueSchema,
   type WorkflowGraphV2,
@@ -79,6 +85,7 @@ import { createLogger } from "@/lib/logger";
 import { logAuditEvent } from "@/lib/audit-log";
 import { AUTOMATIONS_ENABLED } from "./status";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
+import { transferWorkflowOwner } from "./run-as";
 
 const log = createLogger("automations");
 
@@ -220,13 +227,10 @@ export async function listWorkflowsAction() {
 export async function listPendingWorkflowApprovalsAction() {
   const t = await getTranslations("server.automations.actions");
   try {
-    const { organization, user } = await requireAutomationsPermission();
+    await requireAutomationsPermission();
     return {
       ok: true,
-      approvals: await listPendingWorkflowApprovals({
-        workspaceId: organization.id,
-        actorId: user.id,
-      }),
+      approvals: await listPendingWorkflowApprovals({ actor: await resolveSearchActor() }),
     };
   } catch (error) {
     return {
@@ -320,7 +324,11 @@ export async function listRunsAction(input: {
       workflowId: input.workflowId,
       limit: input.limit,
     });
-    return { ok: true, runs: runs.map(serializeRun) };
+    const hidden = await restrictedRunIds(await resolveSearchActor(), runs);
+    return {
+      ok: true,
+      runs: runs.map((run) => (hidden.has(run.id) ? redactRun(serializeRun(run)) : serializeRun(run))),
+    };
   } catch (error) {
     return { ok: false, error: errorMessage(error, t("loadRunsFailed")) };
   }
@@ -335,10 +343,11 @@ export async function getRunAction(id: string) {
       workspaceId: organization.id,
       runId: run.id,
     });
+    const hidden = await restrictedRunIds(await resolveSearchActor(), [run]);
     return {
       ok: true,
-      run: serializeRun(run),
-      steps: steps.map(serializeRunStep),
+      run: hidden.has(run.id) ? redactRun(serializeRun(run)) : serializeRun(run),
+      steps: steps.map((step) => (hidden.has(run.id) ? redactStep(serializeRunStep(step)) : serializeRunStep(step))),
     };
   } catch (error) {
     return { ok: false, error: errorMessage(error, t("loadRunFailed")) };
@@ -351,6 +360,7 @@ export async function cancelRunAction(
   const t = await getTranslations("server.automations.actions");
   try {
     const { organization, user } = await requireAutomationsMutationPermission();
+    await assertRunInScope(await resolveSearchActor(), id);
     await requestCancelRun({ workspaceId: organization.id, id });
     await logAuditEvent({
       workspaceId: organization.id,
@@ -371,7 +381,7 @@ export async function retryRunAction(
   const t = await getTranslations("server.automations.actions");
   try {
     const { organization, user } = await requireAutomationsMutationPermission();
-    await retryRun({ workspaceId: organization.id, id });
+    await retryRun(await resolveSearchActor(), { runId: id });
     await logAuditEvent({
       workspaceId: organization.id,
       actorId: user.id,
@@ -395,15 +405,24 @@ export async function resolveRunApprovalAction(input: {
 }): Promise<AutomationsActionResult> {
   const t = await getTranslations("server.automations.actions");
   try {
-    const { organization, user } = await requireAutomationsMutationPermission();
+    // Being a listed approver is enough: no `automations:manage` (decision D5).
+    // The resolver checks membership, the list and access to the record.
+    assertNotDemo();
+    await assertAutomationsEnabled();
+    const { organization, user } = await getWorkspaceContext();
+    await assertRunInScope(await resolveSearchActor(), input.runId);
+    let recorded = false;
     const count = await resolveWorkflowApproval({
       workspaceId: organization.id,
       actorId: user.id,
       runId: input.runId,
       nodeId: input.nodeId,
       decision: input.decision,
+      onRecorded: () => {
+        recorded = true;
+      },
     });
-    if (count === 0)
+    if (count === 0 && !recorded)
       return {
         ok: false,
         error: t("approvalNotAssigned"),
@@ -417,12 +436,54 @@ export async function resolveRunApprovalAction(input: {
       metadata: { nodeId: input.nodeId },
     });
     revalidatePath(AUTOMATIONS_PATH);
+    revalidatePath("/dashboard/approvals");
     return { ok: true };
   } catch (error) {
     return {
       ok: false,
       error: errorMessage(error, t("resolveApprovalFailed")),
     };
+  }
+}
+
+/** The workspace caps an automation's own limits cannot exceed. */
+export async function getAutomationCeilingsAction() {
+  try {
+    const { organization } = await requireAutomationsPermission();
+    const policy = await getWorkspaceAutomationPolicy(organization.id);
+    return { ok: true, ceilings: { runs: policy.maxRunsPerMinute, external: policy.maxExternalActionsPerMinute } };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/** Change who an automation runs as; `run-as.ts` decides who may. */
+export async function transferWorkflowOwnerAction(
+  id: string,
+  userId: string,
+): Promise<AutomationsActionResult> {
+  const t = await getTranslations("server.automations.actions");
+  try {
+    const { organization, user } = await requireAutomationsMutationPermission();
+    const result = await transferWorkflowOwner({
+      workspaceId: organization.id,
+      id,
+      actorId: user.id,
+      newOwnerId: userId,
+    });
+    await logAuditEvent({
+      workspaceId: organization.id,
+      actorId: user.id,
+      action: "automation.run_as_changed",
+      resourceType: "workflow",
+      resourceId: id,
+      severity: "warning",
+      metadata: { from: result.previousOwnerId, to: userId, version: result.version },
+    });
+    revalidatePath(AUTOMATIONS_PATH);
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error, t("updateFailed")) };
   }
 }
 
@@ -434,6 +495,7 @@ export async function reassignRunApprovalAction(input: {
   const t = await getTranslations("server.automations.actions");
   try {
     const { organization, user } = await requireAutomationsMutationPermission();
+    await assertRunInScope(await resolveSearchActor(), input.runId);
     const result = await reassignWorkflowApproval({
       workspaceId: organization.id,
       actorId: user.id,
@@ -494,6 +556,7 @@ export async function resolveRunUncertainAction(input: {
         };
       output = checked.data;
     }
+    await assertRunInScope(await resolveSearchActor(), input.runId);
     const result = await resolveWorkflowUncertain({
       workspaceId: organization.id,
       runId: input.runId,
@@ -535,7 +598,7 @@ export async function replayRunFromStepAction(
   try {
     const { organization, user } = await requireAutomationsMutationPermission();
     const run = await replayRunFromStep({
-      workspaceId: organization.id,
+      actor: await resolveSearchActor(),
       id,
       stepIndex,
     });
@@ -741,6 +804,7 @@ export async function rollbackWorkflowAction(
       workspaceId: organization.id,
       workflowId: id,
       version,
+      actorId: user.id,
     });
     await logAuditEvent({
       workspaceId: organization.id,
@@ -1123,33 +1187,16 @@ export async function previewWorkflowPayloadAction(input: {
   }
 }
 
-/**
- * Create a workflow from a prebuilt template (FASE 4). The template supplies a
- * full WorkflowDefinitionInput; we validate it with the shared Zod schema
- * before persisting (never trust a constant blindly — the catalog is code, but
- * the contract is the schema). Gated by automations:manage.
- */
-export async function createWorkflowFromTemplateAction(
-  values: WorkflowDefinitionInput,
-): Promise<
-  AutomationsActionResult & { workflow?: ReturnType<typeof serializeWorkflow> }
-> {
+/** What a time trigger would look at. Nothing is created or run. */
+export async function previewTimeTriggerAction(
+  trigger: WorkflowDefinitionInput["trigger"],
+): Promise<AutomationsActionResult & { preview?: TimePreview | null }> {
   const t = await getTranslations("server.automations.actions");
   try {
-    const { organization, user } = await requireAutomationsMutationPermission();
-    const parsed = workflowInputSchema.parse(values);
-    const workflow = await createWorkflow({
-      workspaceId: organization.id,
-      values: parsed,
-      createdById: user.id,
-    });
-    revalidatePath(AUTOMATIONS_PATH);
-    return { ok: true, workflow: serializeWorkflow(workflow) };
+    await requireAutomationsPermission();
+    const parsed = triggerSchema.parse(trigger);
+    return { ok: true, preview: await previewTimeTrigger(await resolveSearchActor(), parsed) };
   } catch (error) {
-    log.error(error, "[automations] createWorkflowFromTemplateAction failed");
-    return {
-      ok: false,
-      error: errorMessage(error, t("createFromTemplateFailed")),
-    };
+    return { ok: false, error: errorMessage(error, t("previewFailed")) };
   }
 }

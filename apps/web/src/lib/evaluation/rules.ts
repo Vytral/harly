@@ -100,6 +100,8 @@ export type EvaluationMetadata = {
   criterionResultSchemaVersion: 2;
   /** DB-assigned on persist; optional passthrough so replay inputs stay byte-identical. */
   evaluationId?: string;
+  /** The rules stood in for the model at the monthly token limit. */
+  aiLimitReached?: true;
   referenceDate: string;
   evaluatedAt: string;
   totalCriteriaCount: number;
@@ -111,6 +113,10 @@ export type EvaluationMetadata = {
   candidateFactsHash: string;
   /** Fingerprint of the structured criteria the matcher ran against. */
   rubricHash: string;
+  /** Published criteria version and, for AI, the model and prompt behind the verdicts. */
+  rubricId?: string;
+  modelId?: string;
+  promptVersion?: string;
   /** Phase 6 (§5.1): semantic model identity, present only when assist applied. */
   semanticModelVersion?: string;
   configuration: EvaluationSnapshotConfiguration;

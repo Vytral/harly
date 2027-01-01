@@ -2,6 +2,7 @@ import { Resend } from "resend";
 
 import {
   InboundPayloadError,
+  isAutomaticMail,
   senderAuthenticationPassed,
   type CanonicalInboundEmail,
   type InboundEmailAdapter,
@@ -131,7 +132,11 @@ async function parse(
 
       let content: Buffer | null;
       try {
-        content = await readAttachmentBody(await fetch(signed.download_url));
+        // A redirect is not followed: the download then counts as failed.
+        content = await readAttachmentBody(await (ctx.fetch ?? fetch)(signed.download_url, {
+          redirect: "manual",
+          headers: { "accept-encoding": "identity" },
+        }));
       } catch (error) {
         warn("Inbound attachment skipped: download failed", {
           ...meta,
@@ -166,6 +171,7 @@ async function parse(
     htmlBody: email.html ?? undefined,
     attachments: attachments.filter((a): a is NonNullable<typeof a> => a !== null),
     receivedAt: new Date(email.created_at),
+    automatic: isAutomaticMail({ from: email.from, header: (name) => email.headers?.[name] }),
     senderAuthenticated: senderAuthenticationPassed({
       authenticationResults: email.headers?.["authentication-results"],
       receivedSpf: email.headers?.["received-spf"],

@@ -10,35 +10,41 @@ import { PipelineViewToggle } from "@/features/pipeline/PipelineViewToggle";
 import { SavedViewsMenu } from "@/features/saved-views/SavedViewsMenu";
 import { listMySavedViews } from "@/features/saved-views/data";
 import { StageEditorTrigger } from "@/features/pipeline/stage-editor/StageEditorTrigger";
-import { getPipelineData, type PipelineData } from "@/features/pipeline/data";
+import { getPipelineData } from "@/features/pipeline/data";
 import { getWorkspaceAiStatus } from "@/lib/ai/config";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { can, requirePagePermission } from "@/features/workspaces/permissions-server";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
+import { isAiUsable } from "@/lib/ai/availability-shared";
 
 export const dynamic = "force-dynamic";
 
-type PipelineDataReady = Extract<PipelineData, { kind: "ready" }>;
-
 type PipelinePageProps = {
-  searchParams: Promise<{
-    job?: string;
-    jobId?: string;
-    view?: string;
-  }>;
+  /** `job`/`jobId`, `view`, `stage` (the list's tab) and the pipeline's filters. */
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.nav.pipeline");
+}
 
 export default async function PipelinePage({ searchParams }: PipelinePageProps) {
   await requirePagePermission("candidates:view");
   const t = await getTranslations("pages.dashboardPipeline.page");
-  const { job, jobId, view: rawView } = await searchParams;
-  const view = rawView === "board" ? "board" : "list";
-  const { organization: workspace, user: currentUser } = await getWorkspaceContext();
-  const [data, aiStatus, canEditJobs, canAssignOwner, savedViews] = await Promise.all([
-    getPipelineData(jobId ?? job),
+  const params = await searchParams;
+  const one = (key: string) => [params[key]].flat()[0];
+  const view = one("view") === "board" ? "board" : "list";
+  const { organization: workspace } = await getWorkspaceContext();
+  const [data, aiStatus, canEditJobs, canAssignOwner, canFollowUp, savedViews, canAskFeedback, canSchedule] = await Promise.all([
+    getPipelineData(one("jobId") ?? one("job"), { search: params, view, stage: one("stage") }),
     getWorkspaceAiStatus(workspace.id),
     can("jobs:edit"),
     can("candidates:edit"),
+    can("tasks:write"),
     listMySavedViews("pipeline"),
+    can("collab:write"),
+    can("interviews:manage"),
   ]);
 
   if (data.kind === "empty") {
@@ -66,7 +72,7 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
             jobTitle={data.selectedJob.title}
           />
         ) : null}
-        <SavedViewsMenu surface="pipeline" views={savedViews} />
+        <SavedViewsMenu surface="pipeline" views={savedViews} canShare={canAssignOwner} />
         {data.stages.length > 0 ? (
           <PipelineViewToggle jobId={data.selectedJob.id} view={view} />
         ) : null}
@@ -86,7 +92,7 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
     );
   }
 
-  if (data.applications.length === 0) {
+  if (data.jobTotal === 0) {
     return (
       <div className="space-y-4">
         {toolbar}
@@ -108,50 +114,36 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
         key={`ranking-${data.selectedJob.id}`}
         jobId={data.selectedJob.id}
         jobTitle={data.selectedJob.title}
-        applications={data.applications}
+        counts={data.ranking}
         stages={data.stages}
         aiConfigured={
-          aiStatus.enabled && aiStatus.hasApiKey && aiStatus.encryptionReady
+          isAiUsable(aiStatus)
         }
       />
       {view === "list" ? (
         <PipelineList
           key={`list-${data.selectedJob.id}`}
+          jobId={data.selectedJob.id}
+          workspaceId={workspace.id}
           stages={data.stages}
-          applications={data.applications}
-          currentUserId={currentUser.id}
-          onHiringTeam={data.onHiringTeam}
+          page={data}
           canAssignOwner={canAssignOwner}
+          canFollowUp={canFollowUp}
+          canAskFeedback={canAskFeedback}
+          canSchedule={canSchedule}
         />
       ) : (
         <PipelineBoard
-          key={pipelineBoardKey(data.selectedJob.id, data.stages, data.applications)}
+          key={`board-${data.selectedJob.id}`}
           jobs={data.jobs}
           selectedJob={data.selectedJob}
+          workspaceId={workspace.id}
           stages={data.stages}
-          applications={data.applications}
-          currentUserId={currentUser.id}
-          onHiringTeam={data.onHiringTeam}
+          page={data}
           canAssignOwner={canAssignOwner}
+          canAskFeedback={canAskFeedback}
         />
       )}
     </div>
   );
-}
-
-function pipelineBoardKey(
-  jobId: string,
-  stages: PipelineDataReady["stages"],
-  applications: PipelineDataReady["applications"],
-) {
-  const stageVersion = stages
-    .map((stage) => `${stage.id}:${stage.order}:${stage.emailConfig.candidateUpdatesEnabled}:${stage.slaDays ?? ""}`)
-    .join(",");
-  const applicationVersion = applications
-    .map(
-      (application) =>
-        `${application.id}:${application.currentStageId}:${application.pipelineOrder}:${application.status}:${application.lastStageMovedAt ?? ""}:${application.ownerId ?? ""}:${application.aiScore ?? ""}`,
-    )
-    .join(",");
-  return `${jobId}:${stageVersion}:${applicationVersion}`;
 }

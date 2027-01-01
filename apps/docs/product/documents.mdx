@@ -1,6 +1,6 @@
 ---
 title: "Documents"
-description: "Generate documents from templates, send them for native e-signature, track each signer, manage versions, and apply retention, expiry, and access rules to sensitive files."
+description: "Generate documents from templates, send them for e-signature, track each signer, manage versions, and apply retention and expiry rules to sensitive files."
 ---
 
 Documents keep the files a hire produces on the candidate record instead of
@@ -20,6 +20,10 @@ manage templates.
   only shows documents whose date has lapsed and that are not signed.
 - **Filters:** narrow the list by owner, category, signature status, or the
   candidate or job a document is linked to.
+- **Long libraries:** the list shows 50 documents at a time. Choose **Load
+  more** for the next ones. The counts above the list cover the whole library,
+  and the filters are part of the page address, so you can share or bookmark a
+  view. **Select all** selects the documents loaded so far.
 - **Sorting:** sort by **Recently updated**, **Oldest update**, **Name A to Z**,
   **Name Z to A**, or **Expires soonest**.
 - **Drop to upload:** drag files anywhere onto the page to upload them. Harly
@@ -106,7 +110,7 @@ To change a signed document, upload the revised file as a new document.
 ## Send a document for signature
 
 Native signing requires **Remote signing links** to be enabled in
-**Settings → Signature**. See [signatures](/integrations/signatures) for
+**Settings → Signatures**. See [signatures](/integrations/signatures) for
 signing settings and DocuSeal.
 
 <Steps>
@@ -207,8 +211,10 @@ Documents carry personal data, so Harly supports retention and expiry:
 - **Retention:** when the opt-in retention job anonymizes a candidate, it
   deletes their unsigned documents and keeps signed ones and those of accepted
   offers. See [what anonymization keeps](/security/privacy#signed-documents).
-- **Legal hold:** a document under legal hold is protected from deletion until
-  the hold is released.
+- **Legal hold:** while it applies, the document cannot be archived or deleted,
+  and the people it is filed under are neither anonymized nor deleted. Releasing
+  it needs a reason, shows first what it allows, and takes effect after 24 hours.
+  See [legal holds](/security/privacy#legal-holds).
 
 <Warning>
   Documents are personal data. Do not download candidate documents to personal

@@ -9,6 +9,7 @@ import { createLogger } from "@/lib/logger";
 import { getZoomCredentials } from "@/lib/zoom/config";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { auditIntegration } from "@/features/integrations/audit";
 import { recordIntegrationSuccess } from "@/features/integrations/health/repository";
 import { verifyAndConsumeOauthStateNonce } from "@/server/oauth-state";
 
@@ -155,6 +156,7 @@ export async function GET(req: NextRequest) {
     .values({ organizationId: wsId, ...set })
     .onConflictDoUpdate({ target: workspaceSettings.organizationId, set });
   await recordIntegrationSuccess(wsId, "zoom");
+  await auditIntegration({ organization: { id: wsId }, user: session.user }, "zoom", "connected");
 
   return NextResponse.redirect(
     `${appUrl}/settings/integrations?zoom=connected`,

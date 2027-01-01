@@ -6,9 +6,12 @@ import { db, workspaceSettings } from "@harly/db";
 import { auth } from "@/lib/auth";
 import { encryptSecret } from "@/lib/crypto";
 import { createOAuth2Client } from "@/lib/gcal/config";
+import { clearAccountCache } from "@/lib/calendar/accounts";
+import { readMemberCalendarsOnConnect } from "@/lib/calendar/writer";
 import { createLogger } from "@/lib/logger";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { auditIntegration } from "@/features/integrations/audit";
 import { recordIntegrationSuccess } from "@/features/integrations/health/repository";
 import {
   verifyAndConsumeOauthStateNonce,
@@ -123,9 +126,14 @@ export async function GET(req: NextRequest) {
 
   await db
     .insert(workspaceSettings)
-    .values({ organizationId: wsId, ...set })
-    .onConflictDoUpdate({ target: workspaceSettings.organizationId, set });
+    .values({ organizationId: wsId, ...set, readMemberCalendars: true })
+    .onConflictDoUpdate({
+      target: workspaceSettings.organizationId,
+      set: { ...set, readMemberCalendars: readMemberCalendarsOnConnect() },
+    });
   await recordIntegrationSuccess(wsId, "gcal");
+  await clearAccountCache(wsId, "google");
+  await auditIntegration({ organization: { id: wsId }, user: session.user }, "gcal", "connected");
 
   const appUrl = getAppUrl();
   return NextResponse.redirect(

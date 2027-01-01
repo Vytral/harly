@@ -1,14 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { HeartHandshake, ShieldAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { toast } from "@/lib/notification-island/toast";
 import { Callout } from "@/components/ui/callout";
-import { Card } from "@/components/ui/card";
-import { FormFooter } from "@/components/ui/form-footer";
+import { FormSection } from "@/components/ui/form-section";
+import { useSafeTransition } from "@/components/ui/use-safe-transition";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -38,7 +38,7 @@ export function SelfIdentificationSettingsCard({ settings }: { settings: SelfIde
   const router = useRouter();
   const [saved, setSaved] = useState(settings);
   const [draft, setDraft] = useState(settings);
-  const [pending, startSave] = useTransition();
+  const [pending, startSave, saveFailure] = useSafeTransition();
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const preview = resolveSelfIdForm(draft);
 
@@ -63,26 +63,53 @@ export function SelfIdentificationSettingsCard({ settings }: { settings: SelfIde
     }));
   }
 
-  return (
-    <Card className="gap-0 p-0">
-      <SettingRow
-        icon={<HeartHandshake />}
-        htmlFor="self-id-toggle"
-        descriptionId="self-id-toggle-desc"
-        align="start"
-        title={t("title")}
-        description={t("description")}
-        control={
-          <Switch
-            id="self-id-toggle"
-            aria-describedby="self-id-toggle-desc"
-            checked={draft.enabled}
-            onCheckedChange={(enabled) => setDraft((current) => ({ ...current, enabled }))}
-            disabled={pending}
-          />
-        }
-      />
+  function saveDraft() {
+    save({
+      ...draft,
+      custom: Object.fromEntries(
+        SELF_ID_DIMENSIONS.map((dimension) => [
+          dimension,
+          {
+            ...draft.custom[dimension],
+            options: draft.custom[dimension].options.map((option) => option.trim()).filter(Boolean),
+          },
+        ]),
+      ) as SelfIdentificationSettings["custom"],
+    });
+  }
 
+  return (
+    <FormSection
+      id="self-identification"
+      title={t("title")}
+      header={
+        <SettingRow
+          icon={<HeartHandshake />}
+          htmlFor="self-id-toggle"
+          descriptionId="self-id-toggle-desc"
+          align="start"
+          title={t("title")}
+          description={t("description")}
+          control={
+            <Switch
+              id="self-id-toggle"
+              aria-describedby="self-id-toggle-desc"
+              checked={draft.enabled}
+              onCheckedChange={(enabled) => setDraft((current) => ({ ...current, enabled }))}
+              disabled={pending}
+            />
+          }
+        />
+      }
+      action={saveDraft}
+      dirty={dirty}
+      saving={pending}
+      onDiscard={() => setDraft(saved)}
+      error={saveFailure?.message}
+      className="gap-0 p-0"
+      errorClassName="px-5 py-2"
+      footer={{ hint: t("jobOverrideHint") }}
+    >
       <SettingRows className="border-t border-hairline">
         <SettingSection title={t("regionTitle")} description={t("regionDescription")}>
           <div className="space-y-4 px-5 pb-5 pt-3">
@@ -183,26 +210,6 @@ export function SelfIdentificationSettingsCard({ settings }: { settings: SelfIde
         </SettingSection>
       </SettingRows>
 
-      <FormFooter
-        dirty={dirty}
-        saving={pending}
-        onDiscard={() => setDraft(saved)}
-        onSave={() =>
-          save({
-            ...draft,
-            custom: Object.fromEntries(
-              SELF_ID_DIMENSIONS.map((dimension) => [
-                dimension,
-                {
-                  ...draft.custom[dimension],
-                  options: draft.custom[dimension].options.map((option) => option.trim()).filter(Boolean),
-                },
-              ]),
-            ) as SelfIdentificationSettings["custom"],
-          })
-        }
-        hint={t("jobOverrideHint")}
-      />
-    </Card>
+    </FormSection>
   );
 }

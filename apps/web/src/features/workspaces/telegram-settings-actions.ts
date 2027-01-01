@@ -7,6 +7,7 @@ import { z } from "zod";
 import { db, workspaceSettings } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { auditIntegration } from "@/features/integrations/audit";
 import { clearIntegrationHealth } from "@/features/integrations/health/repository";
 import { sanitizeIntegrationError } from "@/features/integrations/health/model";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
@@ -19,6 +20,7 @@ import {
 import { telegramText } from "@/server/notify/dispatch";
 import { isWebhookEvent } from "@/server/webhooks/events";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
+import { testLimitMessage } from "@/features/integrations/send-test-limit";
 import { getTranslations } from "@/i18n/server";
 
 const log = createLogger("workspace-telegram-settings");
@@ -32,7 +34,8 @@ const saveSchema = z.object({
   // Optional: when blank, the previously stored token is kept.
   botToken: z.string().trim().max(200).optional(),
   chatId: z.string().trim().max(100),
-  events: z.array(z.string()).max(20),
+  // The form ticks every event by default, and there are more than 20.
+  events: z.array(z.string()).max(200),
 });
 
 export async function saveTelegramSettingsAction(input: {
@@ -113,6 +116,7 @@ export async function saveTelegramSettingsAction(input: {
     });
 
   revalidatePath(SETTINGS_PATH);
+  await auditIntegration(context, "telegram", "saved");
   return { ok: true };
 }
 
@@ -136,6 +140,7 @@ export async function disconnectTelegramAction(): Promise<TelegramActionResult> 
 
   await clearIntegrationHealth(context.organization.id, "telegram");
   revalidatePath(SETTINGS_PATH);
+  await auditIntegration(context, "telegram", "disconnected");
   return { ok: true };
 }
 
@@ -149,6 +154,9 @@ export async function sendTestTelegramAction(input: {
 }): Promise<TelegramActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
+  const limited = await testLimitMessage(context.organization.id, "telegram");
+  if (limited) return { ok: false, error: limited };
+  await auditIntegration(context, "telegram", "tested");
   const t = await getTranslations("server.workspaces.telegramSettingsActions");
 
   let botToken = input.botToken?.trim() || null;

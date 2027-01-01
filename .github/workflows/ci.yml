@@ -249,8 +249,13 @@ jobs:
             tooling/*/node_modules
           key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
-      - name: Production build
-        run: pnpm build
+      - name: Build the packages
+        run: pnpm exec turbo run build --filter=!web
+
+      # The web build runs as the Dockerfile runs it, not through turbo, with the
+      # image's heap, and fails while there is still room before the image would.
+      - name: Production build with the image's memory
+        run: pnpm --filter web check:build-memory
 
   # Required on pull requests and on main. Not part of a release: the Docker
   # image does not depend on whether the Worker fits.
@@ -295,26 +300,30 @@ jobs:
         env:
           HARLY_WORKERS_MIN_HEADROOM_KIB: "512"
 
-  integration:
-    name: Enterprise integration flows
+  integration-part:
+    name: Integration flows ${{ matrix.part }}/2
     runs-on: ubuntu-latest
     needs: install
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     services:
       postgres:
         image: postgres:16-bookworm
         env:
           POSTGRES_USER: harly
           POSTGRES_PASSWORD: harly
-          POSTGRES_DB: harly
+          POSTGRES_DB: harly_automations_verify_ci
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U harly -d harly"
+          --health-cmd "pg_isready -U harly -d harly_automations_verify_ci"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 20
     env:
-      DATABASE_URL: postgresql://harly:harly@localhost:5432/harly
-      BETTER_AUTH_SECRET: ci-test-secret-do-not-use-in-production
+      DATABASE_URL: postgresql://harly:harly@localhost:5432/harly_automations_verify_ci
       AI_ENCRYPTION_KEY: ci-only-ai-key-Hn3Zc6Yd1Fs5Jb0Xu8Pa
       STORAGE_UPLOAD_SECRET: ci-only-upload-Tg4Ke7Ow2Mi9Rv5Cn1Ly
       CRON_SECRET: ci-only-cron-secret-Bp6Qa3Xe8Uz1Wk4Dj7
@@ -342,34 +351,84 @@ jobs:
       - name: Apply migrations
         run: pnpm --filter @harly/db db:migrate:local
 
-      - name: Run deletion, Inbox isolation, RBAC and pipeline-load flows
-        run: >-
-          RUN_CANDIDATE_DELETION_INTEGRATION=1
-          RUN_MAILBOX_INTEGRATION=1
-          RUN_RBAC_INTEGRATION=1
-          RUN_PIPELINE_LOAD_INTEGRATION=1
-          RUN_RATE_LIMIT_INTEGRATION=1
-          pnpm --filter web exec vitest run
-          src/features/candidates/candidate-deletion.integration.test.ts
-          src/features/mailbox/mailbox-isolation.integration.test.ts
-          src/features/workspaces/permissions-rbac.integration.test.ts
-          src/features/pipeline/pipeline-large-load.integration.test.ts
-          src/server/api/ratelimit.database.integration.test.ts
+      - name: Run the database tests
+        run: node tooling/scripts/integration-suite.mjs rest ${{ matrix.part }}/2
 
-      - name: Run stage lifecycle, scope, metrics, search, sample-data, email and MCP OAuth integration suites
-        run: >-
-          RUN_PIPELINE_STAGE_INTEGRATION=1
-          RUN_MAILBOX_INTEGRATION=1
-          RUN_MCP_OAUTH_INTEGRATION=1
-          RUN_JOB_CREATE_INTEGRATION=1
-          RUN_EVALUATION_PERSISTENCE_INTEGRATION=1
-          PORTAL_AUTH_INTEGRATION=1
-          pnpm --filter web exec vitest run .integration.test.ts
-
-  hiring-e2e:
-    name: Browser hiring and signing flows
+  integration-secrecy:
+    name: Held rejection secrecy ${{ matrix.part }}/2
     runs-on: ubuntu-latest
     needs: install
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    services:
+      postgres:
+        image: postgres:16-bookworm
+        env:
+          POSTGRES_USER: harly
+          POSTGRES_PASSWORD: harly
+          POSTGRES_DB: harly_automations_verify_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U harly -d harly_automations_verify_ci"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://harly:harly@localhost:5432/harly_automations_verify_ci
+      AI_ENCRYPTION_KEY: ci-only-ai-key-Hn3Zc6Yd1Fs5Jb0Xu8Pa
+      STORAGE_UPLOAD_SECRET: ci-only-upload-Tg4Ke7Ow2Mi9Rv5Cn1Ly
+      CRON_SECRET: ci-only-cron-secret-Bp6Qa3Xe8Uz1Wk4Dj7
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            node_modules
+            apps/*/node_modules
+            packages/*/node_modules
+            tooling/*/node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Apply migrations
+        run: pnpm --filter @harly/db db:migrate:local
+
+      - name: Run the database tests
+        run: node tooling/scripts/integration-suite.mjs secrecy ${{ matrix.part }}/2
+
+  # One name to require, however many parts there are.
+  integration:
+    name: Enterprise integration flows
+    runs-on: ubuntu-latest
+    needs: [integration-part, integration-secrecy]
+    if: always()
+    steps:
+      - name: Every part passed
+        run: |
+          test "${{ needs.integration-part.result }}" = success
+          test "${{ needs.integration-secrecy.result }}" = success
+
+  hiring-e2e-part:
+    name: Browser flows ${{ matrix.part }}/2
+    runs-on: ubuntu-latest
+    needs: install
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     services:
       postgres:
         image: postgres:16-bookworm
@@ -384,6 +443,8 @@ jobs:
           --health-timeout 3s
           --health-retries 20
     env:
+      # The last part also runs the first-install suite.
+      E2E_SHARD: ${{ matrix.part }}/2
       HARLY_E2E_DATABASE_URL: postgresql://harly:harly@localhost:5432/harly_e2e
       NODE_ENV: production
       NODE_OPTIONS: --max-old-space-size=6144
@@ -414,11 +475,22 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: hiring-e2e-failure-artifacts
+          name: hiring-e2e-failure-artifacts-${{ matrix.part }}
           path: |
             apps/web/test-results/e2e
             apps/web/playwright-report
           if-no-files-found: ignore
+
+  # One name to require, however many parts there are.
+  hiring-e2e:
+    name: Browser hiring and signing flows
+    runs-on: ubuntu-latest
+    needs: [hiring-e2e-part]
+    if: always()
+    steps:
+      - name: Every part passed
+        run: |
+          test "${{ needs.hiring-e2e-part.result }}" = success
 
   # ─────────────────────────────────────────────────────────────────────────────
   # 4. Unit tests

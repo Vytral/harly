@@ -9,7 +9,12 @@ import {
   webhookEndpoints,
 } from "@harly/db";
 
+import { createLogger } from "@/lib/logger";
+
 import { buildWebhookEnvelope, WEBHOOK_EVENTS, type WebhookEvent } from "./events";
+import { endpointWants, jobOfEvent } from "./filters";
+
+const log = createLogger("webhooks");
 
 /**
  * Webhook durability. `emitWebhookEvent` inserts the delivery rows after the
@@ -41,7 +46,8 @@ export async function recoverWebhookDeliveries(
   const newest = new Date(now.getTime() - (input.graceMs ?? WEBHOOK_RECOVERY_GRACE_MS));
   const oldest = new Date(now.getTime() - (input.windowMs ?? WEBHOOK_RECOVERY_WINDOW_MS));
 
-  const missing = await database
+  const batchSize = input.batchSize ?? 200;
+  const missingAfter = (skipped: number) => database
     .select({
       eventId: domainEventOutbox.eventId,
       workspaceId: domainEventOutbox.workspaceId,
@@ -54,6 +60,8 @@ export async function recoverWebhookDeliveries(
       parentRunId: domainEventOutbox.automationParentRunId,
       occurredAt: domainEventOutbox.createdAt,
       endpointId: webhookEndpoints.id,
+      events: webhookEndpoints.events,
+      filters: webhookEndpoints.filters,
     })
     .from(domainEventOutbox)
     .innerJoin(
@@ -83,15 +91,28 @@ export async function recoverWebhookDeliveries(
         ),
       ),
     )
-    .orderBy(asc(domainEventOutbox.createdAt))
-    .limit(input.batchSize ?? 200);
+    .orderBy(asc(domainEventOutbox.createdAt), asc(domainEventOutbox.id), asc(webhookEndpoints.id))
+    .limit(batchSize)
+    .offset(skipped);
 
   let created = 0;
+  // Events an endpoint filters out stay "missing", so page past them or they
+  // would fill every batch.
+  let skipped = 0;
+  while (created < batchSize && skipped < 25 * batchSize) {
+  const missing = await missingAfter(skipped);
   for (const row of missing) {
+    // One event that cannot be rebuilt must not stop the ones behind it.
+    try {
     const data = {
       ...(row.payload as Record<string, unknown>),
       eventId: row.eventId,
     };
+    const job = jobOfEvent(database, row.workspaceId, row.eventName, data);
+    if (!(await endpointWants(row, row.eventName, job))) {
+      skipped += 1;
+      continue;
+    }
     const envelope = buildWebhookEnvelope({
       event: row.eventName as WebhookEvent,
       workspaceId: row.workspaceId,
@@ -131,6 +152,12 @@ export async function recoverWebhookDeliveries(
       return true;
     });
     if (inserted) created += 1;
+    } catch (error) {
+      skipped += 1;
+      log.error(error, "[webhooks] a delivery could not be rebuilt", { eventId: row.eventId });
+    }
+  }
+  if (missing.length < batchSize) break;
   }
   return { created };
 }

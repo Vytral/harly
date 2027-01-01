@@ -1,19 +1,25 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
-import { and, desc, eq, gte, inArray, isNull, lt, lte, max, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, max, ne, or, sql } from "drizzle-orm";
 
 import {
   activityEvents,
   aiEvaluations,
   aiEvaluationRevisions,
+  applications,
+  candidates,
   db,
   evaluationCriteria,
   evaluationCriterionResults,
   evaluationJobs,
   evaluationRubrics,
 } from "@harly/db";
+import { refreshReviewedScore } from "@/features/evaluations/score-facts";
+import { storable } from "@/lib/resume/storable";
+import { coverageOfCriteria } from "@/lib/evaluation/score-facts";
 import type { CandidateScore } from "@/lib/ai/schemas";
+import type { VerdictResult, EvaluationCriterion } from "@/lib/evaluation/verdicts";
 import type {
   EvaluationMetadata,
   RuleCriterionResult,
@@ -22,6 +28,7 @@ import type {
 import type { StructuredCriterionResult } from "@/lib/evaluation/types";
 import type { CandidateFactDocument, TextProvenance } from "@/lib/evaluation/ats-parser";
 import { fingerprintSnapshot, stableJson } from "@/lib/evaluation/snapshot";
+import type { InputWarning } from "@/lib/evaluation/content-checks";
 
 /** Who runs a queue job. `workerId` must be unique to one run of one worker. */
 export type EvaluationJobLease = { jobId: string; workerId: string };
@@ -67,18 +74,25 @@ type PersistEvaluationInput = {
   rubricVersion: string;
   rubricId?: string | null;
   rubricSnapshot?: RulesRubric | null;
-  result: CandidateScore;
+  result: CandidateScore | VerdictResult;
   criterionResults?: RuleCriterionResult[];
+  /** Verdict rows of a published version; replace the two legacy shapes. */
+  verdictRows?: Array<Omit<typeof evaluationCriterionResults.$inferInsert, "evaluationId">>;
   candidateFactsSnapshot?: unknown;
   skillProfilesSnapshot?: unknown;
   /** Full-fidelity trace (§17.3): version metadata + per-criterion details. */
   evaluationMetadataSnapshot?: EvaluationMetadata | null;
-  criterionDetailsSnapshot?: StructuredCriterionResult[] | RuleCriterionResult[] | null;
+  criterionDetailsSnapshot?:
+    | StructuredCriterionResult[]
+    | RuleCriterionResult[]
+    | VerdictResult["criteria"]
+    | null;
   /** Phase 5 (§13): display-only quantified achievements, never scored. */
   impactHighlightsSnapshot?: unknown;
   evidenceCoverage?: number | null;
   confidence?: number | null;
   requiresHumanReview?: boolean;
+  inputWarnings?: InputWarning[] | null;
   usedResume: boolean;
   generatedById: string | null;
   inputFingerprintSource: unknown;
@@ -99,8 +113,10 @@ type PersistEvaluationInput = {
     actorId: string | null;
     jobTitle: string;
     /** How the evaluation was started, e.g. `{ auto: true }`. */
-    trigger?: { auto?: true; workflow?: true };
+    trigger?: { auto?: true; workflow?: true; aiLimit?: true };
   };
+  /** Write nothing over an AI evaluation: these rules only stand in for one. */
+  keepAiEvaluation?: boolean;
 };
 
 export type PersistedCandidateEvaluation = {
@@ -113,6 +129,8 @@ export type PersistedCandidateEvaluation = {
    * timeline entry.
    */
   changed: boolean;
+  /** Nothing was written because an AI evaluation is already stored. */
+  keptAi?: true;
 };
 
 /** SHA-256 over locale-independent stableJson (shared with snapshot.ts). */
@@ -265,8 +283,11 @@ async function ensureRubric(
 
 /** Persist the complete, reproducible evaluation atomically with its evidence. */
 export async function persistCandidateEvaluation(
-  input: PersistEvaluationInput,
+  given: PersistEvaluationInput,
 ) {
+  // A model can answer with a NUL or half a surrogate pair, which Postgres refuses.
+  const { database: executor, ...data } = given;
+  const input: PersistEvaluationInput = { ...storable(data), database: executor };
   const inputHash = hash(input.inputFingerprintSource);
   const outputHash = hash(input.result);
   const values = {
@@ -284,6 +305,7 @@ export async function persistCandidateEvaluation(
     evidenceCoverage: input.evidenceCoverage ?? null,
     confidence: input.confidence ?? null,
     requiresHumanReview: input.requiresHumanReview ?? true,
+    inputWarnings: input.inputWarnings ?? null,
     evaluationStatus: "completed",
     rubricSnapshot: input.rubricSnapshot ?? null,
     candidateFactsSnapshot: input.candidateFactsSnapshot ?? null,
@@ -311,6 +333,29 @@ export async function persistCandidateEvaluation(
     await tx.execute(
       sql`select pg_advisory_xact_lock(hashtextextended(${`candidate-evaluation:${input.workspaceId}:${input.applicationId}`}, 0))`,
     );
+    // Candidate first, as retention and merging lock them: neither may finish
+    // between the read of their material and this write. A merge moves the
+    // application, and an evaluation left on the duplicate would escape erasure.
+    const lockPerson = async (candidateId: string) => {
+      const [candidate] = await tx
+        .select({ anonymizedAt: candidates.anonymizedAt })
+        .from(candidates)
+        .where(and(eq(candidates.workspaceId, input.workspaceId), eq(candidates.id, candidateId)))
+        .for("share");
+      return Boolean(candidate && !candidate.anonymizedAt);
+    };
+    let available = await lockPerson(input.candidateId);
+    const [owner] = await tx
+      .select({ candidateId: applications.candidateId })
+      .from(applications)
+      .where(and(eq(applications.workspaceId, input.workspaceId), eq(applications.id, input.applicationId)));
+    if (owner && owner.candidateId !== input.candidateId) {
+      values.candidateId = owner.candidateId;
+      available = await lockPerson(owner.candidateId);
+    }
+    if (!owner || !available) {
+      throw input.lease ? new EvaluationLeaseLostError() : new Error("The candidate can no longer be evaluated.");
+    }
     if (input.lease) {
       // Locks the row, so the job cannot be reclaimed before this commits.
       const [held] = await tx
@@ -336,6 +381,9 @@ export async function persistCandidateEvaluation(
         ),
       )
       .limit(1);
+    if (previous && input.keepAiEvaluation && previous.source === "ai") {
+      return { id: previous.id, inputHash, outputHash, changed: false, keptAi: true };
+    }
     if (previous && isSameEvaluation(previous, values)) {
       return { id: previous.id, inputHash, outputHash, changed: false };
     }
@@ -383,14 +431,19 @@ export async function persistCandidateEvaluation(
       .delete(evaluationCriterionResults)
       .where(eq(evaluationCriterionResults.evaluationId, evaluation.id));
 
-    const criterionRows = toCriterionRows(
-      evaluation.id,
-      input.criterionResults,
-      input.result.criteria,
-    );
+    const criterionRows = input.verdictRows
+      ? input.verdictRows.map((row) => ({ ...row, evaluationId: evaluation.id }))
+      : toCriterionRows(
+          evaluation.id,
+          input.criterionResults,
+          // Only the legacy shape reaches this: verdict results bring their rows.
+          input.result.criteria as CandidateScore["criteria"],
+        );
     if (criterionRows.length > 0) {
       await tx.insert(evaluationCriterionResults).values(criterionRows);
     }
+    // A person's verdicts outlive this run: project them over the new ones.
+    await refreshReviewedScore(tx, evaluation.id);
 
     if (input.activity) {
       await tx.insert(activityEvents).values({
@@ -401,6 +454,7 @@ export async function persistCandidateEvaluation(
         type: input.source === "ai" ? "evaluation.ai_generated" : "evaluation.rules_generated",
         metadata: {
           score: values.score,
+          ...coverageOfCriteria(values.source, values.evidenceCoverage, values.criteria),
           recommendation: values.recommendation,
           jobTitle: input.activity.jobTitle,
           source: input.source,
@@ -423,7 +477,8 @@ function isSameEvaluation(
   previous: typeof aiEvaluations.$inferSelect,
   next: Pick<
     typeof aiEvaluations.$inferInsert,
-    "source" | "engine" | "engineVersion" | "rubricVersion" | "inputHash" | "outputHash" | "evaluationStatus"
+    | "source" | "engine" | "engineVersion" | "rubricVersion" | "inputHash" | "outputHash"
+    | "evaluationStatus" | "inputWarnings"
   >,
 ): boolean {
   return (
@@ -433,7 +488,8 @@ function isSameEvaluation(
     previous.engineVersion === next.engineVersion &&
     previous.rubricVersion === next.rubricVersion &&
     previous.inputHash === next.inputHash &&
-    previous.outputHash === next.outputHash
+    previous.outputHash === next.outputHash &&
+    stableJson(previous.inputWarnings ?? null) === stableJson(next.inputWarnings ?? null)
   );
 }
 
@@ -476,11 +532,23 @@ export async function findReusableCandidateFacts(input: {
   return snapshot;
 }
 
-export async function getPublishedRulesRubric(
+export type PublishedRubric = {
+  id: string;
+  version: number;
+  criteria: EvaluationCriterion[];
+};
+
+/**
+ * The criteria a job is evaluated against: its published version, or with
+ * `rubricId` that version of the same job (to preview a draft). Null when the
+ * job has none, or an empty one.
+ */
+export async function getPublishedRubric(
   workspaceId: string,
   jobId: string,
-  database: typeof db = db,
-): Promise<RulesRubric | null> {
+  options: { rubricId?: string; database?: typeof db } = {},
+): Promise<PublishedRubric | null> {
+  const database = options.database ?? db;
   const [rubric] = await database
     .select({ id: evaluationRubrics.id, version: evaluationRubrics.version })
     .from(evaluationRubrics)
@@ -488,7 +556,9 @@ export async function getPublishedRulesRubric(
       and(
         eq(evaluationRubrics.workspaceId, workspaceId),
         eq(evaluationRubrics.jobId, jobId),
-        eq(evaluationRubrics.status, "published"),
+        options.rubricId
+          ? eq(evaluationRubrics.id, options.rubricId)
+          : eq(evaluationRubrics.status, "published"),
       ),
     )
     .orderBy(desc(evaluationRubrics.version))
@@ -497,15 +567,17 @@ export async function getPublishedRulesRubric(
   const criteria = await database
     .select()
     .from(evaluationCriteria)
-    .where(eq(evaluationCriteria.rubricId, rubric.id));
+    .where(eq(evaluationCriteria.rubricId, rubric.id))
+    .orderBy(asc(evaluationCriteria.position), asc(evaluationCriteria.key));
+  if (criteria.length === 0) return null;
   return {
-    version: `job-rubric-v${rubric.version}`,
+    id: rubric.id,
+    version: rubric.version,
     criteria: criteria.map((criterion) => ({
       key: criterion.key,
       label: criterion.label,
-      type: criterion.type as RulesRubric["criteria"][number]["type"],
-      importance:
-        criterion.importance as RulesRubric["criteria"][number]["importance"],
+      type: criterion.type as EvaluationCriterion["type"],
+      importance: criterion.importance as EvaluationCriterion["importance"],
       weight: criterion.weight,
       aliases: Array.isArray(criterion.aliases)
         ? (criterion.aliases as string[])
@@ -515,6 +587,8 @@ export async function getPublishedRulesRubric(
       isKnockout: criterion.isKnockout,
       excluded: criterion.excluded,
       sourceProvenance: asTextProvenance(criterion.sourceProvenance),
+      description: criterion.description,
+      assessedIn: criterion.assessedIn ?? "both",
     })),
   };
 }
@@ -646,13 +720,22 @@ export async function claimDueEvaluationJobs(input: {
         lastError: `Maximum attempts (${MAX_ATTEMPTS}) reached while recovering an interrupted evaluation.`,
         updatedAt: now,
       })
-      .where(and(abandonedSince(reclaimBefore), gte(evaluationJobs.attempts, MAX_ATTEMPTS)));
+      .where(
+        and(
+          isNull(evaluationJobs.runId),
+          abandonedSince(reclaimBefore),
+          gte(evaluationJobs.attempts, MAX_ATTEMPTS),
+        ),
+      );
 
     const rows = await tx
       .select()
       .from(evaluationJobs)
       .where(
-        or(
+        and(
+          // Jobs of a re-evaluation run are claimed by the run worker.
+          isNull(evaluationJobs.runId),
+          or(
           and(
             inArray(evaluationJobs.status, ["pending", "failed"]),
             or(
@@ -665,6 +748,7 @@ export async function claimDueEvaluationJobs(input: {
             ),
           ),
           and(abandonedSince(reclaimBefore), lt(evaluationJobs.attempts, MAX_ATTEMPTS)),
+          ),
         ),
       )
       .limit(input.limit ?? 25)

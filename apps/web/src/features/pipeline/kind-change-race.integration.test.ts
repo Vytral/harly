@@ -134,7 +134,6 @@ const placements: Record<string, Move> = {
       applicationId,
       fromStageId,
       toStageId,
-      orderedApplicationIds: [applicationId],
     });
     return { landed: result.success, decisionRequired: result.code === "decisionRequired" };
   },

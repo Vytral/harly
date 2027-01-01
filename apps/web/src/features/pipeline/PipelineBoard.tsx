@@ -14,13 +14,16 @@ import {
   KeyboardSensor,
   PointerSensor,
   TouchSensor,
+  closestCorners,
   pointerWithin,
   useSensor,
   useSensors,
   type Announcements,
   type DragEndEvent,
   type DragStartEvent,
+  type CollisionDetection,
 } from "@dnd-kit/core";
+import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useRouter, useSearchParams } from "next/navigation";
 import { RotateCcw, UserPlus } from "lucide-react";
 import { toast } from "sonner";
@@ -33,33 +36,26 @@ import {
 } from "@/features/pipeline/board-write-queue";
 import {
   buildColumns,
-  CARD_PAGE_SIZE,
   deriveColumns,
   displayName,
   failureMessage,
   findApplicationStage,
   getOverTarget,
-  limitToReveal,
-  matchesSearch,
-  nextPageSize,
   pendingApplicationIds,
   planDropOperation,
-  visibleApplications,
   type BoardOperation,
   type Settlement,
 } from "@/features/pipeline/board-state";
 import { AssignOwnerDialog } from "@/features/candidates/AssignOwnerDialog";
-import { OwnershipFilterToggles } from "@/features/pipeline/OwnershipFilterToggles";
+import { PipelineFilters, usePipelineSearch } from "@/features/pipeline/PipelineFilters";
+import { PIPELINE_PAGE_SIZE } from "@/features/pipeline/paging";
+import type { PipelinePage } from "@/features/pipeline/pages";
+import { usePipelinePages } from "@/features/pipeline/use-pipeline-pages";
+import { MAX_BULK_APPLICATIONS, MAX_OWNER_BULK } from "@/features/pipeline/bulk-limits";
 import { decisionConfirmCopy } from "@/features/pipeline/confirmation";
 import { terminalOutcomeOfStage } from "@/features/pipeline/terminal-stage";
 import { stageMoveOffersEmail } from "@/features/pipeline/stage-email-offer";
 import { StageEmailMoveDialog } from "@/features/pipeline/StageEmailMoveDialog";
-import {
-  boardFilterParams,
-  matchesOwnership,
-  parseBoardFilters,
-  type BoardStatusFilter,
-} from "@/features/pipeline/board-filters";
 import { useMirrorToUrl } from "@/features/pipeline/url-state";
 import { pipelineOrigin } from "@/features/candidates/origin";
 import { useUndoRejection } from "@/features/candidates/use-application-decisions";
@@ -70,7 +66,12 @@ import {
   bulkDestinationState,
   countNotShown,
 } from "@/features/pipeline/bulk-actions";
-import { BulkLimitNotice, useBulkBlockText } from "@/features/pipeline/BulkSelectionNotice";
+import { useBulkBlockText } from "@/features/pipeline/BulkSelectionNotice";
+import { BulkDialog, type BulkRequest } from "@/features/bulk/BulkDialog";
+import { BulkFeedbackDialog } from "@/features/feedback/BulkFeedbackDialog";
+import { useCopyReviewLink } from "@/features/feedback/ShareReviewButton";
+import { BulkRuns } from "@/features/bulk/BulkRuns";
+import type { BulkActionKind } from "@/features/bulk/types";
 import { WithGateReason } from "@/features/applications/gate-ui";
 import {
   HireWithoutOfferDialog,
@@ -98,11 +99,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import {
   CaretDownIcon,
   CheckIcon,
-  SearchIcon,
   XIcon,
 } from "@/components/ui/icons/phosphor";
 import {
@@ -117,22 +116,14 @@ import { outcomeForStage } from "@/lib/stage-visuals";
 type PipelineBoardProps = {
   jobs: PipelineJobOption[];
   selectedJob: PipelineJobOption;
+  workspaceId: string;
   stages: PipelineStage[];
-  applications: PipelineApplication[];
-  /** The signed-in user, for the "My candidates" filter. */
-  currentUserId: string;
-  /** The viewer is on this job's hiring team. */
-  onHiringTeam: boolean;
+  /** Stage counts and the first cards of each column. */
+  page: PipelinePage;
   /** May set owners (candidates:edit); the server checks again. */
   canAssignOwner: boolean;
+  canAskFeedback?: boolean;
 };
-
-/**
- * A successful write refreshes the server data, which remounts the board (the
- * page keys it on the data). Focus on a keyboard-moved card would be lost in that
- * remount, so the id is handed to the next instance here.
- */
-let pendingFocusHandoff: string | null = null;
 
 function newOperationId() {
   return globalThis.crypto?.randomUUID?.() ??
@@ -152,13 +143,19 @@ function focusHandle(applicationId: string) {
   }
 }
 
+/** The pointer says where it is; the keyboard only where the card now is. */
+const collisionDetection: CollisionDetection = (args) =>
+  args.pointerCoordinates ? pointerWithin(args) : closestCorners(args);
+
 function ShowMoreButton({
   count,
   stageName,
+  busy,
   onClick,
 }: {
   count: number;
   stageName: string;
+  busy: boolean;
   onClick: () => void;
 }) {
   const t = useTranslations("features.pipeline.PipelineBoard");
@@ -166,6 +163,8 @@ function ShowMoreButton({
     <button
       type="button"
       onClick={onClick}
+      disabled={busy}
+      aria-busy={busy || undefined}
       aria-label={t("showMoreAria", { count, stage: stageName })}
       className="font-chrome rounded-[var(--radius-md)] px-2 py-2 text-center text-[12px] text-soft-ink transition-colors hover:bg-row-wash hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
     >
@@ -176,11 +175,11 @@ function ShowMoreButton({
 
 export function PipelineBoard({
   selectedJob,
+  workspaceId,
   stages: initialStages,
-  applications,
-  currentUserId,
-  onHiringTeam,
+  page,
   canAssignOwner,
+  canAskFeedback = false,
 }: PipelineBoardProps) {
   const [ownerOpen, setOwnerOpen] = useState(false);
   const tOwner = useTranslations("features.candidates.ownership");
@@ -192,10 +191,19 @@ export function PipelineBoard({
   const boardMessages = useTranslations("labels.pipeline.board");
   const confirmMessages = useTranslations("labels.pipeline.confirmation");
   const stageNames = useTranslations("labels.pipeline.stages");
-  const [stages, setStages] = useState(initialStages);
+  const tPaging = useTranslations("features.pipeline.paging");
+  const [stageState, setStageState] = useState({ source: initialStages, stages: initialStages });
+  if (stageState.source !== initialStages) {
+    setStageState({ source: initialStages, stages: initialStages });
+  }
+  const stages = stageState.stages;
+  const setStages = (update: (current: PipelineStage[]) => PipelineStage[]) =>
+    setStageState((current) => ({ ...current, stages: update(current.stages) }));
+  const search = usePipelineSearch();
+  const pages = usePipelinePages(selectedJob.id, search, page);
   const baseColumns = useMemo(
-    () => buildColumns(stages, applications),
-    [stages, applications],
+    () => buildColumns(stages, stages.flatMap((stage) => pages.slices[stage.id]?.cards ?? [])),
+    [stages, pages.slices],
   );
 
   // Writes in flight or waiting, shared per job and kept across remounts. The
@@ -211,10 +219,38 @@ export function PipelineBoard({
     [baseColumns, entries],
   );
   const pendingIds = useMemo(() => pendingApplicationIds(entries), [entries]);
+  const { report } = pages;
+  useEffect(() => {
+    report(Object.fromEntries([...columns].map(([stageId, cards]) => [stageId, cards.length])));
+  }, [columns, report]);
+  /** Stages with cards below the ones loaded. */
+  const partial = useMemo(
+    () => new Set(stages.filter((stage) => pages.slices[stage.id]?.cursor).map((stage) => stage.id)),
+    [stages, pages.slices],
+  );
+  /** The server's count of a column, adjusted by the moves not read back yet. */
+  const countOf = (stageId: string) =>
+    (pages.counts[stageId] ?? 0) +
+    (columns.get(stageId)?.length ?? 0) -
+    (baseColumns.get(stageId)?.length ?? 0);
 
   const [activeApplication, setActiveApplication] =
     useState<PipelineApplication | null>(null);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [selection, setSelection] = useState(() => ({ search, ids: new Set<string>() }));
+  // A new filter starts with nothing selected.
+  if (selection.search !== search) setSelection({ search, ids: new Set() });
+  const selectedIds = selection.ids;
+  const [bulkRequest, setBulkRequest] = useState<BulkRequest | null>(null);
+  const [bulkStarted, setBulkStarted] = useState<string | null>(null);
+  const tBackground = useTranslations("features.bulk.actions");
+  const [asking, setAsking] = useState<string[] | null>(null);
+  const tFeedback = useTranslations("features.feedback.selection");
+  const copyReviewLink = useCopyReviewLink();
+  const setSelectedIds = (next: Set<string> | ((current: Set<string>) => Set<string>)) =>
+    setSelection((current) => ({
+      ...current,
+      ids: typeof next === "function" ? next(current.ids) : next,
+    }));
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectTargets, setRejectTargets] = useState<PipelineApplication[]>([]);
   const [hireWithoutOffer, setHireWithoutOffer] = useState<HireWithoutOfferTarget | null>(null);
@@ -223,27 +259,15 @@ export function PipelineBoard({
   const [error, setError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   // Set when focus should move to a card once the board shows it (after a
-  // rollback or a keyboard move, the card may have changed column).
+  // rollback or a keyboard move, the card may have changed column), and again
+  // once the server's cards replace the ones on screen.
   const focusRequestRef = useRef<string | null>(null);
-  const [limits, setLimits] = useState<Record<string, number>>({});
-  // Search, status and "hide empty" live in the URL, so coming back from a
-  // candidate (or a refresh after a write) shows the same board.
+  const focusHandoffRef = useRef<string | null>(null);
   const searchParams = useSearchParams();
-  const [initialFilters] = useState(() => parseBoardFilters(searchParams));
-  const [statusFilter, setStatusFilter] = useState<BoardStatusFilter>(initialFilters.status);
-  const [searchQuery, setSearchQuery] = useState(initialFilters.query);
-  const [hideEmptyColumns, setHideEmptyColumns] = useState(initialFilters.hideEmptyColumns);
-  const [mineFilter, setMineFilter] = useState(initialFilters.mine);
-  const [overSlaFilter, setOverSlaFilter] = useState(initialFilters.overSla);
-  useMirrorToUrl(
-    boardFilterParams({
-      query: searchQuery,
-      status: statusFilter,
-      hideEmptyColumns,
-      mine: mineFilter,
-      overSla: overSlaFilter,
-    }),
+  const [hideEmptyColumns, setHideEmptyColumns] = useState(
+    () => searchParams.get("hideEmpty") === "1",
   );
+  useMirrorToUrl({ hideEmpty: hideEmptyColumns ? "1" : null });
   const [mobileStage, setMobileStage] = useState<string>(
     initialStages[0]?.id ?? "",
   );
@@ -259,7 +283,7 @@ export function PipelineBoard({
         tolerance: 5,
       },
     }),
-    useSensor(KeyboardSensor),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
   // Profiles opened from a card walk (and go Back to) the board with its filters.
@@ -268,13 +292,10 @@ export function PipelineBoard({
       pipelineOrigin({
         jobId: selectedJob.id,
         view: "board",
-        q: searchQuery,
-        status: statusFilter === "all" ? null : statusFilter,
+        filters: search,
         hideEmpty: hideEmptyColumns,
-        mine: mineFilter,
-        stalled: overSlaFilter,
       }),
-    [selectedJob.id, searchQuery, statusFilter, hideEmptyColumns, mineFilter, overSlaFilter],
+    [selectedJob.id, search, hideEmptyColumns],
   );
 
   const selectedApplications = useMemo(() => {
@@ -291,31 +312,13 @@ export function PipelineBoard({
       );
   }, [columns, selectedIds]);
 
-  const filteredColumns = useMemo(
-    () =>
-      new Map(
-        Array.from(columns.entries()).map(([stageId, stageApplications]) => [
-          stageId,
-          stageApplications.filter(
-            (application) =>
-              (statusFilter === "all" || application.status === statusFilter) &&
-              matchesSearch(application, searchQuery) &&
-              matchesOwnership(
-                application,
-                { mine: mineFilter, overSla: overSlaFilter },
-                currentUserId,
-                { onHiringTeam },
-              ),
-          ),
-        ]),
-      ),
-    [columns, searchQuery, statusFilter, mineFilter, overSlaFilter, currentUserId, onHiringTeam],
-  );
   const visibleStages = hideEmptyColumns
-    ? stages.filter((stage) => (filteredColumns.get(stage.id)?.length ?? 0) > 0)
+    ? stages.filter((stage) => countOf(stage.id) > 0)
     : stages;
-  const mobileAll = filteredColumns.get(mobileStage) ?? [];
-  const mobileLimit = limits[mobileStage] ?? CARD_PAGE_SIZE;
+  const mobileAll = columns.get(mobileStage) ?? [];
+  const mobileRemaining = partial.has(mobileStage)
+    ? Math.max(1, countOf(mobileStage) - mobileAll.length)
+    : 0;
 
   function candidateLabel(applicationId: string) {
     const found = findApplicationStage(columns, applicationId);
@@ -347,21 +350,6 @@ export function PipelineBoard({
     },
   };
 
-  function revealUpTo(stageId: string, index: number) {
-    setLimits((current) => {
-      const have = current[stageId] ?? CARD_PAGE_SIZE;
-      const need = limitToReveal(index);
-      return need > have ? { ...current, [stageId]: need } : current;
-    });
-  }
-
-  function showMore(stageId: string) {
-    setLimits((current) => ({
-      ...current,
-      [stageId]: (current[stageId] ?? CARD_PAGE_SIZE) + CARD_PAGE_SIZE,
-    }));
-  }
-
   function enqueueOperation(operation: BoardOperation) {
     setError(null);
     queue.enqueue(operation, boardMessages);
@@ -384,13 +372,7 @@ export function PipelineBoard({
       focusRequestRef.current = settlement.focusApplicationId;
     }
     if (settlement.handoffFocusApplicationId) {
-      const applicationId = settlement.handoffFocusApplicationId;
-      pendingFocusHandoff = applicationId;
-      // Only a remount consumes the handoff. If none happens, do not let a
-      // later, unrelated mount steal focus.
-      window.setTimeout(() => {
-        if (pendingFocusHandoff === applicationId) pendingFocusHandoff = null;
-      }, 3000);
+      focusHandoffRef.current = settlement.handoffFocusApplicationId;
     }
     if (settlement.refresh) {
       router.refresh();
@@ -421,7 +403,7 @@ export function PipelineBoard({
   // Saved writes are now part of the server data, so the overlay can drop them.
   useEffect(() => {
     queue.pruneSaved();
-  }, [applications, queue]);
+  }, [pages.epoch, queue]);
 
   useEffect(() => {
     const applicationId = focusRequestRef.current;
@@ -431,17 +413,31 @@ export function PipelineBoard({
   }, [columns, entries]);
 
   useEffect(() => {
-    const applicationId = pendingFocusHandoff;
+    const applicationId = focusHandoffRef.current;
     if (!applicationId) return;
-    pendingFocusHandoff = null;
+    focusHandoffRef.current = null;
     focusHandle(applicationId);
-  }, []);
+  }, [pages.epoch]);
 
-  /** Selects every card in a column (after filters), not only the ones shown. */
-  function handleSelectColumn(stageId: string) {
+  /**
+   * Selects every matching card of a column. The cards are read first when the
+   * column is partly loaded, up to the most a bulk action takes.
+   */
+  async function handleSelectColumn(stageId: string) {
+    let cards = columns.get(stageId) ?? [];
+    const count = countOf(stageId);
+    if (partial.has(stageId)) {
+      if (count <= MAX_OWNER_BULK) {
+        const all = await pages.loadAll(stageId, count);
+        if (!all) return;
+        cards = all;
+      } else {
+        toast.info(tPaging("selectedShown", { shown: cards.length, max: MAX_OWNER_BULK }));
+      }
+    }
     setSelectedIds((current) => {
       const next = new Set(current);
-      for (const application of filteredColumns.get(stageId) ?? []) next.add(application.id);
+      for (const application of cards) next.add(application.id);
       return next;
     });
   }
@@ -474,6 +470,7 @@ export function PipelineBoard({
       id: newOperationId(),
       columns,
       stages,
+      partial,
       applicationId: String(event.active.id),
       overId: String(event.over.id),
       issuedAt: new Date().toISOString(),
@@ -496,9 +493,6 @@ export function PipelineBoard({
       }
     }
 
-    // Dropping into a capped column appends the card, so the column opens far
-    // enough to show it.
-    revealUpTo(operation.toStageId, operation.index);
     enqueueOperation(operation);
   }
 
@@ -608,13 +602,13 @@ export function PipelineBoard({
       setEmailMove({ stageId: toStageId, applicationIds });
       return;
     }
-    enqueueBulkMove(toStageId, applicationIds, false);
+    enqueueBulkMove(toStageId, applicationIds);
   }
 
   function enqueueBulkMove(
     toStageId: string,
     applicationIds: string[],
-    notifyCandidate: boolean,
+    notifyCandidate?: boolean,
   ) {
     const toStage = stages.find((stage) => stage.id === toStageId);
     const first = selectedApplications.find((application) => applicationIds.includes(application.id));
@@ -631,10 +625,6 @@ export function PipelineBoard({
       outcome: outcomeForStage(toStage),
       notifyCandidate,
     });
-    revealUpTo(
-      toStageId,
-      (columns.get(toStageId)?.length ?? 0) + applicationIds.length - 1,
-    );
   }
 
   async function handleToggleStageEmail(stageId: string, enabled: boolean) {
@@ -665,7 +655,7 @@ export function PipelineBoard({
 
     try {
       const result = await updateStageEmailSettings({
-        workspaceId: applications[0]?.workspaceId ?? "",
+        workspaceId,
         jobId: selectedJob.id,
         stageId,
         candidateUpdatesEnabled: enabled,
@@ -684,79 +674,50 @@ export function PipelineBoard({
     }
   }
 
+  // The bar brings its own padding, so it cancels the card's.
   const filterBar = (
-    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-      <div className="relative">
-        <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-soft-ink" />
-        <Input
-          type="search"
-          aria-label={t("searchLabel")}
-          value={searchQuery}
-          onChange={(event) => {
-            setSearchQuery(event.target.value);
-            setSelectedIds(new Set());
-          }}
-          placeholder={t("searchPlaceholder")}
-          className="h-9 w-full rounded-full border-transparent bg-card-inset pl-9 shadow-none sm:w-56"
-        />
-      </div>
-      <Select
-        value={statusFilter}
-        onValueChange={(value) => {
-          setStatusFilter(value as BoardStatusFilter);
-          setSelectedIds(new Set());
-        }}
-      >
-        <SelectTrigger className="h-9 w-full rounded-full border-transparent bg-soft-kraft shadow-none hover:bg-row-wash sm:w-36" aria-label={t("filterByStatus")}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">{t("allStatuses")}</SelectItem>
-          <SelectItem value="active">{t("statusActive")}</SelectItem>
-          <SelectItem value="hired">{t("statusHired")}</SelectItem>
-          <SelectItem value="rejected">{t("statusRejected")}</SelectItem>
-          <SelectItem value="withdrawn">{t("statusWithdrawn")}</SelectItem>
-        </SelectContent>
-      </Select>
-      <OwnershipFilterToggles
-        mine={mineFilter}
-        overSla={overSlaFilter}
-        onMineChange={(value) => {
-          setMineFilter(value);
-          setSelectedIds(new Set());
-        }}
-        onOverSlaChange={(value) => {
-          setOverSlaFilter(value);
-          setSelectedIds(new Set());
-        }}
+    <div className="-mx-4 -mt-3 flex flex-col">
+      <PipelineFilters
+        end={
+          <label className="hidden h-9 items-center gap-2 rounded-full bg-soft-kraft px-3.5 text-[13px] font-medium text-soft-ink sm:flex">
+            <Checkbox
+              checked={hideEmptyColumns}
+              onCheckedChange={(checked) => setHideEmptyColumns(checked === true)}
+            />
+            {t("hideEmpty")}
+          </label>
+        }
       />
-      <label className="hidden items-center gap-2 h-9 rounded-full bg-soft-kraft px-3.5 text-[13px] font-medium text-soft-ink sm:flex">
-        <Checkbox
-          checked={hideEmptyColumns}
-          onCheckedChange={(checked) => setHideEmptyColumns(checked === true)}
-        />
-        {t("hideEmpty")}
-      </label>
+      {search || partial.size > 0 ? (
+        <p className="hidden px-4 text-xs text-soft-ink sm:block">
+          {search ? tPaging("filteredDragHint") : tPaging("partialDragHint")}
+        </p>
+      ) : null}
     </div>
   );
 
   const policy = bulkActionPolicy(selectedApplications, { canAssignOwner });
   const blocked = useBulkBlockText(selectedApplications.length);
   const selectedApplicationIds = selectedApplications.map((application) => application.id);
-  // A column shows one page at a time, and a phone shows one stage: say how
-  // much of the selection is not on screen.
-  const notShownDesktop = countNotShown(
-    selectedApplicationIds,
-    visibleStages.flatMap((stage) =>
-      visibleApplications(filteredColumns.get(stage.id) ?? [], limits[stage.id] ?? CARD_PAGE_SIZE).map(
-        (application) => application.id,
-      ),
-    ),
-  );
+  // A phone shows one stage: say how much of the selection is not on screen.
   const notShownMobile = countNotShown(
     selectedApplicationIds,
-    visibleApplications(mobileAll, mobileLimit).map((application) => application.id),
+    mobileAll.map((application) => application.id),
   );
+  function openBulk(action: BulkActionKind) {
+    setBulkRequest({
+      action,
+      selection: { kind: "ids", applicationIds: selectedApplicationIds },
+      ...(action === "move"
+        ? {
+            stages: stages
+              .filter((stage) => !terminalOutcomeOfStage(stage))
+              .map((stage) => ({ id: stage.id, name: localizeStageName(stage.name, stageNames) })),
+          }
+        : {}),
+    });
+  }
+
   const bulkBar = selectedApplications.length > 0 ? (
     <div className="flex flex-col gap-3 rounded-[var(--radius-inner)] bg-lime-wash p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
       <div className="flex flex-wrap items-center gap-2">
@@ -768,91 +729,114 @@ export function PipelineBoard({
             {tBulk("notShown", { count: notShownMobile })}
           </span>
         ) : null}
-        {notShownDesktop > 0 ? (
-          <span className="hidden text-xs text-soft-ink sm:inline">
-            {tBulk("notShown", { count: notShownDesktop })}
-          </span>
-        ) : null}
       </div>
       <div className="flex flex-wrap gap-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm">
-              {t("moveToStage")}
-              <CaretDownIcon className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {stages.map((stage) => {
-              const state = bulkDestinationState(
-                policy,
-                terminalOutcomeOfStage(stage),
-                selectedApplications.length,
-              );
-              return (
-                <DropdownMenuItem
-                  key={stage.id}
-                  disabled={state.state !== "allowed"}
-                  onSelect={() => handleBulkMove(stage.id)}
+        {canAskFeedback ? (
+          <Button size="sm" variant="outline" onClick={() => setAsking(selectedApplications.map((application) => application.id))}>
+            {tFeedback("ask")}
+          </Button>
+        ) : null}
+        <Button size="sm" variant="outline" onClick={() => void copyReviewLink(selectedApplications.map((application) => application.id))}>
+          {tFeedback("copyLink")}
+        </Button>
+        {selectedApplications.length > MAX_BULK_APPLICATIONS ? (
+          // Past what one request takes, the actions run in the background.
+          (["move", "reject", ...(canAssignOwner ? (["owner", "tag", "pool"] as const) : []), "email"] as const).map(
+            (action) => (
+              <Button key={action} size="sm" variant="outline" onClick={() => openBulk(action)}>
+                {tBackground(action)}
+              </Button>
+            ),
+          )
+        ) : (
+          <>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm">
+                  {t("moveToStage")}
+                  <CaretDownIcon className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {stages.map((stage) => {
+                  const state = bulkDestinationState(
+                    policy,
+                    terminalOutcomeOfStage(stage),
+                    selectedApplications.length,
+                  );
+                  return (
+                    <DropdownMenuItem
+                      key={stage.id}
+                      disabled={state.state !== "allowed"}
+                      onSelect={() => handleBulkMove(stage.id)}
+                    >
+                      <span>
+                        {localizeStageName(stage.name, stageNames)}
+                        {state.state === "disabled" ? (
+                          <span className="block max-w-56 text-xs font-normal text-soft-ink">{blocked.message(state)}</span>
+                        ) : null}
+                      </span>
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <WithGateReason {...blocked.gate(policy.hire)}>
+              <Button
+                size="sm"
+                disabled={policy.hire.state !== "allowed"}
+                onClick={() => handleStatusChange(selectedApplicationIds, "hired")}
+              >
+                <CheckIcon className="size-4" />
+                {t("hire")}
+              </Button>
+            </WithGateReason>
+            <WithGateReason {...blocked.gate(policy.reject)}>
+              <Button
+                size="sm"
+                variant="destructive"
+                disabled={policy.reject.state !== "allowed"}
+                onClick={() => handleStatusChange(selectedApplicationIds, "rejected")}
+              >
+                <XIcon className="size-4" />
+                {t("reject")}
+              </Button>
+            </WithGateReason>
+            {policy.reactivate.state !== "hidden" ? (
+              <WithGateReason {...blocked.gate(policy.reactivate)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={policy.reactivate.state !== "allowed"}
+                  onClick={() => handleStatusChange(selectedApplicationIds, "active")}
                 >
-                  <span>
-                    {localizeStageName(stage.name, stageNames)}
-                    {state.state === "disabled" ? (
-                      <span className="block max-w-56 text-xs font-normal text-soft-ink">{blocked.message(state)}</span>
-                    ) : null}
-                  </span>
-                </DropdownMenuItem>
-              );
-            })}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <WithGateReason {...blocked.gate(policy.hire)}>
-          <Button
-            size="sm"
-            disabled={policy.hire.state !== "allowed"}
-            onClick={() => handleStatusChange(selectedApplicationIds, "hired")}
-          >
-            <CheckIcon className="size-4" />
-            {t("hire")}
-          </Button>
-        </WithGateReason>
-        <WithGateReason {...blocked.gate(policy.reject)}>
-          <Button
-            size="sm"
-            variant="destructive"
-            disabled={policy.reject.state !== "allowed"}
-            onClick={() => handleStatusChange(selectedApplicationIds, "rejected")}
-          >
-            <XIcon className="size-4" />
-            {t("reject")}
-          </Button>
-        </WithGateReason>
-        {policy.reactivate.state !== "hidden" ? (
-          <WithGateReason {...blocked.gate(policy.reactivate)}>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={policy.reactivate.state !== "allowed"}
-              onClick={() => handleStatusChange(selectedApplicationIds, "active")}
-            >
-              <RotateCcw className="size-4" />
-              {t("reactivate")}
-            </Button>
-          </WithGateReason>
-        ) : null}
-        {policy.assignOwner.state !== "hidden" ? (
-          <WithGateReason {...blocked.gate(policy.assignOwner)}>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={policy.assignOwner.state !== "allowed"}
-              onClick={() => setOwnerOpen(true)}
-            >
-              <UserPlus className="size-4" />
-              {tOwner("bulkAction")}
-            </Button>
-          </WithGateReason>
-        ) : null}
+                  <RotateCcw className="size-4" />
+                  {t("reactivate")}
+                </Button>
+              </WithGateReason>
+            ) : null}
+            {policy.assignOwner.state !== "hidden" ? (
+              <WithGateReason {...blocked.gate(policy.assignOwner)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={policy.assignOwner.state !== "allowed"}
+                  onClick={() => setOwnerOpen(true)}
+                >
+                  <UserPlus className="size-4" />
+                  {tOwner("bulkAction")}
+                </Button>
+              </WithGateReason>
+            ) : null}
+            {canAssignOwner
+              ? (["tag", "pool"] as const).map((action) => (
+                  <Button key={action} size="sm" variant="outline" onClick={() => openBulk(action)}>
+                    {tBackground(action)}
+                  </Button>
+                ))
+              : null}
+          </>
+        )}
         <Button
           size="sm"
           variant="ghost"
@@ -861,18 +845,23 @@ export function PipelineBoard({
           {t("clear")}
         </Button>
       </div>
-      <BulkLimitNotice
-        count={selectedApplications.length}
-        canAssignOwner={canAssignOwner}
-        onKeepFirst={(max) => setSelectedIds(new Set(selectedApplicationIds.slice(0, max)))}
-      />
     </div>
   ) : null;
 
   return (
     <Card className="gap-3 p-4">
       {filterBar}
+      <BulkRuns startedId={bulkStarted} />
       {bulkBar}
+      <BulkFeedbackDialog applicationIds={asking} onClose={() => setAsking(null)} />
+      <BulkDialog
+        request={bulkRequest}
+        onClose={() => setBulkRequest(null)}
+        onStarted={(id) => {
+          setBulkStarted(id);
+          setSelectedIds(new Set());
+        }}
+      />
       <AssignOwnerDialog
         open={ownerOpen}
         onOpenChange={setOwnerOpen}
@@ -912,7 +901,7 @@ export function PipelineBoard({
                   />
                   {localizeStageName(stage.name, stageNames)}
                   <span className="text-muted-foreground">
-                    ({filteredColumns.get(stage.id)?.length ?? 0})
+                    ({countOf(stage.id)})
                   </span>
                 </span>
               </SelectItem>
@@ -920,7 +909,7 @@ export function PipelineBoard({
           </SelectContent>
         </Select>
         <div className="mt-3 space-y-2">
-          {visibleApplications(mobileAll, mobileLimit).map((application) => (
+          {mobileAll.map((application) => (
             <CandidateCard
               key={application.id}
               application={application}
@@ -930,14 +919,15 @@ export function PipelineBoard({
               origin={cardOrigin}
             />
           ))}
-          {mobileAll.length > mobileLimit ? (
+          {mobileRemaining > 0 ? (
             <ShowMoreButton
-              count={nextPageSize(mobileAll.length, mobileLimit)}
+              count={Math.min(PIPELINE_PAGE_SIZE, mobileRemaining)}
               stageName={stageLabel(mobileStage)}
-              onClick={() => showMore(mobileStage)}
+              busy={pages.loading.has(mobileStage)}
+              onClick={() => void pages.loadMore(mobileStage)}
             />
           ) : null}
-          {mobileAll.length === 0 ? (
+          {mobileAll.length === 0 && mobileRemaining === 0 ? (
             <div className="flex items-center justify-center rounded-[var(--radius-inner)] bg-card-inset p-8 text-center text-[13px] text-soft-ink">
               {t("noCandidatesInStage")}
             </div>
@@ -950,7 +940,7 @@ export function PipelineBoard({
         <DndContext
           id={`pipeline-${selectedJob.id}`}
           sensors={sensors}
-          collisionDetection={pointerWithin}
+          collisionDetection={collisionDetection}
           accessibility={{ announcements: dragAnnouncements }}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
@@ -960,24 +950,30 @@ export function PipelineBoard({
               fit on one line, or every card truncates its own meta. */}
           <div className="group/board grid grid-flow-col auto-cols-[minmax(17rem,1fr)] gap-3 overflow-x-auto overscroll-x-contain">
             {visibleStages.map((stage, index) => {
-              const stageApplications = filteredColumns.get(stage.id) ?? [];
-              const limit = limits[stage.id] ?? CARD_PAGE_SIZE;
+              const stageApplications = columns.get(stage.id) ?? [];
+              const count = countOf(stage.id);
+              const remaining = partial.has(stage.id)
+                ? Math.max(1, count - stageApplications.length)
+                : 0;
               return (
                 <StageColumn
                   key={stage.id}
                   stage={stage}
-                  applications={visibleApplications(stageApplications, limit)}
-                  totalCount={stageApplications.length}
-                  remainingCount={Math.max(0, stageApplications.length - limit)}
-                  revealCount={nextPageSize(stageApplications.length, limit)}
+                  jobId={selectedJob.id}
+                  search={search}
+                  applications={stageApplications}
+                  totalCount={count}
+                  remainingCount={remaining}
+                  revealCount={Math.min(PIPELINE_PAGE_SIZE, remaining)}
+                  loading={pages.loading.has(stage.id)}
                   selectedIds={selectedIds}
                   pendingIds={pendingIds}
                   index={index}
                   total={visibleStages.length}
                   onSelect={handleSelect}
-                  onSelectColumn={handleSelectColumn}
+                  onSelectColumn={(stageId) => void handleSelectColumn(stageId)}
                   cardOrigin={cardOrigin}
-                  onShowMore={showMore}
+                  onShowMore={(stageId) => void pages.loadMore(stageId)}
                   onToggleStageEmail={(stageId, enabled) => {
                     void handleToggleStageEmail(stageId, enabled);
                   }}
@@ -1010,7 +1006,7 @@ export function PipelineBoard({
         onOpenChange={(open) => {
           if (!open) setEmailMove(null);
         }}
-        workspaceId={applications[0]?.workspaceId ?? ""}
+        workspaceId={workspaceId}
         stageId={emailMove?.stageId ?? ""}
         stageName={
           emailMove

@@ -355,6 +355,9 @@ export function CandidateFileUpload({
       <input
         ref={inputRef}
         type="file"
+        // The button beside it is the control.
+        tabIndex={-1}
+        aria-hidden
         accept=".pdf,.doc,.docx,.txt,.json"
         className="sr-only"
         onChange={(event) => handleFile(event.target.files?.[0] ?? null)}

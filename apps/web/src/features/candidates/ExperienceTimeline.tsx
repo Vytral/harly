@@ -13,9 +13,11 @@ function formatMonth(value: string | null | undefined, locale: string) {
   if (!value) return null;
   const [year, month] = value.split("-");
   if (!year || !month) return value;
-  const date = new Date(Number(year), Number(month) - 1, 1);
+  // A month, not an instant: it reads the same in every zone.
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, 1));
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat(locale, {
+    timeZone: "UTC",
     month: "short",
     year: "numeric",
   }).format(date);

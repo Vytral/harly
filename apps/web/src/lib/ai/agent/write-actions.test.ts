@@ -28,6 +28,11 @@ const mocks = vi.hoisted(() => ({
   getActorPermissions: vi.fn(),
 }));
 
+// Searches the database for private criteria; covered by the secrecy suite.
+vi.mock("@/features/evaluations/private-text", () => ({
+  PRIVATE_TEXT_REFUSAL: "private criterion",
+  toolRepeatsPrivateText: async () => false,
+}));
 vi.mock("@/features/workspaces/context", () => ({
   getWorkspaceContextOrNull: mocks.getWorkspaceContextOrNull,
 }));
@@ -388,6 +393,7 @@ describe("Harly AI task updates", () => {
       toStageId,
       workspaceId: "workspace-1",
       notifyCandidate: false,
+      surface: "ai_chat",
     });
   });
 
@@ -524,6 +530,7 @@ describe("Harly AI task updates", () => {
       toStageId: "11111111-1111-4111-8111-111111111111",
       workspaceId: "workspace-1",
       notifyCandidate: false,
+      surface: "ai_chat",
     });
     expect(complete).toHaveBeenCalledWith({
       success: true,
@@ -623,6 +630,7 @@ describe("Harly AI task updates", () => {
       toStageId: "stage-1",
       workspaceId: "workspace-1",
       notifyCandidate: false,
+      surface: "ai_chat",
     });
     expect(innerComplete).toHaveBeenCalled();
     expect(outerComplete).toHaveBeenCalled();
@@ -670,6 +678,7 @@ describe("Harly AI task updates", () => {
       applicationIds: [applicationId],
       workspaceId: "workspace-1",
       status: "rejected",
+      surface: "ai_chat",
       rejection: { reasonCode: "skills_mismatch", note: "Needs more depth", sendEmail: true },
     });
 
@@ -785,9 +794,8 @@ describe("AI write results name the records they changed", () => {
     vi.mocked(assignFromPoolToJobAction).mockResolvedValue({ success: true });
     vi.mocked(bulkGenerateAiEvaluationsForJobAction).mockResolvedValue({
       success: true,
-      succeeded: 2,
-      failed: 0,
-      remaining: 0,
+      queued: 2,
+      runId: "run-1",
     } as never);
   });
 

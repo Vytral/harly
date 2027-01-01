@@ -5,6 +5,7 @@ import { z } from "zod";
 // these tests cover the tool contracts and the mapping helpers, not the app.
 const m = vi.hoisted(() => ({
   createTask: vi.fn(),
+  setFollowUpAction: vi.fn(),
   updateTask: vi.fn(),
   deleteTask: vi.fn(),
   getTask: vi.fn(),
@@ -29,6 +30,7 @@ const m = vi.hoisted(() => ({
 
 vi.mock("@harly/db", () => ({ db: {}, jobs: {}, workspaceSettings: {} }));
 vi.mock("@/features/tasks/actions", () => ({ createTask: m.createTask, updateTask: m.updateTask, deleteTask: m.deleteTask }));
+vi.mock("@/features/tasks/follow-up-actions", () => ({ setFollowUpAction: m.setFollowUpAction }));
 vi.mock("@/features/tasks/data", () => ({
   getTask: m.getTask,
   listTasks: m.listTasks,
@@ -83,6 +85,19 @@ vi.mock("@/features/workspaces/permissions-server", () => ({
 }));
 vi.mock("@/server/reports/scheduled", () => ({ listScheduledReports: vi.fn() }));
 
+vi.mock("@/features/automations/activity/actions", () => ({
+  acknowledgeRunsAction: vi.fn(),
+  bulkRetryAction: vi.fn(),
+  listAttentionAction: vi.fn(),
+}));
+vi.mock("@/features/automations/explain/server-actions", () => ({ explainNotRunAction: vi.fn() }));
+vi.mock("@/features/automations/portability/actions", () => ({
+  diffVersionsAction: vi.fn(),
+  duplicateAutomationAction: vi.fn(),
+  exportAutomationAction: vi.fn(),
+  importAutomationAction: vi.fn(),
+  previewImportAction: vi.fn(),
+}));
 vi.mock("@/features/automations/actions", () => ({
   approveWorkflowAction: vi.fn(),
   cancelRunAction: vi.fn(),
@@ -422,6 +437,15 @@ describe("task tools", () => {
     const result = (await call("tasks_list", {})) as { items: Array<{ id: string }>; total: number };
     expect(m.listTasks).toHaveBeenCalledWith(expect.objectContaining({ ownerId: "user-1" }));
     expect(result.total).toBe(1);
+  });
+
+  it("sets a follow-up through the dashboard action and reports its refusal", async () => {
+    const input = { applicationId: "11111111-1111-4111-8111-111111111111", dueDate: "2027-01-08" };
+    m.setFollowUpAction.mockResolvedValueOnce({ success: true, followUp: { id: "t-9" } });
+    expect(await call("tasks_follow_up_set", input)).toMatchObject({ id: "t-9" });
+    expect(m.setFollowUpAction).toHaveBeenCalledWith({ ...input, wakeOnReply: false });
+    m.setFollowUpAction.mockResolvedValueOnce({ success: false, error: "That person cannot see this application." });
+    await expect(call("tasks_follow_up_set", input)).rejects.toThrow("cannot see");
   });
 
   it("completes a task through updateTask", async () => {

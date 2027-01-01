@@ -1,5 +1,6 @@
 "use client";
 
+import { useViewerTimeZone } from "@/lib/date-hydration";
 import { Fragment, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
@@ -25,20 +26,20 @@ import { stageLabel } from "@/features/pipeline/stage-label";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { SidePanel } from "@/components/ui/side-panel";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  JobStageEmailRule,
+  StageEmailRulesContext,
+  useJobStageEmailRules,
+} from "@/features/comms/StageEmailRules";
 import { useMotionSafe } from "@/lib/motion";
 import { formatShort } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
 import { AddStageForm } from "./AddStageForm";
 import { ArchiveStageDialog, DeleteStageDialog } from "./StageDialogs";
+import { CandidatePreviewProvider } from "./sections/candidate-preview";
 import { StageRow } from "./StageRow";
 import {
   activeStagesOf,
@@ -49,6 +50,7 @@ import {
   isOutcomeKind,
   planMove,
 } from "./model";
+import { JobInterviewType } from "@/features/scheduling/JobInterviewType";
 import { useStageEditor } from "./useStageEditor";
 
 /**
@@ -67,6 +69,7 @@ export function StageEditor({
   jobId: string;
   jobTitle: string;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.pipeline.StageEditor");
   const labels = useTranslations("labels.pipeline.stageEditor");
   const kindNames = useTranslations("labels.pipeline.stageKinds");
@@ -75,9 +78,10 @@ export function StageEditor({
   const router = useRouter();
   const motionSafe = useMotionSafe();
   const editor = useStageEditor({ jobId, onMutated: () => router.refresh() });
-  const { load, announce, reorder, rename, setPublicName, setSla, recolor, changeKind, setEmailEnabled, create, archive, remove } =
+  const { load, announce, reorder, rename, save, recolor, changeKind, create, archive, remove } =
     editor;
   const { state, busy } = editor;
+  const emailRules = useJobStageEmailRules(jobId, open);
 
   const [archivedOpen, setArchivedOpen] = useState(false);
   const [archiveId, setArchiveId] = useState<string | null>(null);
@@ -114,24 +118,17 @@ export function StageEditor({
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        className="flex w-full flex-col gap-0 p-0 sm:max-w-xl"
-        onEscapeKeyDown={(event) => {
-          // Escape inside an unsaved stage name reverts the name (in the row),
-          // it must not close the editor and lose the other stages' context.
-          const target = event.target;
-          if (target instanceof HTMLElement && target.closest("[data-name-editing='true']")) {
-            event.preventDefault();
-          }
-        }}
-      >
-        <SheetHeader className="border-b border-hairline px-5 py-4 text-left">
-          <SheetTitle>{t("title")}</SheetTitle>
-          <SheetDescription>{t("description", { jobTitle })}</SheetDescription>
-        </SheetHeader>
-
-        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
+    <>
+    <SidePanel
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t("title")}
+      description={t("description", { jobTitle })}
+      size="lg"
+      // Escape inside a stage name being edited reverts the name, in the row.
+      keepOnEscape={(target) => target instanceof HTMLElement && Boolean(target.closest("[data-name-editing='true']"))}
+    >
+        <div className="space-y-6">
           <p className="sr-only" role="status" aria-live="polite">
             {state.announcement}
           </p>
@@ -178,7 +175,10 @@ export function StageEditor({
           ) : null}
 
           {state.loaded ? (
-            <>
+            <StageEmailRulesContext.Provider value={emailRules.rules}>
+              <JobStageEmailRule state={emailRules} />
+            <JobInterviewType jobId={jobId}>
+            <CandidatePreviewProvider jobId={jobId}>
               {active.length === 0 ? (
                 <EmptyState
                   compact
@@ -205,6 +205,7 @@ export function StageEditor({
                             </li>
                           ) : null}
                           <StageRow
+                            jobId={jobId}
                             stage={stage}
                             position={index + 1}
                             total={active.length}
@@ -226,9 +227,7 @@ export function StageEditor({
                             onChangeKind={(kind) => {
                               if (kind !== stage.kind) void changeKind(stage.id, kind);
                             }}
-                            onToggleEmail={(enabled) => void setEmailEnabled(stage.id, enabled)}
-                            onChangePublicName={(publicName) => void setPublicName(stage.id, publicName)}
-                            onChangeSla={(slaDays) => void setSla(stage.id, slaDays)}
+                            onSave={(patch) => void save(stage.id, patch)}
                             onArchive={() => setArchiveId(stage.id)}
                             onDelete={() => setDeleteId(stage.id)}
                           />
@@ -270,7 +269,7 @@ export function StageEditor({
                           <span className="text-xs text-muted-foreground">
                             {t("archivedStageMeta", {
                               kind: kindNames(stage.kind),
-                              date: stage.archivedAt ? formatShort(stage.archivedAt, locale) : "",
+                              date: stage.archivedAt ? formatShort(stage.archivedAt, locale, viewerZone) : "",
                             })}
                           </span>
                         </li>
@@ -279,10 +278,12 @@ export function StageEditor({
                   ) : null}
                 </section>
               ) : null}
-            </>
+            </CandidatePreviewProvider>
+            </JobInterviewType>
+            </StageEmailRulesContext.Provider>
           ) : null}
         </div>
-      </SheetContent>
+    </SidePanel>
 
       <ArchiveStageDialog
         stage={archiveStage}
@@ -308,6 +309,6 @@ export function StageEditor({
           if (removed) setDeleteId(null);
         }}
       />
-    </Sheet>
+    </>
   );
 }

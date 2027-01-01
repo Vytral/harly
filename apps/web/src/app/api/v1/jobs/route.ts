@@ -17,32 +17,42 @@ import {
 } from "@/server/api/contracts/jobs";
 import { reserveIdempotencyKey } from "@/server/api/idempotency";
 import { apiOk, withApi } from "@/server/api/respond";
+import { paginateUpdated, updatedSinceFrom } from "@/server/api/updated-since";
 import { jobCreateSchema } from "@/server/api/schemas";
 
 export const runtime = "nodejs";
 
 export const GET = withApi(
   buildRouteHandler(listJobsContract, async ({ query, auth }) => {
-    const q = query as { limit?: number; cursor?: string; status?: JobStatus };
+    const q = query as {
+      limit?: number;
+      cursor?: string;
+      status?: JobStatus;
+      updatedSince?: string;
+    };
     const publicOnly = auth.type === "publishable";
-    // A publishable key only sees public jobs, so a draft/closed filter is moot.
+    // A publishable key only sees public jobs, so a draft/closed filter is moot,
+    // and it is not given modification times to filter on.
     const status = publicOnly ? undefined : (q.status as JobStatus | undefined);
+    const sync = publicOnly
+      ? undefined
+      : updatedSinceFrom(q.updatedSince, q.cursor);
+    const limit = q.limit ?? parseLimit(null);
     const rows = await listJobsForApi({
       workspaceId: auth.workspaceId,
       viewer: auth.access,
       publicOnly,
       status,
-      cursor: decodeCursor(q.cursor ?? null),
-      limit: q.limit ?? parseLimit(null),
+      updatedSince: sync,
+      cursor: sync ? null : decodeCursor(q.cursor ?? null),
+      limit,
     });
-    const { items, meta } = paginate(
-      rows,
-      q.limit ?? parseLimit(null),
-      (job) => ({
-        createdAt: job.createdAt.toISOString(),
-        id: job.id,
-      }),
-    );
+    const { items, meta } = sync
+      ? paginateUpdated(rows, limit)
+      : paginate(rows, limit, (job) => ({
+          createdAt: job.createdAt.toISOString(),
+          id: job.id,
+        }));
     return apiOk(items.map((job) => serializeJobForKey(job, auth.type)), { pagination: meta });
   }),
 );

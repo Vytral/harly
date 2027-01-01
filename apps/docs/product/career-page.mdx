@@ -1,6 +1,6 @@
 ---
 title: "Career page"
-description: "Design and publish your public job board in Harly with the Career Page Builder. Choose a template, edit sections, preview on any device, and control which jobs candidates see."
+description: "Design your Harly job board in the Career Page Builder. Choose a template, edit sections, preview on any device, and control which jobs candidates see."
 ---
 
 The career page is your public job board, served from your own Harly domain.
@@ -61,6 +61,23 @@ Harly publishes what search engines need to list your jobs:
   then your workspace description. Turn off **Let search engines index this site** to keep the
   career page and its jobs out of search results and the sitemap.
 
+### What the structured data says
+
+It holds only what the job page shows: the title, the description with its
+requirements, benefits and custom sections, publication date, employment type,
+company name, website and logo, the apply-until date when the job has one, the
+location, and the salary when the job has a minimum, a maximum, a currency and a
+period. It says candidates apply directly. A closed, expired or unpublished job
+has no page, so it has no structured data either.
+
+For Google to list a job well:
+
+- Set the **country** of on-site and hybrid jobs. Google requires it.
+- For a remote job, list the **countries candidates may live in**. A job with no
+  countries is open worldwide in Harly, and Harly does not invent one, but Google
+  asks for at least one.
+- Mark a job **Remote** only when it is fully remote.
+
 Sign-in, sign-up, password reset, invitation and candidate portal sign-in pages
 tell search engines not to index them, so candidates who search for your
 company land on your jobs, not on the staff sign-in. If such a page already
@@ -70,16 +87,44 @@ sooner, request removal of the URL in Google Search Console.
 Candidates who still reach the staff sign-in see a **See open positions** link
 to your career page.
 
+## Job feed
+
+For job boards that accept XML, Harly can publish your open jobs as a feed. It
+is off until you turn it on in **Settings → Hiring process → Job feed**, where the
+address is shown.
+
+| Workspace | Address |
+| --- | --- |
+| At the site root | `https://careers.example.com/jobs.xml` |
+| Any other | `https://careers.example.com/board/<workspace-slug>/feed.xml` |
+
+The feed uses the Indeed-style layout (`source`, then one `job` with `title`,
+`date`, `referencenumber`, `url`, `company`, `city`, `state`, `country`,
+`remotetype`, `description`, `jobtype`, `salary` and `expirationdate`). It lists
+exactly the jobs the career page shows, newest first, at most 1,000.
+`referencenumber` is the job's address name. No internal id, team member or
+candidate is in it, and a salary appears only when the job has one and a
+currency.
+
+Anyone who knows the address can read the feed. It does not depend on the search
+engine setting of the career page. Answers can be cached for five minutes, so a
+closed job may remain that long in a copy.
+
+Harly does not send the feed to anyone, and turning it on does not get your jobs
+listed. Each board decides what it accepts. Indeed, in particular, takes XML
+feeds from approved partners and limits free listings for jobs that come this
+way.
+
 ## Branding
 
-Set the workspace name, logo, and public origin in **Settings → Workspace**.
+Set the workspace name, logo, and public origin in **Settings → General**.
 The career page uses these automatically.
 
 - **Logo and name**: shown in the header of the board and each listing.
 - **Public origin**: the domain candidates see and the base for application
   links. Must match `HARLY_URL` so email links and the candidate portal use
   the same origin.
-- **Remove Harly branding**: the switch in **Settings → Company & brand**
+- **Remove Harly branding**: the switch in **Settings → General**
   hides the "Powered by Harly" credit everywhere candidates see it: the career
   page and job pages, the application form and its confirmation, the
   candidate portal and its sign-in screens, legal pages, the signing page and
@@ -163,7 +208,7 @@ The call to action needs a heading, or the band stays hidden. Leave the button
 link empty to point it at your company website, or at the candidate portal if no
 website is set. Playful uses a fixed button label and doesn't render a custom button link. Its
 button always links to your company website, which you set in
-**Settings → Branding**. If no website is set, the button is hidden.
+**Settings → General**. If no website is set, the button is hidden.
 
 ### Device preview
 
@@ -192,28 +237,55 @@ WCAG contrast ratios:
 If a color fails, a warning appears under the field with a **Use readable
 shade** button. Click it to apply the nearest shade that passes.
 
-### Publish your changes
+### Save, preview, and publish
 
-Saving publishes. The top bar shows the page's state:
+Editing does not change the public page. You work on a draft until you publish
+it. The top bar shows where you are:
 
 | State | Meaning |
 | --- | --- |
 | Not published yet | The page has never been published. Candidates see the default board. |
-| Unpublished changes | You have edits that aren't live. |
+| Unsaved changes | You have edits that are only in this window. |
+| Draft has changes | A saved draft differs from the live page. |
 | Live | The public page matches the builder. |
 
-Click **Publish changes**, or press <kbd>Cmd</kbd>+<kbd>S</kbd> on macOS or
-<kbd>Ctrl</kbd>+<kbd>S</kbd> on Windows and Linux. Click **View live** to open
-the public page in a new tab.
+- **Save draft** (<kbd>Cmd</kbd>+<kbd>S</kbd> on macOS, <kbd>Ctrl</kbd>+<kbd>S</kbd>
+  on Windows and Linux) stores the draft. Everyone with access to the builder
+  sees the same draft.
+- **Publish** makes what you see in the builder the live page and removes the
+  draft. The audit log records who published and when.
+- **Discard draft** goes back to the live page.
+- **Preview** saves the draft if needed and opens it in a new tab.
+- **View live** opens the public page.
 
-Harly validates every field before publishing, using the same rules as the
-server. If a field fails, such as text over its character limit or a button link that
-isn't a full `http(s)` URL, Harly opens the
-section, scrolls to the first invalid field, and shows a count of fields to fix
-next to each affected section in the rail. Errors then update live as you edit.
+Candidates, search engines, the sitemap, the embeddable widget, the API, and MCP
+only ever read the published page.
 
-If you click **Exit** or leave the page with unpublished changes, Harly asks
-you to confirm before discarding them.
+#### Preview links
+
+A preview link shows the draft, with your open jobs, to anyone who has the
+address, without signing in. It is signed, is never indexed or cached, and stops
+working after 24 hours, or earlier when the draft is published or discarded.
+Share it only with people who may see the draft. Links from the preview to jobs
+open the live job pages.
+
+#### Two people editing
+
+If someone else saved, published, or discarded since you opened the builder,
+Harly stores nothing and asks what to do: load their version, replace it with
+yours, or keep editing.
+
+Harly validates every field before saving or publishing, using the same rules as
+the server. If a field fails, such as text over its character limit or a button
+link that isn't a full `http(s)` URL, Harly opens the section, scrolls to the
+first invalid field, and shows a count of fields to fix next to each affected
+section in the rail. Errors then update live as you edit.
+
+If you click **Exit** or leave the page with unsaved changes, Harly asks you to
+confirm before discarding them. A saved draft stays.
+
+Company settings used by the page, such as the logo and brand colors in
+**Settings → General**, are not part of the draft and apply at once.
 
 ### Motion and accessibility
 
@@ -226,12 +298,114 @@ page skips these animations.
 A candidate opens a listing, fills the [application form](/product/jobs) you
 built, and submits. Each submission becomes an application in the job's first
 pipeline stage, ready to work in the [pipeline](/product/candidates-and-pipeline).
+Signed-in candidates get the same form, already filled in, in the
+[candidate portal](/product/candidate-portal#applying-from-the-portal).
 
 <Tip>
   Keep application forms short. Ask only for what you need to make the first
   decision. Request additional documents later through
   [document requests](/product/documents) — not through the application form.
 </Tip>
+
+## Unfinished applications
+
+Candidates often start on a phone and finish later, so the hosted application
+form keeps what they type. Nothing here is visible to your team: a draft is not
+an application.
+
+### Kept in the candidate's browser
+
+Answers are saved in the browser's local storage as they are typed, so a reload,
+a lost connection or a phone that discards the tab does not lose them.
+
+- They are removed when the application is sent, and are ignored after 7 days
+  without a change.
+- A reload of the same tab within 30 minutes restores them at once. Otherwise
+  nothing is shown until the person enters the email address in the draft, so
+  the next user of a shared computer does not see it. A draft without an email
+  address is discarded instead. This protects against casual viewing, not
+  against someone who inspects the browser's storage.
+- **Shared computer: keep nothing on this device** on the form removes the draft
+  and stops saving. **Delete it and start over** does the same for a restored one.
+- Voluntary self-identification answers, consents, the photo and CAPTCHA tokens
+  are never saved.
+
+### Save and finish later
+
+When your workspace can send email, the form also offers **Email me a link**
+once a first name and email address are filled in. Only then is a draft stored
+on your server. It holds the form fields, answers to your questions (not consent
+questions) and the uploaded resume.
+
+- The email has a link that opens the draft once, on any device. Opening the
+  email or the link page changes nothing; the candidate presses **Continue**.
+- The draft and its resume file are deleted 14 days after the last save by the
+  `candidate-care` scheduled job, and at once when an application is sent with
+  that address. A used or expired link can send a new one while the draft exists.
+- The form answers the same whether or not the address has a draft or an
+  application. Saves are limited per network address and job, and each email
+  address receives at most 3 of these emails an hour.
+- A save from another device never overwrites an existing copy. Up to 5 copies
+  are kept per address and job.
+
+If the job closes, questions change, new fields become required or the privacy
+text is updated, the candidate is told when the draft is restored. Answers to
+reworded questions are not carried over. A page left open across such a change
+is asked to reload instead of sending.
+
+### Reading the resume
+
+After an upload, the details read from the resume are listed for the candidate
+to edit, accept or discard. Nothing is filled in before they accept, and what
+they already typed is never replaced. With an [AI provider](/product/ai-features)
+configured, the form says that an AI provider reads the file and offers **Read it
+without AI**, which uses simple text rules instead. The same review appears when
+AI is off.
+
+The public API and the embed widget do not keep drafts.
+
+## Job alerts
+
+Visitors can ask for an email when there are new roles, without applying and
+without an account. Switch it on in **Settings → Hiring process → Job alerts**, where
+you also see how many addresses have confirmed. The form appears in the footer
+of the career page once the workspace can send email.
+
+It is off for workspaces that existed before 0.7.0 and on for new ones. The
+switch is separate from your [stage email rules](/product/team-email): setting
+stage emails to **Never send** does not stop job alerts. It takes effect at once
+and is not part of the career page draft. The preview shows the form, inactive.
+
+### How it works
+
+- The visitor enters an email address and, if they wish, departments and
+  locations taken from your open jobs.
+- Harly sends one email asking to confirm. Nothing counts as subscribed until
+  the person presses **Confirm** on the page it opens, so a mail scanner that
+  follows the link subscribes nobody. Unconfirmed addresses are deleted after 48
+  hours.
+- At most once a week, a subscriber gets the open jobs first published since
+  the last weekly check that match their choice. The email lists up to 20 and
+  links to the career page for the rest. No new jobs, no email.
+- A job is announced once. Closing and reopening it does not announce it again,
+  and a job closed before the email leaves is left out. A job that opened and
+  closed between two checks, or that you edit later so that it matches, is not
+  announced. With locations chosen, jobs without a location are not sent.
+- Every email links to a page where they change their choice or unsubscribe.
+  Mail apps can unsubscribe in one click (`List-Unsubscribe`).
+
+An address on the [suppression list](/product/inbox-and-email) gets nothing,
+including the confirmation. Somebody who unsubscribed from your bulk email
+cannot subscribe to alerts until you remove them from that list.
+
+### Abuse limits
+
+The form answers the same for a new, pending, subscribed or suppressed address,
+so it cannot be used to find out who is subscribed. It uses your CAPTCHA if you
+have one, allows 10 requests an hour per network address and 200 per workspace,
+and sends an address at most 3 of these emails a day. Someone who types a
+subscriber's address changes nothing; the subscriber receives a link to their
+preferences.
 
 ## Test the candidate experience
 
@@ -261,13 +435,13 @@ Before announcing the career page to candidates, submit a test application:
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | No jobs listed | Jobs are in draft or closed state | Publish at least one job |
-| Logo missing | Logo not set in Settings → Workspace | Upload logo file |
+| Logo missing | Logo not set in Settings → General | Upload logo file |
 | Google shows the sign-in page for your domain | The page was indexed before Harly marked it `noindex` | Wait for a recrawl, or request removal in Google Search Console |
-| Edits not visible to candidates | Builder shows **Unpublished changes** | Click **Publish changes** or press Cmd+S |
+| Edits not visible to candidates | Builder shows **Unsaved changes** or **Draft has changes** | Click **Publish** |
 | Section missing on the public page | Section is off, empty, or unsupported by the template | Turn it on, add content, or switch to a template that supports it |
 | Publish blocked | A field fails validation | Fix the fields counted in the section rail |
 | Confirmation email not received | Outbound email not configured | Configure sender in [email settings](/integrations/email) |
-| Application lands in wrong stage | Pipeline misconfigured | Check pipeline stage order in Settings → Pipelines |
+| Application lands in wrong stage | Pipeline misconfigured | Check the stage order in the job's Pipeline → Edit stages |
 
 ## Next steps
 

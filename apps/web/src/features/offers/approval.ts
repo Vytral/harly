@@ -7,7 +7,8 @@ import { activityEvents, db, offerApprovals, offers } from "@harly/db";
 import { getTranslations } from "@/i18n/server";
 import { hasActorPermission } from "@/features/workspaces/permissions-server";
 import { logAuditEvent } from "@/lib/audit-log";
-import { createNotification } from "@/server/notify/inbox";
+import { notify } from "@/features/comms/notify";
+import { announce } from "@/server/events/product-events";
 import {
   hasPendingApproval,
   listOfferApproverIds,
@@ -38,21 +39,26 @@ async function notifyApprovalEvent(input: {
   dedupeKey: string;
 }) {
   const t = await getTranslations("server.offers.actions");
-  await createNotification({
-    workspaceId: input.workspaceId,
-    recipientIds: input.recipientIds.filter((id) => id !== input.actorUserId),
-    actorId: input.actorUserId,
-    type: `offer.${input.key === "offerApprovalRequested" ? "approval_requested" : input.key === "offerApprovalApproved" ? "approval_approved" : "approval_rejected"}`,
-    title: t(`approvalNotice.${input.key}`, { title: input.offer.title }),
-    body: input.comment ?? undefined,
-    href: `/dashboard/candidates/${input.offer.candidateId}`,
-    metadata: { offerId: input.offer.id },
-    copy: {
+  await notify(
+    {
+      workspaceId: input.workspaceId,
+      // The recipients are already without the actor where they should be.
+      actorUserId: null,
+      actorId: input.actorUserId,
+      surface: "dashboard",
+      event: { kind: "team", type: "approval", candidateId: input.offer.candidateId, recipients: input.recipientIds.filter((id) => id !== input.actorUserId) },
+      notificationType: `offer.${input.key === "offerApprovalRequested" ? "approval_requested" : input.key === "offerApprovalApproved" ? "approval_approved" : "approval_rejected"}`,
+      title: t(`approvalNotice.${input.key}`, { title: input.offer.title }),
+      body: input.comment ?? undefined,
+      href: `/dashboard/candidates/${input.offer.candidateId}`,
+      metadata: { offerId: input.offer.id },
+      copy: {
       key: input.key,
       values: { offerTitle: input.offer.title, comment: input.comment ?? "" },
     },
-    dedupeKey: input.dedupeKey,
-  });
+      dedupeKey: input.dedupeKey,
+    },
+  );
 }
 
 /** Ask the approvers to review a draft's current terms (the offer stays a draft). */
@@ -225,6 +231,14 @@ export async function decideOfferApproval(input: {
       type: `offer.approval_${step.approvalStatus}`,
       metadata: { title: offer.title, comment: input.comment ?? null },
     });
+  });
+  await announce({
+    name: "offer.approval_decided",
+    workspaceId,
+    actorId: actorUserId,
+    aggregateType: "offer",
+    aggregateId: offer.id,
+    payload: { offer: { id: offer.id }, decision: step.approvalStatus },
   });
 
   await notifyApprovalEvent({

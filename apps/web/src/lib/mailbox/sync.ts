@@ -8,16 +8,26 @@ import { and, desc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
 import { getLocalUploadPath } from "@harly/storage";
+import { isAutomaticMail } from "@harly/emails";
 import { pinMailHost } from "@/lib/mailbox/host-policy";
+import { sanitizeIntegrationError } from "@/features/integrations/health/model";
+import { recordIntegrationFailure, recordIntegrationSuccess } from "@/features/integrations/health/repository";
 
 import { applications, candidates, db, mailAttachments, mailMessages, mailThreads, mailboxes, advisoryLockSql } from "@harly/db";
 
+import {
+  afterInboundCandidateMessage,
+  onInboundCandidateMessage,
+  type InboundCandidateMessage,
+} from "@/features/candidate-messages/inbound";
 import { getMailboxConfig } from "@/lib/mailbox/config";
+import { deleteThreadIfEmpty } from "@/lib/mail/canonical";
 import { createLogger } from "@/lib/logger";
 import { storage } from "@/lib/storage";
 import { isUnstorableMessageError, withoutNulCharacters } from "@/lib/mailbox/message-text";
 import { validateMailboxAttachment } from "@/lib/mailbox/attachments";
 import { notifyInboundEmail } from "@/server/notify/inbox";
+import { redactCandidateLinks } from "@/lib/candidate-link-redaction";
 
 const log = createLogger("mailbox-sync");
 
@@ -230,7 +240,23 @@ async function syncMailboxOnce(workspaceId: string): Promise<{ imported: number;
           .from(mailThreads)
           .where(and(eq(mailThreads.id, threadId), eq(mailThreads.workspaceId, workspaceId)))
           .limit(1);
-        const [saved] = await db.insert(mailMessages).values({ workspaceId, threadId, candidateId: owningThread?.candidateId ?? null, applicationId: owningThread?.applicationId ?? null, imapUid: uid, messageId, inReplyTo: parsed.inReplyTo ?? null, references, direction: sentByMailbox ? "outbound" : "inbound", fromEmail, toEmails: addresses(parsed.to), subject: parsed.subject ?? "(No subject)", textBody: parsed.text ?? "", htmlBody: parsed.html || null, receivedAt, readAt: seen ? receivedAt : null }).returning({ id: mailMessages.id });
+        const insertMessage = (executor: Pick<typeof db, "insert">) =>
+          executor.insert(mailMessages).values({ workspaceId, threadId, candidateId: owningThread?.candidateId ?? null, applicationId: owningThread?.applicationId ?? null, imapUid: uid, messageId, inReplyTo: parsed.inReplyTo ?? null, references, direction: sentByMailbox ? "outbound" : "inbound", fromEmail, toEmails: addresses(parsed.to), subject: parsed.subject ?? "(No subject)", textBody: redactCandidateLinks(parsed.text ?? ""), htmlBody: redactCandidateLinks(parsed.html || null), receivedAt, readAt: seen ? receivedAt : null }).returning({ id: mailMessages.id });
+        const candidateId = sentByMailbox ? null : (owningThread?.candidateId ?? null);
+        const inbound: Omit<InboundCandidateMessage, "messageId"> | null = candidateId
+          ? { workspaceId, candidateId, applicationId: owningThread?.applicationId ?? null, threadId, channel: "mailbox", receivedAt, alreadyRead: seen, automatic: isAutomaticMail({ from: fromEmail, header: (name) => parsed.headerLines?.find((line) => line.key === name)?.line.replace(/^[^:]*:/, "") }) }
+          : null;
+        const [saved] = inbound
+          ? await db.transaction(async (tx) => {
+              const rows = await insertMessage(tx);
+              await onInboundCandidateMessage({ ...inbound, messageId: rows[0]!.id }, tx);
+              return rows;
+            }).catch(async (error: unknown) => {
+              await deleteThreadIfEmpty(workspaceId, threadId).catch(() => undefined);
+              throw error;
+            })
+          : await insertMessage(db);
+        if (inbound) await afterInboundCandidateMessage({ ...inbound, messageId: saved.id });
         const storedAttachments: Array<Awaited<ReturnType<typeof uploadAttachment>>> = [];
         try {
           for (const attachment of parsed.attachments) {
@@ -281,10 +307,16 @@ async function syncMailboxOnce(workspaceId: string): Promise<{ imported: number;
         throw error;
       }
       await db.update(mailboxes).set({ uidValidity, lastUid: highestUid, lastSyncedAt: new Date(), lastHealthyAt: new Date(), lastError: nonFatalError }).where(eq(mailboxes.id, config.id));
+      await recordIntegrationSuccess(workspaceId, "mailbox");
     } finally { lock.release(); }
   } catch (error) {
-    const lastError = error instanceof Error ? error.message.slice(0, 1000) : "Mailbox synchronization failed";
+    const lastError = error instanceof Error ? sanitizeIntegrationError(error) : "Mailbox synchronization failed";
     await db.update(mailboxes).set({ lastError }).where(eq(mailboxes.id, config.id));
+    const refused = (error as { authenticationFailed?: boolean } | null)?.authenticationFailed;
+    await recordIntegrationFailure(workspaceId, "mailbox", error, {
+      ...(refused ? { kind: "auth" as const } : {}),
+      message: refused ? "The mail server refused the login" : "The mailbox could not be synchronised",
+    });
     throw error;
   } finally { await client.logout().catch(() => undefined); }
   return { imported, skipped };

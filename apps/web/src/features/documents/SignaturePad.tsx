@@ -490,6 +490,9 @@ export function SignaturePad({
               <input
                 ref={fileInputRef}
                 type="file"
+                // The button beside it is the control.
+                tabIndex={-1}
+                aria-hidden
                 accept="image/png,image/jpeg,image/gif,image/bmp"
                 className="sr-only"
                 onChange={(event) => uploadImage(event.target.files?.[0])}

@@ -10,8 +10,14 @@ vi.mock("@/features/integrations/health/repository", () => ({
   recordIntegrationSuccess: record.success,
   recordIntegrationFailure: record.failure,
 }));
+// The monthly limit needs a database, and is not what is tested here.
+vi.mock("./budget", () => ({ reserveAiTokens: async () => null, settleAiTokens: vi.fn(), releaseAiTokens: vi.fn() }));
+vi.mock("./usage", () => ({ recordAiUsage: vi.fn() }));
 const answer = vi.hoisted(() => ({ respond: (): Response => new Response("{}") }));
-vi.mock("./safe-fetch", () => ({ safeAiFetch: async () => answer.respond() }));
+vi.mock("./safe-fetch", () => {
+  const safeAiFetch = async () => answer.respond();
+  return { safeAiFetch, providerFetch: () => safeAiFetch };
+});
 vi.mock("./provider-tools", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   xaiCompatibleFetch: async () => answer.respond(),

@@ -2,11 +2,19 @@ import { getLocale } from "next-intl/server";
 
 import { listInterviewsForRange } from "@/features/interviews/data";
 import { CalendarBoard } from "@/features/interviews/CalendarBoard";
+import { MyTodayList } from "@/features/interviews/MyTodayList";
+import { listMyInterviewsToday } from "@/features/interviews/my-today";
+import { personTimeZone } from "@/features/work/time-zone";
 import { listJobOptions } from "@/features/jobs/data";
 import { listWorkspaceMembers } from "@/features/jobs/hiring-team-data";
+import { CalendarTabs } from "@/features/scheduling/CalendarTabs";
+import { InvitationsBoard } from "@/features/scheduling/InvitationsBoard";
+import { listInvitations } from "@/features/scheduling/invitations";
 import { actorHasPermission } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { requireAnyPagePermission } from "@/features/workspaces/permissions-server";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 function parseMonthParam(raw: string | undefined): { year: number; month: number; param: string } {
   const now = new Date();
@@ -28,12 +36,16 @@ function parseDateParam(raw: string | undefined): { year: number; month: number;
 }
 
 type CalendarsPageProps = {
-  searchParams: Promise<{ month?: string; date?: string; view?: string; scope?: string }>;
+  searchParams: Promise<{ month?: string; date?: string; view?: string; scope?: string; tab?: string }>;
 };
 
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.nav.calendar");
+}
+
 export default async function CalendarsPage({ searchParams }: CalendarsPageProps) {
-  await requireAnyPagePermission(["interviews:manage", "interviews:feedback"]);
-  const { month: monthRaw, date: dateRaw, view: viewRaw, scope: scopeRaw } = await searchParams;
+  const context = await requireAnyPagePermission(["interviews:manage", "interviews:feedback"]);
+  const { month: monthRaw, date: dateRaw, view: viewRaw, scope: scopeRaw, tab } = await searchParams;
   // `?date=` (Home's "Interviews today") wins over `?month=`: show that day's
   // month with the day selected.
   const focus = parseDateParam(dateRaw);
@@ -55,6 +67,27 @@ export default async function CalendarsPage({ searchParams }: CalendarsPageProps
   const canSeeEveryone = actorHasPermission(actor, "interviews:manage");
   const scope = canSeeEveryone && scopeRaw !== "mine" ? "all" : "mine";
 
+  // Invitations are for those who send them.
+  if (tab === "today") {
+    const timeZone = await personTimeZone(actor.workspaceId, actor.userId);
+    return <MyTodayList timeZone={timeZone} interviews={await listMyInterviewsToday(actor, { timeZone })} />;
+  }
+
+  const invitations = canSeeEveryone
+    ? await listInvitations({ workspaceId: context.organization.id, actorUserId: context.user.id })
+    : null;
+  const pending = invitations?.filter((row) =>
+    ["waiting", "times_requested", "on_hold"].includes(row.state),
+  ).length ?? 0;
+  if (invitations && tab === "invitations") {
+    return (
+      <>
+        <CalendarTabs active="invitations" count={pending} />
+        <InvitationsBoard invitations={invitations} />
+      </>
+    );
+  }
+
   const [interviews, jobs, members] = await Promise.all([
     listInterviewsForRange(rangeStart, rangeEnd, scope),
     listJobOptions(),
@@ -62,6 +95,8 @@ export default async function CalendarsPage({ searchParams }: CalendarsPageProps
   ]);
 
   return (
+    <>
+    {invitations ? <CalendarTabs active="calendar" count={pending} /> : null}
     <CalendarBoard
       key={`${dateRaw ?? "month"}-${viewRaw ?? ""}-${scope}`}
       initialView={viewRaw === "week" ? "week" : "month"}
@@ -74,5 +109,6 @@ export default async function CalendarsPage({ searchParams }: CalendarsPageProps
       jobOptions={jobs.map((j) => ({ value: j.id, label: j.title }))}
       interviewerOptions={members.map((m) => ({ value: m.userId, label: m.name }))}
     />
+    </>
   );
 }

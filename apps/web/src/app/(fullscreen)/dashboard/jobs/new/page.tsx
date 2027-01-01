@@ -14,8 +14,14 @@ import { getWorkspaceContext } from "@/features/workspaces/context";
 import { can, requirePagePermission } from "@/features/workspaces/permissions-server";
 import { listWorkspaceMembers } from "@/features/jobs/hiring-team-data";
 import { getTranslations } from "next-intl/server";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("pages.titles.newJob");
+}
 
 export default async function NewJobPage() {
   await requirePagePermission("jobs:create");

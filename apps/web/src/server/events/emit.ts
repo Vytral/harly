@@ -2,7 +2,7 @@ import "server-only";
 
 import { db, domainEventOutbox } from "@harly/db";
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import {
   assertDomainEventPayload,
@@ -28,6 +28,8 @@ export type PersistedDomainEvent = {
   actorId?: string;
   payload: Record<string, unknown>;
   occurredAt: string;
+  /** The automation run that caused it; whoever forwards it must pass it on. */
+  automationParentRunId?: string;
 };
 
 function buildDomainEvent(input: DomainEventInput): PersistedDomainEvent {
@@ -46,6 +48,27 @@ function buildDomainEvent(input: DomainEventInput): PersistedDomainEvent {
   };
 }
 
+/** In a stored event's data: its parent run is a reference, not its cause. */
+export const CAUSED_BY_PERSON = "causedByPerson";
+
+/** What happens to an invitation an automation sent is that run's doing. */
+async function runThatInvited(tx: DatabaseTransaction, input: DomainEventInput): Promise<string | undefined> {
+  if (!input.name.startsWith("interview_invitation.") || input.name === "interview_invitation.created") return undefined;
+  if (!input.aggregateId) return undefined;
+  const [created] = await tx
+    .select({ runId: domainEventOutbox.automationParentRunId })
+    .from(domainEventOutbox)
+    .where(
+      and(
+        eq(domainEventOutbox.workspaceId, input.workspaceId),
+        eq(domainEventOutbox.aggregateId, input.aggregateId),
+        eq(domainEventOutbox.eventName, "interview_invitation.created"),
+      ),
+    )
+    .limit(1);
+  return created?.runId ?? undefined;
+}
+
 /** Persist the domain event in the caller's transaction. Publishing happens after commit. */
 export async function persistDomainEvent(
   tx: DatabaseTransaction,
@@ -53,6 +76,10 @@ export async function persistDomainEvent(
 ): Promise<PersistedDomainEvent> {
   const event = buildDomainEvent(input);
   const definition = EVENT_REGISTRY[input.name];
+  event.automationParentRunId = input.automationParentRunId ?? (await runThatInvited(tx, input));
+  if (input.causedByPerson && event.automationParentRunId) {
+    event.payload = { ...event.payload, [CAUSED_BY_PERSON]: true };
+  }
 
   if (definition.durable) {
     try {
@@ -66,7 +93,7 @@ export async function persistDomainEvent(
         aggregateId: event.aggregateId ?? null,
         actorId: event.actorId ?? null,
         payload: event.payload,
-        automationParentRunId: input.automationParentRunId ?? null,
+        automationParentRunId: event.automationParentRunId ?? null,
       });
     } catch (error) {
       // Some isolated unit tests intentionally provide a minimal DB mock. A
@@ -84,11 +111,59 @@ export async function persistDomainEvent(
   return event;
 }
 
+/**
+ * Events whose only way to the customer's webhooks is this one: nothing else
+ * emits them. The team is told by its own notices, hence `quiet`.
+ */
+const FORWARDED: ReadonlySet<DomainEventName> = new Set([
+  "automation.paused",
+  "automation.run_failed",
+  "candidate.merged",
+  "candidate.message_received",
+  "candidate.request_created",
+  "candidate.request_decided",
+  "candidate.resume_updated",
+  "candidate.talent_consent_changed",
+  "document_request.completed",
+  "email.delivery_failed",
+  "feedback.requested",
+  "import.completed",
+  "import.undone",
+  "integration.state_changed",
+  "interview_invitation.booked",
+  "interview_invitation.created",
+  "interview_invitation.expired",
+  "interview_invitation.times_needed",
+  "job.approval_decided",
+  "offer.approval_decided",
+  "task.due",
+]);
+
+async function forwardToWebhooks(event: PersistedDomainEvent, database: typeof db): Promise<void> {
+  if (!FORWARDED.has(event.eventName)) return;
+  try {
+    // Loaded here: the webhook emitter builds on this module.
+    const { emitWebhookEvent } = await import("@/server/webhooks/emit");
+    await emitWebhookEvent(event.workspaceId, event.eventName as never, event.payload, {
+      skipDomainEvent: true,
+      eventId: event.eventId,
+      actorId: event.actorId,
+      parentRunId: event.automationParentRunId,
+      quiet: true,
+      database,
+    });
+  } catch (error) {
+    // The delivery recovery job rebuilds what was missed from the event log.
+    log.warn({ error, event: event.eventName }, "webhook forwarding failed");
+  }
+}
+
 export async function publishPersistedDomainEvents(
   events: readonly PersistedDomainEvent[],
   database: typeof db = db,
 ): Promise<void> {
   for (const event of events) {
+    await forwardToWebhooks(event, database);
     if (!EVENT_REGISTRY[event.eventName].realtime) continue;
     try {
       await publishRealtimeEvent({
@@ -140,6 +215,8 @@ export type DomainEventInput = {
   aggregateId?: string;
   payload: Record<string, unknown>;
   automationParentRunId?: string;
+  /** Somebody did this on purpose; the run it names is only where it started. */
+  causedByPerson?: boolean;
 };
 
 export async function emitDomainEvent(

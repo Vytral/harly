@@ -29,7 +29,8 @@ import {
   organization,
   workspaceSettings,
 } from "@harly/db";
-import { createNotification } from "@/server/notify/inbox";
+import { applicantSql } from "@/features/applications/imported";
+import { notify } from "@/features/comms/notify";
 import { publishPersistedDomainEvents } from "@/server/events/emit";
 import { emitWebhookEvent } from "@/server/webhooks/emit";
 import { logAuditEvent } from "@/lib/audit-log";
@@ -55,6 +56,7 @@ import {
 import { normalizeValidThrough } from "./valid-through";
 import { normalizeTimeZone } from "@/features/reports/window";
 import { generateUniqueJobSlug } from "./slug";
+import { isUuid } from "@/lib/is-uuid";
 export { generateUniqueJobSlug };
 
 // Branding is sourced from the Better Auth `organization` (name/slug/logo) plus
@@ -228,7 +230,7 @@ export async function listJobsWithStats() {
       applicants: sql<number>`count(${applications.id})::int`,
       activeApplicants: sql<number>`count(*) filter (where ${applications.status} = 'active')::int`,
       hiredApplicants: sql<number>`count(*) filter (where ${applications.status} = 'hired')::int`,
-      newApplicants: sql<number>`count(*) filter (where ${applications.appliedAt} >= ${weekAgo}::timestamptz)::int`,
+      newApplicants: sql<number>`count(*) filter (where ${applications.appliedAt} >= ${weekAgo}::timestamptz and ${applicantSql()})::int`,
     })
     .from(jobs)
     .leftJoin(
@@ -342,6 +344,7 @@ export async function listOpenJobsForWorkspaceSlug(workspaceSlug: string) {
 }
 
 export async function getDashboardJob(jobId: string) {
+  if (!isUuid(jobId)) return null;
   const { organization: workspace } = await getWorkspaceContext();
   const actor = await resolveSearchActor();
   const [job] = await db
@@ -464,6 +467,8 @@ export type CreateJobOptions = {
   source?: JobLifecycleSource;
   /** Extra hiring-team members (the creator is always the first recruiter). */
   team?: ReadonlyArray<{ userId: string; role: "recruiter" | "hiring_manager" | "interviewer" }>;
+  /** More writes that must exist together with the job, or not at all. */
+  setup?: (tx: Parameters<Parameters<typeof db.transaction>[0]>[0], job: typeof jobs.$inferSelect) => Promise<void>;
 };
 
 export async function createJob(
@@ -563,6 +568,7 @@ export async function createJob(
       jobId: createdJob.id,
       values: values.applicationConfig.questions,
     });
+    await options.setup?.(tx, createdJob);
 
     if (!options.publish) {
       return { job: createdJob, effects: null };
@@ -580,17 +586,22 @@ export async function createJob(
 
   if (effects) await effects.publish();
   if (addedToTeam.length > 0) {
-    await createNotification({
-      workspaceId: workspace.id,
-      recipientIds: addedToTeam,
-      actorId: user.id,
-      type: "job.team_added",
-      title: `You joined the hiring team: ${job.title}`,
-      href: `/dashboard/jobs/${job.id}`,
-      metadata: { jobId: job.id },
-      copy: { key: "jobTeamAdded", values: { jobTitle: job.title } },
-      dedupeKey: `job-team:${job.id}:created`,
-    });
+    await notify(
+      {
+        workspaceId: workspace.id,
+        // The recipients are already without the actor where they should be.
+        actorUserId: null,
+        actorId: user.id,
+        surface: "system",
+        event: { kind: "team", type: "assignment", jobId: job.id, recipients: addedToTeam },
+        notificationType: "job.team_added",
+        title: `You joined the hiring team: ${job.title}`,
+        href: `/dashboard/jobs/${job.id}`,
+        metadata: { jobId: job.id },
+        copy: { key: "jobTeamAdded", values: { jobTitle: job.title } },
+        dedupeKey: `job-team:${job.id}:created`,
+      },
+    );
   }
   return job;
 }

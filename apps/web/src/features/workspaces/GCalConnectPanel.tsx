@@ -1,18 +1,18 @@
 "use client";
 
-import { IntegrationHealthNotice } from "@/features/integrations/health/ui/IntegrationHealthNotice";
+import { StatusRowSlot } from "@/features/integrations/ui/StatusRowSlot";
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { providerStatusLabel, providerStatusTone } from "@/features/integrations/health/connection-label";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useConfirmDisconnect } from "@/features/workspaces/useConfirmDisconnect";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
   disconnectGCalAction,
   listGCalCalendarsAction,
   saveGCalSettingsAction,
-  testGCalConnectionAction,
   type GCalCalendar,
 } from "@/features/workspaces/gcal-settings-actions";
 import type { WorkspaceGCalStatus } from "@/lib/gcal/config";
@@ -24,12 +24,13 @@ import {
 import { StatCell } from "@/features/workspaces/settings-ui";
 import { GoogleCalendarLogo } from "@/components/ui/icons/brands";
 import {
-  BadgeCheckIcon,
   LoaderCircleIcon,
   SettingsIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Callout } from "@/components/ui/callout";
+import { MemberCalendarsSetting } from "@/features/workspaces/MemberCalendarsSetting";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -38,6 +39,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyValues, useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 export function GCalConnectPanel({
   status,
@@ -46,8 +49,14 @@ export function GCalConnectPanel({
   tileSurface,
   description,
   health,
+  outlookWrites,
+  readMembers,
 }: {
   health?: IntegrationHealthView;
+  /** Interview events go to Outlook, chosen there. */
+  outlookWrites: boolean;
+  /** Null while nobody has chosen whether to read interviewers' calendars. */
+  readMembers: boolean | null;
   status: WorkspaceGCalStatus;
   canEdit: boolean;
   workspaceId: string;
@@ -58,8 +67,8 @@ export function GCalConnectPanel({
   const router = useRouter();
   const isConnected = status.hasRefreshToken;
   const [open, setOpen] = useState(isConnected);
-  const [disconnecting, startDisconnect] = useTransition();
-  const [testing, startTest] = useTransition();
+  const [disconnecting, startDisconnect] = useSafeRequest();
+  const confirmDisconnect = useConfirmDisconnect();
 
   const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "success" : "neutral") : "neutral");
   const statusLabel = providerStatusLabel(health, isConnected
@@ -70,7 +79,8 @@ export function GCalConnectPanel({
 
   const installUrl = `/api/integrations/google/install?ws=${workspaceId}`;
 
-  function disconnect() {
+  async function disconnect() {
+    if (!(await confirmDisconnect("googleCalendar"))) return;
     startDisconnect(async () => {
       const result = await disconnectGCalAction();
       if (!result.ok) {
@@ -79,21 +89,6 @@ export function GCalConnectPanel({
       }
       toast.success(t("disconnected"));
       router.refresh();
-    });
-  }
-
-  function testConnection() {
-    startTest(async () => {
-      const result = await testGCalConnectionAction();
-      if (result.ok) {
-        toast.success(t("connectionWorking"));
-      } else {
-        toast.error(result.error ?? t("testFailed"));
-        // An invalid_grant clears the stored token server-side. Refresh here so
-        // the panel immediately changes from the stale connected state to the
-        // actionable Connect Google state.
-        router.refresh();
-      }
     });
   }
 
@@ -128,7 +123,7 @@ export function GCalConnectPanel({
           ) : null
         }
       />
-      {health ? <IntegrationHealthNotice health={health} reconnectHref={installUrl} /> : null}
+      <StatusRowSlot />
 
       {!status.hasCredentials && !isConnected ? (
         <IntegrationSetupGuide envVars={["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]} />
@@ -136,7 +131,7 @@ export function GCalConnectPanel({
 
       {isConnected ? (
         <Card className="overflow-hidden p-0">
-          <div className="grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="grid grid-cols-1 divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0">
             <StatCell label={t("account")}>
               <GoogleCalendarLogo className="size-4" />
               {status.accountEmail ?? t("notConnected")}
@@ -146,23 +141,16 @@ export function GCalConnectPanel({
                 ? t("primaryCalendar")
                 : status.calendarId ?? t("notSelected")}
             </StatCell>
-            <StatCell label={t("status")}>
-              <button
-                type="button"
-                onClick={testConnection}
-                disabled={testing}
-                className="flex items-center gap-1.5 text-sm font-medium text-near-ink hover:underline disabled:opacity-50"
-              >
-                {testing ? (
-                  <LoaderCircleIcon className="size-3.5 animate-spin" />
-                ) : (
-                  <BadgeCheckIcon className="size-3.5" />
-                )}
-                {testing ? t("testing") : t("testConnection")}
-              </button>
-            </StatCell>
           </div>
         </Card>
+      ) : null}
+
+      {isConnected ? (
+        <MemberCalendarsSetting value={readMembers} provider="gcal" canEdit={canEdit} />
+      ) : null}
+
+      {isConnected && outlookWrites ? (
+        <Callout tone="info">{t("outlookWrites")}</Callout>
       ) : null}
 
       {isConnected && canEdit ? (
@@ -193,8 +181,10 @@ function GCalConfigForm({
   const t = useTranslations("features.workspaces.gcalConfigForm");
   const [calendars, setCalendars] = useState<GCalCalendar[] | null>(null);
   const [selected, setSelected] = useState(currentCalendarId ?? "primary");
-  const [loading, startLoad] = useTransition();
-  const [saving, startSave] = useTransition();
+  const [loading, startLoad] = useSafeRequest();
+  const [saving, startSave, saveFailure] = useSafeTransition();
+
+  const markSaved = useDirtyValues([selected]);
 
   function loadCalendars() {
     startLoad(async () => {
@@ -214,6 +204,7 @@ function GCalConfigForm({
         toast.error(result.error ?? t("saveFailed"));
         return;
       }
+      markSaved();
       toast.success(t("saved"));
       onSaved();
     });
@@ -267,6 +258,8 @@ function GCalConfigForm({
           </Select>
         )}
       </div>
+
+      <SaveError failure={saveFailure} className="mt-4" />
 
       <div className="mt-6 flex items-center justify-between gap-3 border-t pt-4">
         <Button

@@ -1,6 +1,5 @@
 "use client";
 
-import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
@@ -14,6 +13,7 @@ import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { toggleForce2FAAction } from "@/features/security/actions";
 import { ensureSensitiveActionReauth } from "./reauth-client";
+import { useSafeToggle } from "@/components/ui/use-safe-transition";
 
 export function Force2FACard({
   enabled,
@@ -23,20 +23,19 @@ export function Force2FACard({
   isOwner: boolean;
 }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useSafeToggle();
   const t = useTranslations("features.security.force2FACard");
   const tReauth = useTranslations("labels.security.reauth");
 
   function handleToggle(value: boolean) {
     startTransition(async () => {
-      let result;
       try {
         await ensureSensitiveActionReauth(tReauth);
-        result = await toggleForce2FAAction(value);
       } catch (error) {
         toast.error(error instanceof Error ? error.message : t("reauthFailed"));
         return;
       }
+      const result = await toggleForce2FAAction(value);
       if (!result.ok) {
         toast.error(result.error ?? t("updateFailed"));
         return;
@@ -47,7 +46,7 @@ export function Force2FACard({
   }
 
   return (
-    <Card className="gap-5 p-6">
+    <Card id="require-2fa" className="gap-5 p-6">
       <SectionHeader
         icon={ShieldUserIcon}
         title={t("title")}

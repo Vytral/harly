@@ -12,7 +12,7 @@ export type HelpEntry = readonly [usage: string, description: string];
 export const commandGroups: ReadonlyArray<{ title: string; commands: readonly string[] }> = [
   { title: "Get started", commands: ["menu", "check", "init", "launch", "resume"] },
   { title: "Day to day", commands: ["status", "doctor", "setup-secret", "backup", "restore"] },
-  { title: "Keep it current", commands: ["update", "updater", "uninstall"] },
+  { title: "Keep it current", commands: ["update", "downgrade", "updater", "uninstall"] },
   { title: "Cloud and tooling", commands: ["deploy", "install-global"] },
 ];
 
@@ -117,6 +117,11 @@ export const commandDetails: Record<string, CommandDetail> = {
     ],
     examples: ["harly update", "harly update --to 0.2.4"],
     note: "Updates the Harly application, not this CLI. Update the CLI with npm install -g @harly/cli@latest.",
+  },
+  downgrade: {
+    flags: [["--yes", "Skip the confirmation before prepare"]],
+    examples: ["harly downgrade check", "harly downgrade prepare", "harly update --to 0.6.6"],
+    note: "Needed only to go from 0.7 back to 0.6. prepare backs up, stops Harly and holds what 0.6 cannot handle; restore puts it back. Upgrading to 0.7 again restores it by itself.",
   },
   updater: { examples: [] },
   uninstall: {

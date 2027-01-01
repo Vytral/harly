@@ -70,6 +70,11 @@ export const PUBLIC_PATHS = [
   // by AI clients without a session; /oauth/consent checks the session itself.
   "/.well-known",
   "/oauth",
+  // Candidate links that carry their own token; the page checks it.
+  "/schedule",
+  "/c",
+  "/preview",
+  "/job-alerts",
 ];
 
 /**
@@ -120,7 +125,35 @@ export const NOINDEX_PATH_PREFIXES = [
   "/oauth",
   "/portal",
   "/sign",
+  "/schedule",
+  "/c",
+  "/preview",
+  "/job-alerts",
 ] as const;
+
+/**
+ * Pages whose address is the credential: the URL must not leave in a Referer
+ * header, and the response must not be kept by any cache.
+ */
+export const TOKEN_LINK_PATH_PREFIXES = ["/schedule", "/c", "/sign", "/portal/email-change", "/preview", "/job-alerts"] as const;
+
+/**
+ * Every path under which a link carries its own credential: those above and the
+ * other token routes. A link under one of them is removed from anything handed
+ * over; `access-export.test.ts` fails for a token route missing here.
+ */
+export const CREDENTIAL_PATH_PREFIXES = [
+  ...TOKEN_LINK_PATH_PREFIXES,
+  "/join",
+  "/invite",
+  "/api/native-sign",
+  "/reset-password",
+  "/api/webhooks/automations",
+] as const;
+
+export function isTokenLinkPath(pathname: string): boolean {
+  return TOKEN_LINK_PATH_PREFIXES.some((prefix) => matchesPathPrefix(pathname, prefix));
+}
 
 export const NOINDEX_HEADER = "noindex, nofollow";
 
@@ -172,6 +205,15 @@ const SETUP_PATHS = ["/api/passkey/register", "/api/passkey/authenticate"];
 export const STAFF_OR_PORTAL_PATHS = ["/api/storage/file"];
 
 /**
+ * Route handlers that live among the staff pages and answer with data or a
+ * file, so they are refused like the ones under `/api`, not redirected.
+ */
+const STAFF_HANDLERS_AMONG_PAGES = [
+  /^\/dashboard\/candidates\/import\/[^/]+\/results\.csv$/,
+  /^\/dashboard\/review\/card$/,
+];
+
+/**
  * How the workspace security policy applies to a route handler requested with a
  * staff session cookie. Deny by default: an API route nobody listed gets the
  * full policy. Pages are handled through PROTECTED_PATH_PREFIXES.
@@ -184,6 +226,7 @@ export function staffSessionPolicy(pathname: string): StaffSessionPolicy {
   if (matchesPathPrefix(pathname, "/uploads")) {
     return isPublicUpload(pathname) ? "none" : "full";
   }
+  if (STAFF_HANDLERS_AMONG_PAGES.some((pattern) => pattern.test(pathname))) return "full";
   // Approving an AI client acts with the staff session.
   if (pathname === "/oauth/consent/decision") return "full";
   if (!matchesPathPrefix(pathname, "/api")) return "none";

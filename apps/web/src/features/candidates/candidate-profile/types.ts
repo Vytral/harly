@@ -1,3 +1,4 @@
+import type { ScorecardEntry } from "@/features/evaluations/scorecard-entries";
 import type { ApplicationActions } from "@/features/applications/next-steps";
 import type { ApplicationRejectionSummary } from "@/features/rejection-reasons/RejectionReasonTag";
 import type {
@@ -58,6 +59,11 @@ export type CandidateFile = {
 };
 
 export type Scorecard = {
+  /** Assessments on the job's criteria; empty for a free form scorecard. */
+  criteria?: ScorecardEntry[];
+  criteriaVersion?: number | null;
+  /** When the author last changed it after submitting. */
+  editedAt?: string | null;
   id: string;
   applicationId: string | null;
   rating: "strong" | "mixed" | "weak";
@@ -73,6 +79,8 @@ export type Scorecard = {
 };
 
 export type CandidateMessage = {
+  /** The candidate reads this conversation in the portal. */
+  portal?: boolean;
   id: string;
   threadId: string | null;
   applicationId: string | null;
@@ -139,6 +147,8 @@ export type CandidateProfileTabsProps = {
   interviews: CandidateInterviewItem[];
   members: NoteMention[];
   aiEvaluations: CandidateAiEvaluationItem[];
+  /** Applications whose evaluation blind feedback keeps from this viewer. */
+  hiddenEvaluationApplicationIds?: string[];
   aiConfigured: boolean;
   offers: CandidateOfferItem[];
   /** What the viewer may do with offers; omitted means everything. */

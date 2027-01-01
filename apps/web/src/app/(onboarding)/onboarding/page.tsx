@@ -6,6 +6,7 @@ import { and, eq } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 
+import { isDemoMode } from "@harly/config";
 import { customRoles, db, passkeys, user as userTable, workspaceSettings } from "@harly/db";
 import { auth } from "@/lib/auth";
 import { getWorkspaceContext, getWorkspaceContextOrNull } from "@/features/workspaces/context";
@@ -14,6 +15,8 @@ import { getWorkspaceAiStatus } from "@/lib/ai/config";
 import { organizationExists } from "@/lib/self-host";
 import { OwnerOnboarding } from "@/features/onboarding/OwnerOnboarding";
 import { RecruiterOnboarding } from "@/features/onboarding/RecruiterOnboarding";
+import { createdWorkspace } from "@/features/portal-setup/creator";
+import { isAiUsable } from "@/lib/ai/availability-shared";
 
 const BUILTIN_ROLE_KEYS = [
   "owner",
@@ -67,14 +70,18 @@ export default async function OnboardingPage() {
     .limit(1);
   const onboardingCompletedAt = userRow?.onboardingCompletedAt ?? null;
 
-  // Already onboarded → into the app. The action that finishes onboarding also
-  // re-renders this page; redirecting then would skip the closing screen.
-  if (onboardingCompletedAt && !requestHeaders.has("next-action")) redirect("/dashboard");
-
   const context = await getWorkspaceContextOrNull({
     fallbackToFirstOrganization: true,
     enforcePolicy: false,
   });
+
+  // Already onboarded → into the app, if there is still a workspace to go to:
+  // a removed member would be sent back here forever. The action that finishes
+  // onboarding also re-renders this page; redirecting then would skip the
+  // closing screen.
+  if (onboardingCompletedAt && (context || isDemoMode()) && !requestHeaders.has("next-action")) {
+    redirect("/dashboard");
+  }
 
   const t = await getTranslations("pages.onboarding.page");
   const firstName = session.user.name?.split(" ")[0] ?? t("fallbackName");
@@ -88,6 +95,7 @@ export default async function OnboardingPage() {
       <OwnerOnboarding
         userName={firstName}
         initialAvatar={userRow?.image ?? null}
+        askPortal={!isDemoMode()}
         suggestedCompanyName={process.env.HARLY_ORG_NAME?.trim() || null}
       />
     );
@@ -114,7 +122,8 @@ export default async function OnboardingPage() {
       <OwnerOnboarding
         userName={firstName}
         initialAvatar={userRow?.image ?? null}
-        aiConfigured={ai.enabled && ai.hasApiKey && ai.encryptionReady}
+        aiConfigured={isAiUsable(ai)}
+        askPortal={!isDemoMode() && context.roleKey === "owner" && (await createdWorkspace(context.organization.id, session.user.id))}
         initialOrg={{
           id: context.organization.id,
           name: context.organization.name,

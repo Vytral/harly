@@ -3,6 +3,36 @@ import "server-only";
 import { z } from "zod";
 
 const entitySchema = z.record(z.string(), z.unknown());
+
+/*
+ * Events added in 0.7.0 are strict: ids, codes, counts and timestamps only, so
+ * no name, address, free text or score can travel with them.
+ */
+const id = z.string().min(1).max(200);
+/** A machine value such as a status or a reason, never prose. */
+const code = z.string().regex(/^[a-z0-9_.-]{1,80}$/i);
+const count = z.number().int().nonnegative();
+const at = z.iso.datetime({ offset: true });
+const ref = z.strictObject({ id });
+const version = z.number().int().positive();
+
+const invitation = {
+  invitationId: id,
+  applicationId: id,
+  candidateId: id,
+  jobId: id,
+  expiresAt: at,
+};
+const candidateRequest = z.strictObject({
+  requestId: id,
+  // Accommodation is a contact channel, never a stored request or an event.
+  kind: z.enum(["deadline_extension", "offer_counter", "offer_accept_intent"]),
+  applicationId: id,
+  offerId: id.optional(),
+  interviewId: id.optional(),
+});
+const tagChange = z.strictObject({ candidate: ref, tagId: id });
+const importOutcome = { runId: id, source: code };
 const payloadSchemas = {
   "application.created": z.object({ application: entitySchema }).passthrough(),
   "application.stage_changed": z
@@ -85,7 +115,11 @@ const payloadSchemas = {
       evaluation: z
         .object({
           id: z.string(),
-          score: z.number(),
+          // Null when there is not enough information to score.
+          score: z.number().nullable(),
+          // A metric separate from the score; its meaning is the basis.
+          evidenceCoverage: z.number().nullable().optional(),
+          evidenceCoverageBasis: z.string().nullable().optional(),
           recommendation: z.string(),
           source: z.string().optional(),
         })
@@ -100,6 +134,128 @@ const payloadSchemas = {
       payload: entitySchema,
     })
     .passthrough(),
+  "email.delivery_failed": z.strictObject({
+    outboxId: id,
+    kind: code,
+    problem: z.enum(["failed", "bounced", "complained"]),
+    candidateId: id.optional(),
+    applicationId: id.optional(),
+  }),
+  "interview_invitation.created": z.strictObject(invitation),
+  "interview_invitation.booked": z.strictObject({ ...invitation, interviewId: id, startsAt: at }),
+  "interview_invitation.expired": z.strictObject({ ...invitation, reason: code }),
+  "interview_invitation.revoked": z.strictObject({ ...invitation, reason: code }),
+  "interview_invitation.times_needed": z.strictObject({
+    ...invitation,
+    reason: z.enum(["no_slots", "candidate_note"]),
+  }),
+  "task.due": z.strictObject({
+    task: z.strictObject({
+      id,
+      kind: z.enum(["task", "follow_up"]),
+      ownerId: id.nullable(),
+      dueDate: z.union([z.iso.date(), at]),
+    }),
+    candidate: ref.optional(),
+    application: ref.optional(),
+  }),
+  "feedback.requested": z.strictObject({
+    application: ref,
+    candidate: ref,
+    reviewerIds: z.array(id),
+    dueAt: at.nullable(),
+  }),
+  "candidate.merged": z.strictObject({ candidate: ref, mergedCandidateId: id }),
+  "bulk_operation.finished": z.strictObject({
+    operation: z.strictObject({ id, action: code }),
+    succeeded: count,
+    failed: count,
+    skipped: count,
+  }),
+  "candidate.message_received": z.strictObject({
+    candidate: ref,
+    application: ref.optional(),
+    threadId: id,
+    messageId: id,
+  }),
+  "candidate.request_created": candidateRequest,
+  "candidate.request_decided": candidateRequest,
+  "candidate.resume_updated": z.strictObject({ candidateId: id, fileId: id }),
+  "candidate.talent_consent_changed": z.strictObject({
+    candidateId: id,
+    granted: z.boolean(),
+    expiresAt: at.optional(),
+  }),
+  "evaluation.reviewed": z.strictObject({
+    application: ref,
+    candidate: ref,
+    job: ref,
+    evaluation: ref,
+    criterionKey: code.optional(),
+    action: z.enum(["confirm", "override"]),
+  }),
+  "criteria.published": z.strictObject({
+    job: ref,
+    rubric: z.strictObject({ id, version }),
+    actorId: id,
+  }),
+  "evaluation_run.completed": z.strictObject({
+    job: ref,
+    runId: id,
+    total: count,
+    failed: count,
+    fellBack: count,
+  }),
+  "hiring_decision.recorded": z.strictObject({
+    application: ref,
+    candidate: ref,
+    job: ref,
+    decisionId: id,
+    outcome: code,
+  }),
+  "application.owner_changed": z.strictObject({
+    application: ref,
+    fromOwnerId: id.nullable(),
+    toOwnerId: id.nullable(),
+  }),
+  "candidate.tag_added": tagChange,
+  "candidate.tag_removed": tagChange,
+  "candidate.note_added": z.strictObject({
+    candidate: ref,
+    noteId: id,
+    mentionedUserIds: z.array(id),
+  }),
+  "document_request.completed": z.strictObject({
+    application: ref,
+    candidate: ref,
+    packageId: id,
+  }),
+  "offer.approval_decided": z.strictObject({
+    offer: ref,
+    decision: z.enum(["approved", "rejected"]),
+  }),
+  "job.approval_decided": z.strictObject({
+    job: ref,
+    decision: z.enum(["approved", "rejected"]),
+  }),
+  "automation.run_failed": z.strictObject({ workflowId: id, runId: id.optional(), errorCode: code }),
+  "automation.paused": z.strictObject({ workflowId: id, runId: id.optional(), errorCode: code }),
+  "import.completed": z.strictObject({
+    ...importOutcome,
+    created: count,
+    linked: count,
+    skipped: count,
+    failed: count,
+    jobIds: z.array(id),
+  }),
+  "import.undone": z.strictObject({ ...importOutcome, removed: count, kept: count }),
+  "integration.state_changed": z.strictObject({
+    integration: code,
+    from: code,
+    to: code,
+    reason: code,
+  }),
+  "webhook_endpoint.paused": z.strictObject({ endpointId: id, failures: count }),
 } as const;
 
 export const DOMAIN_EVENTS = {
@@ -137,6 +293,38 @@ export const DOMAIN_EVENTS = {
   DOCUMENT_SIGNATURE_VOIDED: "document.signature_voided",
   EVALUATION_COMPLETED: "evaluation.completed",
   WEBHOOK_RECEIVED: "webhook.received",
+  EMAIL_DELIVERY_FAILED: "email.delivery_failed",
+  INTERVIEW_INVITATION_CREATED: "interview_invitation.created",
+  INTERVIEW_INVITATION_BOOKED: "interview_invitation.booked",
+  INTERVIEW_INVITATION_EXPIRED: "interview_invitation.expired",
+  INTERVIEW_INVITATION_REVOKED: "interview_invitation.revoked",
+  INTERVIEW_INVITATION_TIMES_NEEDED: "interview_invitation.times_needed",
+  TASK_DUE: "task.due",
+  FEEDBACK_REQUESTED: "feedback.requested",
+  CANDIDATE_MERGED: "candidate.merged",
+  BULK_OPERATION_FINISHED: "bulk_operation.finished",
+  CANDIDATE_MESSAGE_RECEIVED: "candidate.message_received",
+  CANDIDATE_REQUEST_CREATED: "candidate.request_created",
+  CANDIDATE_REQUEST_DECIDED: "candidate.request_decided",
+  CANDIDATE_RESUME_UPDATED: "candidate.resume_updated",
+  CANDIDATE_TALENT_CONSENT_CHANGED: "candidate.talent_consent_changed",
+  EVALUATION_REVIEWED: "evaluation.reviewed",
+  CRITERIA_PUBLISHED: "criteria.published",
+  EVALUATION_RUN_COMPLETED: "evaluation_run.completed",
+  HIRING_DECISION_RECORDED: "hiring_decision.recorded",
+  APPLICATION_OWNER_CHANGED: "application.owner_changed",
+  CANDIDATE_TAG_ADDED: "candidate.tag_added",
+  CANDIDATE_TAG_REMOVED: "candidate.tag_removed",
+  CANDIDATE_NOTE_ADDED: "candidate.note_added",
+  DOCUMENT_REQUEST_COMPLETED: "document_request.completed",
+  OFFER_APPROVAL_DECIDED: "offer.approval_decided",
+  JOB_APPROVAL_DECIDED: "job.approval_decided",
+  AUTOMATION_RUN_FAILED: "automation.run_failed",
+  AUTOMATION_PAUSED: "automation.paused",
+  IMPORT_COMPLETED: "import.completed",
+  IMPORT_UNDONE: "import.undone",
+  INTEGRATION_STATE_CHANGED: "integration.state_changed",
+  WEBHOOK_ENDPOINT_PAUSED: "webhook_endpoint.paused",
 } as const;
 
 export const REALTIME_EVENTS = {

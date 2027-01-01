@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 import {
   Copy,
@@ -21,25 +21,32 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { ensureSensitiveActionReauth } from "@/features/security/reauth-client";
 import { createScimTokenAction, revokeScimTokenAction, type ScimTokenSummary } from "@/features/security/scim-actions";
 import { copyText } from "@/lib/utils";
+import { useRegisterDirty } from "@/components/ui/form-section";
+import { SaveError } from "@/components/ui/save-error";
+import { useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 export function ScimProvisioningCard({ tokens, workspaceId, isOwner }: { tokens: ScimTokenSummary[]; workspaceId: string; isOwner: boolean }) {
+  const viewerZone = useViewerTimeZone();
+  const locale = useLocale();
   const router = useRouter();
   const t = useTranslations("features.security.scimProvisioningCard");
   const tReauth = useTranslations("labels.security.reauth");
   const [name, setName] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
   const [newToken, setNewToken] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition, saveFailure] = useSafeTransition();
+  const [revoking, startRevoke] = useSafeRequest();
+  useRegisterDirty(name !== "" || expiresAt !== "");
   function create() {
     startTransition(async () => {
-      let result;
       try {
         await ensureSensitiveActionReauth(tReauth);
-        result = await createScimTokenAction({ name, expiresAt: expiresAt || undefined });
       } catch (error) {
         toast.error(error instanceof Error ? error.message : t("errors.createFailed"));
         return;
       }
+      const result = await createScimTokenAction({ name, expiresAt: expiresAt || undefined });
       if (!result.ok) {
         toast.error(result.error ?? t("errors.createFailed"));
         return;
@@ -49,7 +56,7 @@ export function ScimProvisioningCard({ tokens, workspaceId, isOwner }: { tokens:
     });
   }
   return (
-    <Card className="gap-5 p-6">
+    <Card id="scim" className="gap-5 p-6">
       <SectionHeader icon={UserCogIcon} title={t("title")} description={t("description")} badge={<StatusPill tone={tokens.some((token) => !token.revokedAt) ? "success" : "neutral"}>{tokens.some((token) => !token.revokedAt) ? t("configured") : t("notConfigured")}</StatusPill>} />
       <div className="rounded-xl border border-border/70 bg-muted/20 p-4 text-sm text-muted-foreground">
         {t.rich("endpoint", { workspaceId, code: (chunks) => <code className="text-foreground">{chunks}</code> })}
@@ -65,8 +72,9 @@ export function ScimProvisioningCard({ tokens, workspaceId, isOwner }: { tokens:
         <div className="space-y-2"><Label htmlFor="scim-token-expiry">{t("expires")}</Label><DatePicker id="scim-token-expiry" value={expiresAt} onChange={setExpiresAt} /></div>
         <Button type="button" onClick={create} disabled={pending || !name.trim()}><Plus className="size-4" />{t("createToken")}</Button>
       </div> : null}
+      <SaveError failure={saveFailure} />
       <div className="divide-y rounded-xl border border-border/70">
-      {tokens.map((token) => <div key={token.id} className="flex items-center gap-3 px-4 py-3 text-sm"><span className="min-w-0 flex-1"><span className="font-medium">{token.name}</span><span className="ml-2 font-mono text-xs text-muted-foreground">{token.tokenPrefix}…</span><span className="block text-xs text-muted-foreground">{token.revokedAt ? t("revoked") : token.lastUsedAt ? t("lastUsed", { date: token.lastUsedAt.toLocaleString() }) : t("neverUsed")}</span></span>{isOwner && !token.revokedAt ? <Button type="button" size="icon" variant="ghost" className="text-destructive" aria-label={t("revokeLabel", { name: token.name })} onClick={() => startTransition(async () => { const result = await revokeScimTokenAction(token.id); if (!result.ok) { toast.error(result.error); return; } toast.success(t("toasts.revoked")); router.refresh(); })}><Trash2 className="size-4" /></Button> : null}</div>)}
+      {tokens.map((token) => <div key={token.id} className="flex items-center gap-3 px-4 py-3 text-sm"><span className="min-w-0 flex-1"><span className="font-medium">{token.name}</span><span className="ml-2 font-mono text-xs text-muted-foreground">{token.tokenPrefix}…</span><span className="block text-xs text-muted-foreground">{token.revokedAt ? t("revoked") : token.lastUsedAt ? t("lastUsed", { date: token.lastUsedAt.toLocaleString(locale, { timeZone: viewerZone }) }) : t("neverUsed")}</span></span>{isOwner && !token.revokedAt ? <Button type="button" size="icon" variant="ghost" className="text-destructive" aria-label={t("revokeLabel", { name: token.name })} disabled={revoking} onClick={() => startRevoke(async () => { const result = await revokeScimTokenAction(token.id); if (!result.ok) { toast.error(result.error); return; } toast.success(t("toasts.revoked")); router.refresh(); })}><Trash2 className="size-4" /></Button> : null}</div>)}
         {tokens.length === 0 ? <p className="px-4 py-5 text-sm text-muted-foreground">{t("emptyState")}</p> : null}
       </div>
     </Card>

@@ -13,6 +13,8 @@ import {
   jobStageUpdateSchema,
 } from "@harly/validators";
 
+import { logAuditEvent } from "@/lib/audit-log";
+import { sameTeamNotice, teamNoticeAudit } from "@/features/comms/team-notice";
 import { createLogger } from "@/lib/logger";
 import { requireJobPermission } from "@/features/workspaces/permissions-server";
 
@@ -21,10 +23,14 @@ import {
   createStage,
   deleteStage,
   listJobStages,
-  parseStageEmailConfig,
   reorderStages,
   updateStage,
 } from "./stage-lifecycle";
+import {
+  stageSettingInputShape,
+  stageSettingPatch,
+  type StageSettingPatch,
+} from "./stage-editor/sections/settings";
 
 /**
  * Server actions behind the stage editor and pipeline board. They enforce
@@ -38,11 +44,11 @@ const log = createLogger("pipeline");
 const jobIdSchema = z.uuid();
 
 const createInputSchema = jobStageCreateSchema.extend({ jobId: jobIdSchema });
+// The stage editor's one save: name, colour and kind, plus each section's part.
 const updateInputSchema = jobStageUpdateSchema.extend({
   jobId: jobIdSchema,
   stageId: z.uuid(),
-  /** What candidates see instead of the stage name. Null or blank clears it. The public API does not expose it. */
-  publicName: z.string().trim().max(120).nullish(),
+  ...stageSettingInputShape(),
 });
 const reorderInputSchema = jobStageReorderSchema.extend({ jobId: jobIdSchema });
 const archiveInputSchema = jobStageArchiveSchema.extend({
@@ -91,6 +97,11 @@ const STAGE_API_MESSAGE_KEYS = new Map<string, string>([
     "shapeNoActiveStage",
   ],
   ["Stage names cannot be empty.", "shapeEmptyName"],
+  ["The stage email rule changed while you were editing. Review it and try again.", "emailRuleChanged"],
+  [
+    "Who is told at this stage changed while you were editing. Review it and try again.",
+    "teamNoticeChanged",
+  ],
 ]);
 
 async function translatedApiMessage(message: string): Promise<string> {
@@ -210,29 +221,45 @@ export async function updateJobStageAction(input: {
   jobId: string;
   stageId: string;
   name?: string;
-  publicName?: string | null;
   color?: string | null;
-  slaDays?: number | null;
   kind?: z.infer<typeof jobStageUpdateSchema>["kind"];
-  emailConfig?: { candidateUpdatesEnabled: boolean };
-}) {
+} & StageSettingPatch) {
   const parsed = updateInputSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
   const values = parsed.data;
-  return runStageAction("updateJobStage", values.jobId, "jobs:edit", async (scope) => ({
-    stage: await updateStage({
+  return runStageAction("updateJobStage", values.jobId, "jobs:edit", async (scope) => {
+    const settings = stageSettingPatch(values);
+    const stage = await updateStage({
       ...scope,
       stageId: values.stageId,
-      patch: {
-        name: values.name,
-        publicName: values.publicName,
-        slaDays: values.slaDays,
-        color: values.color,
-        kind: values.kind,
-        emailConfig: parseStageEmailConfig(values.emailConfig),
-      },
-    }),
-  }));
+      patch: { name: values.name, color: values.color, kind: values.kind, ...settings },
+    });
+    const rule = settings.emailMode;
+    if (rule && rule.from !== rule.to) {
+      await logAuditEvent({
+        workspaceId: scope.workspaceId,
+        actorId: scope.actorUserId,
+        action: "job.stage_email_rule_updated",
+        resourceType: "job_stage",
+        resourceId: values.stageId,
+        severity: "info",
+        metadata: { jobId: scope.jobId, from: rule.from ?? "inherit", to: rule.to ?? "inherit" },
+      });
+    }
+    const told = settings.teamNotice;
+    if (told && !sameTeamNotice(told.from, told.to)) {
+      await logAuditEvent({
+        workspaceId: scope.workspaceId,
+        actorId: scope.actorUserId,
+        action: "job.stage_team_notice_updated",
+        resourceType: "job_stage",
+        resourceId: values.stageId,
+        severity: "info",
+        metadata: { jobId: scope.jobId, ...teamNoticeAudit(told.to) },
+      });
+    }
+    return { stage };
+  });
 }
 
 export async function reorderJobStagesAction(input: {

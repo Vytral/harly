@@ -14,11 +14,10 @@ import {
   db,
   evaluationJobs,
 } from "@harly/db";
-import { OFFER_DOCUMENT_TARGET_TYPES } from "@harly/db/document-targets";
 
-import { storage } from "@/lib/storage";
+import { eraseStoredFiles } from "@/lib/storage-erase";
 import { createLogger } from "@/lib/logger";
-import { workspaceStorageKeyFromUrl } from "./data";
+import { workspaceStorageKeyFromUrl } from "./lifecycle/storage-key";
 import {
   candidateCopyStorageKeys,
   candidateOwnedIds,
@@ -29,8 +28,15 @@ import {
   applyDocumentRetention,
   candidateDocuments,
   retentionSummary,
-  targetTypes,
 } from "./retention-documents";
+import {
+  hasLiveTalentConsent,
+  heldCandidateIds,
+  openOrHired,
+  periodOver,
+  thresholdMonths,
+  underLegalHold,
+} from "./retention-rules";
 import { CandidateBusyError, type PayloadMatches } from "./retention-team-text";
 
 const log = createLogger("candidate-retention");
@@ -56,6 +62,8 @@ export type RetentionOutcome =
   | "anonymized"
   | "skipped_blocking_status"
   | "skipped_legal_hold"
+  | "skipped_talent_consent"
+  | "skipped_merged"
   | "failed";
 
 type DueCandidate = { id: string; workspaceId: string; thresholdMonths: number };
@@ -73,36 +81,17 @@ export async function findDueCandidatesForRetention(
   const rows = (await db.execute(sql`
     with held_candidates as materialized (${heldCandidateIds()})
     select c."id" as "id", c."workspace_id" as "workspace_id",
-      case
-        when exists (
-          select 1 from "pool_entries" pe
-          where pe."candidate_id" = c."id" and pe."removed_at" is null
-        ) then ws."data_retention_talent_pool_months"
-        else ws."data_retention_applicants_months"
-      end as "threshold_months"
+      ${thresholdMonths} as "threshold_months"
     from "candidates" c
     inner join "workspace_settings" ws on ws."organization_id" = c."workspace_id"
     where ws."data_retention_enabled" = true
       and c."deleted_at" is null
       and c."anonymized_at" is null
+      and not ${hasLiveTalentConsent(sql`c."id"`)}
       -- Never anonymized, so left in they would fill every run's batch for good.
       and not exists (select 1 from held_candidates h where h.id = c."id")
-      and not exists (
-        select 1 from "applications" a2
-        where a2."candidate_id" = c."id" and a2."status" in ('active', 'hired')
-      )
-      and greatest(
-        c."updated_at",
-        coalesce((select max(a."updated_at") from "applications" a where a."candidate_id" = c."id"), c."updated_at")
-      ) <= now() - (
-        (case
-          when exists (
-            select 1 from "pool_entries" pe
-            where pe."candidate_id" = c."id" and pe."removed_at" is null
-          ) then ws."data_retention_talent_pool_months"
-          else ws."data_retention_applicants_months"
-        end)::text || ' months'
-      )::interval
+      and not ${openOrHired(sql`c."id"`)}
+      and ${periodOver}
     order by c."updated_at" asc
     limit ${limit}
   `)) as unknown as Array<{ id: string; workspace_id: string; threshold_months: number }>;
@@ -115,40 +104,16 @@ export async function findDueCandidatesForRetention(
 }
 
 /**
- * Everybody with a document that was ever held: one of theirs, or of an
- * application or offer of theirs. A set to compare against, computed once: a
- * check per candidate reads every hold for each of them.
- */
-function heldCandidateIds(): SQL {
-  return sql`
-    with held as materialized (
-      select da."target_type" as type, da."target_id" as id from "document_legal_holds" h
-      inner join "document_associations" da
-        on da."document_id" = h."document_id" and da."workspace_id" = h."workspace_id"
-      where da."target_id" is not null
-    )
-    select id from held where type = 'candidate'
-    union all
-    select a."candidate_id" from held inner join "applications" a on a."id" = held.id
-      where held.type = 'application'
-    union all
-    select o."candidate_id" from held inner join "offers" o on o."id" = held.id
-      where held.type in (${targetTypes(OFFER_DOCUMENT_TARGET_TYPES)})`;
-}
-
-const underLegalHold = (candidateId: SQL) => sql`${candidateId} in (${heldCandidateIds()})`;
-
-const openOrHired = (candidateId: SQL) => sql`exists (
-  select 1 from "applications" a where a."candidate_id" = ${candidateId} and a."status" in ('active', 'hired')
-)`;
-
-/**
  * Lock the candidate for the rest of the transaction. Whatever would add a row
  * for them now waits, so the checks that follow stay true until the commit.
  */
 async function lockCandidate(tx: Tx, candidateId: string, workspaceId: string) {
   const [candidate] = await tx
-    .select({ anonymizedAt: candidates.anonymizedAt, avatarUrl: candidates.avatarUrl })
+    .select({
+      anonymizedAt: candidates.anonymizedAt,
+      mergedIntoId: candidates.mergedIntoId,
+      avatarUrl: candidates.avatarUrl,
+    })
     .from(candidates)
     .where(and(eq(candidates.id, candidateId), eq(candidates.workspaceId, workspaceId)))
     .for("update");
@@ -170,10 +135,7 @@ async function blockedBy(tx: Tx, candidateId: string) {
  * no file of an application that just arrived is lost.
  */
 async function eraseFiles(keys: Iterable<string>, kept: ReadonlySet<string>) {
-  const results = await Promise.allSettled(
-    [...new Set(keys)].filter((key) => !kept.has(key)).map((key) => storage.delete(key)),
-  );
-  if (results.some((result) => result.status === "rejected")) {
+  if (!(await eraseStoredFiles([...new Set(keys)].filter((key) => !kept.has(key))))) {
     throw new Error("Could not erase every stored object.");
   }
 }
@@ -196,11 +158,17 @@ export async function anonymizeCandidateForRetention(
     const payloads = found ?? (await payloadsOf(candidateId, workspaceId));
     return await db.transaction(async (tx) => {
       const candidate = await lockCandidate(tx, candidateId, workspaceId);
+      // A merged record is an empty stub: its data belongs to the survivor now.
+      if (candidate?.mergedIntoId) return "skipped_merged" as const;
       if (!candidate || candidate.anonymizedAt) {
         throw new Error("Candidate was already anonymized or removed.");
       }
       const blocked = await blockedBy(tx, candidateId);
       if (blocked) return blocked;
+      const [consent] = (await tx.execute(
+        sql`select ${hasLiveTalentConsent(sql`${candidateId}::uuid`)} as "live"`,
+      )) as unknown as Array<{ live: boolean }>;
+      if (consent!.live) return "skipped_talent_consent" as const;
 
       const ref = { candidateId, workspaceId };
       const owned = await candidateOwnedIds(tx, ref);
@@ -252,6 +220,10 @@ export async function anonymizeCandidateForRetention(
           skills: [],
           educationEntries: [],
           experienceEntries: [],
+          searchText: null,
+          earliestStartDate: null,
+          noticePeriod: null,
+          interviewAvailability: null,
           anonymizedAt: now,
           updatedAt: now,
         })
@@ -283,28 +255,36 @@ export async function anonymizeCandidateForRetention(
 }
 
 /**
- * Candidates anonymized before anonymization covered everything it covers now,
- * and new ones due their second pass. The version and `settled` on the activity
- * entry are the markers, so a finished candidate is never selected again.
+ * Whether an anonymized candidate (`"candidates"` in the query) still has a
+ * clean-up to come. The version and `settled` on the activity entry are the
+ * markers, so a finished candidate is never selected again.
  */
-export async function findAnonymizedCandidatesToClean(
-  limit: number,
-): Promise<Array<{ id: string; workspaceId: string }>> {
+export function cleanupPending(): SQL {
   const marked = (extra: SQL) => sql`exists (
     select 1 from "activity_events" ae
     where ae."entity_type" = 'candidate' and ae."entity_id" = ${candidates.id}
       and ae."type" = 'candidate.anonymized'
       and (ae."metadata"->>'redactionVersion')::int >= ${REDACTION_VERSION} and ${extra}
   )`;
+  return sql`(not ${marked(sql`ae."metadata"->>'settled' = 'true'`)}
+    -- Work that was already under way can write once more; give it time.
+    and (not ${marked(sql`true`)} or ${candidates.anonymizedAt} <= now() - make_interval(mins => ${SETTLE_MINUTES})))`;
+}
+
+/**
+ * Candidates anonymized before anonymization covered everything it covers now,
+ * and new ones due their second pass.
+ */
+export async function findAnonymizedCandidatesToClean(
+  limit: number,
+): Promise<Array<{ id: string; workspaceId: string }>> {
   return db
     .select({ id: candidates.id, workspaceId: candidates.workspaceId })
     .from(candidates)
     .where(
       and(
         isNotNull(candidates.anonymizedAt),
-        sql`not ${marked(sql`ae."metadata"->>'settled' = 'true'`)}`,
-        // Work that was already under way can write once more; give it time.
-        sql`(not ${marked(sql`true`)} or ${candidates.anonymizedAt} <= now() - make_interval(mins => ${SETTLE_MINUTES}))`,
+        cleanupPending(),
         sql`not ${openOrHired(sql`${candidates.id}`)}`,
         sql`not ${underLegalHold(sql`${candidates.id}`)}`,
       ),

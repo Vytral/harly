@@ -26,6 +26,7 @@ import {
   initialEditorState,
   type PendingOperation,
 } from "./reducer";
+import type { StageSettingPatch } from "./sections/settings";
 
 /**
  * Client controller for the stage editor. It owns the optimistic reorder, the
@@ -169,20 +170,12 @@ export function useStageEditor({
     [jobId, runOperation],
   );
 
-  const setPublicName = useCallback(
-    (stageId: string, publicName: string | null) =>
+  /** The one save of every settings section (`./sections`). */
+  const save = useCallback(
+    (stageId: string, patch: StageSettingPatch) =>
       runOperation({
         pending: { kind: "save", stageId },
-        work: () => updateJobStageAction({ jobId, stageId, publicName }),
-      }),
-    [jobId, runOperation],
-  );
-
-  const setSla = useCallback(
-    (stageId: string, slaDays: number | null) =>
-      runOperation({
-        pending: { kind: "save", stageId },
-        work: () => updateJobStageAction({ jobId, stageId, slaDays }),
+        work: () => updateJobStageAction({ jobId, stageId, ...patch }),
       }),
     [jobId, runOperation],
   );
@@ -201,20 +194,6 @@ export function useStageEditor({
       runOperation({
         pending: { kind: "save", stageId },
         work: () => updateJobStageAction({ jobId, stageId, kind }),
-      }),
-    [jobId, runOperation],
-  );
-
-  const setEmailEnabled = useCallback(
-    (stageId: string, enabled: boolean) =>
-      runOperation({
-        pending: { kind: "save", stageId },
-        work: () =>
-          updateJobStageAction({
-            jobId,
-            stageId,
-            emailConfig: { candidateUpdatesEnabled: enabled },
-          }),
       }),
     [jobId, runOperation],
   );
@@ -257,11 +236,9 @@ export function useStageEditor({
     announce,
     reorder,
     rename,
-    setPublicName,
-    setSla,
+    save,
     recolor,
     changeKind,
-    setEmailEnabled,
     create,
     archive,
     remove,

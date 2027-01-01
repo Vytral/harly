@@ -13,6 +13,7 @@ import {
   type ApiScope,
 } from "@harly/api";
 import { db, apiKeys } from "@harly/db";
+import { keepAlive } from "@harly/db/background";
 import { API_SCOPE_PERMISSION } from "@/features/developers/api-key-permissions";
 import {
   resolveActorAccess,
@@ -104,41 +105,13 @@ function extractKey(
 }
 
 /**
- * Authenticate an API key and (optionally) assert a required scope.
- *
- * Secret keys (sk_) must be sent in a header , never accepted from the query
- * string to avoid leaking them into logs / referrers. Publishable keys (pk_)
- * are accepted from either.
+ * What a stored key may do right now: not revoked or expired, its creator still
+ * an active member, and (optionally) both holding `requiredScope`.
  */
-export async function authenticateApiKey(
-  request: Request,
+export async function resolveStoredKey(
+  row: typeof apiKeys.$inferSelect,
   requiredScope?: ApiScope,
-): Promise<ApiKeyContext> {
-  const presented = extractKey(request);
-  if (!presented) {
-    throw ApiError.unauthorized("Missing API key.");
-  }
-
-  const meta = parseApiKey(presented.raw);
-  if (!meta) {
-    throw ApiError.unauthorized("Malformed API key.");
-  }
-
-  if (meta.type === "secret" && presented.fromQuery) {
-    throw ApiError.unauthorized(
-      "Secret keys must be sent in the Authorization header, not the URL.",
-    );
-  }
-
-  const [row] = await db
-    .select()
-    .from(apiKeys)
-    .where(eq(apiKeys.hashedKey, hashApiKey(presented.raw)))
-    .limit(1);
-
-  if (!row) {
-    throw ApiError.unauthorized("Invalid API key.");
-  }
+): Promise<{ type: ApiKeyType; scopes: ApiScope[]; access: ActorAccess }> {
   if (row.revokedAt) {
     throw ApiError.unauthorized("This API key has been revoked.");
   }
@@ -174,6 +147,47 @@ export async function authenticateApiKey(
     assertKeyScope({ type: keyType, scopes, access }, requiredScope);
   }
 
+  return { type: keyType, scopes, access };
+}
+
+/**
+ * Authenticate an API key and (optionally) assert a required scope.
+ *
+ * Secret keys (sk_) must be sent in a header , never accepted from the query
+ * string to avoid leaking them into logs / referrers. Publishable keys (pk_)
+ * are accepted from either.
+ */
+export async function authenticateApiKey(
+  request: Request,
+  requiredScope?: ApiScope,
+): Promise<ApiKeyContext> {
+  const presented = extractKey(request);
+  if (!presented) {
+    throw ApiError.unauthorized("Missing API key.");
+  }
+
+  const meta = parseApiKey(presented.raw);
+  if (!meta) {
+    throw ApiError.unauthorized("Malformed API key.");
+  }
+
+  if (meta.type === "secret" && presented.fromQuery) {
+    throw ApiError.unauthorized(
+      "Secret keys must be sent in the Authorization header, not the URL.",
+    );
+  }
+
+  const [row] = await db
+    .select()
+    .from(apiKeys)
+    .where(eq(apiKeys.hashedKey, hashApiKey(presented.raw)))
+    .limit(1);
+
+  if (!row) {
+    throw ApiError.unauthorized("Invalid API key.");
+  }
+  const { type: keyType, scopes, access } = await resolveStoredKey(row, requiredScope);
+
   // Per-key rate limit (F2-07): each key gets its own budget, enforced before
   // any work is done. This is what the in-memory limiter on public routes
   // didn't cover for authenticated API keys.
@@ -198,11 +212,11 @@ export async function authenticateApiKey(
     !row.lastUsedAt ||
     Date.now() - row.lastUsedAt.getTime() > LAST_USED_THROTTLE_MS
   ) {
-    void db
+    keepAlive(db
       .update(apiKeys)
       .set({ lastUsedAt: new Date() })
       .where(eq(apiKeys.id, row.id))
-      .catch(() => undefined);
+      .catch(() => undefined), "database write");
   }
 
   return {

@@ -2,6 +2,7 @@ import { DcrError, purgeExpiredClients, registerDcrClient } from "@/lib/mcp/oaut
 import { corsPreflight, jsonResponse, limitByIp, oauthError } from "@/lib/mcp/oauth/http";
 import { getInstanceMcpSettings } from "@/lib/mcp/settings";
 import { createLogger } from "@/lib/logger";
+import { keepAlive } from "@harly/db/background";
 
 const log = createLogger("mcp-oauth");
 
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    void purgeExpiredClients().catch(() => undefined);
+    keepAlive(purgeExpiredClients().catch(() => undefined), "purgeExpiredClients");
     const client = await registerDcrClient(body);
     return jsonResponse(
       {

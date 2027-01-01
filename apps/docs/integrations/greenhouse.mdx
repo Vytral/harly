@@ -1,38 +1,99 @@
 ---
-title: "Greenhouse candidate import"
-description: "The Greenhouse API importer no longer works since Greenhouse removed Harvest v1. Move candidates into a Harly job with a CSV export instead."
+title: "Greenhouse candidate import (beta)"
+description: "Import Greenhouse candidate profiles into a Harly job with Harvest v3 OAuth credentials, with optional resumes. Stages and history are not imported."
 ---
 
 <Warning>
-  Greenhouse removed the Harvest v1 and v2 APIs on August 31, 2026. Harly's
-  Greenhouse importer uses Harvest v1, so it no longer works, and Harly does not
-  support Harvest v3 yet. Harvest v3 uses OAuth client credentials instead of
-  an API key. Use the CSV import described below.
+  This import is in beta. It is built from Greenhouse's published Harvest v3
+  documentation and has not been run against a real Greenhouse account. Check
+  the preview before you start an import, and use the
+  [CSV import](#import-from-a-csv-export) if it does not work for you.
+  Greenhouse tells apart an integration you build for your own account from a
+  partner integration. Harly uses your own credential; whether Greenhouse
+  accepts that for Harly has not been confirmed with them.
 </Warning>
 
-## Import from a CSV export
+This is a one-time migration into one Harly job, not a live synchronization. It
+runs in the background, can be paused and resumed, and running it again adds
+nothing twice. See
+[Import candidates](/product/candidates-and-pipeline#import-candidates).
+
+## Before you begin
+
+You need:
+
+- A live Greenhouse Recruiting account.
+- Someone who can manage API credentials, to create a **Harvest v3 (OAuth)**
+  credential in the Dev Center. Greenhouse shows the secret once.
+- A **Site Admin** as the authorizing user. Greenhouse requires it for every
+  list request. By default this is the integration service user of the
+  credential.
+
+## Create the credential
 
 <Steps>
-  <Step title="Export your candidates">
-    Export the candidates you want to move from Greenhouse as a CSV file. It
-    needs a header row with an email column and either a full name column or
-    first name and last name columns.
+  <Step title="Create a Harvest v3 (OAuth) credential">
+    In Greenhouse, open **Dev Center → API Credential Management** and create a
+    credential of type **Harvest v3 (OAuth)**.
   </Step>
-  <Step title="Import the file">
-    In Harly, open **Candidates → Import candidates**, choose **CSV file**,
-    select the destination job, and upload the file.
+  <Step title="Grant read access">
+    Allow these permissions and nothing else.
+
+    | Permission | What it brings | Without it |
+    | --- | --- | --- |
+    | `harvest:candidates:list` | The people | The import cannot start |
+    | `harvest:candidate_employments:list` | Work experience | Left out |
+    | `harvest:candidate_educations:list` | Education | Left out |
+    | `harvest:custom_field_options:list` | School, degree and discipline names | Education is left out |
+    | `harvest:attachments:list` | Resumes | Left out |
+
+    The import's page lists what the credential could not read.
   </Step>
-  <Step title="Check the column mapping">
-    Confirm which column holds each field, review the preview, and import.
+  <Step title="Run the Harly import">
+    Open **Candidates → Import candidates**, choose **Greenhouse**, select the
+    destination job and enter the client ID and secret. Enter a **Greenhouse
+    user ID** only if the integration service user is not a Site Admin. Select
+    **Read from Greenhouse**, check what would happen, then start the import.
   </Step>
 </Steps>
 
-A CSV import reads up to **500 candidates** per file and 5 MB. Split a larger
-export into several files. Re-importing a candidate who is already in the job's
-pipeline does not add them twice.
+Harly asks `https://auth.greenhouse.io/token` for an access token, renews it
+when it is about to end, and reads `https://harvest.greenhouse.io/v3`. When
+Greenhouse says it is receiving too many requests, the import waits as long as
+it asks and goes on. Harly stores the client ID and secret encrypted while the
+import needs them, for at most 72 hours, and erases them when the import ends.
 
-If the **Greenhouse** option in the import dialog answers that Greenhouse did
-not accept the request, this is why: a new or regenerated v1 key does not help.
+## What Harly imports
 
-See Greenhouse's [Harvest v3 authentication](https://harvestdocs.greenhouse.io/docs/authentication)
-for how the replacement API works.
+- Name, email, phone and address
+- Current title and company, as the headline
+- LinkedIn, GitHub and website addresses
+- Tags, as skills
+- Work experience and education
+- The newest resume of each person, if you turn on **Also import resumes**
+
+Candidates marked private in Greenhouse are not imported. An import reads at
+most **50,000 candidates**. Records without a first name, last name or email are
+skipped and counted in the summary.
+
+<Warning>
+  Jobs, stages, application dates, outcomes, notes, scorecards, interviews,
+  offers, other attachments, answers and custom fields are not imported.
+</Warning>
+
+## Troubleshooting
+
+| Message | Fix |
+| --- | --- |
+| `Greenhouse rejected the client ID, secret or user ID` | Check both values, or create a new secret. Enter it on the import's page to go on from where it stopped. |
+| `Greenhouse refused to list candidates` | Make the authorizing user a Site Admin and allow `harvest:candidates:list`. |
+| Some resumes were not copied | Resume links from Greenhouse expire. Select **Retry what failed** on the import's page. |
+
+## Import from a CSV export
+
+If you no longer have API access, export the candidates from Greenhouse as a CSV
+file with an email column and either a full name column or first and last name
+columns. In Harly, open **Candidates → Import candidates**, choose **CSV file**,
+select the job and the file, confirm the columns, check the preview and start.
+
+See Greenhouse's [Harvest v3 authentication](https://harvestdocs.greenhouse.io/docs/authentication).

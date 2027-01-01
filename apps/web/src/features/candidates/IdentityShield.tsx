@@ -31,8 +31,13 @@ import { cn } from "@/lib/utils";
 // render normally instead of blurring. Inside an active shield the provider
 // supplies the real `revealed` state (false = masked until the reviewer opts in).
 const RevealContext = createContext(true);
+const ToggleRevealContext = createContext<(() => void) | null>(null);
 
-export function IdentityShield({
+/**
+ * Holds the reveal state for everything about one candidate. Wrap whatever sits
+ * outside the shield but still names them (the pinned header) together with it.
+ */
+export function IdentityRevealProvider({
   anonymize,
   children,
 }: {
@@ -40,35 +45,52 @@ export function IdentityShield({
   children: ReactNode;
 }) {
   const [revealed, setRevealed] = useState(false);
+  return (
+    <ToggleRevealContext.Provider value={() => setRevealed((value) => !value)}>
+      <RevealContext.Provider value={!anonymize || revealed}>{children}</RevealContext.Provider>
+    </ToggleRevealContext.Provider>
+  );
+}
+
+export function IdentityShield(props: { anonymize: boolean; children: ReactNode }) {
+  const shared = useContext(ToggleRevealContext) !== null;
+  if (!props.anonymize) return <>{props.children}</>;
+  if (shared) return <ShieldedContent>{props.children}</ShieldedContent>;
+  return (
+    <IdentityRevealProvider anonymize>
+      <ShieldedContent>{props.children}</ShieldedContent>
+    </IdentityRevealProvider>
+  );
+}
+
+function ShieldedContent({ children }: { children: ReactNode }) {
+  const revealed = useContext(RevealContext);
+  const toggle = useContext(ToggleRevealContext);
   const t = useTranslations("features.candidates.identityShield");
 
-  if (!anonymize) return <>{children}</>;
-
   return (
-    <RevealContext.Provider value={revealed}>
-      <div className="relative">
-        <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-pine/20 bg-sage/25 px-3 py-2">
-          <span className="inline-flex items-center gap-2 text-xs font-medium text-pine">
-            <EyeSlashDuotoneIcon className="size-4 shrink-0" />
-            {revealed ? t("revealedBanner") : t("anonymizedBanner")}
-          </span>
-          <button
-            type="button"
-            onClick={() => setRevealed((v) => !v)}
-            aria-pressed={revealed}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg border border-pine/25 bg-card px-2.5 py-1",
-              "text-xs font-medium text-pine transition-[transform,background-color]",
-              "duration-150 ease-out hover:bg-sage/40 active:scale-[0.97]",
-            )}
-          >
-            <EyeIcon className="size-3.5" />
-            {revealed ? t("hideIdentity") : t("revealIdentity")}
-          </button>
-        </div>
-        {children}
+    <div className="relative">
+      <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-pine/20 bg-sage/25 px-3 py-2">
+        <span className="inline-flex items-center gap-2 text-xs font-medium text-pine">
+          <EyeSlashDuotoneIcon className="size-4 shrink-0" />
+          {revealed ? t("revealedBanner") : t("anonymizedBanner")}
+        </span>
+        <button
+          type="button"
+          onClick={() => toggle?.()}
+          aria-pressed={revealed}
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-lg border border-pine/25 bg-card px-2.5 py-1",
+            "text-xs font-medium text-pine transition-[transform,background-color]",
+            "duration-150 ease-out hover:bg-sage/40 active:scale-[0.97]",
+          )}
+        >
+          <EyeIcon className="size-3.5" />
+          {revealed ? t("hideIdentity") : t("revealIdentity")}
+        </button>
       </div>
-    </RevealContext.Provider>
+      {children}
+    </div>
   );
 }
 

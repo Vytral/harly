@@ -5,6 +5,7 @@ import { getRolePolicy, requirePermission } from "@/features/workspaces/permissi
 import {
   getHireStats,
   getHiringKpis,
+  getImportedLeftOut,
   getMonthlyCounts,
   getPopulationCounts,
   getSourceEffectiveness,
@@ -37,6 +38,8 @@ export type ReportsSummary = {
   totalCandidates: number;
   /** In range: applications received. */
   applications: number;
+  /** In range: imported applications that applications, funnel, sources and time to hire leave out. */
+  importedLeftOut: number;
   /** In range: canonical hires dated in range. */
   hires: number;
   /** In range: average days from apply to hire, or null with no hires. */
@@ -135,7 +138,7 @@ export async function loadReportsData({
   const trailing = trailingMonths(12, timeZone, now);
   const trailingWindow: ReportWindow = trailing.window;
 
-  const [population, kpis, priorKpis, hireStats, funnel, sources, applicationMonths, hireMonths] =
+  const [population, kpis, priorKpis, hireStats, funnel, sources, applicationMonths, hireMonths, importedLeftOut] =
     await Promise.all([
       getPopulationCounts(workspaceId),
       getHiringKpis({ workspaceId, window }),
@@ -145,6 +148,7 @@ export async function loadReportsData({
       getSourceEffectiveness({ workspaceId, window }),
       getMonthlyCounts({ workspaceId, window: trailingWindow }, "applications"),
       getMonthlyCounts({ workspaceId, window: trailingWindow }, "hires"),
+      getImportedLeftOut({ workspaceId, window }),
     ]);
 
   const toMonthly = (counts: Map<string, number>): MonthlyPoint[] =>
@@ -167,6 +171,7 @@ export async function loadReportsData({
       openRoles: population.openRoles,
       totalCandidates: population.candidatesAllTime,
       applications: kpis.applications,
+      importedLeftOut,
       hires: kpis.hires,
       avgTimeToHireDays: kpis.averageTimeToHireDays,
       offerAcceptRate: kpis.offers.rate,

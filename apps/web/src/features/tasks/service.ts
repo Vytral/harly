@@ -1,5 +1,9 @@
 import "server-only";
 
+import { localDateKey } from "@/features/reports/window";
+import { taskListWhere } from "@/features/tasks/paged";
+import type { TaskDueValue, TaskKind } from "@/features/tasks/url-filters";
+import { personTimeZone } from "@/features/work/time-zone";
 import { and, desc, eq, exists, isNull, lt, or } from "drizzle-orm";
 
 import { ApiError, type Cursor } from "@harly/api";
@@ -22,6 +26,7 @@ import {
 import { emitWebhookEvent, webhookOptionsAfterPersist } from "@/server/webhooks/emit";
 import { taskScopeSql } from "@/features/search/scope";
 import { type ActorAccess } from "@/features/workspaces/actor-access";
+import { assertFollowUpOwner } from "./follow-up";
 
 /**
  * Workspace-scoped task service for the REST API.  It deliberately accepts an
@@ -123,7 +128,18 @@ export async function listTasksForApi(input: {
   applicationId?: string;
   jobId?: string;
   interviewId?: string;
+  /** As on the Tasks page, whose days are the viewer's. */
+  kind?: TaskKind[];
+  due?: TaskDueValue[];
 }): Promise<Task[]> {
+  const listed =
+    input.kind?.length || input.due?.length
+      ? taskListWhere(
+          input.viewer,
+          { q: "", owner: [], priority: [], status: [], kind: input.kind ?? [], due: input.due ?? [] },
+          localDateKey(new Date(), await personTimeZone(input.workspaceId, input.viewer.userId)),
+        )
+      : undefined;
   return db
     .select()
     .from(tasks)
@@ -171,6 +187,7 @@ export async function listTasksForApi(input: {
           : undefined,
         input.jobId ? eq(tasks.jobId, input.jobId) : undefined,
         input.interviewId ? eq(tasks.interviewId, input.interviewId) : undefined,
+        listed,
         cursorWhere(input.cursor),
       ),
     )
@@ -489,6 +506,9 @@ export async function updateTaskForApi(input: {
       links,
     }),
   ]);
+  if (existing.kind === "follow_up" && ownerId !== existing.ownerId && links.applicationId) {
+    await assertFollowUpOwner(input.workspaceId, links.applicationId, ownerId);
+  }
 
   const set: Partial<typeof tasks.$inferInsert> = { updatedAt: new Date() };
   if (input.values.title !== undefined) set.title = input.values.title;
@@ -581,7 +601,7 @@ export async function deleteTaskForApi(input: {
           isNull(tasks.deletedAt),
         ),
       )
-      .returning({ id: tasks.id });
+      .returning({ id: tasks.id, jobId: tasks.jobId, applicationId: tasks.applicationId, candidateId: tasks.candidateId });
 
     if (!deleted) throw ApiError.notFound("Task not found.");
     await tx.insert(activityEvents).values({
@@ -598,7 +618,8 @@ export async function deleteTaskForApi(input: {
       actorId: input.actorId,
       aggregateType: "task",
       aggregateId: deleted.id,
-      payload: { task: { id: deleted.id } },
+      // The job, so an endpoint limited to some jobs gets only its own.
+      payload: { task: deleted },
     });
   });
   if (domainEvent) await publishPersistedDomainEvents([domainEvent]);

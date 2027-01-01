@@ -10,6 +10,7 @@ import {
   deleteCandidateNote,
   updateCandidateNote,
 } from "@/features/candidates/actions";
+import { NOTE_FIELD_ID } from "@/features/candidates/profile-tab";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import {
   DropdownMenu,
@@ -290,6 +291,7 @@ export function NoteForm({
       <div className="rounded-lg border bg-card">
         <div className="relative p-4 pb-0">
           <Textarea
+            id={NOTE_FIELD_ID}
             ref={textareaRef}
             rows={3}
             maxLength={maxLength}

@@ -9,6 +9,9 @@ import {
 import { workflowGraphV2Schema, type WorkflowGraphV2, type WorkflowNode } from "./schema-v2";
 import { outputPorts as allowedPorts, outputPorts as requiredPorts } from "./ports";
 import { isWorkflowEvent } from "../schema";
+import { instantOf } from "../runtime/wait-until";
+import { isTimeTrigger } from "../time/events";
+import { incompleteStepIssues } from "../portability/incomplete";
 
 export type { GraphValidationIssue };
 
@@ -257,14 +260,31 @@ export function validateGraph(input: unknown): GraphValidationIssue[] {
     }
   }
 
+  issues.push(...incompleteStepIssues(graph));
+
   const dominators = dominatorsOf(graph);
   for (const node of graph.nodes) {
     const bindings = node.type === "action"
       ? Object.entries(node.input).map(([field, binding]) => [`input.${field}`, binding] as const)
-      : node.type === "wait" && node.resourceId ? [["resourceId", node.resourceId] as const] : [];
+      : node.type === "wait" && node.resourceId ? [["resourceId", node.resourceId] as const]
+      : node.type === "delay" && node.mode === "until" && node.until ? [["until", node.until] as const] : [];
     if (node.type === "delay") {
       if (node.mode === "duration" && node.durationMs === undefined) {
         issues.push(issue(node.id, "durationMs", "Set how long this step should wait.", "durationRequired"));
+      }
+      if (node.mode === "until") {
+        if (!node.until || (node.until.kind === "literal" && !node.until.value)) {
+          issues.push(issue(node.id, "until", "Choose the date this step waits for.", "untilRequired"));
+        } else if (node.until.kind === "literal" && !instantOf(node.until.value, node.timeZone)) {
+          issues.push(issue(node.id, "until", "Enter the date as YYYY-MM-DD or a full ISO date and time.", "untilInvalid"));
+        }
+        if (node.timeZone) {
+          try {
+            new Intl.DateTimeFormat("en-US", { timeZone: node.timeZone }).format();
+          } catch {
+            issues.push(issue(node.id, "timeZone", "Choose a valid IANA time zone, such as America/Santiago.", "timeZoneInvalid"));
+          }
+        }
       }
       if (node.mode === "next_local") {
         if (!node.localTime || !/^([01]\d|2[0-3]):[0-5]\d$/.test(node.localTime)) {
@@ -285,7 +305,7 @@ export function validateGraph(input: unknown): GraphValidationIssue[] {
       if (node.kind === "event" && !node.eventName?.trim()) {
         issues.push(issue(node.id, "eventName", "Choose the event that should resume this step.", "eventRequired"));
       }
-      if (node.kind === "event" && node.eventName?.trim() && !isWorkflowEvent(node.eventName)) {
+      if (node.kind === "event" && node.eventName?.trim() && (!isWorkflowEvent(node.eventName) || isTimeTrigger(node.eventName))) {
         issues.push(issue(node.id, "eventName", "Choose an event supported by the workflow dispatcher.", "eventUnsupported"));
       }
       if (node.kind === "document_package" && !node.resourceId) {

@@ -4,8 +4,7 @@ import { Output } from "ai";
 import { generateText } from "@/lib/ai/generate";
 import { z } from "zod";
 
-import { getModel } from "@/lib/ai/registry";
-import { recordAiUsage } from "@/lib/ai/usage";
+import { meteredModel } from "@/lib/ai/metered";
 import { UNTRUSTED_DATA_GUARDRAIL, withOutputLanguage } from "@/lib/ai/prompts/guardrails";
 import type { AiModelConfig } from "@/lib/ai/providers";
 import {
@@ -62,12 +61,11 @@ export async function generateMailboxSummaryWithAI(
   // they are not redacted, so the feature pauses instead.
   assertAnonymizationAllows(config, ANONYMIZATION_BLOCKED_MESSAGES.mailboxAssistance);
   const result = await generateText({
-    model: getModel(config),
+    model: meteredModel(config, { surface: "mailbox_summary" }),
     instructions: withOutputLanguage(SYSTEM_PROMPT, "the email thread"),
     prompt: `Summarize this recruiting email thread for a human recruiter. Return a short summary, the candidate's latest intent, one recommended next step, and unanswered questions.\n\n${transcript(input)}`,
     output: Output.object({ schema: summarySchema, name: "mailbox_thread_summary" }),
   });
-  recordAiUsage({ surface: "mailbox_summary", provider: config.provider, modelId: config.modelId, promptTokens: result.usage.inputTokens ?? 0, completionTokens: result.usage.outputTokens ?? 0 });
   if (!result.output) throw new Error("AI returned no mailbox summary.");
   return result.output;
 }
@@ -78,12 +76,11 @@ export async function generateMailboxReplyWithAI(
 ) {
   assertAnonymizationAllows(config, ANONYMIZATION_BLOCKED_MESSAGES.mailboxAssistance);
   const result = await generateText({
-    model: getModel(config),
+    model: meteredModel(config, { surface: "mailbox_reply" }),
     instructions: `${withOutputLanguage(SYSTEM_PROMPT, "the email thread")} Draft a plain-text reply for a recruiter to review. Do not send it. Do not claim a meeting is booked or make promises not present in the thread. Do not include a subject or greeting if it would be speculative; write a useful, editable body.`,
     prompt: `Draft a concise, professional reply to this email thread. Preserve the candidate's latest intent and ask only necessary follow-up questions.\n\n${transcript(input)}`,
     output: Output.object({ schema: replySchema, name: "mailbox_reply_draft" }),
   });
-  recordAiUsage({ surface: "mailbox_reply", provider: config.provider, modelId: config.modelId, promptTokens: result.usage.inputTokens ?? 0, completionTokens: result.usage.outputTokens ?? 0 });
   if (!result.output) throw new Error("AI returned no mailbox reply.");
   return result.output;
 }

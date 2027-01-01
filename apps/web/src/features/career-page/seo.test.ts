@@ -94,7 +94,7 @@ describe("career page SEO", () => {
     const metadata = await publicJobMetadata(branding(), normalizeCareerPageConfig({}), job);
     expect(metadata.alternates?.canonical).toBe("https://careers.example.test/jobs/platform-engineer");
 
-    const posting = jobPostingJsonLd(branding(), job, String(metadata.alternates?.canonical));
+    const posting = jobPostingJsonLd(branding(), job, String(metadata.alternates?.canonical))!;
     expect(posting.url).toBe("https://careers.example.test/jobs/platform-engineer");
     expect(posting.identifier).toEqual({ "@type": "PropertyValue", name: "Syntrix", value: "job-1" });
   });

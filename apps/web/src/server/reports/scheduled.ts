@@ -170,18 +170,23 @@ async function notifyCreatorOfFailures(
   if (!report.createdById) return;
   try {
     // Loaded on demand: the in-app notification stack is only needed on this rare path.
-    const { createNotification } = await import("@/server/notify/inbox");
-    await createNotification({
-      workspaceId: report.workspaceId,
-      recipientIds: [report.createdById],
-      type: "report.schedule_failing",
-      title: `Scheduled report keeps failing: ${report.name}`,
-      body: `The last ${failures} runs failed (${reason.slice(0, 200)}). Harly keeps retrying; check the schedule in Reports.`,
-      href: "/dashboard/reports",
-      metadata: { scheduledReportId: report.id, failures },
-      copy: { key: "scheduledReportFailing", values: { name: report.name, failures } },
-      dedupeKey: `scheduled-report:${report.id}:failing:${runId}`,
-    });
+    const { notify } = await import("@/features/comms/notify");
+    await notify(
+      {
+        workspaceId: report.workspaceId,
+        // The recipients are already without the actor where they should be.
+        actorUserId: null,
+        surface: "system",
+        event: { kind: "team", type: "system", recipients: [report.createdById] },
+        notificationType: "report.schedule_failing",
+        title: `Scheduled report keeps failing: ${report.name}`,
+        body: `The last ${failures} runs failed (${reason.slice(0, 200)}). Harly keeps retrying; check the schedule in Reports.`,
+        href: "/dashboard/reports",
+        metadata: { scheduledReportId: report.id, failures },
+        copy: { key: "scheduledReportFailing", values: { name: report.name, failures } },
+        dedupeKey: `scheduled-report:${report.id}:failing:${runId}`,
+      },
+    );
   } catch (notifyError) {
     log.warn({ scheduledReportId: report.id, err: notifyError }, "could not notify scheduled report creator");
   }
@@ -314,6 +319,9 @@ function renderReportHtml(name: string, data: ReportsData, advanced: AdvancedHir
     + `<p>Hires: <strong>${summary.hires}</strong></p>`
     + `<p>Average time to hire: <strong>${formatDays(summary.avgTimeToHireDays)}</strong></p>`
     + `<p>Offer acceptance: <strong>${formatPct(summary.offerAcceptRate)}</strong></p>`
+    + (summary.importedLeftOut > 0
+      ? `<p>Imported applications: ${summary.importedLeftOut}. They are not counted as applications received, in the funnel or in time to hire.</p>`
+      : "")
     + `<h2>Funnel (applications received in range)</h2><table><tr><th>Stage</th><th>Reached</th><th>Share</th></tr>${funnelRows}</table>`
     + (advanced ? `<h2>Stage SLA</h2><table><tr><th>Stage</th><th>Transitions</th><th>Average</th><th>Breached</th></tr>${slaRows}</table>` : "");
 }

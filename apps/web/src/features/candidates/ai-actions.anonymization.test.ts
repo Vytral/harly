@@ -70,7 +70,7 @@ vi.mock("@/lib/evaluation/rules", () => ({
 }));
 
 vi.mock("@/features/evaluations/service", () => ({
-  getPublishedRulesRubric: vi.fn(),
+  getPublishedRubric: vi.fn(),
   persistCandidateEvaluation: mocks.persistCandidateEvaluation,
   findReusableCandidateFacts: mocks.findReusableCandidateFacts,
 }));
@@ -80,6 +80,9 @@ vi.mock("@/features/candidates/duplicate-detection", () => ({
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+// Bulk scoring hands over to a run, covered in runs.integration.test.ts.
+vi.mock("@/features/evaluations/runs", () => ({ startRun: vi.fn() }));
+vi.mock("@/features/evaluations/run-kick", () => ({ kickEvaluationRuns: vi.fn() }));
 
 import { ANONYMIZATION_BLOCKED_MESSAGES } from "@/lib/ai/candidate-context";
 
@@ -219,6 +222,8 @@ describe("automatic scoring wiring", () => {
       expect.objectContaining({
         candidate: expect.objectContaining({ fullName: "Ada Lovelace" }),
       }),
+      // Who the call is accounted to.
+      expect.anything(),
     );
   });
 });

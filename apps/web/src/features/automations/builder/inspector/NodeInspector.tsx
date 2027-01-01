@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
 import { patchTriggerFilter, WORKFLOW_EVENTS, type WorkflowEvent } from "../../schema";
+import { CATALOG } from "../../catalog/generated/client";
 import type { Binding, WorkflowNode } from "../../definition/schema-v2";
 import { cn, copyText } from "@/lib/utils";
 import { ConditionPanel } from "../ConditionPanel";
@@ -16,6 +17,7 @@ import { NODE_KIND_KEY, getNodeVisualMeta, nodeCaption, nodeTitle } from "../nod
 import { explainConnect, sourcePorts } from "../state/commands";
 import type { EditorState } from "../state/editor-reducer";
 import { asLiteral, literalValue } from "./bindings";
+import { isUnmatched } from "../../portability/incomplete";
 import { BindingPicker } from "./BindingPicker";
 import { BuilderSelect } from "./BuilderSelect";
 import { ScopedSearchSelect } from "./ScopedSearchSelect";
@@ -33,6 +35,11 @@ import {
   updateWorkflowWebhookEndpointPayloadSchemaAction,
 } from "../../actions";
 import { WebhookSchemaEditor } from "./WebhookSchemaEditor";
+import { InterviewTypeField, MemberListField } from "./TeamStepFields";
+import { WaitUntilFields } from "./WaitUntilFields";
+import { THRESHOLD_KEY } from "../../time/config";
+import { isTimeTrigger } from "../../time/events";
+import { RunAgainField, TimePreviewPanel, TimeTriggerFields } from "./TimeTriggerFields";
 
 export type InspectorBuilderData = {
   toolManifests: {
@@ -50,6 +57,7 @@ export type InspectorBuilderData = {
   documents: { id: string; name: string; mimeType: string }[];
   attachmentDocuments: { id: string; name: string; mimeType: string; checksum: string }[];
   interviews: { id: string; label: string; hint?: string }[];
+  interviewTypes?: { id: string; name: string }[];
   tags: string[];
   webhookEndpoints: {
     id: string;
@@ -337,6 +345,8 @@ function InspectorForm({
           <ConditionPanel
             value={node.tree ?? []}
             onChange={(tree) => onChangeNode({ ...node, tree })}
+            trigger={state.graph.nodes.find((entry) => entry.type === "trigger")?.event}
+            members={builderData.members}
             stages={builderData.stages}
             sources={builderData.sources}
             experienceLevels={builderData.experienceLevels}
@@ -344,7 +354,15 @@ function InspectorForm({
             tags={builderData.tags}
           />
         ) : null}
-        {node.type === "delay" ? <DelayFields node={node} defaultTimeZone={builderData.defaultTimeZone} onChangeNode={onChangeNode} /> : null}
+        {node.type === "delay" ? (
+          <DelayFields
+            key={node.id}
+            node={node}
+            event={state.graph.nodes.find((item) => item.type === "trigger")?.event ?? "application.created"}
+            defaultTimeZone={builderData.defaultTimeZone}
+            onChangeNode={onChangeNode}
+          />
+        ) : null}
         {node.type === "approval" ? (
           <ApprovalFields node={node} builderData={builderData} onChangeNode={onChangeNode} />
         ) : null}
@@ -471,6 +489,9 @@ function TriggerFields({
     : [];
   const showStage = node.event === "application.stage_changed";
   const showWebhook = node.event === "webhook.received";
+  const entry = CATALOG.triggers.find((item) => item.id === node.event);
+  const filters = entry?.filters ?? ["jobId"];
+  const tagLabel = typeof node.filter?.tagLabel === "string" ? node.filter.tagLabel : "";
 
   const endpoints = [
     ...builderData.webhookEndpoints,
@@ -559,34 +580,66 @@ function TriggerFields({
             onChangeNode({
               ...node,
               event: event.target.value as WorkflowEvent,
-              filter: event.target.value === node.event ? node.filter : undefined,
+              filter: event.target.value === node.event ? node.filter : defaultFilter(event.target.value),
             })
           }
           className={inputClass}
         >
-          {WORKFLOW_EVENTS.map((event) => (
+          {WORKFLOW_EVENTS.filter((event) => !isTimeTrigger(event)).map((event) => (
             <option key={event} value={event}>
               {triggerMeta(event, tl).label}
             </option>
           ))}
+          <optgroup label={t("onTime")}>
+            {WORKFLOW_EVENTS.filter(isTimeTrigger).map((event) => (
+              <option key={event} value={event}>
+                {triggerMeta(event, tl).label}
+              </option>
+            ))}
+          </optgroup>
         </BuilderSelect>
       </label>
-      <div>
-        <span className="mb-1 block text-xs font-medium text-foreground">{t("onlyThisJob")}</span>
-        <ScopedSearchSelect
-          kind="jobs"
-          value={jobId}
-          placeholder={t("anyJob")}
-          emptyLabel={t("anyJob")}
-          initialItems={builderData.jobs.map((job) => ({ id: job.id, label: job.title }))}
-          onChange={(id) =>
-            onChangeNode({
-              ...node,
-              filter: patchTriggerFilter(node.filter, { jobId: id, toStageId: "", toStageName: "" }),
-            })
-          }
+      {entry?.schedule ? (
+        <TimeTriggerFields
+          node={node}
+          schedule={entry.schedule}
+          builderData={builderData}
+          onChangeNode={onChangeNode}
         />
-      </div>
+      ) : null}
+      {filters.includes("jobId") ? (
+        <div>
+          <span className="mb-1 block text-xs font-medium text-foreground">{t("onlyThisJob")}</span>
+          <ScopedSearchSelect
+            kind="jobs"
+            value={jobId}
+            placeholder={t("anyJob")}
+            emptyLabel={t("anyJob")}
+            initialItems={builderData.jobs.map((job) => ({ id: job.id, label: job.title }))}
+            onChange={(id) =>
+              onChangeNode({
+                ...node,
+                filter: patchTriggerFilter(node.filter, { jobId: id, toStageId: "", toStageName: "", stageId: "" }),
+              })
+            }
+          />
+        </div>
+      ) : null}
+      {filters.includes("tagLabel") ? (
+        <div>
+          <span className="mb-1 block text-xs font-medium text-foreground">{t("onlyThisTag")}</span>
+          <ScopedSearchSelect
+            kind="tags"
+            value={tagLabel}
+            placeholder={t("anyTag")}
+            emptyLabel={t("anyTag")}
+            initialItems={builderData.tags.map((tag) => ({ id: tag, label: tag }))}
+            onChange={(id) =>
+              onChangeNode({ ...node, filter: patchTriggerFilter(node.filter, { tagLabel: id }) })
+            }
+          />
+        </div>
+      ) : null}
       {showStage ? (
         <div>
           <span className="mb-1 block text-xs font-medium text-foreground">{t("whenTheyReach")}</span>
@@ -720,8 +773,17 @@ function TriggerFields({
           ) : null}
         </div>
       ) : null}
+      {entry?.provides.includes("application") || entry?.mayProvide?.includes("application") ? (
+        <RunAgainField node={node} onChangeNode={onChangeNode} />
+      ) : null}
+      {entry?.schedule ? <TimePreviewPanel node={node} /> : null}
     </>
   );
+}
+
+function defaultFilter(event: string) {
+  const schedule = CATALOG.triggers.find((item) => item.id === event)?.schedule;
+  return schedule ? { [THRESHOLD_KEY]: schedule.defaultThreshold } : undefined;
 }
 
 function SecretRow({ label, value, onCopy }: { label: string; value: string; onCopy: () => void }) {
@@ -843,6 +905,11 @@ function ActionFields({
       {meta?.config
         .filter((field) => !(reusableTemplateSelected && (field.key === "title" || field.key === "body")))
         .filter((field) => !(node.actionType === "schedule_interview" && field.key === "meetingProvider" && literalValue(node.input?.mode) !== undefined && literalValue(node.input?.mode) !== "video"))
+        .filter((field) => {
+          if (!field.showWhen) return true;
+          const other = meta.config.find((item) => item.key === field.showWhen!.key);
+          return String(literalValue(node.input?.[field.showWhen.key]) || (other?.defaultValue ?? "")) === field.showWhen.value;
+        })
         .map((field) => (
         <ConfigFieldEditor
           key={field.key}
@@ -912,6 +979,36 @@ function ConfigFieldEditor({
   const current = String(literalValue(binding) ?? "");
   const pickLiteral = (value: string) => onChange(value ? asLiteral(value) : undefined);
 
+  if (field.kind === "member-list") {
+    return (
+      <MemberListField
+        label={field.label}
+        value={literalValue(binding)}
+        members={builderData.members}
+        onChange={(ids) => onChange(ids.length ? asLiteral(ids) : undefined)}
+      />
+    );
+  }
+  if (field.kind === "interview-type") {
+    return (
+      <InterviewTypeField label={field.label} value={current} types={builderData.interviewTypes ?? []} onChange={pickLiteral} />
+    );
+  }
+  if (field.kind === "number") {
+    return (
+      <label className="block">
+        <FieldLabel field={field} />
+        <input
+          type="number"
+          min={field.min}
+          max={field.max}
+          value={current || (field.defaultValue ?? "")}
+          onChange={(event) => onChange(event.target.value ? asLiteral(Number(event.target.value)) : undefined)}
+          className={inputClass}
+        />
+      </label>
+    );
+  }
   if (field.kind === "stage") {
     const usingData = binding?.kind !== undefined && binding.kind !== "literal";
     return (
@@ -1150,7 +1247,7 @@ function ConfigFieldEditor({
         <FieldLabel field={field} />
         <BuilderSelect
           aria-label={field.label}
-          value={raw === true ? "true" : raw === false ? "false" : ""}
+          value={raw === true ? "true" : raw === false ? "false" : (field.defaultValue ?? "")}
           onChange={(event) =>
             onChange(event.target.value === "" ? undefined : asLiteral(event.target.value === "true"))
           }
@@ -1168,17 +1265,19 @@ function ConfigFieldEditor({
     return (
       <div>
         <FieldLabel field={field} />
-        <BuilderSelect aria-label={field.label} value={usingData ? "" : current} onChange={(event) => pickLiteral(event.target.value)} disabled={usingData} className={inputClass}>
-          <option value="">{field.placeholder ?? t("selectPlaceholder")}</option>
+        <BuilderSelect aria-label={field.label} value={usingData ? "" : current || (field.defaultValue ?? "")} onChange={(event) => pickLiteral(event.target.value)} disabled={usingData} className={inputClass}>
+          {field.defaultValue ? null : <option value="">{field.placeholder ?? t("selectPlaceholder")}</option>}
           {field.options.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
           ))}
         </BuilderSelect>
-        <div className="mt-1.5">
-          <BindingPicker graph={graph} nodeId={nodeId} value={binding} onChange={onChange} />
-        </div>
+        {field.defaultValue ? null : (
+          <div className="mt-1.5">
+            <BindingPicker graph={graph} nodeId={nodeId} value={binding} onChange={onChange} />
+          </div>
+        )}
       </div>
     );
   }
@@ -1234,6 +1333,10 @@ function ConfigFieldEditor({
             disabled={binding?.kind === "trigger" || binding?.kind === "output"}
           />
         )}
+        {field.literalOnly ? (
+          <p className="mt-1 text-[11px] text-soft-ink">{t("fixedTextOnly")}</p>
+        ) : (
+        <>
         <select
           aria-label={t("insertVariableInto", { label: field.label })}
           value=""
@@ -1255,6 +1358,8 @@ function ConfigFieldEditor({
         <div className="mt-1.5">
           <BindingPicker graph={graph} nodeId={nodeId} value={binding} onChange={onChange} />
         </div>
+        </>
+        )}
       </div>
     );
   }
@@ -1360,10 +1465,12 @@ function FieldLabel({ field }: { field: ConfigField }) {
 
 function DelayFields({
   node,
+  event: triggerEvent,
   defaultTimeZone,
   onChangeNode,
 }: {
   node: Extract<WorkflowNode, { type: "delay" }>;
+  event: WorkflowEvent;
   defaultTimeZone: string;
   onChangeNode: (node: WorkflowNode) => void;
 }) {
@@ -1380,16 +1487,19 @@ function DelayFields({
             onChangeNode({
               ...node,
               mode,
-              ...(mode === "next_local" && !node.timeZone ? { timeZone: defaultTimeZone } : {}),
+              ...(mode !== "duration" && !node.timeZone ? { timeZone: defaultTimeZone } : {}),
             });
           }}
           className={inputClass}
         >
           <option value="duration">{t("duration")}</option>
           <option value="next_local">{t("nextLocalTime")}</option>
+          <option value="until">{t("untilDate")}</option>
         </BuilderSelect>
       </label>
-      {node.mode === "duration" ? (
+      {node.mode === "until" ? (
+        <WaitUntilFields node={node} event={triggerEvent} onChangeNode={onChangeNode} />
+      ) : node.mode === "duration" ? (
         <label className="block">
           <span className="mb-1 block text-xs font-medium text-foreground">{t("hours")}</span>
           <input
@@ -1443,6 +1553,7 @@ function ApprovalFields({
   onChangeNode: (node: WorkflowNode) => void;
 }) {
   const t = useTranslations("features.automations.NodeInspector.approval");
+  const tp = useTranslations("features.automations.portability");
   return (
     <>
       <div>
@@ -1468,7 +1579,7 @@ function ApprovalFields({
               const member = builderData.members.find((item) => item.id === id);
               return (
                 <li key={id} className="flex items-center justify-between text-xs">
-                  <span>{member?.name ?? id}</span>
+                  <span>{member?.name ?? (isUnmatched(id) ? tp("choose") : id)}</span>
                   <button
                     type="button"
                     className="text-soft-ink hover:text-danger-rust"
@@ -1556,7 +1667,7 @@ function WaitFields({
             {node.eventName && !WORKFLOW_EVENTS.includes(node.eventName as WorkflowEvent) ? (
               <option value={node.eventName}>{t("customEvent", { name: node.eventName })}</option>
             ) : null}
-            {WORKFLOW_EVENTS.map((event) => (
+            {WORKFLOW_EVENTS.filter((event) => !isTimeTrigger(event)).map((event) => (
               <option key={event} value={event}>
                 {triggerMeta(event, tl).label}
               </option>

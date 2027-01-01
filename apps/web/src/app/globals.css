@@ -1,7 +1,14 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *):not(:is(.light *)));
+/* Screen only: a dark page prints in the light palette. */
+@custom-variant dark {
+  @media screen {
+    &:is(.dark *):not(:is(.light *)) {
+      @slot;
+    }
+  }
+}
 
 /*
  * Harly admin theme. DESIGN.md is a light reference, not a rulebook: this
@@ -38,7 +45,7 @@
   /* ── Ink ── */
   --near-ink: #171717;     /* primary text + primary solid actions */
   --page-max: 1600px;
-  --faint-ink: #767672;
+  --faint-ink: #6c6c68;
   --near-ink-hover: #2e2e2e;
   --neutral-wash: #efefed;
   --neutral-ink: #5f5f5b;
@@ -47,7 +54,7 @@
   --warning-ink: #9a4a08;
   --danger-ink: #b4322a;
   --soft-ink: #6a6a67;     /* secondary body, column headers , ≥4.5:1 on paper */
-  --quiet-mist: #9a9a96;   /* placeholders, disabled labels, tertiary meta */
+  --quiet-mist: #6c6c68;   /* placeholders, disabled labels, tertiary meta , ≥4.5:1 on every surface */
 
   /* ── Lines ── */
   --hairline-c: #ececea;   /* borders that almost disappear */
@@ -64,8 +71,8 @@
   --tag-solid: #171717;         /* high-weight category tag (Product) */
 
   /* ── Semantic ── */
-  --warning-clay: #b45309;
-  --danger-rust: #d6453a;
+  --warning-clay: #9a4a08;
+  --danger-rust: #c13a30;
   --success-olive: #4d7c0f;
 
   /* ── Legacy aliases , do not use in new code ── */
@@ -600,8 +607,10 @@
 :root {
   --skeleton-sheen: rgba(255, 255, 255, 0.65);
 }
+@media screen {
 .dark {
   --skeleton-sheen: rgba(255, 255, 255, 0.07);
+}
 }
 
 @keyframes skeleton-sweep {
@@ -818,6 +827,7 @@
  * Dark mode , soft near-black, white-ink actions, lime unchanged (it glows).
  * Complete-enough for the shell + overview; per-screen QA lands in a later pass.
  */
+@media screen {
 .dark {
   color-scheme: dark;
 
@@ -837,7 +847,7 @@
   --lime-glow: #1c2410;
 
   --near-ink: #f2f2f0;
-  --faint-ink: #8b8b86;
+  --faint-ink: #94948f;
   --near-ink-hover: #ffffff;
   --neutral-wash: #262624;
   --neutral-ink: #a3a39e;
@@ -846,7 +856,7 @@
   --warning-ink: #f0a866;
   --danger-ink: #f08a75;
   --soft-ink: #9c9c98;
-  --quiet-mist: #74746f;
+  --quiet-mist: #94948f;
 
   --hairline-c: #2c2c2a;
   --mist-border: #323230;
@@ -919,6 +929,7 @@
   --sidebar-accent-foreground: var(--near-ink);
   --sidebar-border: var(--hairline-c);
   --sidebar-ring: var(--near-ink);
+}
 }
 
 /* ── Sidebar fluid collapse , premium bezier + text animation ── */
@@ -1202,5 +1213,102 @@ html body[data-scroll-locked] {
 @media (max-width: 639.98px) {
   html[data-cookie-banner-open] body {
     padding-bottom: calc(var(--cookie-banner-offset, 0px) + 1.5rem);
+  }
+}
+
+/* A setting reached from search (features/settings/reveal-setting.ts). The
+   margin keeps it clear of the sticky header. */
+[data-setting-highlight] {
+  scroll-margin-top: 8rem;
+  animation: setting-highlight 2s ease-out;
+}
+
+@keyframes setting-highlight {
+  0%,
+  60% {
+    box-shadow:
+      0 0 0 3px var(--chartreuse-signal),
+      inset 0 0 0 100vmax color-mix(in srgb, var(--chartreuse-signal) 14%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-setting-highlight] {
+    animation: none;
+    outline: 3px solid var(--chartreuse-signal);
+  }
+}
+
+/* ── Dashboard frame ──────────────────────────────────────────────────────
+   `--tabbar-offset` is the room the phone's bottom bar takes: whatever is
+   pinned to the bottom of the screen sits above it. */
+:root {
+  --tabbar-height: 3.5rem;
+  --tabbar-offset: 0px;
+}
+
+@media (max-width: 767.98px) {
+  :root:has([data-tabbar]) {
+    --tabbar-offset: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+  }
+}
+
+/* With the on-screen keyboard up, the bar would take what little is left. */
+@media (max-width: 767.98px) and (pointer: coarse) {
+  :root:has([data-tabbar]):has(
+      :is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"], [type="range"]), textarea, [contenteditable="true"]):focus
+    ) {
+    --tabbar-offset: 0px;
+  }
+  :root:has(
+      :is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="file"], [type="range"]), textarea, [contenteditable="true"]):focus
+    )
+    [data-tabbar] {
+    display: none;
+  }
+}
+
+/* A dialog covers the bar: nothing inside it needs to make room. A page notice
+   (the cookie banner) covers nothing and sits above the bar like the rest. */
+[role="dialog"]:not([data-page-notice]),
+[role="alertdialog"] {
+  --tabbar-offset: 0px;
+}
+
+/* What gets focus or is scrolled to stops short of the sticky header and the
+   bottom bar. */
+:root:has([data-shell-header]) {
+  scroll-padding-top: 7rem;
+  scroll-padding-bottom: var(--tabbar-offset);
+}
+@media (min-width: 768px) and (max-width: 1279.98px) {
+  :root:has([data-shell-header]) {
+    scroll-padding-top: 9.5rem;
+  }
+}
+@media (max-height: 500px) {
+  :root:has([data-shell-header]) {
+    scroll-padding-top: 3.5rem;
+  }
+}
+
+/* Says there is more of a scrolling row of links to the right. */
+[data-fade-end]:not(:focus-within) {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+
+@media print {
+  [data-shell-chrome],
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+  .shell-glow {
+    min-height: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+  }
+  #main-content {
+    max-width: none;
+    padding: 0 !important;
   }
 }

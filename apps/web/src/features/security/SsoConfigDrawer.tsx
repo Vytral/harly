@@ -1,8 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { SidePanel } from "@/components/ui/side-panel";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { toast } from "@/lib/notification-island/toast";
 import {
   ExternalLink,
@@ -18,12 +21,12 @@ import {
   type OAuthProvider,
   type OAuthProviderConfig,
 } from "@/features/security/actions";
-import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetTrigger } from "@/components/ui/sheet";
+import { SaveError } from "@/components/ui/save-error";
+import { useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 type ProviderInfo = {
   id: OAuthProvider;
@@ -67,8 +70,8 @@ export function SsoConfigDrawer({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [saving, startSave] = useTransition();
-  const [deleting, startDelete] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
+  const [deleting, startDelete] = useSafeRequest();
 
   const [clientId, setClientId] = useState(existingConfig?.clientId ?? "");
   const [clientSecret, setClientSecret] = useState("");
@@ -76,6 +79,7 @@ export function SsoConfigDrawer({
   const [enabled, setEnabled] = useState(existingConfig?.enabled ?? true);
 
   const t = useTranslations("features.security.ssoConfigDrawer");
+  const confirm = useConfirm();
   const info = PROVIDERS.find((p) => p.id === provider)!;
   const isEditing = Boolean(existingConfig);
 
@@ -85,6 +89,12 @@ export function SsoConfigDrawer({
     setShowSecret(false);
     setEnabled(existingConfig?.enabled ?? true);
   }
+
+  const dirty =
+    open &&
+      (clientId !== (existingConfig?.clientId ?? "") ||
+        clientSecret !== "" ||
+        enabled !== (existingConfig?.enabled ?? true));
 
   function handleOpenChange(next: boolean) {
     if (!next) reset();
@@ -125,8 +135,16 @@ export function SsoConfigDrawer({
     });
   }
 
-  function remove() {
+  async function remove() {
     if (!existingConfig) return;
+    const ok = await confirm({
+      tone: "destructive",
+      title: t("removeTitle", { name: info.name }),
+      description: t("removeBody", { name: info.name }),
+      confirmLabel: t("remove"),
+      reversible: false,
+    });
+    if (!ok) return;
     startDelete(async () => {
       const result = await deleteOAuthProviderAction(existingConfig.id);
       if (!result.ok) {
@@ -140,17 +158,16 @@ export function SsoConfigDrawer({
   }
 
   return (
-    <Sheet
+    <SidePanel
       open={open}
       onOpenChange={handleOpenChange}
-      mobilePresentation="bottom-on-mobile"
-    >
-      <SheetTrigger asChild>
+      trigger={
         <Button variant="outline" size="sm">
           {isEditing ? t("configure") : t("setUp")}
         </Button>
-      </SheetTrigger>
-      <DrawerLayout
+      }
+      dirty={dirty}
+      busy={saving || deleting}
         title={t("title", { name: info.name })}
         description={t(`providers.${info.id}.description`)}
         footer={
@@ -200,7 +217,7 @@ export function SsoConfigDrawer({
             </>
           )
         }
-      >
+    >
         <div className="space-y-5">
           {/* Link to provider docs */}
           <a
@@ -288,7 +305,7 @@ export function SsoConfigDrawer({
             </code>
           </div>
         </div>
-      </DrawerLayout>
-    </Sheet>
+  <SaveError failure={saveFailure} className="pt-3" />
+      </SidePanel>
   );
 }

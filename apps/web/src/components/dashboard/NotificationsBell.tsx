@@ -2,6 +2,7 @@
 
 import { useCallback, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { CheckCheck, Eye, EyeOff, MoreHorizontal, Trash2 } from "lucide-react";
@@ -37,6 +38,7 @@ import {
   headerRoundButton,
 } from "@/components/dashboard/header-styles";
 import { useRealtimeEvent } from "@/components/dashboard/RealtimeProvider";
+import { confirmLeave } from "@/components/focus-mode/useUnsavedChangesGuard";
 
 type Filter = "all" | "unread";
 
@@ -57,36 +59,39 @@ function groupByDay(items: NotificationItem[]) {
 
 /** Header bell with unread badge and a quick peek at recent notifications. */
 export function NotificationsBell({
-  notifications,
-  unreadCount,
+  feed,
 }: {
-  notifications: NotificationItem[];
-  unreadCount: number;
+  /** Streams in after the frame: undefined while on its way, null if it failed. */
+  feed: { items: NotificationItem[]; unread: number } | null | undefined;
 }) {
   const t = useTranslations("shell.notifications");
   const router = useRouter();
-  const [items, setItems] = useState(notifications);
-  const [count, setCount] = useState(unreadCount);
+  const [data, setData] = useState(feed ?? null);
+  const [seen, setSeen] = useState(feed);
+  if (feed !== seen) {
+    setSeen(feed);
+    if (feed) setData(feed);
+  }
+  const items = data?.items ?? [];
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const confirm = useConfirm();
-  const unread = count;
+  const unread = data?.unread ?? 0;
   const visible = filter === "unread" ? items.filter((item) => !item.read) : items;
   const groups = groupByDay(visible);
 
   const reloadNotifications = useCallback(async () => {
     const response = await fetch("/api/notifications?limit=50", {
       cache: "no-store",
-    });
-    if (!response.ok) return;
-    const data = (await response.json()) as {
+    }).catch(() => null);
+    if (!response?.ok) return;
+    const next = (await response.json()) as {
       notifications: NotificationItem[];
       unreadCount: number;
     };
-    setItems(data.notifications);
-    setCount(data.unreadCount);
+    setData({ items: next.notifications, unread: next.unreadCount });
   }, []);
 
   useRealtimeEvent("notifications.invalidate", reloadNotifications);
@@ -105,7 +110,7 @@ export function NotificationsBell({
           setError(t("markReadError"));
         }
       }
-      if (item.href) {
+      if (item.href && (await confirmLeave())) {
         router.push(item.href as Route);
       }
       await reloadNotifications();
@@ -152,7 +157,9 @@ export function NotificationsBell({
     setError(null);
     startTransition(async () => {
       try {
-        const result = await markAllNotificationsRead();
+        const result = await markAllNotificationsRead(
+          items[0] ? { until: items[0].id } : undefined,
+        );
         if (!result.success) {
           setError(t("markAllError"));
           return;
@@ -300,7 +307,16 @@ export function NotificationsBell({
           </p>
         ) : null}
 
-        {groups.length === 0 ? (
+        {!data ? (
+          <div role="status" className="flex flex-col items-center gap-3 px-6 py-10 text-center text-[13px] text-soft-ink">
+            {feed === null ? t("loadFailed") : t("loading")}
+            {feed === null ? (
+              <Button type="button" size="sm" variant="outline" onClick={() => void reloadNotifications()}>
+                {t("retry")}
+              </Button>
+            ) : null}
+          </div>
+        ) : groups.length === 0 ? (
           <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
             <SpotEmpty size={72} />
             <p className="text-[14px] font-medium text-near-ink">
@@ -397,6 +413,15 @@ export function NotificationsBell({
             ))}
           </div>
         )}
+        <div className="border-t border-hairline px-4 py-2.5 text-center">
+          <Link
+            href={"/dashboard/notifications" as Route}
+            onClick={() => setOpen(false)}
+            className="rounded text-[13px] font-medium text-near-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+          >
+            {t("seeAll")}
+          </Link>
+        </div>
       </PopoverContent>
     </Popover>
   );

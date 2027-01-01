@@ -6,6 +6,7 @@ import { CalendarClock, CalendarPlus, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import type { InterviewsToSchedule, TodayInterview } from "@/features/dashboard/widgets";
+import { reviewSessionHref } from "@/features/review-session/shared";
 import { Tile, TileHeader, TileLink, EmptyHint } from "./primitives";
 
 /** Google Calendar's day view for a `YYYY-MM-DD` date (no per-event deep link is stored). */
@@ -26,6 +27,8 @@ export function TodayInterviews({
   interviews: {
     total: number;
     date: string | null;
+    /** The viewer's zone: the day and the times shown are theirs. */
+    timeZone?: string;
     mine: boolean;
     items: TodayInterview[];
     unclosed: { total: number; items: TodayInterview[] };
@@ -35,7 +38,8 @@ export function TodayInterviews({
 }) {
   const locale = useLocale();
   const t = useTranslations("shell.todayInterviews");
-  const timeFmt = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
+  const tReview = useTranslations("features.reviewSession.entry");
+  const timeFmt = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone: interviews.timeZone });
   const { date } = interviews;
   const calendarHref = (date ? `/dashboard/calendars?date=${date}` : "/dashboard/calendars") as Route;
 
@@ -45,7 +49,14 @@ export function TodayInterviews({
         icon={CalendarClock}
         title={t("title")}
         count={interviews.total}
-        action={<TileLink href={calendarHref}>{interviews.mine ? t("myCalendar") : t("calendar")}</TileLink>}
+        action={
+          <span className="flex items-center gap-2">
+            {interviews.total > 0 ? (
+              <TileLink href={reviewSessionHref({ kind: "today" }) as Route}>{tReview("prepare")}</TileLink>
+            ) : null}
+            <TileLink href={calendarHref}>{interviews.mine ? t("myCalendar") : t("calendar")}</TileLink>
+          </span>
+        }
       />
       <div className="flex flex-1 flex-col px-2 pb-3 pt-3">
         {interviews.items.length > 0 ? (
@@ -135,7 +146,7 @@ export function TodayInterviews({
                       </p>
                     </div>
                     <span className="shrink-0 text-xs tabular-nums text-soft-ink">
-                      {new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(new Date(iv.scheduledAt))}
+                      {new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", timeZone: interviews.timeZone }).format(new Date(iv.scheduledAt))}
                     </span>
                   </Link>
                 </li>

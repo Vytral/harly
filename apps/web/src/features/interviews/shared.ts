@@ -14,6 +14,16 @@ export type InterviewType =
   | "final";
 export type InterviewMode = "video" | "phone" | "onsite";
 
+export const INTERVIEW_TYPES = [
+  "screening",
+  "culture_fit",
+  "technical",
+  "onsite",
+  "final",
+] as const;
+
+export const INTERVIEW_MODES = ["video", "phone", "onsite"] as const;
+
 /**
  * Interview type choices for the schedule and edit forms, in display order.
  * `labelKey` is the key under the scheduling drawers' messages and
@@ -42,7 +52,8 @@ export type InterviewSyncProvider =
   | "google_calendar"
   | "zoom"
   | "microsoft_teams"
-  | "jitsi";
+  | "jitsi"
+  | "outlook_calendar";
 export type InterviewSyncOperation = "upsert" | "cancel";
 export type InterviewSyncStatus =
   | "pending"
@@ -82,6 +93,7 @@ export type CandidateInterviewItem = {
   participants: InterviewParticipantItem[];
   jobTitle: string;
   gcalEventId: string | null;
+  outlookEventId: string | null;
   meetLink: string | null;
   teamsMeetingId: string | null;
   zoomMeetingId: string | null;

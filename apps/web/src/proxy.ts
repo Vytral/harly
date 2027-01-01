@@ -3,8 +3,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "@harly/auth/cookies";
 import { PENDING_SIGN_IN_COOKIES, SIGN_IN_VERIFY_ENDPOINTS } from "@harly/auth/endpoint-policy";
 
+import { reportOnlyPolicy } from "@/lib/csp";
 import {
   isNoindexPath,
+  isTokenLinkPath,
   NOINDEX_HEADER,
   PROTECTED_PATH_PREFIXES,
   PORTAL_DESTINATION_HEADER,
@@ -28,7 +30,7 @@ const SIGN_IN_VERIFY_PATHS = SIGN_IN_VERIFY_ENDPOINTS.map((path) => `/api/auth${
 const SECURITY_EXEMPT_PREFIXES = ["/settings/security", "/account"];
 
 // Portal protected paths , require portal session cookie (no DB needed)
-const PORTAL_PROTECTED = ["/portal/dashboard", "/portal/applications", "/portal/jobs", "/portal/profile", "/portal/notifications"];
+const PORTAL_PROTECTED = ["/portal/dashboard", "/portal/applications", "/portal/jobs", "/portal/profile", "/portal/notifications", "/portal/interviews"];
 
 function isProtected(pathname: string): boolean {
   return PROTECTED_PATH_PREFIXES.some((p) => matchesPathPrefix(pathname, p));
@@ -93,6 +95,18 @@ export async function proxy(request: NextRequest) {
   const response = await route(request);
   if (isNoindexPath(request.nextUrl.pathname)) {
     response.headers.set("X-Robots-Tag", NOINDEX_HEADER);
+  }
+  const { pathname } = request.nextUrl;
+  response.headers.set(
+    "Content-Security-Policy-Report-Only",
+    reportOnlyPolicy(
+      matchesPathPrefix(pathname, "/portal") ? "portal" : isProtected(pathname) ? "dashboard" : "public",
+      process.env,
+    ),
+  );
+  if (isTokenLinkPath(request.nextUrl.pathname)) {
+    response.headers.set("Referrer-Policy", "no-referrer");
+    response.headers.set("Cache-Control", "no-store");
   }
   return response;
 }

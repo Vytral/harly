@@ -202,7 +202,7 @@ export const settingsNav: NavItem = {
   messageKey: "settings",
   href: "/settings",
   icon: Settings,
-  requiredPermission: ["settings:edit", "dsar:manage"],
+  requiredPermission: ["settings:edit", "dsar:manage", "interviews:manage"],
 };
 
 function queryMatches(params: URLSearchParams, expected: Record<string, string>) {
@@ -256,6 +256,29 @@ export function resolvePrimaryNav(
     }
   }
   return groups;
+}
+
+/**
+ * The phone's bottom bar: the same pills in the same order, except that what
+ * does not fit (Reports) joins the "More" surfaces and Settings in its sheet.
+ */
+export function resolveMobileNav(permissions: Permission[]): {
+  tabs: ResolvedNavGroup[];
+  more: NavItem[];
+} {
+  const groups = resolvePrimaryNav(permissions);
+  const tabs = groups.filter((group) => group.item.messageKey !== "reports");
+  const more = [
+    ...groups.filter((group) => !tabs.includes(group)).map((group) => group.item),
+    ...[...moreNav, settingsNav].filter((item) => hasNavPermission(item, permissions)),
+  ];
+  return { tabs, more };
+}
+
+/** Pending items behind a pill or tab: the sum of what its pages badge. */
+export function navBadgeCount(group: ResolvedNavGroup, counts: Record<NavBadge, number>) {
+  const sources = group.children.length > 0 ? group.children : [group.item];
+  return sources.reduce((sum, item) => sum + (item.badge ? counts[item.badge] : 0), 0);
 }
 
 /** Flat list of leaf destinations for lookups (command menu, permission matrix). */

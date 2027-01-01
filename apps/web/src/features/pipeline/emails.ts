@@ -38,13 +38,13 @@ export type PipelineEmail = (
        * rejection template (the behavior before the choice existed).
        */
       templateId?: string | null;
-      /**
-       * Hold the email until then, so the recruiter can still change their
-       * mind. It stays pending (and cancellable) until this time.
-       */
-      sendAt?: Date;
     }
 ) & {
+  /**
+   * Hold the email until then, so the recruiter can still change their mind. It
+   * stays pending (and cancellable) until this time.
+   */
+  sendAt?: Date;
   /**
    * The stage the email announces. The delivery compares this id with the
    * application's stage at send time, so a stage rename never makes a still-true
@@ -71,6 +71,38 @@ export type PipelineEmailSummary = {
   emailWarning?: string;
 };
 
+/** The outbox row of one pipeline email, without delivering it. */
+export function enqueuePipelineEmail(
+  workspaceId: string,
+  email: PipelineEmail,
+  actorId?: string,
+  options: { database?: typeof db; resend?: boolean } = {},
+): Promise<string> {
+  return enqueueEmailOutbox(
+    workspaceId,
+    email.type === "stage" ? "pipeline.stage" : "pipeline.rejected",
+    {
+      candidateEmail: email.candidateEmail,
+      candidateName: email.candidateName,
+      applicationId: email.applicationId,
+      jobTitle: email.jobTitle,
+      stageId: email.stageId,
+      stageName: email.type === "stage" ? email.stageName : undefined,
+      workspaceName: email.workspaceName,
+      type: email.type,
+      ...(email.type === "rejected" && email.templateId !== undefined
+        ? { templateId: email.templateId }
+        : {}),
+    },
+    `pipeline:${email.eventId}`,
+    actorId,
+    options.database,
+    email.sendAt || options.resend
+      ? { sendAt: email.sendAt, resetTerminal: options.resend }
+      : undefined,
+  );
+}
+
 /**
  * Enqueue and attempt delivery of candidate-facing pipeline emails, waiting at
  * most `DELIVERY_BUDGET_MS` inline. The stage change is already committed when
@@ -81,7 +113,11 @@ export async function sendPipelineEmails(
   workspaceId: string,
   emails: readonly PipelineEmail[],
   actorId?: string,
-  options: { database?: typeof db } = {},
+  options: {
+    database?: typeof db;
+    /** A person asked for this email: a row that ended cancelled or failed is sent again. */
+    resend?: boolean;
+  } = {},
 ): Promise<PipelineEmailSummary> {
   if (emails.length === 0) return { queued: 0, sent: 0, failed: 0 };
   const database = options.database ?? db;
@@ -90,29 +126,7 @@ export async function sendPipelineEmails(
   const ids: string[] = [];
   try {
     for (const email of emails) {
-      ids.push(
-        await enqueueEmailOutbox(
-          workspaceId,
-          email.type === "stage" ? "pipeline.stage" : "pipeline.rejected",
-          {
-            candidateEmail: email.candidateEmail,
-            candidateName: email.candidateName,
-            applicationId: email.applicationId,
-            jobTitle: email.jobTitle,
-            stageId: email.stageId,
-            stageName: email.type === "stage" ? email.stageName : undefined,
-            workspaceName: email.workspaceName,
-            type: email.type,
-            ...(email.type === "rejected" && email.templateId !== undefined
-              ? { templateId: email.templateId }
-              : {}),
-          },
-          `pipeline:${email.eventId}`,
-          actorId,
-          options.database,
-          email.type === "rejected" && email.sendAt ? { sendAt: email.sendAt } : undefined,
-        ),
-      );
+      ids.push(await enqueuePipelineEmail(workspaceId, email, actorId, options));
     }
   } catch (error) {
     log.error(error, "pipeline candidate email could not be queued");

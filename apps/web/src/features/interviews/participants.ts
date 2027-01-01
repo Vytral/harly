@@ -9,6 +9,8 @@ import {
   user as authUsers,
 } from "@harly/db";
 
+import { interviewerNamesHidden } from "@/features/scheduling/names";
+
 import type { InterviewParticipantRole } from "./shared";
 
 type Executor = Pick<typeof db, "select" | "insert" | "delete" | "update">;
@@ -86,7 +88,12 @@ export async function loadInterviewPeople(input: {
   return [...people.values()];
 }
 
-/** Calendar attendees: the candidate plus every person on the interview. */
+/**
+ * Who is a guest of the interview's calendar event: the one rule for the first
+ * delivery, later changes and retries. Everyone on the interview, and the
+ * candidate unless the list would tell them who the interviewers are (hidden
+ * names) or Cal.com already invited them to its own event.
+ */
 export async function loadInterviewAttendeeEmails(input: {
   workspaceId: string;
   interviewId: string;
@@ -94,7 +101,13 @@ export async function loadInterviewAttendeeEmails(input: {
   database?: Executor;
 }): Promise<string[]> {
   const people = await loadInterviewPeople(input);
-  const emails = [input.candidateEmail, ...people.map((p) => p.email)].filter(
+  const [booking] = await (input.database ?? db)
+    .select({ uid: interviews.calBookingUid })
+    .from(interviews)
+    .where(and(eq(interviews.workspaceId, input.workspaceId), eq(interviews.id, input.interviewId)));
+  const candidate =
+    booking?.uid || (await interviewerNamesHidden(input)) ? null : input.candidateEmail;
+  const emails = [candidate, ...people.map((p) => p.email)].filter(
     (email): email is string => Boolean(email),
   );
   return [...new Set(emails)];

@@ -4,6 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 
 import { and, eq, like, sql as dsql } from "drizzle-orm";
 
+import { NEW_WORKSPACE_SETTINGS } from "@harly/auth/new-workspace-defaults";
 import { demoSandboxSettings } from "@harly/config";
 import {
   db,
@@ -176,11 +177,9 @@ export async function createDemoSandbox(input: { style: DemoStyle }): Promise<De
           ownerUserId: userId,
         }),
       });
-      // Same default as a new installation (see completeDeploymentBootstrap).
-      await tx.insert(workspaceSettings).values({
-        organizationId: workspaceId,
-        offerSignatureChannel: "native",
-      });
+      await tx
+        .insert(workspaceSettings)
+        .values({ organizationId: workspaceId, ...NEW_WORKSPACE_SETTINGS });
       await tx.insert(member).values({
         id: randomUUID(),
         organizationId: workspaceId,

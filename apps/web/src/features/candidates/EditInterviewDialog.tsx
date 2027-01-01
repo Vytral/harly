@@ -15,6 +15,7 @@ import { InterviewerSelect, type InterviewerOption } from "./InterviewerSelect";
 import { PanelSelect } from "./PanelSelect";
 import { DurationInput } from "./DurationInput";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
 import { Input } from "@/components/ui/input";
 import {
   Dialog,
@@ -78,10 +79,41 @@ export function EditInterviewDialog({
   const initialPanel = interview.participants
     .filter((p) => p.role !== "lead")
     .map((p) => p.userId);
+  const observerIds = interview.participants.filter((p) => p.role === "observer").map((p) => p.userId);
   const [panelIds, setPanelIds] = useState<string[]>(initialPanel);
   const [notifyCandidate, setNotifyCandidate] = useState(true);
   const [title, setTitle] = useState(interview.title ?? "");
   const [isPending, startTransition] = useTransition();
+
+  // Somebody else changed it while this was open: say so and start again from
+  // what is stored now, instead of writing over their change.
+  const [stale, setStale] = useState(false);
+  const stored = JSON.stringify([
+    interview.type,
+    interview.mode,
+    interview.scheduledAt,
+    interview.durationMins,
+    interview.title,
+    interview.location,
+    interview.notes,
+    interview.candidateMessage,
+    interview.participants.map((p) => `${p.userId}:${p.role}`),
+  ]);
+  const [shown, setShown] = useState(stored);
+  if (stale && shown !== stored) {
+    setShown(stored);
+    setType(interview.type);
+    setMode(interview.mode);
+    setDate(prevDate);
+    setTime(prevTime);
+    setDurationMins(interview.durationMins);
+    setInterviewerId(interview.interviewerId ?? "");
+    setLocation(interview.location ?? "");
+    setNotes(interview.notes ?? "");
+    setCandidateMessage(interview.candidateMessage ?? "");
+    setTitle(interview.title ?? "");
+    setPanelIds(initialPanel);
+  }
 
   const locationLabel = mode === "onsite" ? t("address") : t("meetingLink");
 
@@ -104,7 +136,8 @@ export function EditInterviewDialog({
           time,
           durationMins,
           interviewerId,
-          panelIds,
+          // Observers take no time, so their other commitments are no conflict.
+          panelIds: panelIds.filter((id) => !observerIds.includes(id)),
           candidateId,
           excludeInterviewId: interview.id,
         })
@@ -118,8 +151,9 @@ export function EditInterviewDialog({
     const { result } = availability;
     const warnings: string[] = [];
     const calendarUnchecked = result.gcalAvailability === "unknown";
-    if (result.gcalBusy.length > 0) {
-      warnings.push(t("calendarConflicts", { count: result.gcalBusy.length }));
+    const calendarCount = result.gcalBusy.length + result.feedBusy.length;
+    if (calendarCount > 0) {
+      warnings.push(t("calendarConflicts", { count: calendarCount }));
     }
     if (result.internalConflicts.length > 0) {
       warnings.push(t("interviewConflicts", { count: result.internalConflicts.length }));
@@ -137,6 +171,10 @@ export function EditInterviewDialog({
       });
       warning = warning ? `${warning} ${candidateWarning}` : candidateWarning;
     }
+    if (result.feedUnchecked.length > 0) {
+      const feedWarning = t("feedUnchecked", { count: result.feedUnchecked.length });
+      warning = warning ? `${warning} ${feedWarning}` : feedWarning;
+    }
     return warning;
   }
   const warning = availabilityWarning();
@@ -146,6 +184,8 @@ export function EditInterviewDialog({
       toast.error(t("pickDateTime"));
       return;
     }
+    setStale(false);
+    setShown(stored);
     startTransition(async () => {
       const timeZone = getBrowserTimeZone();
       // Send only what the person changed. A field the form merely echoes back
@@ -174,6 +214,11 @@ export function EditInterviewDialog({
         sendEmail: notifyCandidate,
       });
       if (!result.success) {
+        if (result.stale) {
+          setStale(true);
+          router.refresh();
+          return;
+        }
         toast.error(result.error ?? t("updateError"));
         return;
       }
@@ -198,6 +243,9 @@ export function EditInterviewDialog({
         </DialogHeader>
 
         <div className="space-y-5">
+          {stale ? (
+            <Callout tone="warning">{t("stale")}</Callout>
+          ) : null}
           <Field label={t("titleOptional")} htmlFor="edit-title">
             <Input
               id="edit-title"

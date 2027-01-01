@@ -112,6 +112,7 @@ describe.skipIf(!runPipelineIntegration)("offer lifecycle (database)", () => {
     await db.insert(member).values([
       { id: randomUUID(), organizationId: fx.workspaceId, userId: fx.userId, role: "recruiter", createdAt: new Date() },
       { id: randomUUID(), organizationId: fx.workspaceId, userId: approverId, role: "admin", createdAt: new Date() },
+      { id: randomUUID(), organizationId: fx.workspaceId, userId: teamMemberId, role: "hiring_manager", createdAt: new Date() },
     ]);
     await db.insert(jobHiringTeam).values({
       workspaceId: fx.workspaceId,

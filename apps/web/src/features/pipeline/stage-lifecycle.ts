@@ -2,6 +2,10 @@ import "server-only";
 
 import { and, asc, count, eq, isNull, max, or, sql } from "drizzle-orm";
 
+import { RULE_NOT_ALLOWED_CODE } from "@/features/comms/email-rules-shared";
+import { assertTeamNoticeMembers } from "@/features/comms/team-notice-members";
+import { isRuleInEffect, neverSendsAbove, type StageEmailSetting } from "@/features/comms/policy";
+import { isWorkspaceTemplate } from "@/features/scheduling/defaults";
 import { ApiError } from "@harly/api";
 import {
   activeStages,
@@ -20,10 +24,24 @@ import {
   workflowDefinitions,
   workflowDefinitionVersions,
   workflowDrafts,
+  workspaceSettings,
   type JobStage,
   type PipelineShapeIssue,
   type StageKind,
 } from "@harly/db";
+import {
+  heldRejectionsByShownStage,
+  moveHeldRejections,
+} from "@/features/portal/rejection-visibility";
+import {
+  parseStageEmailConfig,
+  type StageEmailConfig,
+} from "@/features/pipeline/stage-editor/sections/email";
+import { teamNoticeSetting } from "@/features/pipeline/stage-editor/sections/team-notice";
+import {
+  stageSettingWrites,
+  type StageSettingPatch,
+} from "@/features/pipeline/stage-editor/sections/settings";
 
 /**
  * Stage lifecycle for a single job after creation: add, rename or recolor,
@@ -40,7 +58,8 @@ import {
 const TEMP_REORDER_BASE = 1_000_000;
 const TEMP_INSERT_ORDER = 1_000_000_000;
 
-export type StageEmailConfig = { candidateUpdatesEnabled: boolean };
+export type { StageEmailConfig };
+export { parseStageEmailConfig };
 
 /** A stage with its effective kind resolved and its application count. */
 export type JobStageSummary = Omit<JobStage, "kind"> & {
@@ -48,16 +67,15 @@ export type JobStageSummary = Omit<JobStage, "kind"> & {
   applicationCount: number;
 };
 
-export type StagePatch = {
+/** Name, colour and kind, plus what the stage editor's sections save. */
+export type StagePatch = StageSettingPatch & {
   name?: string;
-  /** What candidates see in the portal and in email. Null or blank clears it. */
-  publicName?: string | null;
   color?: string | null;
   kind?: StageKind;
-  emailConfig?: StageEmailConfig;
-  /** Days before an active application in this stage counts as over SLA. Null clears it. */
-  slaDays?: number | null;
 };
+
+export const TEAM_NOTICE_CONFLICT =
+  "Who is told at this stage changed while you were editing. Review it and try again.";
 
 export type ArchiveStageResult = {
   stage: JobStageSummary;
@@ -68,19 +86,6 @@ type JobScope = { workspaceId: string; jobId: string };
 type ActorScope = JobScope & { actorUserId: string };
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Executor = typeof db | Tx;
-
-/** Accepts the loose stored shape and returns a valid email config, or undefined. */
-export function parseStageEmailConfig(value: unknown): StageEmailConfig | undefined {
-  if (
-    typeof value === "object" &&
-    value !== null &&
-    "candidateUpdatesEnabled" in value &&
-    typeof value.candidateUpdatesEnabled === "boolean"
-  ) {
-    return { candidateUpdatesEnabled: value.candidateUpdatesEnabled };
-  }
-  return undefined;
-}
 
 function toSummary(stage: JobStage, applicationCount: number): JobStageSummary {
   return { ...stage, kind: effectiveStageKind(stage), applicationCount };
@@ -101,7 +106,13 @@ async function countsByStage(
       ),
     )
     .groupBy(applications.currentStageId);
-  return new Map(rows.map((row) => [row.stageId, Number(row.total)]));
+  const counts = new Map(rows.map((row) => [row.stageId, Number(row.total)]));
+  // A candidate still shown this stage counts as in it: archiving it or changing
+  // what it means has to treat them like anybody else there.
+  for (const [stageId, ids] of await heldRejectionsByShownStage(scope, executor)) {
+    counts.set(stageId, (counts.get(stageId) ?? 0) + ids.length);
+  }
+  return counts;
 }
 
 /**
@@ -134,17 +145,7 @@ async function countApplicationsInStage(
   scope: JobScope,
   stageId: string,
 ): Promise<number> {
-  const [row] = await executor
-    .select({ total: count() })
-    .from(applications)
-    .where(
-      and(
-        eq(applications.workspaceId, scope.workspaceId),
-        eq(applications.jobId, scope.jobId),
-        eq(applications.currentStageId, stageId),
-      ),
-    );
-  return Number(row?.total ?? 0);
+  return (await countsByStage(executor, scope)).get(stageId) ?? 0;
 }
 
 /** SQLSTATE codes for a transaction Postgres aborted to break a lock cycle or lose a serialization race. */
@@ -232,6 +233,29 @@ async function lockJob(tx: Tx, scope: JobScope): Promise<void> {
     )
     .for("update");
   if (!job) throw ApiError.notFound("Job not found.");
+}
+
+/** A stage cannot send where its job or the workspace never does. */
+async function assertStageEmailRuleAllowed(
+  tx: Tx,
+  scope: JobScope,
+  rule: StageEmailSetting | null,
+): Promise<void> {
+  const [row] = await tx
+    .select({ job: jobs.stageEmailMode, workspace: workspaceSettings.stageEmailPolicy })
+    .from(jobs)
+    .leftJoin(workspaceSettings, eq(workspaceSettings.organizationId, jobs.workspaceId))
+    .where(and(eq(jobs.id, scope.jobId), eq(jobs.workspaceId, scope.workspaceId)))
+    .limit(1);
+  const above = neverSendsAbove("stage", {
+    job: row?.job ?? null,
+    workspace: row?.workspace ?? null,
+  });
+  if (isRuleInEffect(rule, above)) return;
+  throw ApiError.unprocessable(
+    `Stage emails are set to never send by the ${above}, so this stage can only be "never" or follow it.`,
+    { code: RULE_NOT_ALLOWED_CODE, rule: "never", source: above },
+  );
 }
 
 async function loadStages(executor: Executor, scope: JobScope): Promise<JobStage[]> {
@@ -504,14 +528,7 @@ export async function updateStage(
   input: ActorScope & { stageId: string; patch: StagePatch },
 ): Promise<JobStageSummary> {
   const { patch } = input;
-  if (
-    patch.name === undefined &&
-    patch.publicName === undefined &&
-    patch.color === undefined &&
-    patch.kind === undefined &&
-    patch.emailConfig === undefined &&
-    patch.slaDays === undefined
-  ) {
+  if (Object.values(patch).every((value) => value === undefined)) {
     throw ApiError.badRequest("Provide at least one stage field to update.");
   }
 
@@ -563,17 +580,30 @@ export async function updateStage(
       { ...stage, name: nextName, kind: nextKind, archivedAt: null },
     ]);
 
-    const nextPublicName =
-      patch.publicName === undefined ? undefined : patch.publicName?.trim() || null;
+    if (
+      patch.interviewTemplateId &&
+      !(await isWorkspaceTemplate(tx, input.workspaceId, patch.interviewTemplateId))
+    ) {
+      throw ApiError.badRequest("Interview type not found.");
+    }
+    const settings = stageSettingWrites(patch, stage);
+    if (settings.conflict) {
+      throw ApiError.conflict("The stage email rule changed while you were editing. Review it and try again.");
+    }
+    if (patch.teamNotice) {
+      if (teamNoticeSetting.toColumn(patch.teamNotice, stage.teamNotice).conflict) {
+        throw ApiError.conflict(TEAM_NOTICE_CONFLICT);
+      }
+      await assertTeamNoticeMembers(tx, input.workspaceId, patch.teamNotice.to, stage.teamNotice);
+    }
+    if (patch.emailMode && patch.emailMode.to !== stage.emailMode) {
+      await assertStageEmailRuleAllowed(tx, input, patch.emailMode.to);
+    }
     const changes: string[] = [];
     if (nextName !== stage.name) changes.push("name");
-    if (nextPublicName !== undefined && nextPublicName !== stage.publicName) {
-      changes.push("publicName");
-    }
     if (patch.color !== undefined && patch.color !== stage.color) changes.push("color");
     if (nextKind !== currentKind) changes.push("kind");
-    if (patch.emailConfig !== undefined) changes.push("emailConfig");
-    if (patch.slaDays !== undefined && patch.slaDays !== stage.slaDays) changes.push("slaDays");
+    changes.push(...settings.changes);
 
     await tx
       .update(jobStages)
@@ -583,11 +613,7 @@ export async function updateStage(
         // a rename instead of depending on its name afterwards.
         kind: nextKind,
         ...(patch.color !== undefined ? { color: patch.color } : {}),
-        ...(nextPublicName !== undefined ? { publicName: nextPublicName } : {}),
-        ...(patch.slaDays !== undefined ? { slaDays: patch.slaDays } : {}),
-        ...(patch.emailConfig !== undefined
-          ? { emailConfig: patch.emailConfig }
-          : {}),
+        ...settings.columns,
       })
       .where(eq(jobStages.id, stage.id));
 
@@ -668,6 +694,19 @@ async function archiveStageOnce(
 
     const active = activeStages(stages);
     const sourceKind = effectiveStageKind(stage);
+    // Waits for a rejection being written out of this stage, so that the held
+    // ones read below are all of them.
+    await tx
+      .select({ id: applications.id })
+      .from(applications)
+      .where(
+        and(
+          eq(applications.workspaceId, input.workspaceId),
+          eq(applications.currentStageId, stage.id),
+        ),
+      )
+      .for("update");
+    const held = (await heldRejectionsByShownStage(input, tx)).get(stage.id) ?? [];
     const applicationCount = await countApplicationsInStage(tx, input, stage.id);
     const targetId = input.mergeIntoStageId ?? null;
 
@@ -726,6 +765,21 @@ async function archiveStageOnce(
           ),
         );
       const base = (tail?.last ?? -1) + 1;
+
+      // Held rejections are not in the stage any more; their candidates are
+      // shown what everybody moved along is shown.
+      if (held.length > 0) {
+        await tx.insert(applicationStageHistory).values(
+          held.map((applicationId) => ({
+            workspaceId: input.workspaceId,
+            applicationId,
+            fromStageId: stage.id,
+            toStageId: targetId,
+            movedById: input.actorUserId,
+          })),
+        );
+        await moveHeldRejections({ workspaceId: input.workspaceId, applicationIds: held, toStageId: targetId }, tx);
+      }
 
       await tx.execute(sql`
         update applications as a

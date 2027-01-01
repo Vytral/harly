@@ -1,0 +1,127 @@
+---
+title: "Team notifications and email"
+description: "How members choose what reaches them, follow or mute records, read their notifications, and when team email is sent, held or grouped."
+---
+
+Harly emails members about hiring work. Each member's preference for a category
+decides when that email leaves. A member who has chosen nothing, in a workspace
+with no team default, gets what they got before: new applications and interview
+mail at once, and nothing else.
+
+## Where members choose
+
+**Account → Notifications** (`/account#notifications`, the link at the foot of
+team emails) lists each category with its in-app notice and its email. Every
+value says where it comes from: the member's own choice, the workspace default or
+Harly's built-in rule, and choosing the default again removes the member's own.
+Opening the page saves nothing.
+
+Interview invitations and changes are always emailed, and notices about delivery
+problems, privacy requests, reports and finished operations cannot be turned off
+in the app.
+
+Batched and digest email are offered only once the `team-digests` job has run.
+The page warns when it has not succeeded for 30 minutes.
+
+## Team defaults
+
+People with the **Edit settings** permission set defaults in **Settings →
+Notifications**. A member's own choice always wins. A default email
+choice changes how people are emailed, not who: it applies to the job's hiring
+team, people named and followers. A member's own choice applies to everything
+they are notified about.
+
+## Follow and mute
+
+The **Notifications** button on a job or candidate page has three states:
+
+- **Follow**: get its notices even when you are not on the hiring team.
+- **Default**: the usual rules.
+- **Mute**: stop notices you would get as part of an audience.
+
+A choice about a candidate wins over one about their job. Muting does not silence
+mentions, assignments, feedback requests, approvals, interview invitations,
+delivery problems, privacy requests or notices addressed to you by name, such as
+a reply on an application you own.
+
+Following never grants access. Someone who loses access to a record stops
+getting its notices.
+
+## The notifications page
+
+The bell links to **Notifications** (`/dashboard/notifications`): everything sent
+to you in this workspace, with filters for unread items and mentions, loaded a
+page at a time. **Mark all as read** leaves unread whatever arrived after the
+list was loaded.
+
+A notice about a record you can no longer open, or one that was deleted or
+anonymized, stays in the list without its text or link.
+
+## Notices for finished work
+
+- **Evaluation finished** tells who started a re-evaluation that it is done.
+- **All feedback is in** tells the application owner and the job's hiring team
+  when nobody owes feedback any more on an interview, or on what a teammate
+  asked for on the candidate. A canceled interview announces nothing.
+- **Import ready to review** tells who started an import from another system that
+  the source has been read and nothing is written until they start it.
+
+They arrive in Harly, and by email only for members who chose that for the
+category. With review without names on, the feedback notice names nobody.
+
+## Review without names
+
+With **review without names** on (**Settings → AI**), email to the team does not
+name candidates: not in the subject, the text or the calendar file of an
+interview, and the candidate's address and phone are left out. It applies when
+the email leaves, so it covers mail already waiting. The link in the email still
+opens the person for whoever may see them.
+
+## When email leaves
+
+| Choice | What happens |
+| --- | --- |
+| Right away | Sent at once, or at the end of the member's quiet hours. A mention waits 5 minutes and is not sent if it was read meanwhile. |
+| Batched hourly | One email about an hour after the first item, with everything about the same job that arrived since. New workspaces use this for new applications. |
+| Daily digest | One email at the member's digest time (08:00 by default) on the days they chose. One day makes it weekly. |
+| Off | No email. |
+
+When there is nothing to say, nothing is sent.
+
+Choosing email for a category that had none, such as mentions or stage changes,
+adds it. Interview invitations and changes are always sent right away, with their
+calendar file.
+
+## Time zones and quiet hours
+
+Times are read in the time zone of the member's notification preferences, then
+their profile, then the workspace, then UTC. They follow daylight saving: a
+digest set for 08:00 stays at 08:00. A time the clocks skip moves forward.
+
+Quiet hours are off until a member sets them. Held email leaves when they end.
+Email about an interview that starts within 24 hours is never held.
+
+## What a digest contains
+
+Each line says what happened, to whom and on which job, with a link. It never
+contains note text, scores, feedback, rejection reasons, salaries or candidate
+contact details. With **candidate anonymization** on in Settings → AI, candidates
+are not named, and neither are they in the bell or on the **Notifications** page:
+their name, email and phone show as **[name hidden]**. Open the candidate to
+reveal who it is.
+
+Access is checked again when the email is written, not when the event happened.
+A digest leaves out records the member can no longer open, candidates who have
+been deleted or anonymized, and the member's own application. A member who has
+left or been suspended gets nothing. Each workspace sends its own email.
+
+An email lists up to 50 lines and counts the rest.
+
+## The scheduler
+
+The [`team-digests` job](/self-hosting/operations#scheduler-and-queue-runbook)
+sends what is due, every 5 minutes. If it has not succeeded for 30 minutes, the
+`email-outbox` job sends it instead. If neither has run, email is not held at all.
+
+After an outage, each member gets one email with what is waiting. Items more
+than 7 days overdue are dropped, and the number dropped is logged.

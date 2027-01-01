@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useSortable } from "@dnd-kit/sortable";
@@ -27,8 +27,13 @@ import {
   type PipelineOrigin,
 } from "@/features/candidates/origin";
 import { useDaysSince } from "@/lib/date-hydration";
+import { useDeclaredShortcut } from "@/components/dashboard/shortcuts/useShortcut";
+import { FollowUpDialog } from "@/features/candidates/FollowUpDialog";
+import { onFollowUpKey } from "@/features/tasks/follow-up-key";
 import { cn } from "@/lib/utils";
 import { scoreBand, type ScoreBand } from "@/lib/evaluation/score-band";
+import { HiddenScore, useScoreSentence } from "@/features/evaluations/ui/ScoreSummary";
+import type { ScoreFacts } from "@/lib/evaluation/score-facts";
 
 type CandidateCardProps = {
   application: PipelineApplication;
@@ -55,12 +60,13 @@ type CandidateCardOverlayProps = {
  */
 const recommendationLabelKey: Record<
   NonNullable<PipelineApplication["aiRecommendation"]>,
-  "fitStrong" | "fitGood" | "fitPossible" | "fitWeak"
+  "fitStrong" | "fitGood" | "fitPossible" | "fitWeak" | "fitNeedsInformation"
 > = {
   strong_yes: "fitStrong",
   yes: "fitGood",
   maybe: "fitPossible",
   no: "fitWeak",
+  needs_information: "fitNeedsInformation",
 };
 
 /** Dot colour per shared score band (lib/evaluation/score-band.ts). */
@@ -72,15 +78,22 @@ function dotTone(band: ScoreBand) {
 
 function AiFitNote({
   score,
+  facts,
   recommendation,
   source,
 }: {
-  score: number;
+  score: number | null;
+  facts: ScoreFacts | null | undefined;
   recommendation: PipelineApplication["aiRecommendation"];
   source: PipelineApplication["evaluationSource"];
 }) {
   const t = useTranslations("features.pipeline.CandidateCard");
   const label = recommendation ? t(recommendationLabelKey[recommendation]) : t("scored");
+  const sentence = useScoreSentence();
+  // Score and evidence coverage, two named metrics, never one number.
+  const metrics = sentence(
+    facts ?? { score, evidenceCoverage: null, evidenceCoverageBasis: null },
+  );
 
   return (
     <Tooltip>
@@ -90,14 +103,20 @@ function AiFitNote({
             aria-hidden="true"
             className={cn(
               "size-1.5 rounded-full",
-              dotTone(scoreBand(score)),
+              score === null ? "bg-quiet-mist" : dotTone(scoreBand(score)),
             )}
           />
           {label}
+          <span className="sr-only">. {metrics}</span>
         </span>
       </TooltipTrigger>
       <TooltipContent>
-        {t("fitTooltip", { engine: source === "rules" ? "Harly Algorithm" : "Harly AI", score })}
+        <p>{metrics}</p>
+        <p>
+          {score === null
+            ? t("noScoreTooltip", { engine: source === "rules" ? "Harly Algorithm" : "Harly AI" })
+            : t("fitTooltip", { engine: source === "rules" ? "Harly Algorithm" : "Harly AI" })}
+        </p>
       </TooltipContent>
     </Tooltip>
   );
@@ -159,12 +178,14 @@ export function CandidateCard({
     application.id,
   ) as Route;
 
+  const [followUp, setFollowUp] = useState(false);
+  useDeclaredShortcut("tasks.followUp");
+
   return (
+    <>
     <article
       ref={setNodeRef}
-      role="link"
-      tabIndex={0}
-      aria-label={t("openProfile", { name: fullName })}
+      aria-label={fullName}
       aria-busy={pending || undefined}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       onPointerDownCapture={(event) => {
@@ -183,17 +204,13 @@ export function CandidateCard({
         }
       }}
       onKeyDown={(event) => {
-        if (event.target !== event.currentTarget) return;
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          router.push(href);
-        }
+        if (application.status === "active") onFollowUpKey(event, () => setFollowUp(true));
       }}
       className={cn(
         // White card on the inset lane: card shadow, 1px lift on hover.
         "group cursor-pointer rounded-[var(--radius-inner)] bg-pure-snow px-3 py-3 shadow-[var(--shadow-card)] transition-[transform,box-shadow,background-color,opacity] duration-150",
         "hover:-translate-y-px hover:shadow-[var(--shadow-soft),var(--shadow-card)] motion-reduce:hover:translate-y-0",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
+        "has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-near-ink",
         selected
           ? "bg-lime-wash shadow-[inset_0_0_0_1.5px_var(--near-ink)]"
           : null,
@@ -224,7 +241,8 @@ export function CandidateCard({
         <Link
           href={href}
           onClick={(event) => event.stopPropagation()}
-          className="flex min-w-0 flex-1 items-center gap-2.5"
+          aria-label={t("openProfile", { name: fullName })}
+          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[var(--radius-btn)] focus-visible:outline-none"
         >
           <span className="relative shrink-0">
             <UserAvatar
@@ -255,8 +273,13 @@ export function CandidateCard({
               {fullName}
             </p>
             <div className="mt-1 flex min-w-0 items-center gap-2 overflow-hidden">
-              {application.aiScore != null ? (
+              {application.evaluationHidden ? (
+                <span className="shrink-0 text-[11px]">
+                  <HiddenScore compact />
+                </span>
+              ) : application.aiRecommendation != null ? (
                 <AiFitNote
+                  facts={application.scoreFacts}
                   score={application.aiScore}
                   recommendation={application.aiRecommendation}
                   source={application.evaluationSource}
@@ -300,13 +323,28 @@ export function CandidateCard({
           {...listeners}
           data-pipeline-handle={application.id}
           onClick={(event) => event.stopPropagation()}
-          className="shrink-0 touch-none cursor-grab rounded-md p-1 text-faint-ink opacity-0 transition hover:text-near-ink group-hover:opacity-100 active:cursor-grabbing"
+          className="shrink-0 touch-none cursor-grab rounded-md p-1 text-faint-ink opacity-0 transition hover:text-near-ink focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink group-hover:opacity-100 active:cursor-grabbing"
           aria-label={t("dragCandidate", { name: fullName })}
         >
           <GripVerticalIcon className="size-3.5" />
         </button>
       </div>
     </article>
+    {/* Outside the card, so its clicks and keys never open the profile. */}
+    {followUp ? (
+      <FollowUpDialog
+        open
+        onOpenChange={setFollowUp}
+        name={fullName}
+        target={{
+          candidateId: application.candidateId,
+          applicationId: application.id,
+          jobId: application.jobId,
+          jobTitle: application.jobTitle,
+        }}
+      />
+    ) : null}
+    </>
   );
 }
 

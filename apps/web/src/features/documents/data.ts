@@ -1,6 +1,7 @@
+import { isUuid } from "@/lib/is-uuid";
 import "server-only";
 
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getTranslations } from "@/i18n/server";
 
@@ -19,14 +20,12 @@ import {
   signatureEnvelopes,
   signatureEvents,
   signatureRecipients,
-  candidates,
-  jobs,
   member as authMembers,
   user as authUsers,
   workspaceSettings,
 } from "@harly/db";
 
-import { candidateScopeSql, jobScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
+import { type WorkspaceSearchActor } from "@/features/search/scope";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import {
   can,
@@ -51,6 +50,7 @@ import {
   type DocumentCategoryItem,
   type DocumentDetailBundle,
   type DocumentHubData,
+  type DocumentLibrary,
   type DocumentListItem,
   type DocumentMember,
   type DocumentSignatureDetail,
@@ -79,6 +79,7 @@ export async function getDocumentAccess(
   document: typeof documents.$inferSelect;
   level: DocumentAccess;
 } | null> {
+  if (!isUuid(documentId)) return null;
   const context = input?.workspaceId ? null : await getWorkspaceContext();
   const access = await resolveDocumentAccessInScope({
     documentId,
@@ -204,30 +205,23 @@ export async function listDocumentsForSigning() {
   return visible.filter((row): row is NonNullable<typeof row> => Boolean(row));
 }
 
+const placedBy = alias(authUsers, "hold_placed_by");
+const releasedBy = alias(authUsers, "hold_released_by");
+
 /**
- * The whole visible library for the hub, or (with `documentId`) just that one
- * document with a deeper activity feed. The single-document form skips the
- * candidate/job pickers and every library-wide query.
+ * The documents with these ids that the caller may see, in the order given.
+ * `activity` is how many recent events each one carries; lists ask for none.
  */
-export async function getDocumentHubData(
-  options: { documentId?: string } = {},
-): Promise<DocumentHubData> {
-  const only = options.documentId;
+export async function loadDocumentItems(
+  ids: string[],
+  { activity = 0 }: { activity?: number } = {},
+): Promise<DocumentListItem[]> {
+  if (ids.length === 0) return [];
   const tData = await getTranslations("server.documents.data");
   const { organization, user, roleKey } = await getWorkspaceContext();
   const actor = await callerActor(organization.id, user.id, roleKey);
   const manualSigners = alias(authUsers, "manual_signers");
-  const [
-    rows,
-    categories,
-    members,
-    rolePermissions,
-    candidateOptions,
-    jobOptions,
-    versionRows,
-    esignStatus,
-    signatureSettings,
-  ] = await Promise.all([
+  const [rows, categories, versionRows] = await Promise.all([
     db
       .select({
         id: documents.id,
@@ -257,46 +251,8 @@ export async function getDocumentHubData(
       .from(documents)
       .leftJoin(authUsers, eq(authUsers.id, documents.ownerId))
       .leftJoin(manualSigners, eq(manualSigners.id, documents.manualSignedById))
-      .where(
-        and(
-          eq(documents.workspaceId, organization.id),
-          only ? eq(documents.id, only) : undefined,
-        ),
-      )
-      .orderBy(desc(documents.updatedAt)),
+      .where(and(eq(documents.workspaceId, organization.id), inArray(documents.id, ids))),
     listDocumentCategories(),
-    listDocumentMembers(),
-    getRolePermissions(organization.id, roleKey),
-    only
-      ? Promise.resolve([] as Array<{ id: string; label: string; lastName: string }>)
-      : db
-          .select({
-            id: candidates.id,
-            label: candidates.firstName,
-            lastName: candidates.lastName,
-          })
-          .from(candidates)
-          .where(
-            and(
-              eq(candidates.workspaceId, organization.id),
-              isNull(candidates.deletedAt),
-              candidateScopeSql(actor, candidates.id),
-            ),
-          )
-          .orderBy(candidates.lastName, candidates.firstName),
-    only
-      ? Promise.resolve([] as Array<{ id: string; label: string }>)
-      : db
-          .select({ id: jobs.id, label: jobs.title })
-          .from(jobs)
-          .where(
-            and(
-              eq(jobs.workspaceId, organization.id),
-              isNull(jobs.deletedAt),
-              jobScopeSql(actor),
-            ),
-          )
-          .orderBy(jobs.title),
     db
       .select({
         documentId: documentVersions.documentId,
@@ -304,18 +260,7 @@ export async function getDocumentHubData(
         isCurrent: documentVersions.isCurrent,
       })
       .from(documentVersions)
-      .where(
-        and(
-          eq(documentVersions.workspaceId, organization.id),
-          only ? eq(documentVersions.documentId, only) : undefined,
-        ),
-      ),
-    getWorkspaceEsignStatus(organization.id),
-    db
-      .select({ remoteSignEnabled: workspaceSettings.remoteSignEnabled })
-      .from(workspaceSettings)
-      .where(eq(workspaceSettings.organizationId, organization.id))
-      .limit(1),
+      .where(and(eq(documentVersions.workspaceId, organization.id), inArray(documentVersions.documentId, ids))),
   ]);
   const [
     associationRows,
@@ -324,107 +269,95 @@ export async function getDocumentHubData(
     assignmentRows,
     activityRows,
     legalHoldRows,
-  ] = rows.length
-    ? await Promise.all([
-        db
-          .select({
-            documentId: documentAssociations.documentId,
-            targetType: documentAssociations.targetType,
-            targetId: documentAssociations.targetId,
-          })
-          .from(documentAssociations)
-          .where(
-            and(
-              eq(documentAssociations.workspaceId, organization.id),
-              inArray(
-                documentAssociations.documentId,
-                rows.map((row) => row.id),
-              ),
-            ),
+  ] = await Promise.all([
+    db
+      .select({
+        documentId: documentAssociations.documentId,
+        targetType: documentAssociations.targetType,
+        targetId: documentAssociations.targetId,
+      })
+      .from(documentAssociations)
+      .where(
+        and(
+          eq(documentAssociations.workspaceId, organization.id),
+          inArray(documentAssociations.documentId, ids),
+        ),
+      ),
+    db
+      .select({
+        documentId: documentAccessRoles.documentId,
+        roleKey: documentAccessRoles.roleKey,
+        accessLevel: documentAccessRoles.accessLevel,
+      })
+      .from(documentAccessRoles)
+      .where(
+        inArray(documentAccessRoles.documentId, ids),
+      ),
+    db
+      .select({
+        documentId: documentAccessMembers.documentId,
+        userId: documentAccessMembers.userId,
+        accessLevel: documentAccessMembers.accessLevel,
+      })
+      .from(documentAccessMembers)
+      .where(
+        inArray(documentAccessMembers.documentId, ids),
+      ),
+    db
+      .select({
+        documentId: documentAssignments.documentId,
+        userId: documentAssignments.userId,
+        assignmentType: documentAssignments.assignmentType,
+      })
+      .from(documentAssignments)
+      .where(
+        inArray(documentAssignments.documentId, ids),
+      ),
+    activity
+      ? db
+        .select({
+          documentId: activityEvents.entityId,
+          id: activityEvents.id,
+          type: activityEvents.type,
+          actorName: authUsers.name,
+          createdAt: activityEvents.createdAt,
+        })
+        .from(activityEvents)
+        .leftJoin(authUsers, eq(authUsers.id, activityEvents.actorId))
+        .where(
+          and(
+            eq(activityEvents.workspaceId, organization.id),
+            eq(activityEvents.entityType, "document"),
+            inArray(activityEvents.entityId, ids),
           ),
-        db
-          .select({
-            documentId: documentAccessRoles.documentId,
-            roleKey: documentAccessRoles.roleKey,
-            accessLevel: documentAccessRoles.accessLevel,
-          })
-          .from(documentAccessRoles)
-          .where(
-            inArray(
-              documentAccessRoles.documentId,
-              rows.map((row) => row.id),
-            ),
-          ),
-        db
-          .select({
-            documentId: documentAccessMembers.documentId,
-            userId: documentAccessMembers.userId,
-            accessLevel: documentAccessMembers.accessLevel,
-          })
-          .from(documentAccessMembers)
-          .where(
-            inArray(
-              documentAccessMembers.documentId,
-              rows.map((row) => row.id),
-            ),
-          ),
-        db
-          .select({
-            documentId: documentAssignments.documentId,
-            userId: documentAssignments.userId,
-            assignmentType: documentAssignments.assignmentType,
-          })
-          .from(documentAssignments)
-          .where(
-            inArray(
-              documentAssignments.documentId,
-              rows.map((row) => row.id),
-            ),
-          ),
-        db
-          .select({
-            documentId: activityEvents.entityId,
-            id: activityEvents.id,
-            type: activityEvents.type,
-            actorName: authUsers.name,
-            createdAt: activityEvents.createdAt,
-          })
-          .from(activityEvents)
-          .leftJoin(authUsers, eq(authUsers.id, activityEvents.actorId))
-          .where(
-            and(
-              eq(activityEvents.workspaceId, organization.id),
-              eq(activityEvents.entityType, "document"),
-              inArray(
-                activityEvents.entityId,
-                rows.map((row) => row.id),
-              ),
-            ),
-          )
-          .orderBy(desc(activityEvents.createdAt))
-          .limit(only ? 100 : 200),
-        db
-          .select({
-            documentId: documentLegalHolds.documentId,
-            id: documentLegalHolds.id,
-            reason: documentLegalHolds.reason,
-            reference: documentLegalHolds.reference,
-            placedAt: documentLegalHolds.placedAt,
-            releasedAt: documentLegalHolds.releasedAt,
-          })
-          .from(documentLegalHolds)
-          .where(
-            and(
-              eq(documentLegalHolds.workspaceId, organization.id),
-              inArray(
-                documentLegalHolds.documentId,
-                rows.map((row) => row.id),
-              ),
-            ),
-          )
-          .orderBy(desc(documentLegalHolds.placedAt)),
-      ])
-    : [[], [], [], [], [], []];
+        )
+        .orderBy(desc(activityEvents.createdAt))
+        .limit(activity * ids.length)
+      : [],
+    db
+      .select({
+        documentId: documentLegalHolds.documentId,
+        id: documentLegalHolds.id,
+        reason: documentLegalHolds.reason,
+        reference: documentLegalHolds.reference,
+        placedAt: documentLegalHolds.placedAt,
+        releasedAt: documentLegalHolds.releasedAt,
+        releaseReason: documentLegalHolds.releaseReason,
+        retentionResumedAt: documentLegalHolds.retentionResumedAt,
+        placedByName: placedBy.name,
+        releasedByName: releasedBy.name,
+      })
+      .from(documentLegalHolds)
+      .leftJoin(placedBy, eq(placedBy.id, documentLegalHolds.placedById))
+      .leftJoin(releasedBy, eq(releasedBy.id, documentLegalHolds.releasedById))
+      .where(
+        and(
+          eq(documentLegalHolds.workspaceId, organization.id),
+          inArray(documentLegalHolds.documentId, ids),
+        ),
+      )
+      .orderBy(desc(documentLegalHolds.placedAt)),
+  ]);
   const visibleTargets = await visibleAssociationTargets(actor, associationRows);
   const associationsByDocument = new Map<string, DocumentAssociationTarget[]>();
   for (const row of associationRows) {
@@ -502,7 +435,7 @@ export async function getDocumentHubData(
   >();
   for (const row of activityRows) {
     const current = activityByDocument.get(row.documentId) ?? [];
-    if (current.length < (only ? 40 : 6))
+    if (current.length < activity)
       current.push({
         id: row.id,
         type: row.type,
@@ -523,17 +456,9 @@ export async function getDocumentHubData(
     });
     versionsByDocument.set(row.documentId, current);
   }
-  const legalHoldsByDocument = new Map<
-    string,
-    Array<{
-      id: string;
-      reason: string;
-      reference: string | null;
-      placedAt: string;
-      releasedAt: string | null;
-    }>
-  >();
+  const legalHoldsByDocument = new Map<string, DocumentListItem["legalHolds"]>();
   for (const row of legalHoldRows) {
+    if (!row.documentId) continue;
     const current = legalHoldsByDocument.get(row.documentId) ?? [];
     current.push({
       id: row.id,
@@ -541,10 +466,16 @@ export async function getDocumentHubData(
       reference: row.reference,
       placedAt: row.placedAt.toISOString(),
       releasedAt: row.releasedAt?.toISOString() ?? null,
+      releaseReason: row.releaseReason,
+      retentionResumedAt: row.retentionResumedAt?.toISOString() ?? null,
+      placedByName: row.placedByName,
+      releasedByName: row.releasedByName,
     });
     legalHoldsByDocument.set(row.documentId, current);
   }
-  const visible = rows.map((row): DocumentListItem | null => {
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const ordered = ids.flatMap((id) => byId.get(id) ?? []);
+  const visible = ordered.map((row): DocumentListItem | null => {
     const memberRules = accessMembersByDocument.get(row.id) ?? [];
     const roleRules = accessRolesByDocument.get(row.id) ?? [];
     const currentAccessLevel = resolveDocumentAccessLevel({
@@ -602,9 +533,25 @@ export async function getDocumentHubData(
       createdAt: row.createdAt.toISOString(),
     };
   });
+  return visible.filter((row): row is DocumentListItem => Boolean(row));
+}
+
+/** What the library screens need besides the documents themselves. */
+export async function getDocumentLibrary(): Promise<DocumentLibrary> {
+  const { organization, user, roleKey } = await getWorkspaceContext();
+  const [categories, members, rolePermissions, esignStatus, signatureSettings] = await Promise.all([
+    listDocumentCategories(),
+    listDocumentMembers(),
+    getRolePermissions(organization.id, roleKey),
+    getWorkspaceEsignStatus(organization.id),
+    db
+      .select({ remoteSignEnabled: workspaceSettings.remoteSignEnabled })
+      .from(workspaceSettings)
+      .where(eq(workspaceSettings.organizationId, organization.id))
+      .limit(1),
+  ]);
   const permissionSet = new Set(rolePermissions);
   return {
-    documents: visible.filter((row): row is DocumentListItem => Boolean(row)),
     categories,
     members,
     currentUserId: user.id,
@@ -613,18 +560,6 @@ export async function getDocumentHubData(
     canShare: permissionSet.has("documents:share"),
     canSetUpSigning: permissionSet.has("settings:edit"),
     remoteSignEnabled: signatureSettings[0]?.remoteSignEnabled ?? false,
-    associationOptions: [
-      ...candidateOptions.map((candidate) => ({
-        type: "candidate" as const,
-        id: candidate.id,
-        label: `${candidate.label} ${candidate.lastName}`,
-      })),
-      ...jobOptions.map((job) => ({
-        type: "job" as const,
-        id: job.id,
-        label: job.label,
-      })),
-    ],
     esign: {
       connected: Boolean(esignStatus.hasToken),
       hasWebhookSecret: esignStatus.hasWebhookSecret,
@@ -641,9 +576,10 @@ export async function getDocumentHubData(
 export async function getDocumentDetail(
   documentId: string,
 ): Promise<DocumentDetailBundle | null> {
-  const data = await getDocumentHubData({ documentId });
-  const document = data.documents[0];
+  if (!isUuid(documentId)) return null;
+  const [document] = await loadDocumentItems([documentId], { activity: 40 });
   if (!document) return null;
+  const data: DocumentHubData = { ...(await getDocumentLibrary()), documents: [document] };
   const { organization } = await getWorkspaceContext();
   const [versions, signature] = await Promise.all([
     listDocumentVersions(organization.id, documentId),

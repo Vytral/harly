@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 
 import { revalidatePath } from "next/cache";
-import { and, desc, eq, exists, ilike, inArray, isNull, or } from "drizzle-orm";
+import { and, desc, eq, exists, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { getTranslations } from "@/i18n/server";
 import { z } from "zod";
 
@@ -34,13 +34,18 @@ import { associationTargetsInScope, resolveDocumentAccessInScope } from "./scope
 import { slugifyDocumentCategory } from "./shared";
 import { appendDocumentVersion } from "./versions";
 import { verifyUploadedDocument as verifyUploadedDocumentShared } from "./verify";
+import { lockCandidatesOfDocument } from "./legal-hold-people";
+import { legalHoldConsequences, withOtherHoldDocuments } from "./legal-hold-release";
+import { detachLiftedHolds } from "@/features/candidates/retention-holds";
+import { holdBlocks } from "@/features/candidates/retention-rules";
+import { logAuditEvent } from "@/lib/audit-log";
 import { requireOwnerOrAdmin, requirePermission, getRolePolicy } from "@/features/workspaces/permissions-server";
 import { candidateScopeSql, jobScopeSql } from "@/features/search/scope";
 import { listActiveWorkflowDocumentTemplates } from "@/features/document-templates/data";
 import { generateDocumentForWorkflow } from "./workflow-generation";
 import { renderTemplateForApplication } from "./generate-from-template";
 import { remindNativeSigner, rotateNativePortalSigningLink } from "@/lib/esign/native/remote";
-import type { GenerateTargetOption, GenerateTemplateOption } from "./shared";
+import type { GenerateTargetOption, GenerateTemplateOption, LegalHoldConsequences } from "./shared";
 import { isExternallyManagedSignatureProvider } from "@/lib/esign/signature-state";
 import { sendDocumentForEnvelope } from "@/lib/esign/document-signing";
 import { archiveSubmission, freshEsignContext } from "@/lib/esign/client";
@@ -364,18 +369,10 @@ export async function deleteDocument(input: { documentId: string }): Promise<Doc
   if (["pending"].includes(access.document.signatureStatus)) {
     return { ok: false, error: t("voidBeforeDelete") };
   }
-  const [activeHold] = await db
-    .select({ id: documentLegalHolds.id })
-    .from(documentLegalHolds)
-    .where(
-      and(
-        eq(documentLegalHolds.workspaceId, context.organization.id),
-        eq(documentLegalHolds.documentId, input.documentId),
-        isNull(documentLegalHolds.releasedAt),
-      ),
-    )
-    .limit(1);
-  if (activeHold) return { ok: false, error: t("deleteBlockedByHold") };
+  const blocking = await blockingHolds(context.organization.id, [input.documentId]);
+  if (blocking.length > 0) {
+    return { ok: false, error: t(blocking[0]!.active ? "deleteBlockedByHold" : "deleteBlockedByLiftedHold") };
+  }
 
   const versions = await db
     .select({ storageKey: documentVersions.storageKey })
@@ -406,6 +403,7 @@ export async function deleteDocument(input: { documentId: string }): Promise<Doc
       type: "document.deleted",
       metadata: { name: access.document.name, versionCount: versions.length },
     });
+    await detachLiftedHolds(tx, context.organization.id, [input.documentId]);
     await tx.delete(documents).where(
       and(eq(documents.id, input.documentId), eq(documents.workspaceId, context.organization.id)),
     );
@@ -414,6 +412,24 @@ export async function deleteDocument(input: { documentId: string }): Promise<Doc
   await deleteStorageObjects(storageKeys, { documentId: input.documentId });
   revalidatePath("/dashboard/documents");
   return { ok: true, documentId: input.documentId };
+}
+
+/** Holds that keep these documents from being deleted: active, or lifted without effect yet. */
+async function blockingHolds(workspaceId: string, documentIds: string[]) {
+  return db
+    .select({
+      documentId: documentLegalHolds.documentId,
+      active: sql<boolean>`${documentLegalHolds.releasedAt} is null`,
+    })
+    .from(documentLegalHolds)
+    .where(
+      and(
+        eq(documentLegalHolds.workspaceId, workspaceId),
+        inArray(documentLegalHolds.documentId, documentIds),
+        holdBlocks('"document_legal_holds"'),
+      ),
+    )
+    .orderBy(sql`${documentLegalHolds.releasedAt} is not null`);
 }
 
 export async function placeDocumentLegalHold(input: {
@@ -441,7 +457,15 @@ export async function placeDocumentLegalHold(input: {
   if (!access || access.level !== "manage") {
     return { ok: false, error: t("cannotPlaceLegalHold") };
   }
-  await db.transaction(async (tx) => {
+  const holdId = await db.transaction(async (tx) => {
+    await lockCandidatesOfDocument(tx, context.organization.id, input.documentId);
+    // Retention may have erased it while we waited.
+    const [document] = await tx
+      .select({ id: documents.id })
+      .from(documents)
+      .where(and(eq(documents.id, input.documentId), eq(documents.workspaceId, context.organization.id)))
+      .for("key share");
+    if (!document) return null;
     const [hold] = await tx
       .insert(documentLegalHolds)
       .values({
@@ -460,73 +484,168 @@ export async function placeDocumentLegalHold(input: {
       type: "document.legal_hold_placed",
       metadata: { holdId: hold.id, reference: parsed.data.reference || null },
     });
+    return hold.id;
   });
+  if (!holdId) return { ok: false, error: t("documentNotFound") };
+  await auditLegalHold(context, "document.legal_hold_placed", input.documentId, { holdId });
   revalidatePath("/dashboard/documents");
   return { ok: true };
+}
+
+type DocumentContext = Awaited<ReturnType<typeof requirePermission>>;
+
+/** Never the reason: it stays on the hold. */
+async function auditLegalHold(
+  context: DocumentContext,
+  action: string,
+  documentId: string,
+  metadata: Record<string, unknown>,
+) {
+  await logAuditEvent({
+    workspaceId: context.organization.id,
+    actorId: context.user.id,
+    actorEmail: context.user.email,
+    action,
+    resourceType: "document",
+    resourceId: documentId,
+    metadata,
+    severity: "warning",
+  });
+}
+
+/** A hold that is still to be lifted, on a document the caller manages. */
+async function liftableHold(t: ActionT, holdId: string) {
+  const permission = await documentContext(t, "documents:manage");
+  if (permission.error) return { error: permission.error };
+  const { context } = permission;
+  const [hold] = z.uuid().safeParse(holdId).success
+    ? await db
+        .select({
+          id: documentLegalHolds.id,
+          documentId: documentLegalHolds.documentId,
+          releasedAt: documentLegalHolds.releasedAt,
+        })
+        .from(documentLegalHolds)
+        .where(
+          and(
+            eq(documentLegalHolds.id, holdId),
+            eq(documentLegalHolds.workspaceId, context.organization.id),
+            isNull(documentLegalHolds.retentionResumedAt),
+          ),
+        )
+        .limit(1)
+    : [];
+  const documentId = hold?.documentId;
+  if (!documentId) return { error: t("activeHoldNotFound") };
+  const access = await resolveDocumentAccessInScope({
+    documentId,
+    workspaceId: context.organization.id,
+    userId: context.user.id,
+    roleKey: context.roleKey,
+  });
+  if (!access || access.level !== "manage") return { error: t("cannotReleaseLegalHold") };
+  const actor = {
+    workspaceId: context.organization.id,
+    userId: context.user.id,
+    roleKey: context.roleKey,
+    policy: await getRolePolicy(context.organization.id, context.roleKey),
+  };
+  return { context, actor, hold: { id: hold.id, documentId, released: hold.releasedAt !== null } };
+}
+
+/** What lifting a hold would let happen, to show before it is confirmed. */
+export async function previewLegalHoldRelease(input: {
+  holdId: string;
+}): Promise<{ ok: true; consequences: LegalHoldConsequences } | { ok: false; error: string }> {
+  const t = await getTranslations("server.documents.actions");
+  const found = await liftableHold(t, input.holdId);
+  if ("error" in found) return { ok: false, error: found.error! };
+  const consequences = await legalHoldConsequences(found.actor, found.hold);
+  return { ok: true, consequences: await withOtherHoldDocuments(found.actor, consequences) };
+}
+
+export type LegalHoldLiftResult =
+  | { ok: true; consequences: LegalHoldConsequences }
+  /** With `consequences` when they changed or cannot be confirmed: show them again. */
+  | { ok: false; error: string; consequences?: LegalHoldConsequences };
+
+async function liftHold(
+  t: ActionT,
+  holdId: string,
+  token: string,
+  releaseReason: string | null,
+): Promise<LegalHoldLiftResult> {
+  const found = await liftableHold(t, holdId);
+  if ("error" in found) return { ok: false, error: found.error! };
+  const { context, actor, hold } = found;
+  // A new release needs a reason; one made earlier already has its own.
+  if (hold.released !== (releaseReason === null)) return { ok: false, error: t("activeHoldNotFound") };
+  const type = hold.released ? "document.legal_hold_retention_resumed" : "document.legal_hold_released";
+
+  const result = await db.transaction(async (tx): Promise<LegalHoldLiftResult> => {
+    await lockCandidatesOfDocument(tx, actor.workspaceId, hold.documentId);
+    const [current] = await tx
+      .select({ releasedAt: documentLegalHolds.releasedAt, resumedAt: documentLegalHolds.retentionResumedAt })
+      .from(documentLegalHolds)
+      .where(and(eq(documentLegalHolds.id, hold.id), eq(documentLegalHolds.workspaceId, actor.workspaceId)))
+      .for("update");
+    if (!current || current.resumedAt || (current.releasedAt !== null) !== hold.released) {
+      return { ok: false, error: t("activeHoldNotFound") };
+    }
+    const consequences = await legalHoldConsequences(actor, hold, tx);
+    if (!consequences.canConfirm) return { ok: false, error: t("legalHoldOthersAffected"), consequences };
+    if (consequences.token !== token) return { ok: false, error: t("legalHoldChanged"), consequences };
+    await tx
+      .update(documentLegalHolds)
+      .set({
+        ...(releaseReason === null
+          ? {}
+          : { releasedById: context.user.id, releasedAt: sql`now()`, releaseReason }),
+        retentionResumedById: context.user.id,
+        retentionResumedAt: sql`now()`,
+        updatedAt: sql`now()`,
+      })
+      .where(eq(documentLegalHolds.id, hold.id));
+    await logDocumentActivity(tx, {
+      workspaceId: actor.workspaceId,
+      actorId: context.user.id,
+      documentId: hold.documentId,
+      type,
+      metadata: { holdId: hold.id },
+    });
+    return { ok: true, consequences };
+  });
+  if (result.ok) {
+    await auditLegalHold(context, type, hold.documentId, {
+      holdId: hold.id,
+      peopleAffected: result.consequences.people.length,
+    });
+    revalidatePath("/dashboard/documents");
+  } else if (result.consequences) {
+    return { ...result, consequences: await withOtherHoldDocuments(actor, result.consequences) };
+  }
+  return result;
 }
 
 export async function releaseDocumentLegalHold(input: {
   holdId: string;
   releaseReason: string;
-}): Promise<DocumentActionResult> {
+  /** From the consequences that were shown. */
+  token: string;
+}): Promise<LegalHoldLiftResult> {
   const t = await getTranslations("server.documents.actions");
-  const permission = await documentContext(t, "documents:manage");
-  if (permission.error) return { ok: false, error: permission.error };
-  const { context } = permission;
-  const parsed = z
-    .object({
-      holdId: z.uuid(),
-      releaseReason: z.string().trim().min(3).max(2000),
-    })
-    .safeParse(input);
-  if (!parsed.success) return { ok: false, error: t("releaseHoldReasonRequired") };
-  const [hold] = await db
-    .select({ id: documentLegalHolds.id, documentId: documentLegalHolds.documentId })
-    .from(documentLegalHolds)
-    .where(
-      and(
-        eq(documentLegalHolds.id, parsed.data.holdId),
-        eq(documentLegalHolds.workspaceId, context.organization.id),
-        isNull(documentLegalHolds.releasedAt),
-      ),
-    )
-    .limit(1);
-  if (!hold) return { ok: false, error: t("activeHoldNotFound") };
-  const access = await resolveDocumentAccessInScope({
-    documentId: hold.documentId,
-    workspaceId: context.organization.id,
-    userId: context.user.id,
-    roleKey: context.roleKey,
-  });
-  if (!access || access.level !== "manage") {
-    return { ok: false, error: t("cannotReleaseLegalHold") };
-  }
-  await db.transaction(async (tx) => {
-    await tx
-      .update(documentLegalHolds)
-      .set({
-        releasedById: context.user.id,
-        releasedAt: new Date(),
-        releaseReason: parsed.data.releaseReason,
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(documentLegalHolds.id, parsed.data.holdId),
-          eq(documentLegalHolds.workspaceId, context.organization.id),
-          isNull(documentLegalHolds.releasedAt),
-        ),
-      );
-    await logDocumentActivity(tx, {
-      workspaceId: context.organization.id,
-      actorId: context.user.id,
-      documentId: hold.documentId,
-      type: "document.legal_hold_released",
-      metadata: { holdId: parsed.data.holdId },
-    });
-  });
-  revalidatePath("/dashboard/documents");
-  return { ok: true };
+  const reason = z.string().trim().min(3).max(2000).safeParse(input.releaseReason);
+  if (!reason.success) return { ok: false, error: t("releaseHoldReasonRequired") };
+  return liftHold(t, input.holdId, input.token, reason.data);
+}
+
+/** Let retention apply again after a hold that was released without doing so. */
+export async function resumeLegalHoldRetention(input: {
+  holdId: string;
+  token: string;
+}): Promise<LegalHoldLiftResult> {
+  const t = await getTranslations("server.documents.actions");
+  return liftHold(t, input.holdId, input.token, null);
 }
 
 export async function setDocumentCategory(input: { documentId: string; categoryId: string | null }): Promise<DocumentActionResult> {
@@ -1019,10 +1138,7 @@ export async function bulkDeleteDocuments(input: { documentIds: string[] }): Pro
   const parsed = bulkIdsSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: t("invalidBulkDelete") };
 
-  const held = await db
-    .select({ documentId: documentLegalHolds.documentId })
-    .from(documentLegalHolds)
-    .where(and(eq(documentLegalHolds.workspaceId, context.organization.id), inArray(documentLegalHolds.documentId, parsed.data.documentIds), isNull(documentLegalHolds.releasedAt)));
+  const held = await blockingHolds(context.organization.id, parsed.data.documentIds);
   const heldIds = new Set(held.map((row) => row.documentId));
 
   const candidates = await db
@@ -1055,6 +1171,7 @@ export async function bulkDeleteDocuments(input: { documentIds: string[] }): Pro
   await db.transaction(async (tx) => {
     await tx.delete(signatureArtifacts).where(and(eq(signatureArtifacts.workspaceId, context.organization.id), inArray(signatureArtifacts.documentId, ids)));
     await tx.insert(activityEvents).values(ids.map((documentId) => ({ workspaceId: context.organization.id, actorId: context.user.id, entityType: "document" as const, entityId: documentId, type: "document.deleted", metadata: { bulk: true } })));
+    await detachLiftedHolds(tx, context.organization.id, ids);
     await tx.delete(documents).where(and(eq(documents.workspaceId, context.organization.id), inArray(documents.id, ids)));
   });
 

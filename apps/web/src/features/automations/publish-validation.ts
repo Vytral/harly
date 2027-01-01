@@ -1,7 +1,9 @@
 import type { Action, ActionType, Trigger } from "./schema";
 import { UNTITLED_WORKFLOW_NAME } from "./schema";
+import { CATALOG } from "./catalog/generated/client";
 import type { WorkflowGraphV2 } from "./definition/schema-v2";
 import { validateGraph } from "./definition/validate";
+import { parseRunAgain, parseThreshold, RUN_AGAIN_KEY, THRESHOLD_KEY } from "./time/config";
 import { validateEraseCandidatePublishRules } from "./erase-policy";
 import { validateScoreRejectionRules } from "./score-rejection-policy";
 import {
@@ -43,48 +45,39 @@ export type PublishToolResolver = (
   toolVersion: number,
 ) => PublishActionHandler | undefined;
 
-type TriggerContext = "application" | "candidate" | "interview" | "job";
-
-const TRIGGER_CONTEXT: Partial<Record<Trigger["event"], TriggerContext[]>> = {
-  "application.created": ["application", "candidate", "job"],
-  "application.stage_changed": ["application", "candidate", "job"],
-  "application.status_changed": ["application", "candidate", "job"],
-  "application.hired": ["application", "candidate", "job"],
-  "application.rejected": ["application", "candidate", "job"],
-  "application.withdrawn": ["application", "candidate", "job"],
-  "offer.accepted": ["application", "candidate", "job"],
-  "offer.declined": ["application", "candidate", "job"],
-  "scorecard.submitted": ["candidate"],
-  "candidate.created": ["candidate"],
-  "candidate.updated": ["candidate"],
-  "interview.scheduled": ["interview", "application", "candidate", "job"],
-  "interview.rescheduled": ["interview", "application", "candidate", "job"],
-  "interview.completed": ["interview", "application", "candidate", "job"],
-  "interview.canceled": ["interview", "application", "candidate", "job"],
-  "job.published": ["job"],
-  "evaluation.completed": ["application", "candidate", "job"],
-};
-
-const ACTION_CONTEXT: Partial<Record<ActionType, TriggerContext[]>> = {
-  move_stage: ["application"],
-  set_status: ["application"],
-  add_note: ["candidate"],
-  add_tag: ["candidate"],
-  remove_tag: ["candidate"],
-  erase_candidate_data: ["candidate"],
-  request_documents: ["application", "candidate"],
-  generate_document: ["application", "candidate"],
-  send_document_for_signature: ["application", "candidate"],
-  schedule_interview: ["application", "candidate"],
-  create_offer: ["application", "candidate"],
-};
+function validateTimeSettings(graph: WorkflowGraphV2): WorkflowValidationIssue[] {
+  const trigger = graph.nodes.find((node) => node.type === "trigger");
+  if (!trigger) return [];
+  const issues: WorkflowValidationIssue[] = [];
+  const schedule = CATALOG.triggers.find((entry) => entry.id === trigger.event)?.schedule;
+  if (schedule && !parseThreshold(trigger.filter?.[THRESHOLD_KEY], schedule)) {
+    issues.push({
+      nodeId: trigger.id,
+      fieldPath: THRESHOLD_KEY,
+      code: "timeThresholdRequired",
+      message: `Choose how long ${schedule.direction} the date this trigger starts (filter.${THRESHOLD_KEY}, for example "${schedule.defaultThreshold}").`,
+    });
+  }
+  const runAgain = trigger.filter?.[RUN_AGAIN_KEY];
+  if (runAgain !== undefined && runAgain !== "" && !parseRunAgain(runAgain)) {
+    issues.push({
+      nodeId: trigger.id,
+      fieldPath: RUN_AGAIN_KEY,
+      code: "runAgainInvalid",
+      message: `filter.${RUN_AGAIN_KEY} must be "once", "stage" or a number of days such as "7d".`,
+    });
+  }
+  return issues;
+}
 
 function validateTriggerActionCompatibility(
   graph: WorkflowGraphV2,
 ): WorkflowValidationIssue[] {
   const trigger = graph.nodes.find((node) => node.type === "trigger");
   if (!trigger) return [];
-  const available = new Set(TRIGGER_CONTEXT[trigger.event] ?? []);
+  const available = new Set(
+    CATALOG.triggers.find((entry) => entry.id === trigger.event)?.provides,
+  );
   const issues: WorkflowValidationIssue[] = [];
   for (const node of graph.nodes) {
     if (node.type !== "action") continue;
@@ -95,17 +88,12 @@ function validateTriggerActionCompatibility(
         )
         .map(([field]) => field),
     );
+    const publish = CATALOG.actions.find((entry) => entry.type === node.actionType)?.publish;
     const required = [
-      ...(ACTION_CONTEXT[node.actionType] ?? []),
-      ...(node.actionType === "reschedule_interview" ||
-      node.actionType === "cancel_interview"
-        ? ["interview" as const]
-        : []),
-      ...((node.actionType === "send_email" ||
-        node.actionType === "send_booking_link") &&
-      !explicitlyBound.has("toEmail")
-        ? ["candidate" as const]
-        : []),
+      ...(publish?.requires ?? []),
+      ...Object.entries(publish?.requiresUnlessBound ?? {}).flatMap(([input, context]) =>
+        explicitlyBound.has(input) ? [] : [context],
+      ),
     ];
     const missing = required.filter((context) => {
       if (available.has(context)) return false;
@@ -184,7 +172,7 @@ export function validateConditionFields(
       } else if (problem === "operator") {
         issue(
           "conditionOperatorUnsupported",
-          `${field} is a list. Use includes, match_any, is_set or is_empty.`,
+          `${field} cannot be compared with ${leaf.op}. Choose another operator.`,
           { field },
         );
       }
@@ -207,6 +195,7 @@ export function validateGraphForPublish(
 ): WorkflowValidationIssue[] {
   const issues: WorkflowValidationIssue[] = [...nameIssue(workflow.name)];
   issues.push(...validateGraph(workflow.graph));
+  issues.push(...validateTimeSettings(workflow.graph));
   issues.push(...validateTriggerActionCompatibility(workflow.graph));
 
   const actionNodes = workflow.graph.nodes.filter(
@@ -221,9 +210,26 @@ export function validateGraphForPublish(
     });
   }
   issues.push(...validateGraphActionInputs(workflow.graph, getHandler));
+  issues.push(...validateLiteralOnlyInputs(workflow.graph));
   issues.push(...validateEraseCandidatePublishRules(workflow.graph));
   issues.push(...validateScoreRejectionRules(workflow.graph, rejectingMoveNodeIds));
   return issues;
+}
+
+/** Fields that must not be filled from the event or an earlier step. */
+function validateLiteralOnlyInputs(graph: WorkflowGraphV2): WorkflowValidationIssue[] {
+  return graph.nodes.flatMap((node) => {
+    if (node.type !== "action") return [];
+    const config = CATALOG.actions.find((action) => action.type === node.actionType)?.config ?? [];
+    return config
+      .filter((field) => field.literalOnly && node.input[field.key] && node.input[field.key]!.kind !== "literal")
+      .map((field) => ({
+        nodeId: node.id,
+        fieldPath: `input.${field.key}`,
+        message: `Type the ${field.key} as fixed text. It cannot use data from the event or an earlier step.`,
+        code: "literalRequired",
+      }));
+  });
 }
 
 /**

@@ -11,15 +11,17 @@ import {
   type TemplateValues,
 } from "@/features/email-templates/interpolate";
 import { sanitizeTemplateHtml } from "@/features/email-templates/template-html.server";
+import { pendingRejectionNotices } from "@/features/portal/rejection-visibility";
 import { isSampleEmailAddress } from "@/features/sample-data/constants";
 import { candidateScopeSql, jobScopeSql } from "@/features/search/scope";
 import type { WorkspaceSearchActor } from "@/features/search/scope";
+import { consentEndedWithoutActive } from "@/features/pool/consent";
 import { findBlockingSuppression } from "@/lib/email/suppression";
 
 const VARIABLE = /\{\{\s*([a-zA-Z0-9_.\-]+)\s*\}\}/g;
 
 /** The variable keys a piece of text references, normalized like the interpolator does. */
-function referencedVariables(text: string): string[] {
+export function referencedVariables(text: string): string[] {
   return [...text.matchAll(VARIABLE)].map((match) => match[1]!.toLowerCase().replace(/[-.]/g, "_"));
 }
 
@@ -37,8 +39,14 @@ export type BulkRecipient = {
 export type BulkSkipped = {
   /** Sample-data candidates, which never receive email. */
   sample: number;
-  /** Addresses on the suppression list (bounced, spam complaint, unsubscribed, blocked). */
+  /**
+   * Addresses on the suppression list (bounced, spam complaint, unsubscribed,
+   * blocked), and people who cannot be contacted yet. One count, so it never
+   * says which of the two.
+   */
   suppressed: number;
+  /** Consent to be contacted expired or was withdrawn, and no application is active. */
+  consentEnded: number;
   /** A variable in the message has no value for this candidate (for example no job). */
   missingValue: number;
 };
@@ -46,6 +54,8 @@ export type BulkSkipped = {
 export type PreparedBulkEmail = {
   recipients: BulkRecipient[];
   skipped: BulkSkipped;
+  /** Who was left out, by reason. */
+  skippedIds: Record<keyof BulkSkipped, string[]>;
   /** Candidates outside the caller's scope or not found: neither emailed nor named. */
   unavailable: number;
 };
@@ -128,18 +138,43 @@ export async function prepareBulkEmail(input: {
     }
   }
 
+  // A rejection the candidate has not been told about yet: writing now could
+  // reach them before it does. Read across all their applications, in scope or not.
+  const theirs = rows.length
+    ? await db
+        .select({ id: applications.id, candidateId: applications.candidateId, status: applications.status })
+        .from(applications)
+        .where(
+          and(
+            eq(applications.workspaceId, input.workspaceId),
+            inArray(applications.candidateId, rows.map((row) => row.id)),
+          ),
+        )
+    : [];
+  const pending = await pendingRejectionNotices(input.workspaceId, theirs.map((row) => row.id));
+  const notReady = new Set(theirs.flatMap((row) => (pending.has(row.id) ? [row.candidateId] : [])));
+
+  const consentEnded = await consentEndedWithoutActive(input.workspaceId, rows.map((row) => row.id), theirs);
+
   const used = new Set([...referencedVariables(input.subject), ...referencedVariables(input.body)]);
   const htmlTemplate = plainTextToHtmlTemplate(input.body);
-  const skipped: BulkSkipped = { sample: 0, suppressed: 0, missingValue: 0 };
+  const skippedIds: PreparedBulkEmail["skippedIds"] = { sample: [], suppressed: [], consentEnded: [], missingValue: [] };
   const recipients: BulkRecipient[] = [];
 
   for (const candidate of rows) {
     if (isSampleEmailAddress(candidate.email)) {
-      skipped.sample += 1;
+      skippedIds.sample.push(candidate.id);
       continue;
     }
-    if (await findBlockingSuppression(input.workspaceId, [candidate.email], "bulk")) {
-      skipped.suppressed += 1;
+    if (consentEnded.has(candidate.id)) {
+      skippedIds.consentEnded.push(candidate.id);
+      continue;
+    }
+    if (
+      notReady.has(candidate.id) ||
+      (await findBlockingSuppression(input.workspaceId, [candidate.email], "bulk"))
+    ) {
+      skippedIds.suppressed.push(candidate.id);
       continue;
     }
     const latest = latestByCandidate.get(candidate.id);
@@ -154,7 +189,7 @@ export async function prepareBulkEmail(input: {
     // A blank where a value belongs ("your application for  at Acme") must
     // never reach a candidate.
     if ([...used].some((key) => key in values && !values[key as keyof TemplateValues])) {
-      skipped.missingValue += 1;
+      skippedIds.missingValue.push(candidate.id);
       continue;
     }
     const bodyHtml = sanitizeTemplateHtml(interpolateTemplateHtml(htmlTemplate, values));
@@ -171,7 +206,13 @@ export async function prepareBulkEmail(input: {
 
   return {
     recipients,
-    skipped,
+    skipped: {
+      sample: skippedIds.sample.length,
+      suppressed: skippedIds.suppressed.length,
+      consentEnded: skippedIds.consentEnded.length,
+      missingValue: skippedIds.missingValue.length,
+    },
+    skippedIds,
     unavailable: input.candidateIds.length - rows.length,
   };
 }

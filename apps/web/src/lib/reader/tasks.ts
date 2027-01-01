@@ -83,10 +83,9 @@ async function pdfPhoto(buffer: Buffer): Promise<Candidate[]> {
 }
 
 /** Opens the file as pdf-lib will later, so that the cost is paid here first. */
-async function pdfCheck(buffer: Buffer): Promise<null> {
+async function pdfCheck(buffer: Buffer): Promise<number> {
   const pdf = await PDFDocument.load(buffer, { updateMetadata: false, ignoreEncryption: true });
-  pdf.getPageCount();
-  return null;
+  return pdf.getPageCount();
 }
 
 export const READER_TASKS = {

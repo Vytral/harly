@@ -1,0 +1,596 @@
+---
+title: "n8n"
+description: "Three n8n workflows to import: receive Harly events, add a person to a job, and pick up changed applications."
+---
+
+Harly has no n8n node of its own. n8n's **Webhook** and **HTTP Request** nodes
+work with the [REST API](/developers/api-overview) and
+[webhooks](/developers/webhooks) directly. Copy a workflow below, and in n8n
+choose **Import from clipboard** (or paste it onto an empty canvas).
+
+<Note>
+  Harly's tests check these files against the API description: addresses,
+  parameters, request bodies and the signature check. They have not been run
+  inside n8n, so check node settings after importing, above all on a different
+  n8n version.
+</Note>
+
+## Before you start
+
+- Replace `https://harly.example.com` with your Harly address.
+- Create a secret API key in **Settings → API & webhooks** with only the scopes the
+  workflow lists. In n8n, create a **Header Auth** credential named
+  `Authorization` with the value `Bearer <your key>`, and pick it on every HTTP
+  Request node. No key is stored in the workflow.
+
+## Receive events
+
+Add a webhook endpoint in **Settings → API & webhooks → Webhooks** with the
+production URL n8n shows for the first node, and paste its signing secret into
+**Verify signature**. The secret is then part of the workflow: do not share an
+export of it.
+
+The signature check uses Node's `crypto` module. A self-hosted n8n allows it in
+Code nodes with `NODE_FUNCTION_ALLOW_BUILTIN=crypto`.
+
+Harly may deliver an event more than once. Use `delivery.eventId` to skip one you
+already handled. The events and their fields are in
+[Webhook events](/developers/webhook-events).
+
+```json
+{
+  "name": "Harly: receive events",
+  "nodes": [
+    {
+      "id": "harly-delivery",
+      "name": "Harly delivery",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "harly-events",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "webhookId": "harly-events"
+    },
+    {
+      "id": "verify-signature",
+      "name": "Verify signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// The secret Harly showed when the endpoint was created.\nconst SECRET = 'whsec_REPLACE_ME';\nconst crypto = require('crypto');\n\nconst item = $input.first();\nconst raw = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst header = item.json.headers['x-harly-signature-256'] || '';\nconst parts = Object.fromEntries(header.split(',').map((kv) => kv.split('=')));\nconst expected = crypto\n  .createHmac('sha256', SECRET)\n  .update(`${parts.t}.`)\n  .update(raw)\n  .digest('hex');\nconst fresh = Math.abs(Date.now() / 1000 - Number(parts.t)) <= 300;\nconst valid =\n  fresh &&\n  (parts.v1 || '').length === expected.length &&\n  crypto.timingSafeEqual(Buffer.from(parts.v1), Buffer.from(expected));\n\nreturn [{ json: { valid, delivery: valid ? JSON.parse(raw.toString('utf8')) : null } }];"
+      }
+    },
+    {
+      "id": "signed-by-harly",
+      "name": "Signed by Harly",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "accept",
+      "name": "Accept",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        200
+      ],
+      "parameters": {
+        "respondWith": "noData",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "refuse",
+      "name": "Refuse",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        420
+      ],
+      "parameters": {
+        "respondWith": "noData",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "id": "new-application",
+      "name": "New application",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $('Verify signature').item.json.delivery.event }}",
+              "rightValue": "application.created",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "do-something-with-it",
+      "name": "Do something with it",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        200
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Harly delivery": {
+      "main": [
+        [
+          {
+            "node": "Verify signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify signature": {
+      "main": [
+        [
+          {
+            "node": "Signed by Harly",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signed by Harly": {
+      "main": [
+        [
+          {
+            "node": "Accept",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Refuse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accept": {
+      "main": [
+        [
+          {
+            "node": "New application",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New application": {
+      "main": [
+        [
+          {
+            "node": "Do something with it",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  }
+}
+```
+
+## Add a person to a job
+
+Looks the person up by email, creates them only if they are new, and adds the
+application. Scopes: `candidates:read`, `candidates:write`,
+`applications:write`. Put the job's id in **Person**. A person who already
+applied to the job is answered with `409`, which n8n shows as a failed run.
+Candidate emails follow your [stage email rules](/product/team-email).
+
+```json
+{
+  "name": "Harly: add a person to a job",
+  "nodes": [
+    {
+      "id": "start",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "person",
+      "name": "Person",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"firstName\": \"Alex\",\n  \"lastName\": \"Example\",\n  \"email\": \"alex@example.com\",\n  \"jobId\": \"00000000-0000-0000-0000-000000000000\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "find-candidate",
+      "name": "Find candidate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://harly.example.com/api/v1/candidates",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "email",
+              "value": "={{ $json.email }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "already-in-harly",
+      "name": "Already in Harly",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.data.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "create-candidate",
+      "name": "Create candidate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        420
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://harly.example.com/api/v1/candidates",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "=n8n-candidate-{{ $('Person').item.json.email }}-{{ $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ firstName: $('Person').item.json.firstName, lastName: $('Person').item.json.lastName, email: $('Person').item.json.email }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "apply-to-job",
+      "name": "Apply to job",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://harly.example.com/api/v1/applications",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "=n8n-apply-{{ $('Person').item.json.email }}-{{ $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ jobId: $('Person').item.json.jobId, candidateId: Array.isArray($json.data) ? $json.data[0].id : $json.data.id, source: 'n8n' }) }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Person": {
+      "main": [
+        [
+          {
+            "node": "Find candidate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find candidate": {
+      "main": [
+        [
+          {
+            "node": "Already in Harly",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already in Harly": {
+      "main": [
+        [
+          {
+            "node": "Apply to job",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create candidate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create candidate": {
+      "main": [
+        [
+          {
+            "node": "Apply to job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
+```
+
+## Pick up changed applications
+
+Runs every hour and asks for applications changed in the last two, so a missed
+run loses nothing: handle each application id more than once safely. Scope:
+`applications:read`.
+
+```json
+{
+  "name": "Harly: applications changed in the last two hours",
+  "nodes": [
+    {
+      "id": "every-hour",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "changed-applications",
+      "name": "Changed applications",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://harly.example.com/api/v1/applications",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "updatedSince",
+              "value": "={{ $now.minus({ hours: 2 }).toUTC().toISO() }}"
+            },
+            {
+              "name": "limit",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "cursor",
+                    "value": "={{ $response.body.meta.pagination.nextCursor }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.meta.pagination.hasMore }}"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "one-per-application",
+      "name": "One per application",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Changed applications",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Changed applications": {
+      "main": [
+        [
+          {
+            "node": "One per application",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
+```
+
+Keep requests under the [rate limit](/developers/api-overview): 1,000 per key in
+ten minutes.

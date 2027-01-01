@@ -13,6 +13,7 @@ import {
 import { getWorkspaceContext } from "@/features/workspaces/context";
 
 import type { WorkflowDocumentTemplateItem } from "./shared";
+import { isUuid } from "@/lib/is-uuid";
 
 const columns = {
   id: workflowDocumentTemplates.id,
@@ -36,6 +37,7 @@ export async function listWorkflowDocumentTemplates(): Promise<WorkflowDocumentT
 export async function getWorkflowDocumentTemplate(
   templateId: string,
 ): Promise<WorkflowDocumentTemplateItem | null> {
+  if (!isUuid(templateId)) return null;
   const { organization } = await getWorkspaceContext();
   const [template] = await db
     .select(columns)

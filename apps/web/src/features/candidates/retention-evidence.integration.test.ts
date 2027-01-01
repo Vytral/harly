@@ -358,10 +358,12 @@ describe.skipIf(!runPipelineIntegration)("retention: evidence, chats and concurr
       ]);
       await db.insert(t.savedViews).values({ workspaceId: fx.workspaceId, userId: fx.userId, surface: "candidates", name: "Senior", query: "tag=Senior" });
       await db.insert(t.workflowDefinitions).values({ workspaceId: fx.workspaceId, name: "Tag", triggerEvent: "candidate.created", trigger: {}, conditions: [{ tag: "Senior" }], actions: [], createdById: fx.userId });
+      // Only the workspaces of this test: others are written while it runs.
       const others = () =>
         db.execute(sql`
           select to_jsonb(r)::text as row from (
-            select to_jsonb(c) as c from candidate_tags c where candidate_id <> ${person.id} and workspace_id in (${fx.workspaceId}, ${elsewhere.workspaceId})
+            select to_jsonb(c) as c from candidate_tags c where candidate_id <> ${person.id}
+              and workspace_id in (${fx.workspaceId}, ${elsewhere.workspaceId})
             union all select to_jsonb(v) from saved_views v where workspace_id in (${fx.workspaceId}, ${elsewhere.workspaceId})
             union all select to_jsonb(w) from workflow_definitions w where workspace_id = ${fx.workspaceId}
           ) r order by 1`);

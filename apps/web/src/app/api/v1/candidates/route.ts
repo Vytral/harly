@@ -1,37 +1,61 @@
-import { decodeCursor, paginate, parseLimit } from "@harly/api";
+import { ApiError, decodeCursor, paginate, parseLimit } from "@harly/api";
 import { NextResponse } from "next/server";
 
 import {
   createCandidateForApi,
   listCandidatesForApi,
-  serializeCandidate,
+  listSortedCandidatesForApi,
 } from "@/features/candidates/service";
+import { presentCandidate, presentCandidates } from "@/features/candidates/api-view";
 import { buildRouteHandler } from "@/server/api/contracts";
 import {
   createCandidateContract,
   listCandidatesContract,
 } from "@/server/api/contracts/candidates";
 import { reserveIdempotencyKey } from "@/server/api/idempotency";
+import { paginateUpdated, updatedSinceFrom } from "@/server/api/updated-since";
 import { apiOk, withApi } from "@/server/api/respond";
 import { candidateCreateSchema } from "@/server/api/schemas";
+
+import { directoryFilter, type CandidateListQuery } from "./list";
 
 export const runtime = "nodejs";
 
 export const GET = withApi(
-  buildRouteHandler(listCandidatesContract, async ({ query, auth }) => {
-    const q = query as { limit?: number; cursor?: string };
+  buildRouteHandler(listCandidatesContract, async ({ query, auth, request }) => {
+    const q = query as CandidateListQuery;
+    const filter = directoryFilter(q, new URL(request.url).searchParams.getAll("tag"), auth);
     const limit = q.limit ?? parseLimit(null);
-    const rows = await listCandidatesForApi({
+    const list = {
       workspaceId: auth.workspaceId,
       viewer: auth.access,
-      cursor: decodeCursor(q.cursor ?? null),
+      email: q.email,
+      q: q.q,
+      // With `tagMode` the tags are the directory's filter instead.
+      tag: q.tagMode ? undefined : q.tag,
       limit,
+    };
+    if (q.sort) {
+      if (q.updatedSince) throw ApiError.unprocessable("Send either sort or updatedSince.");
+      const page = await listSortedCandidatesForApi({ ...list, cursor: q.cursor, filter: filter! });
+      return apiOk(await presentCandidates(auth.workspaceId, page.items), {
+        pagination: { hasMore: page.nextCursor !== null, limit, nextCursor: page.nextCursor },
+      });
+    }
+    const sync = updatedSinceFrom(q.updatedSince, q.cursor);
+    const rows = await listCandidatesForApi({
+      ...list,
+      filter,
+      updatedSince: sync,
+      cursor: sync ? null : decodeCursor(q.cursor ?? null),
     });
-    const { items, meta } = paginate(rows, limit, (candidate) => ({
-      createdAt: candidate.createdAt.toISOString(),
-      id: candidate.id,
-    }));
-    return apiOk(items.map(serializeCandidate), { pagination: meta });
+    const { items, meta } = sync
+      ? paginateUpdated(rows, limit)
+      : paginate(rows, limit, (candidate) => ({
+          createdAt: candidate.createdAt.toISOString(),
+          id: candidate.id,
+        }));
+    return apiOk(await presentCandidates(auth.workspaceId, items), { pagination: meta });
   }),
 );
 
@@ -54,7 +78,7 @@ export const POST = withApi(
         actorUserId: auth.access.userId,
         values,
       });
-      const response = apiOk(serializeCandidate(candidate), { status: 201 });
+      const response = apiOk(await presentCandidate(auth.workspaceId, candidate), { status: 201 });
       if (reservation.kind === "reserved") {
         await reservation.complete({
           status: response.status,

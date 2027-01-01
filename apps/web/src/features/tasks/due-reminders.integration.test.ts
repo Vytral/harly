@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
 
-import { db, notifications, tasks } from "@harly/db";
+import { member, db, notifications, tasks } from "@harly/db";
 
 import {
   createPipelineFixture,
@@ -44,6 +44,14 @@ describe.skipIf(!runPipelineIntegration)("due task reminders (database)", () => 
 
   beforeAll(async () => {
     fx = await createPipelineFixture();
+    // Only members are notified.
+    await db.insert(member).values({
+      id: `owner-${fx.userId}`,
+      organizationId: fx.workspaceId,
+      userId: fx.userId,
+      role: "owner",
+      createdAt: new Date(),
+    });
     await addTask("today", { title: "Call Ada", dueDate: dayStart(0) });
     await addTask("overdue", { title: "Send contract", dueDate: dayStart(-2), status: "in_progress" });
     await addTask("future", { title: "Later", dueDate: dayStart(1) });

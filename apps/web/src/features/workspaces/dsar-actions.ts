@@ -20,6 +20,7 @@ import {
   markCandidateDeletionCompleted,
   markCandidateDeletionFailed,
   startCandidateDeletionJob,
+  MAX_ATTEMPTS,
 } from "@/features/candidates/deletion-jobs";
 
 export type DsarRequestListItem = {
@@ -297,6 +298,8 @@ export async function fulfilDsarErasureAction(
         deleted.error,
         `dsar:${context.user.id}`,
       );
+      const next = job.attempts + 1 >= MAX_ATTEMPTS ? t("erasureStopped") : t("erasureKeepsTrying");
+      return { ok: false, error: `${deleted.error} ${next}` };
     }
     return { ok: false, error: deleted.error };
   }

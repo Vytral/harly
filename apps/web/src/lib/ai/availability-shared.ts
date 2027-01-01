@@ -60,9 +60,10 @@ export type AiUsabilityInput = {
   enabled: boolean;
   hasApiKey: boolean;
   encryptionReady: boolean;
+  unavailableHere?: "provider" | "endpoint" | null;
 };
 
 /** The one rule: toggled on, a key stored, and the master key able to decrypt it. */
 export function isAiUsable(status: AiUsabilityInput): boolean {
-  return status.enabled && status.hasApiKey && status.encryptionReady;
+  return status.enabled && status.hasApiKey && status.encryptionReady && !status.unavailableHere;
 }

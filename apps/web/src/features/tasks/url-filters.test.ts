@@ -1,63 +1,39 @@
 import { describe, expect, it } from "vitest";
 
-import { matchesDue, matchesStatus, parseTaskFilters, withTaskFilter } from "./url-filters";
+import { parseTaskFilters, serializeTaskFilters } from "./url-filters";
 
-const parse = (query: string) => parseTaskFilters(new URLSearchParams(query), "me-id");
+const parse = (query: string) => parseTaskFilters(new URLSearchParams(query));
+const none = { q: "", owner: [], priority: [], status: [], due: [], kind: [] };
 
 describe("parseTaskFilters", () => {
   it("defaults to no filters", () => {
-    expect(parse("")).toEqual({ assignee: "all", priority: "all", status: "all", due: "all" });
+    expect(parse("")).toEqual(none);
   });
 
-  it("reads the Home 'Tasks due' link", () => {
-    expect(parse("owner=me&due=overdue,today")).toMatchObject({
-      assignee: "me-id",
-      due: "overdue,today",
+  it("reads the Home 'Tasks due' link and the open-tasks link", () => {
+    expect(parse("owner=me&due=overdue,today")).toEqual({ ...none, owner: ["me"], due: ["overdue", "today"] });
+    expect(parse("owner=me&status=pending,in_progress").status).toEqual(["pending", "in_progress"]);
+  });
+
+  it("reads repeated keys like comma lists, in a canonical order", () => {
+    expect(parse("due=today&due=overdue&priority=low&priority=urgent&kind=follow_up&owner=a&owner=b")).toEqual({
+      ...none,
+      owner: ["a", "b"],
+      priority: ["low", "urgent"],
+      due: ["overdue", "today"],
+      kind: ["follow_up"],
     });
   });
 
-  it("normalizes order and ignores unknown values", () => {
-    expect(parse("due=today,bogus,overdue&status=nope&priority=urgent")).toEqual({
-      assignee: "all",
-      priority: "urgent",
-      status: "all",
-      due: "overdue,today",
-    });
-    expect(parse("priority=bogus").priority).toBe("all");
+  it("ignores unknown values and keeps the old assignee key", () => {
+    expect(parse("due=bogus&status=nope&priority=bogus&kind=x")).toEqual(none);
+    expect(parse("assignee=someone").owner).toEqual(["someone"]);
+    expect(parse("owner=all").owner).toEqual([]);
   });
 
-  it("accepts a user id as owner", () => {
-    expect(parse("owner=someone").assignee).toBe("someone");
-  });
-});
-
-describe("withTaskFilter", () => {
-  it("writes and clears params, keeping others", () => {
-    const base = new URLSearchParams("task=1&owner=me");
-    const set = withTaskFilter(base, "due", "overdue,today", "me-id");
-    expect(set.get("due")).toBe("overdue,today");
-    expect(set.get("task")).toBe("1");
-    expect(withTaskFilter(set, "due", "all", "me-id").has("due")).toBe(false);
-  });
-
-  it("writes the viewer as 'me'", () => {
-    expect(withTaskFilter(new URLSearchParams(), "assignee", "me-id", "me-id").get("owner")).toBe("me");
-    expect(withTaskFilter(new URLSearchParams(), "assignee", "other", "me-id").get("owner")).toBe("other");
-  });
-});
-
-describe("matchesDue / matchesStatus", () => {
-  const yesterday = new Date(Date.now() - 2 * 86_400_000).toISOString();
-
-  it("counts overdue only for open tasks", () => {
-    expect(matchesDue({ status: "pending", dueDate: yesterday }, "overdue,today")).toBe(true);
-    expect(matchesDue({ status: "completed", dueDate: yesterday }, "overdue,today")).toBe(false);
-    expect(matchesDue({ status: "pending", dueDate: null }, "overdue,today")).toBe(false);
-  });
-
-  it("matches no_due and any status list", () => {
-    expect(matchesDue({ status: "pending", dueDate: null }, "no_due")).toBe(true);
-    expect(matchesStatus({ status: "in_progress" }, "pending,in_progress")).toBe(true);
-    expect(matchesStatus({ status: "completed" }, "pending,in_progress")).toBe(false);
+  it("serializes to a form it reads back", () => {
+    const filter = parse("q=call&owner=me&status=pending,completed&due=no_due");
+    expect(parse(serializeTaskFilters(filter))).toEqual(filter);
+    expect(serializeTaskFilters(parse("view=board&task=1"))).toBe("");
   });
 });

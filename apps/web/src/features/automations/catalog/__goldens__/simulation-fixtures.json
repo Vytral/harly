@@ -1,0 +1,1586 @@
+[
+  {
+    "node": "a_move_stage",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "move_stage",
+          "toolVersion": 1,
+          "applicationId": "sim-application-1",
+          "toStageId": "sim-stage-1"
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "move_stage",
+          "toolVersion": 1,
+          "applicationId": "sim-application-1",
+          "toStageId": "sim-stage-1"
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_move_stage",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "move_stage",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "move_stage",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_set_status",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "set_status",
+          "toolVersion": 1,
+          "applicationId": "sim-application-1",
+          "status": "in_progress"
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "set_status",
+          "toolVersion": 1,
+          "applicationId": "sim-application-1",
+          "status": "in_progress"
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_set_status",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "set_status",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "set_status",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_add_note",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "add_note",
+          "toolVersion": 1,
+          "noteId": "sim-note-1",
+          "candidateId": "sim-candidate-1"
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "add_note",
+          "toolVersion": 1,
+          "noteId": "sim-note-1",
+          "candidateId": "sim-candidate-1"
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_add_note",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "add_note",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "add_note",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_add_tag",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "add_tag",
+          "toolVersion": 1,
+          "candidateId": "sim-candidate-1",
+          "label": "simulated"
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "add_tag",
+          "toolVersion": 1,
+          "candidateId": "sim-candidate-1",
+          "label": "simulated"
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_add_tag",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "add_tag",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "add_tag",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_remove_tag",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "remove_tag",
+          "toolVersion": 1,
+          "candidateId": "sim-candidate-1",
+          "label": "simulated"
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "remove_tag",
+          "toolVersion": 1,
+          "candidateId": "sim-candidate-1",
+          "label": "simulated"
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_remove_tag",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "remove_tag",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "remove_tag",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_request_documents",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "request_documents",
+          "toolVersion": 1,
+          "applicationId": "sim-application-1",
+          "candidateId": "sim-candidate-1",
+          "packageId": "sim-package-00000000-0000-4000-8000-000000000001",
+          "primaryRequestId": "sim-request-1",
+          "requestIds": [
+            "sim-request-1"
+          ],
+          "reused": false
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "request_documents",
+          "toolVersion": 1,
+          "applicationId": "sim-application-1",
+          "candidateId": "sim-candidate-1",
+          "packageId": "sim-package-00000000-0000-4000-8000-000000000001",
+          "primaryRequestId": "sim-request-1",
+          "requestIds": [
+            "sim-request-1"
+          ],
+          "reused": false
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_request_documents",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "request_documents",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "request_documents",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_generate_document",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "generate_document",
+          "toolVersion": 1,
+          "documentId": "sim-document-00000000-0000-4000-8000-000000000001",
+          "documentVersionId": "sim-document-version-1",
+          "applicationId": "sim-application-1",
+          "candidateId": "sim-candidate-1",
+          "reused": false
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "generate_document",
+          "toolVersion": 1,
+          "documentId": "sim-document-00000000-0000-4000-8000-000000000001",
+          "documentVersionId": "sim-document-version-1",
+          "applicationId": "sim-application-1",
+          "candidateId": "sim-candidate-1",
+          "reused": false
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_generate_document",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "generate_document",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "generate_document",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_send_document_for_signature",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_document_for_signature",
+          "toolVersion": 1,
+          "documentId": "sim-document-00000000-0000-4000-8000-000000000001",
+          "documentRequestId": "sim-request-1",
+          "envelopeId": "sim-envelope-1",
+          "recipientId": "sim-recipient-1"
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_document_for_signature",
+          "toolVersion": 1,
+          "documentId": "sim-document-00000000-0000-4000-8000-000000000001",
+          "documentRequestId": "sim-request-1",
+          "envelopeId": "sim-envelope-1",
+          "recipientId": "sim-recipient-1"
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_send_document_for_signature",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_document_for_signature",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_document_for_signature",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_send_email",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_email",
+          "toolVersion": 1,
+          "outboxId": "sim-outbox-1",
+          "queued": true
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_email",
+          "toolVersion": 1,
+          "outboxId": "sim-outbox-1",
+          "queued": true
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_send_email",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_email",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_email",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_send_booking_link",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_booking_link",
+          "toolVersion": 1,
+          "outboxId": "sim-outbox-1",
+          "bookingUrl": "https://simulated.invalid/booking",
+          "queued": true
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_booking_link",
+          "toolVersion": 1,
+          "outboxId": "sim-outbox-1",
+          "bookingUrl": "https://simulated.invalid/booking",
+          "queued": true
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_send_booking_link",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_booking_link",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_booking_link",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_send_slack",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_slack",
+          "toolVersion": 1,
+          "provider": "slack",
+          "queued": true
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_slack",
+          "toolVersion": 1,
+          "provider": "slack",
+          "queued": true
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_send_slack",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_slack",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_slack",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_send_telegram",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_telegram",
+          "toolVersion": 1,
+          "provider": "telegram"
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_telegram",
+          "toolVersion": 1,
+          "provider": "telegram"
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_send_telegram",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_telegram",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_telegram",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_send_discord",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_discord",
+          "toolVersion": 1,
+          "provider": "discord"
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_discord",
+          "toolVersion": 1,
+          "provider": "discord"
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_send_discord",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_discord",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_discord",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_send_in_app_alert",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_in_app_alert",
+          "toolVersion": 1,
+          "recipientUserId": "sim-user-1",
+          "notified": true
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_in_app_alert",
+          "toolVersion": 1,
+          "recipientUserId": "sim-user-1",
+          "notified": true
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_send_in_app_alert",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_in_app_alert",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_in_app_alert",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_schedule_interview",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "schedule_interview",
+          "toolVersion": 1,
+          "interviewId": "sim-interview-00000000-0000-4000-8000-000000000001",
+          "applicationId": "sim-application-1",
+          "candidateId": "sim-candidate-1",
+          "scheduledAt": "2099-01-01T10:00:00.000Z",
+          "meetLink": "https://simulated.invalid/interview"
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "schedule_interview",
+          "toolVersion": 1,
+          "interviewId": "sim-interview-00000000-0000-4000-8000-000000000001",
+          "applicationId": "sim-application-1",
+          "candidateId": "sim-candidate-1",
+          "scheduledAt": "2099-01-01T10:00:00.000Z",
+          "meetLink": "https://simulated.invalid/interview"
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_schedule_interview",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "schedule_interview",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "schedule_interview",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_reschedule_interview",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "reschedule_interview",
+          "toolVersion": 1,
+          "interviewId": "sim-interview-00000000-0000-4000-8000-000000000001",
+          "applicationId": "sim-application-1",
+          "candidateId": "sim-candidate-1",
+          "scheduledAt": "2099-01-01T10:00:00.000Z",
+          "meetingUrl": "https://simulated.invalid/interview"
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "reschedule_interview",
+          "toolVersion": 1,
+          "interviewId": "sim-interview-00000000-0000-4000-8000-000000000001",
+          "applicationId": "sim-application-1",
+          "candidateId": "sim-candidate-1",
+          "scheduledAt": "2099-01-01T10:00:00.000Z",
+          "meetingUrl": "https://simulated.invalid/interview"
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_reschedule_interview",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "reschedule_interview",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "reschedule_interview",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_cancel_interview",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "cancel_interview",
+          "toolVersion": 1,
+          "interviewId": "sim-interview-00000000-0000-4000-8000-000000000001",
+          "applicationId": "sim-application-1",
+          "candidateId": "sim-candidate-1",
+          "status": "canceled"
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "cancel_interview",
+          "toolVersion": 1,
+          "interviewId": "sim-interview-00000000-0000-4000-8000-000000000001",
+          "applicationId": "sim-application-1",
+          "candidateId": "sim-candidate-1",
+          "status": "canceled"
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_cancel_interview",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "cancel_interview",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "cancel_interview",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_create_offer",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "create_offer",
+          "toolVersion": 1,
+          "offerId": "sim-offer-00000000-0000-4000-8000-000000000001",
+          "applicationId": "sim-application-1",
+          "status": "draft"
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "create_offer",
+          "toolVersion": 1,
+          "offerId": "sim-offer-00000000-0000-4000-8000-000000000001",
+          "applicationId": "sim-application-1",
+          "status": "draft"
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_create_offer",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "create_offer",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "create_offer",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_send_offer",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_offer",
+          "toolVersion": 1,
+          "offerId": "sim-offer-00000000-0000-4000-8000-000000000001",
+          "status": "sent"
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_offer",
+          "toolVersion": 1,
+          "offerId": "sim-offer-00000000-0000-4000-8000-000000000001",
+          "status": "sent"
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_send_offer",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_offer",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "send_offer",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_create_task",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "create_task",
+          "toolVersion": 1,
+          "taskId": "sim-task-00000000-0000-4000-8000-000000000001"
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "create_task",
+          "toolVersion": 1,
+          "taskId": "sim-task-00000000-0000-4000-8000-000000000001"
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_create_task",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "create_task",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "create_task",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_erase_candidate_data",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "erase_candidate_data",
+          "toolVersion": 1,
+          "candidateId": "sim-candidate-00000000-0000-4000-8000-000000000001",
+          "deletionJobId": "sim-deletion-00000000-0000-4000-8000-000000000001",
+          "queued": true,
+          "status": "pending"
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "erase_candidate_data",
+          "toolVersion": 1,
+          "candidateId": "sim-candidate-00000000-0000-4000-8000-000000000001",
+          "deletionJobId": "sim-deletion-00000000-0000-4000-8000-000000000001",
+          "queued": true,
+          "status": "pending"
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_erase_candidate_data",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "erase_candidate_data",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "erase_candidate_data",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_http_request",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "http_request",
+          "toolVersion": 1,
+          "status": 200,
+          "body": "{\"simulated\":true}"
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "http_request",
+          "toolVersion": 1,
+          "status": 200,
+          "body": "{\"simulated\":true}"
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_http_request",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "http_request",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "http_request",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_ai_score",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "ai_score",
+          "toolVersion": 1,
+          "applicationId": "sim-application-1",
+          "score": 85,
+          "evidenceCoverage": 80,
+          "evidenceCoverageBasis": "published_criteria_weight",
+          "recommendation": "strong_yes",
+          "evaluationId": "sim-eval-00000000-0000-4000-8000-000000000001"
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "ai_score",
+          "toolVersion": 1,
+          "applicationId": "sim-application-1",
+          "score": 85,
+          "evidenceCoverage": 80,
+          "evidenceCoverageBasis": "published_criteria_weight",
+          "recommendation": "strong_yes",
+          "evaluationId": "sim-eval-00000000-0000-4000-8000-000000000001"
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_ai_score",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "ai_score",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "ai_score",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_ai_summarize",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "ai_summarize",
+          "toolVersion": 1
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "ai_summarize",
+          "toolVersion": 1
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_ai_summarize",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "ai_summarize",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "ai_summarize",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "a_ai_decide",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "ai_decide",
+          "toolVersion": 1
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "ai_decide",
+          "toolVersion": 1
+        }
+      }
+    ]
+  },
+  {
+    "node": "a2_ai_decide",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "ai_decide",
+          "toolVersion": 2
+        }
+      },
+      {
+        "status": "failed",
+        "code": "SIMULATED_ACTION_FAILURE",
+        "retryable": false
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "actionType": "ai_decide",
+          "toolVersion": 2
+        }
+      }
+    ]
+  },
+  {
+    "node": "c",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true
+        }
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true
+        }
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true
+        }
+      }
+    ]
+  },
+  {
+    "node": "d",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true
+        },
+        "port": "elapsed"
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true
+        },
+        "port": "elapsed"
+      },
+      {
+        "status": "uncertain",
+        "code": "SIMULATED_PROVIDER_UNCERTAINTY"
+      }
+    ]
+  },
+  {
+    "node": "p",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "approved": true
+        },
+        "port": "approved"
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "approved": true
+        },
+        "port": "approved"
+      },
+      {
+        "status": "uncertain",
+        "code": "SIMULATED_PROVIDER_UNCERTAINTY"
+      }
+    ]
+  },
+  {
+    "node": "w",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "completed": true
+        },
+        "port": "matched"
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "completed": true
+        },
+        "port": "matched"
+      },
+      {
+        "status": "uncertain",
+        "code": "SIMULATED_PROVIDER_UNCERTAINTY"
+      }
+    ]
+  },
+  {
+    "node": "x",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "completed": true
+        },
+        "port": "completed"
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true,
+          "completed": true
+        },
+        "port": "completed"
+      },
+      {
+        "status": "uncertain",
+        "code": "SIMULATED_PROVIDER_UNCERTAINTY"
+      }
+    ]
+  },
+  {
+    "node": "e",
+    "outcomes": [
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true
+        }
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true
+        }
+      },
+      {
+        "status": "succeeded",
+        "output": {
+          "simulated": true
+        }
+      }
+    ]
+  }
+]

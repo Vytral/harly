@@ -25,6 +25,8 @@ import { serializeInterview } from "./serialize";
 import { InterviewProviderReconciliationError } from "@/lib/interviews/sync-ledger";
 import { jobInScopeSql, type ActorAccess } from "@/features/workspaces/actor-access";
 
+import { INTERVIEW_MODES, INTERVIEW_TYPES } from "./shared";
+
 export { serializeInterview };
 
 /**
@@ -33,15 +35,8 @@ export { serializeInterview };
  * behavior; what lives here is API-shaped input, reads and error mapping.
  */
 
-export const INTERVIEW_TYPES = [
-  "screening",
-  "culture_fit",
-  "technical",
-  "onsite",
-  "final",
-] as const;
+export { INTERVIEW_MODES, INTERVIEW_TYPES };
 
-export const INTERVIEW_MODES = ["video", "phone", "onsite"] as const;
 export const INTERVIEW_STATUSES = [
   "scheduled",
   "completed",

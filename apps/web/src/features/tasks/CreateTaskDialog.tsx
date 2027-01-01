@@ -7,14 +7,7 @@ import { toast } from "@/lib/notification-island/toast";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { SidePanel } from "@/components/ui/side-panel";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { InterviewerSelect } from "@/features/candidates/InterviewerSelect";
@@ -76,8 +69,7 @@ export function CreateTaskDialog({
     setError(null);
   }
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  function handleSubmit() {
     setError(null);
 
     startTransition(async () => {
@@ -105,25 +97,41 @@ export function CreateTaskDialog({
   }
 
   return (
-    <Sheet
+    <SidePanel
       open={open}
       onOpenChange={(v) => {
         if (!v) reset();
         onOpenChange(v);
       }}
+      title={t("title")}
+      description={
+        defaultStatus === "pending"
+          ? t("subtitle")
+          : t("subtitleWithStatus", { status: t(`statuses.${defaultStatus}`) })
+      }
+      dirty={open && (title.trim() !== "" || description.trim() !== "" || dueDate !== "")}
+      busy={pending}
+      onSubmit={() => handleSubmit()}
+      footer={
+        <>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => onOpenChange(false)}
+              disabled={pending}
+            >
+              {t("discard")}
+            </Button>
+            <Button type="submit" disabled={pending || !title.trim()}>
+              {pending ? (
+                <Loader2 className="mr-1.5 size-4 animate-spin" />
+              ) : null}
+              {t("saveTask")}
+            </Button>
+        </>
+      }
     >
-      <SheetContent className="sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle>{t("title")}</SheetTitle>
-          <SheetDescription>
-            {defaultStatus === "pending"
-              ? t("subtitle")
-              : t("subtitleWithStatus", { status: t(`statuses.${defaultStatus}`) })}
-          </SheetDescription>
-        </SheetHeader>
-
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex-1 space-y-4 overflow-y-auto px-5 pb-5">
+          <div className="space-y-4">
           <div>
             <label htmlFor="new-task-title" className="sr-only">{t("taskTitle")}</label>
             <Input
@@ -205,25 +213,6 @@ export function CreateTaskDialog({
           )}
 
           </div>
-
-          <SheetFooter>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => onOpenChange(false)}
-              disabled={pending}
-            >
-              {t("discard")}
-            </Button>
-            <Button type="submit" disabled={pending || !title.trim()}>
-              {pending ? (
-                <Loader2 className="mr-1.5 size-4 animate-spin" />
-              ) : null}
-              {t("saveTask")}
-            </Button>
-          </SheetFooter>
-        </form>
-      </SheetContent>
-    </Sheet>
+    </SidePanel>
   );
 }

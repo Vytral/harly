@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StatTile } from "@/components/ui/stat-tile";
 import { StatusPill } from "@/components/ui/status-pill";
-import {
-  listJobsWithStats,
-  listTrashedJobs,
-} from "@/features/jobs/data";
+import { listJobsToApprove } from "@/features/jobs/approval-queue";
+import { resolveSearchActor } from "@/features/search/workspace-search";
+import { listTrashedJobs, listWorkspaceDepartments } from "@/features/jobs/data";
+import { getJobsSummary, listJobsPage } from "@/features/jobs/list";
+import { parseJobFilter } from "@/features/jobs/list-filter";
 import { JobsTable } from "@/features/jobs/JobsTable";
 import { JobIdentity } from "@/features/jobs/JobIdentity";
 import { TrashJobActions } from "@/features/jobs/TrashJobActions";
@@ -19,22 +20,31 @@ import { can, requirePagePermission } from "@/features/workspaces/permissions-se
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { getPublicBoardBase } from "@/lib/public-urls";
 import { getTranslations } from "next-intl/server";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
 
 type JobsPageProps = {
-  searchParams: Promise<{ view?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.nav.jobs");
+}
 
 export default async function DashboardJobsPage({ searchParams }: JobsPageProps) {
   const t = await getTranslations("jobs.list");
   await requirePagePermission("jobs:view");
-  const { view } = await searchParams;
+  const params = await searchParams;
+  const view = params.view;
   const isTrash = view === "trash";
+  const isApproval = view === "approval";
+  const toApprove = await listJobsToApprove(await resolveSearchActor());
 
-  const [jobs, trashed, { organization: workspace }, canEdit, canCreate, canDelete, canReject] =
+  const [summary, trashed, { organization: workspace }, canEdit, canCreate, canDelete, canReject] =
     await Promise.all([
-      listJobsWithStats(),
+      getJobsSummary(),
       listTrashedJobs(),
       getWorkspaceContext(),
       can("jobs:edit"),
@@ -43,11 +53,16 @@ export default async function DashboardJobsPage({ searchParams }: JobsPageProps)
       can("candidates:reject"),
     ]);
 
-  const openRoles = jobs.filter((j) => j.status === "open").length;
-  const draftRoles = jobs.filter((j) => j.status === "draft").length;
-  const closedRoles = jobs.filter((j) => j.status === "closed").length;
-  const totalApplicants = jobs.reduce((sum, j) => sum + j.applicants, 0);
-  const newApplicants = jobs.reduce((sum, j) => sum + j.newApplicants, 0);
+  const { open: openRoles, draft: draftRoles, closed: closedRoles, applicants: totalApplicants, newApplicants } = summary;
+  const jobCount = openRoles + draftRoles + closedRoles;
+  const list =
+    !isTrash && !isApproval && jobCount > 0
+      ? await Promise.all([
+          listJobsPage(parseJobFilter(params)),
+          listWorkspaceDepartments(),
+          getPublicBoardBase(workspace.slug),
+        ])
+      : null;
 
   return (
     <div className="space-y-5">
@@ -67,7 +82,7 @@ export default async function DashboardJobsPage({ searchParams }: JobsPageProps)
         ) : null}
       </div>
 
-      {!isTrash && jobs.length > 0 ? (
+      {list ? (
         <Card className="p-3">
           <section
             aria-label={t("overview")}
@@ -104,12 +119,18 @@ export default async function DashboardJobsPage({ searchParams }: JobsPageProps)
       <div
         role="tablist"
         aria-label={t("view")}
-        className="flex w-fit items-center gap-1.5"
+        className="flex w-fit flex-wrap items-center gap-1.5"
       >
-        <Tab href="/dashboard/jobs" active={!isTrash}>
+        <Tab href="/dashboard/jobs" active={!isTrash && !isApproval}>
           {t("allJobs")}
-          <span className="tabular-nums opacity-70">{jobs.length}</span>
+          <span className="tabular-nums opacity-70">{jobCount}</span>
         </Tab>
+        {toApprove.length > 0 || isApproval ? (
+          <Tab href="/dashboard/jobs?view=approval" active={isApproval}>
+            {t("toApprove")}
+            <span className="tabular-nums opacity-70">{toApprove.length}</span>
+          </Tab>
+        ) : null}
         <Tab href="/dashboard/jobs?view=trash" active={isTrash}>
           <Trash2 className="size-3.5" />
           {t("trash")}
@@ -117,7 +138,23 @@ export default async function DashboardJobsPage({ searchParams }: JobsPageProps)
         </Tab>
       </div>
 
-      {isTrash ? (
+      {isApproval ? (
+        toApprove.length > 0 ? (
+          <Card className="gap-0 divide-y divide-hairline overflow-hidden py-0">
+            {toApprove.map((job) => (
+              <Link
+                key={job.id}
+                href={`/dashboard/jobs/${job.id}` as Route}
+                className="block px-4 py-3.5 transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-near-ink sm:px-5"
+              >
+                <JobIdentity title={job.title} department={job.department} location={job.location} />
+              </Link>
+            ))}
+          </Card>
+        ) : (
+          <EmptyState icon={Briefcase} title={t("toApproveEmptyTitle")} description={t("toApproveEmptyDescription")} />
+        )
+      ) : isTrash ? (
         trashed.length > 0 ? (
           <Card className="gap-0 divide-y divide-hairline overflow-hidden py-0">
             {trashed.map((job) => (
@@ -134,10 +171,11 @@ export default async function DashboardJobsPage({ searchParams }: JobsPageProps)
             description={t("trashEmptyDescription")}
           />
         )
-      ) : jobs.length > 0 ? (
+      ) : list ? (
         <JobsTable
-          jobs={jobs}
-          boardBase={await getPublicBoardBase(workspace.slug)}
+          page={list[0]}
+          departments={list[1]}
+          boardBase={list[2]}
           permissions={{ canEdit, canCreate, canDelete, canReject }}
         />
       ) : (
@@ -167,7 +205,7 @@ function Tab({
       role="tab"
       aria-selected={active}
       className={cn(
-        "flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
+        "flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
         active
           ? "bg-near-ink text-pure-snow"
           : "bg-soft-kraft text-soft-ink hover:bg-row-wash hover:text-near-ink",

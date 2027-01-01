@@ -2,7 +2,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { ACTION_TOOL_MANIFESTS_V2 } from "../src/features/automations/tool-manifests-v2";
+import { loadCatalog, type LoadedCatalog } from "../src/features/automations/catalog/generate";
+import { toManifest } from "../src/features/automations/catalog/derive";
 
 // Resolved from the script location, not process.cwd(), so the check works
 // from any working directory (local pnpm, CI job, editor task).
@@ -13,73 +14,73 @@ const outputPath = resolve(
   repoDir,
   "docs/product/automation-capability-matrix.generated.mdx",
 );
-const registryPath = resolve(
-  webDir,
-  "src/features/automations/registry.ts",
-);
 const toolsPath = resolve(webDir, "src/lib/ai/agent/tools.ts");
 const routingPath = resolve(webDir, "src/lib/ai/agent/tool-routing.ts");
 const aiFeaturesPath = resolve(repoDir, "docs/product/ai-features.mdx");
 
-function generateMatrix(): string {
-  const v2 = [...ACTION_TOOL_MANIFESTS_V2].sort((a, b) =>
-    `${a.type}:${a.version}`.localeCompare(`${b.type}:${b.version}`),
+const LOCALES = ["en", "es", "de", "fr", "nl-NL", "pt-BR"];
+
+const camelCase = (value: string) =>
+  value.replace(/[._-]([a-z0-9])/g, (_, char: string) => char.toUpperCase());
+
+/** Message keys under `labels.automations` that an entry's builder UI reads. */
+function messageKeys(catalog: LoadedCatalog): string[] {
+  const triggers = catalog.triggers.flatMap(({ id }) =>
+    ["label", "blurb", "phrase"].map((key) => `catalog.triggers.${camelCase(id)}.${key}`),
   );
+  const actions = catalog.actions.flatMap(({ id, definition }) => {
+    const base = `catalog.actions.${camelCase(id)}`;
+    const fields = definition.ui.config.flatMap((field) => [
+      `${base}.fields.${field.key}`,
+      ...(field.placeholder === true ? [`${base}.placeholders.${field.key}`] : []),
+      ...(field.options ?? [])
+        .filter((option) => !option.literal)
+        .map((option) => `${base}.options.${field.key}.${option.value}`),
+    ]);
+    const outputs = definition.ui.bindings?.map((binding) => binding.labelKey) ?? [];
+    return [`${base}.label`, `${base}.blurb`, ...fields, ...outputs];
+  });
+  const groups = catalog.actions.map(
+    ({ definition }) => `catalog.groups.${definition.ui.group.toLowerCase()}`,
+  );
+  const fields = catalog.fields.flatMap(({ id, definition }) =>
+    definition.bindOnly ? [] : [`catalog.fields.${camelCase(id)}`],
+  );
+  return [...new Set([...triggers, ...actions, ...groups, ...fields])];
+}
+
+function checkMessages(catalog: LoadedCatalog) {
+  const keys = messageKeys(catalog);
+  for (const locale of LOCALES) {
+    const messages = JSON.parse(readFileSync(resolve(webDir, `messages/${locale}.json`), "utf8"));
+    const missing = keys.filter((key) => {
+      let node: unknown = messages.labels?.automations;
+      for (const part of key.split(".")) node = (node as Record<string, unknown> | undefined)?.[part];
+      return typeof node !== "string";
+    });
+    if (missing.length > 0) {
+      throw new Error(`messages/${locale}.json lacks labels.automations: ${missing.join(", ")}`);
+    }
+  }
+}
+
+function generateMatrix(catalog: LoadedCatalog): string {
+  checkMessages(catalog);
+  const executable = catalog.actions.flatMap(({ definition }) =>
+    "reserved" in definition ? [] : [definition],
+  );
+  const v2 = executable
+    .map((entry) => toManifest(entry))
+    .sort((a, b) => `${a.type}:${a.version}`.localeCompare(`${b.type}:${b.version}`));
   if (v2.length === 0) {
-    throw new Error("No Automation Manifest V2 entries found; refusing vacuous check.");
+    throw new Error("No automation actions found; refusing vacuous check.");
   }
-  // V1 set parsed from the TOOL_V1 table (lines like `  move_stage: tool("move_stage", ...)`).
-  // Anchored to the TOOL_V1 block so unrelated `tool(` calls never leak in.
-  const registrySource = readFileSync(registryPath, "utf8");
-  const toolV1Block = registrySource.match(
-    /const TOOL_V1[^=]*=\s*\{([\s\S]*?)\n\};/,
-  )?.[1];
-  if (!toolV1Block) {
-    throw new Error(
-      `Could not locate the TOOL_V1 table in ${registryPath}; update the parser, do not delete the check.`,
-    );
-  }
-  const v1 = [...toolV1Block.matchAll(/^\s{2}([a-z][a-z0-9_]*): tool\("([^"]+)"/gm)]
-    .map((match) => ({ key: match[1]!, type: match[2]! as string, version: 1 }))
-    .filter((entry) => entry.key === entry.type)
-    .sort((a, b) =>
-      `${a.type}:${a.version}`.localeCompare(`${b.type}:${b.version}`),
-    );
-  if (v1.length === 0) {
-    throw new Error(
-      `Parsed zero V1 entries from TOOL_V1 in ${registryPath}; the parser drifted, fix it instead of shipping an empty check.`,
-    );
-  }
-  const v2Keys = new Set(v2.map((manifest) => `${manifest.type}:${manifest.version}`));
-  const v1Keys = new Set(v1.map((manifest) => `${manifest.type}:${manifest.version}`));
-  const duplicateV2 = v2.filter(
-    (manifest, index) =>
-      v2.findIndex(
-        (candidate) =>
-          candidate.type === manifest.type && candidate.version === manifest.version,
-      ) !== index,
+  const badFixtures = executable.filter(
+    (entry) => !entry.output.safeParse(entry.simulation.fixture).success,
   );
-  if (duplicateV2.length > 0) {
-    throw new Error("Duplicate Automation Manifest V2 type/version detected.");
-  }
-  const missingLegacy = v2.filter(
-    (manifest) => !v1Keys.has(`${manifest.type}:${manifest.version}`),
-  );
-  if (missingLegacy.length > 0) {
+  if (badFixtures.length > 0) {
     throw new Error(
-      `Manifest parity failed; missing V1 entries: ${missingLegacy
-        .map((manifest) => `${manifest.type}:${manifest.version}`)
-        .join(", ")}`,
-    );
-  }
-  const orphanV1 = v1.filter(
-    (manifest) => !v2Keys.has(`${manifest.type}:${manifest.version}`),
-  );
-  if (orphanV1.length > 0) {
-    throw new Error(
-      `Manifest parity failed; orphan V1 entries: ${orphanV1
-        .map((manifest) => `${manifest.type}:${manifest.version}`)
-        .join(", ")}`,
+      `Simulation fixtures do not match the output contract: ${badFixtures.map((entry) => entry.id).join(", ")}`,
     );
   }
 
@@ -147,6 +148,24 @@ function generateMatrix(): string {
         `| \`${manifest.type}@${manifest.version}\` | ${manifest.label} | ${manifest.effect} | ${manifest.requiredPermissions.join(", ") || "—"} | ${manifest.integrationRequirements.join(", ") || "—"} | ${manifest.simulation.mode} | ${manifest.simulation.scenarios.join(", ")} |`,
     )
     .join("\n");
+  const triggerRows = catalog.triggers
+    .map(({ definition }) => `| \`${definition.id}\` | ${definition.provides.join(", ") || "—"} |`)
+    .join("\n");
+  const fieldRows = catalog.fields
+    .map(({ id, definition }) => {
+      // Which triggers can ever give the field a value.
+      const needs = definition.requires;
+      const supplied = definition.triggers
+        ? definition.triggers.map((trigger) => `\`${trigger}\``).join(", ")
+        : needs
+          ? `triggers with ${needs === "job" ? "a job or an application" : needs === "candidate" ? "a candidate or an application" : `an ${needs}`}`
+          : "";
+      const operators = definition.bindOnly
+        ? "binding only"
+        : definition.operators.join(", ");
+      return `| \`${id}\` | ${definition.type} | ${operators} | ${definition.options ?? "—"} | ${supplied || "—"} | \`${definition.example.op} ${JSON.stringify(definition.example.value)}\` |`;
+    })
+    .join("\n");
   return `---
 title: "Automation capability matrix"
 description: "Generated parity matrix for Harly AI automation tools."
@@ -154,17 +173,31 @@ description: "Generated parity matrix for Harly AI automation tools."
 
 {/* This file is generated by apps/web/scripts/check-automation-capabilities.ts. Do not edit manually. */}
 
-This matrix is generated from the runtime Automation Manifest V2 and checked
-against the legacy manifest in CI. It is intentionally boring: if a tool is
+This matrix is generated from the automation catalogue (one file per action,
+trigger and condition field) and checked in CI. It is intentionally boring: if a tool is
 not present here, Harly AI must not claim it can build or run that capability.
 
 | Tool | Label | Effect | Permissions | Integrations | Simulation | Scenarios |
 | --- | --- | --- | --- | --- | --- | --- |
 ${rows}
 
+## Triggers
+
+| Trigger | Records it guarantees |
+| --- | --- |
+${triggerRows}
+
+## Condition fields
+
+| Field | Type | Operators | Value picker | Supplied by | Example |
+| --- | --- | --- | --- | --- | --- |
+${fieldRows}
+
 ## Contract checks
 
-- V1 and V2 contain the same type/version set.
+- Every action, trigger and field comes from one catalogue file; generated code is current.
+- Every entry has its labels in all six interface languages.
+- Every simulation fixture matches the action's output contract.
 - Every row has explicit permissions, integration requirements, and simulation evidence.
 - Every V2 manifest carries typed inputs, output paths, simulation scenarios, and examples.
 - The automation agent surface (tools + routing) exposes the durable/subgraph operations.
@@ -173,16 +206,24 @@ ${rows}
 `;
 }
 
-const generated = generateMatrix();
-const checkOnly = process.argv.includes("--check");
-if (checkOnly) {
-  if (!existsSync(outputPath) || readFileSync(outputPath, "utf8") !== generated) {
-    throw new Error(
-      "Automation capability matrix is stale. Run pnpm --filter web generate:automation-capabilities.",
-    );
+async function main() {
+  const catalog = await loadCatalog([resolve(webDir, "src/features/automations/catalog")]);
+  const generated = generateMatrix(catalog);
+  const checkOnly = process.argv.includes("--check");
+  if (checkOnly) {
+    if (!existsSync(outputPath) || readFileSync(outputPath, "utf8") !== generated) {
+      throw new Error(
+        "Automation capability matrix is stale. Run pnpm --filter web generate:automation-capabilities.",
+      );
+    }
+  } else {
+    writeFileSync(outputPath, generated, "utf8");
   }
-} else {
-  writeFileSync(outputPath, generated, "utf8");
+
+  console.log(`Automation capability matrix ${checkOnly ? "verified" : "generated"}.`);
 }
 
-console.log(`Automation capability matrix ${checkOnly ? "verified" : "generated"}.`);
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exit(1);
+});

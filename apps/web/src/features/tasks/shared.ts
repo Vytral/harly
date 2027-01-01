@@ -53,6 +53,8 @@ export function taskDateKey(iso: string | null): string | null {
 
 export function currentTaskDateKey(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
+    // The calendar of whoever runs this; a component reads it with `useViewerToday`.
+    timeZone: undefined,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -61,11 +63,12 @@ export function currentTaskDateKey(now = new Date()): string {
 
 export function taskDueState(
   iso: string | null,
-  now = new Date(),
+  /** An instant, or today as `YYYY-MM-DD` in the calendar of whoever asks. */
+  now: Date | string = new Date(),
 ): "overdue" | "today" | "soon" | null {
   const due = taskDateKey(iso);
   if (!due) return null;
-  const today = currentTaskDateKey(now);
+  const today = typeof now === "string" ? now : currentTaskDateKey(now);
   if (due < today) return "overdue";
   if (due === today) return "today";
   return "soon";

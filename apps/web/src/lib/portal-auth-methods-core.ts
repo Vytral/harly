@@ -163,12 +163,16 @@ export function resolvePortalAuthMethods(
 export function validatePortalAuthConfig(
   nextConfig: PortalAuthConfig,
   req: PortalAuthRequirements,
-): { ok: true } | { ok: false; code: "noUsableMethod" } {
+): { ok: true } | { ok: false; code: "noUsableMethod" | "noWayForNewCandidates" } {
   const usable = PRIMARY_KEYS.filter(
     (k) => nextConfig[k] && unmetRequirement(k, req) === null,
   );
   if (usable.length === 0) {
     return { ok: false, code: "noUsableMethod" };
+  }
+  // A new candidate has no password, and only email can give them one.
+  if (usable.every((k) => k === "password") && !req.emailReady) {
+    return { ok: false, code: "noWayForNewCandidates" };
   }
   return { ok: true };
 }

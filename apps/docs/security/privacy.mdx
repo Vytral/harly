@@ -16,7 +16,7 @@ the periods are only a record of your policy.
 
 <Steps>
   <Step title="Open retention settings">
-    Go to **Settings → Legal** and find **Data Retention**.
+    Go to **Settings → Privacy & legal** and find **Data Retention**.
   </Step>
   <Step title="Set the periods">
     Set one period in months for applicants and one for people in the talent
@@ -29,6 +29,31 @@ the periods are only a record of your policy.
     backup on a separate installation.
   </Step>
 </Steps>
+
+### Application drafts
+
+A candidate can ask for an [unfinished application](/product/career-page#unfinished-applications)
+to be stored and emailed to them. The draft and its resume are deleted after 14
+days by the `candidate-care` job, or when the application is sent. It is keyed by
+email address: deleting or anonymizing a candidate with that address removes it,
+and a candidate data export includes it. Your team has no other view of drafts.
+
+### Job alerts
+
+A [job alert](/product/career-page#job-alerts) stores the email address, the
+chosen departments and locations, the language, when it was confirmed and last
+checked, and which jobs were already sent. It is used only to send the alerts.
+A subscriber is not a candidate: no candidate record is created.
+
+- Unconfirmed addresses are deleted after 48 hours.
+- Unsubscribing deletes the row and its confirmation links at once. The audit
+  log keeps that a subscription was confirmed and removed, with a random
+  identifier and the time, and no address. Emails already sent stay in the
+  delivery queue like any other email.
+- Anonymizing or permanently deleting a candidate also deletes the job alerts of
+  their email addresses, and a data export for that candidate includes them.
+- A confirmed subscription has no expiry: it stays until the person
+  unsubscribes, or you anonymize their address.
 
 ### What anonymization removes
 
@@ -50,11 +75,21 @@ before an upgrade that widens what it removes.
   notes inside a criterion are removed. Interview titles, locations, notes,
   messages and briefs, feedback request notes, offer notes, decline reasons and
   approval comments, referral notes and talent pool reasons are emptied.
+- **Saved views:** a list view whose name holds the person's full name or
+  email address is renamed, with "Redacted" in their place. Private and shared
+  views alike, and also when the person is deleted for good. A single first or
+  last name is left alone, and so is the search stored inside the view: check
+  shared views you named after people you have already removed.
 - **Kept for metrics:** authors, dates, scores, ratings, criterion names,
   statuses, outcomes and the number of records. The application's job, source,
   dates, outcome and rejection reason code, its stage history, and the offered
   title, salary and equity. Criterion names and equity are free text, so they
   keep whatever was typed into them.
+- **Evaluation records.** Automated evaluations, their criterion results and
+  earlier runs are removed. Your team's criterion reviews, decisions and
+  scorecards stay as figures: verdict, outcome, rating, criterion, author and
+  date, without notes, comments or rationale. AI usage records (model, token
+  count, job) name no candidate and are kept.
 
 ### Signed documents
 
@@ -156,7 +191,116 @@ run about the candidate is executing, retention waits for the next pass.
 - Events already created in external calendars and other connected tools.
 
 A candidate with an open or hired application is not anonymized. Neither is one
-with a document that has ever been under a legal hold, released or not.
+with a document under a [legal hold](#legal-holds) that still applies.
+
+Anonymization also revokes open interview invitations and clears the
+candidate's note and time zone, deletes the candidate's single-use links,
+application drafts, job alerts, talent consent entries, import staging rows and
+references to source systems, and removes decision reasons, review notes and the
+text of offer requests. Outcomes, verdicts and dates are kept.
+
+### Legal holds
+
+A legal hold on a document protects everyone it is filed under: a candidate, one
+of their applications, offers or offer letters. While it applies, those people
+are not anonymized, nobody can delete them for good, and the document cannot be
+deleted.
+
+Releasing a hold lets your normal retention policy apply again. Before you
+confirm, Harly shows for every person concerned:
+
+- whether their retention period is already over, or the date it ends;
+- whether the next runs could anonymize them, and from when, or why they will
+  not: retention is off, another hold remains, an application is active, they
+  were hired, a talent pool consent is valid, or they are in the trash;
+- how many of their documents would be deleted and kept, and what would happen
+  to this one.
+
+**Anonymization cannot be undone.** Nothing is anonymized or deleted during the
+24 hours after a release. To correct a mistake, place a new hold within that
+time: a hold that exists when someone is anonymized or deleted always wins.
+
+A release needs a reason. Who released the hold, when and why is kept with the
+hold, shown on the document, and included in its evidence export. The audit log
+records who and when, without the reason. If anything changes between what you
+were shown and your confirmation, for example a new hold or a changed policy,
+Harly refuses the confirmation and shows the new state.
+
+Releasing needs `documents:manage` and manage access to the document, and you
+must be able to see every person it concerns. Otherwise Harly says how many you
+cannot see, and someone with access to all candidates has to release it.
+
+A released hold removes only its own protection. Signed and partly signed
+documents, documents marked as signed by hand and those of accepted offers are
+still kept, and other holds still apply. The record of a hold outlives the
+person: when they are anonymized or deleted, who and when stay, and a reason or
+reference that names them reads "Redacted". A nickname or a description in the
+text is not detected, so write reasons that do not identify anyone.
+
+**Holds released before 0.7** keep protecting until somebody confirms, so
+upgrading anonymizes nobody by itself. They are listed in **Settings → Privacy & legal**,
+under **Released holds that still keep data**, and on each document. Open each
+one, check who it concerns, and choose **Allow retention**. The same applies to
+a hold released in 0.6 after a rollback.
+
+### Talent pool consent
+
+Set a **consent duration** in **Settings → Privacy & legal** to let candidates ask you to
+keep them in mind. Empty, which is the default, asks nobody.
+
+A candidate is asked in the portal: on an application that was rejected or
+withdrawn or whose job closed, and in their profile. Nothing is pre-selected.
+Harly stores the words they agreed to, their version and hash, the language, the
+date, the expiry and whether it came from the portal or an emailed link.
+
+- They can renew or withdraw in the portal. The confirmation email and the
+  reminder carry single-use links that do the same without signing in.
+- One reminder goes out a month before expiry (halfway through consents shorter
+  than two months). Doing nothing lets it lapse. Renewing is a new grant with
+  today's text, never an automatic extension.
+- While a consent is valid, automatic retention does not anonymize the person.
+  Once it lapses or is withdrawn, your normal periods apply again.
+- It never blocks an erasure request, a deletion a person asks for, or a legal
+  hold.
+- Lapsed or withdrawn consent also leaves the person out of bulk email from the
+  talent pool and the candidates list, unless an application is active.
+
+The text is fixed, in the candidate's language; the settings page shows it. Check
+it suits your jurisdiction.
+
+### Candidate survey
+
+Off by default. When you turn it on in **Settings → Privacy & legal**, a candidate whose
+application ends from then on gets one email, three days later, asking how it
+went: a rating, whether they knew where they stood, and an optional comment.
+Nothing is sent about a rejection before the candidate can see it, or one they
+will never be told of.
+
+An answer is stored with the job, the outcome and the month, and with no
+candidate, application or time. The invitation, which does name the application,
+is deleted when the person is anonymized or deleted. Results appear only for
+finished months and in groups of at least five, built so that filtering or
+comparing views never isolates fewer than five answers. With automatic retention
+on, answers older than your applicants' period are deleted.
+
+A comment can identify its author by what it says. The candidate is told this
+where they write, and your team where they read. Anyone with access to the
+database could still try to match answers to people, so treat it as
+pseudonymous there.
+
+### Merging duplicate candidates
+
+A merge moves the duplicate's records to the candidate you keep and revokes the
+single-use links sent to either of them. Consent moves exactly as it was given,
+and the audit log entry of the merge names the grants that came from the
+duplicate. A merge never extends a talent pool consent: a withdrawal on either
+record ends an earlier grant on the other.
+
+Evaluations, reviews, decisions and scorecards of both records move to the one
+you keep. If the merged record's headline, skills, years of experience or latest
+resume differ from what an evaluation was read from, that score is retired: it
+stays in the evaluation's history, and the application shows no score until
+someone rates it again. **Rate missing or outdated** includes these.
 
 ### How runs work
 
@@ -187,18 +331,18 @@ candidates directly.
 ### The portal download is not a full access response
 
 Candidates download their data from the portal by themselves, at once, and
-nobody reviews it first. It therefore holds what they gave you and what they
-sent or received: profile, applications, answers, evaluations, their files, the
-resume of each application, consents, and mail to or from them.
+nobody reviews it first. It is not a guarantee of legal compliance.
 
-It leaves out what your team wrote for itself: notes, tags, mail between
-teammates with its attachments, and other files your team uploaded. The download
+It leaves out what your team wrote for itself: notes, tags, scorecards, reviews
+of criteria, hiring decisions, mail between teammates with its attachments, and other files your team uploaded. The download
 says how many messages and files were left out.
 
 Mail counts as theirs when it was written in Harly by or to them, or was sent
 from or to an address Harly has on record for them: the one on their profile,
-the one on each application, those their offers were sent to for signature, and
-those they signed in with to download their data.
+the one on each application, those they changed away from in the portal, those
+their offers were sent to for signature, and those they signed in with to
+download their data. An earlier address that another candidate record also has
+is not counted.
 
 An address of your team never counts, so that nothing written inside your team
 can leave this way. That means an address of a user (former members included) or
@@ -207,7 +351,8 @@ IMAP accounts, mailbox, connected calendar and meeting accounts), and any
 address at the domain of your sender address, mailbox or reply addresses, unless
 that is a public mail provider.
 
-This applies to the profile address too. For an internal applicant, or a profile
+This applies to the profile address too, and to what the portal's message page
+shows. For an internal applicant, or a profile
 where a colleague's address was typed by mistake, mail to or from that address
 cannot be told apart from the team's own, so none of it is included: only what
 was written in Harly and their other, outside addresses. Send the rest by hand
@@ -222,8 +367,25 @@ The download also leaves out:
 A **formal access request** can cover more. Depending on the law that applies to
 you, internal opinions such as tags, notes and mail about the person may have to
 be disclosed, in whole or in part. Do not answer one with the portal download
-alone: a person with the right permission has to collect the rest, review it for
-other people's data, and send it.
+alone: use the [access request export](#access-request-export).
+
+### What the portal download contains
+
+- The profile, applications and answers, files and parsed resume data,
+  consents, talent pool consent entries, and mail to or from them.
+- Automated evaluations and their evidence. Criteria appear with their name and
+  result, without the guidance written for them or a score your team changed. When a criteria version has private
+  criteria or guidance, the free text of its automated evaluations is left empty,
+  because it can repeat them.
+- Interview invitations, offer requests, application drafts, job alerts, the
+  automations that did not run for the candidate, and the source ids of imported
+  records.
+
+While the email of a rejection is still waiting to be sent, the download does not
+reveal the rejection.
+
+Not included: internal notes, scorecards, criterion reviews, decisions, tasks, the activity timeline, security logs,
+sign-in secrets and interviewers' calendars.
 
 When a request comes in:
 
@@ -235,20 +397,20 @@ When a request comes in:
   <Step title="Check for legal holds">
     Check whether any legal hold, ongoing litigation, or regulatory obligation
     prevents immediate deletion. If so, document the hold and communicate the
-    delay to the requester with a reason.
+    delay to the requester with a reason. A deletion that a hold blocked can be
+    retried 24 hours after the hold is released.
   </Step>
   <Step title="Export or delete">
-    **Export:** Harly has no single button that builds a complete file for a
-    formal request. Collect it from the dashboard: the candidate's record
-    (profile, notes, tags, evaluations, documents and activity), their
-    conversations in the inbox, the candidates CSV (needs `candidates:export`,
-    and includes tags), and the consent report (needs `dsar:manage`). Remove
-    what concerns other people, note what you withheld and why, and send it
-    through a secure channel, not unencrypted email.
+    **Export:** On the candidate's record, use **Access request export**. See
+    [Access request export](#access-request-export). Send the file through a
+    secure channel, not unencrypted email.
 
     **Delete:** From the candidate record, use **Delete candidate**. This
-    removes the record, applications, files, and personal data. It cannot be
-    undone. Confirm the candidate has no active legal hold before proceeding.
+    removes the record, applications, files, and personal data, including queued
+    email, automation and AI copies, application drafts and job alerts. It cannot
+    be undone. Confirm the candidate has no active legal hold before proceeding.
+    The audit log, signature envelopes and events, and the email suppression list
+    are kept and can name the candidate.
   </Step>
   <Step title="Record the outcome">
     Log the request, the action taken, the date, and the member who processed
@@ -263,10 +425,154 @@ When a request comes in:
   first if you need a record for legal or audit purposes.
 </Warning>
 
+### When a meeting or event cannot be removed
+
+Before anything is deleted, Harly removes the candidate's meetings, calendar
+events and Cal.com bookings. If it cannot, nothing is deleted, the candidate
+stays in **Candidates → Trash** and the row says why:
+
+- **Harly keeps trying** in the background, eight times with growing pauses,
+  then stops. **Try again** starts over.
+- The row lists what is still at other services, with the service and the time of
+  the interview.
+- For a service that is **disconnected**, Harly cannot remove anything. Check
+  there that the entries are gone and that the people invited know, then choose
+  **I removed these by hand**. You need **Delete candidates**; the audit log
+  records who confirmed which service, interview and time. Then delete again.
+
+A role limited to some jobs does not see the rest of the trash. With **Delete
+candidates**, it sees these unfinished deletions for people of its own jobs, and
+can act on them.
+
+Harly never confirms this by itself, and never accepts it for a service that is
+still connected and only failing. If a login was revoked and you will not
+reconnect it, disconnect it in **Settings → Integrations** first. A meeting or
+booking the provider says it does not have counts as removed.
+
+Restoring a candidate cancels the pending deletion. It does not cancel a privacy
+request.
+
+## Access request export
+
+A member with **Export a candidate's complete data** (`dsar:export`) can build
+one file with what Harly holds about a candidate, to answer a formal access
+request. It does not decide what the law entitles the person to, and it is not a
+guarantee of legal compliance.
+
+Owners and admins hold the permission by default. No other built-in role does,
+and no custom role gets it until you add it in **Settings → Members & roles →
+Roles**. An Admin role you have edited and saved before also needs it added.
+
+### Who can build it
+
+Part of the data presented as all of it would mislead, so Harly refuses instead
+of leaving something out on its own. The member also needs to:
+
+- read candidates, jobs, tasks and documents, and offers if the candidate has
+  any;
+- cover every job the candidate's records name, when their role is limited to
+  assigned jobs, departments or regions;
+- have access to every document of the candidate;
+- have no feedback of their own still due on the candidate, while
+  [blind feedback](/product/tasks-and-scorecards#blind-feedback) is on.
+
+A candidate in the trash must be restored first. A merged record is exported
+from the record that was kept. Anonymized candidates can be exported: only what
+remains is in the file. A legal hold on a document is shown to you and does not
+block the export.
+
+### Review before downloading
+
+The page lists what the export contains by section. Open a section to read its
+entries. Leave out a whole section or single entries, with a reason: other
+people's data, legal privilege, or other. The export states how many entries
+were left out for each reason, not what they said. Leaving out an entry also
+leaves out its files. Text elsewhere that quotes it, such as an activity entry
+or a message, is its own entry.
+
+The page warns you about:
+
+- a rejection the candidate has not been told about yet. You must confirm before
+  downloading;
+- private scoring criteria or their guidance;
+- assistant chat messages: they can name other people, and some chats concern
+  other candidates too. You can leave out single messages;
+- mail between teammates;
+- stored files that cannot be read and will be missing.
+
+If anything in the candidate's data or files changes while you review, the
+download is refused and you review it again. Read free text and files yourself: they can name other people,
+and Harly does not edit them.
+
+### What the file contains
+
+A ZIP with a readable document (`index.html`), the same data as JSON, and the
+files. It states the date, the scope and the Harly version.
+
+It holds what the portal download holds, and also tags, notes, all mail filed
+under the person including mail between teammates, with attachments, every file
+and document, scorecards, automated evaluations, criterion reviews, decisions and
+their reasons, stage history, interviews, offers, tasks, referrals, talent pool
+entries, activity, assistant chats about the person, consents, privacy requests,
+signature records and imported record ids. It also holds, for each application,
+the AI notice that the kept settings show as in place when the person applied;
+the versions of the job criteria that were used, with names and weights (not the
+private guidance); and what AI steps of automations returned. An evaluation
+whose score was retired by a merge says so. Automatic emails are listed by kind,
+subject where one was stored, status and date; their text is not kept as a
+message. Emails queued before 0.7.0 are linked to their candidate in the
+background; until that has finished, some of them may be missing.
+
+Team members appear by role ("Recruiter, team member 2"). You can choose to name
+them. Their names and email addresses are replaced in text as well, but not
+inside files. Links that work by themselves, such as sign-in, scheduling,
+invitation, password reset and webhook addresses, are removed from text, also
+when a mail gateway has rewritten them. A link hidden behind a click tracker
+that cannot be decoded may remain, and so may a link split by markup other than
+`<wbr>` or zero-width characters: check messages before you hand them over.
+
+Only documents, pictures, sound and video, mail files and `.zip` archives keep
+their name. Every other attached file, such as a web page, an SVG drawing, a
+script or a file of unknown type, has `.txt` added so that it opens as plain
+text. Documents, archives and mail files are passed on as they were received and
+can contain macros or programs: the archive's `README.txt` says so.
+
+It never contains passwords, passkeys, sign-in codes or sessions, internal work
+queues, technical copies and derived data, the security log, voluntary
+self-identification answers (your team never sees one person's answers), or
+anonymous survey answers. Data kept in other systems, such as your mail server,
+calendar or signature provider, is not included.
+
+### Delivery and records
+
+Harly does not send the file to the candidate. It is built when you download it
+and no copy is kept on the server. A large export comes in several downloads of
+up to about 200 MB of files each. A member can build 30 downloads an hour.
+
+The audit log records who opened a review, which sections they read, who
+confirmed it and downloaded the file, what was left out and why, by section,
+reason and record id, and every refusal with its reason. A request that the
+workspace security policy stops never reaches the export, so it is not in that
+record. It holds no content.
+
+## Interviewer availability
+
+[Interview availability](/product/interviews-and-scheduling#interview-availability)
+is staff data: working hours, limits, days off and extra hours. Notes on time off,
+which can describe holidays or leave, are visible only to the person and to
+members with **Manage interviews**. Candidates never see them.
+Audit entries record that a manager changed someone's availability, not what it
+says.
+
+Removing a member from a workspace, or the member leaving, deletes their
+availability and time off in that workspace. Deactivating or suspending a member,
+including through SCIM, keeps the data and stops offering their time. Past time
+off is deleted the next time the availability is saved.
+
 ## Consent records
 
 Harly tracks consent with timestamps and withdrawal events. Consent records are
-available in **Settings → Legal** and through the API (`activity:read` scope).
+available in **Settings → Privacy & legal** and through the API (`activity:read` scope).
 The consent report export (`GET /api/security/consent-report`, JSON or CSV)
 requires the `dsar:manage` permission and covers only candidates inside the
 caller's job scope.
@@ -282,6 +588,19 @@ Do not rely solely on Harly's consent records. Maintain your own canonical
 register if your regulatory context requires one.
 
 ## AI features and data
+
+### Telling applicants about AI
+
+**Settings → Privacy & legal → Hiring notices** has an AI notice. **Draft from current
+settings** writes a first text from how your workspace is set up: whether an AI
+provider is connected and which, whether names are removed before the AI reads
+an application, and that an automatic score never rejects anyone without a
+person's approval. Edit it, then turn it on. Harly keeps each version of the
+notice with the date it was saved, so you can tell what an applicant could read
+when they applied.
+
+The draft describes your configuration. It is not legal advice and does not make
+a hiring process meet any law; have it reviewed for the places you hire in.
 
 ## Automatic candidate evaluation without AI
 
@@ -334,8 +653,8 @@ changes. Before enabling:
     privacy notice before collecting applications.
   </Step>
   <Step title="Review the usage log">
-    Open **Settings → AI → Usage** periodically to confirm only expected data
-    is being sent and no unexpected features are active.
+    Open **Settings → AI → Usage and limits** periodically to confirm that only
+    the features you expect are using the model.
   </Step>
 </Steps>
 
@@ -350,7 +669,7 @@ changes. Before enabling:
 Gravatar is on by default. When a candidate has no
 uploaded photo, Harly shows their picture from [Gravatar](https://gravatar.com)
 if they have one, and initials otherwise. A workspace owner or admin can turn
-it off in **Settings → Hiring → Gravatar profile pictures**. When it is on, Harly sends a SHA-256 hash of each candidate's email
+it off in **Settings → Hiring process → Gravatar profile pictures**. When it is on, Harly sends a SHA-256 hash of each candidate's email
 address to `www.gravatar.com`. The image request is made by the viewer's
 browser, so Gravatar also receives that browser's IP address. While the setting
 is off, no email hash is sent to Gravatar and the page does not connect to
@@ -376,7 +695,7 @@ resume as their avatar. This is on by default.
 - It only fills an empty avatar. A photo uploaded by the candidate or a
   recruiter is never replaced, and recruiters can remove or replace the photo
   from the candidate's profile.
-- To turn it off, a workspace owner or admin switches off **Settings → Hiring →
+- To turn it off, a workspace owner or admin switches off **Settings → Hiring process →
   Use the photo in the resume**. Photos already taken from resumes stay until
   they are removed or replaced.
 

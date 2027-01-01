@@ -12,6 +12,8 @@ export type AiUsageEvent = {
   modelId: string;
   workspaceId?: string;
   userId?: string;
+  /** Hiring job the call was made for, when there is one. */
+  jobId?: string;
   promptTokens: number;
   completionTokens: number;
 };
@@ -24,8 +26,11 @@ const store: { events: AiUsageEvent[] } =
   globalThis as unknown as { events: AiUsageEvent[] };
 if (!store.events) store.events = [];
 
-/** Record token usage for one AI call. Fire-and-forget; never throws. */
-export function recordAiUsage(event: AiUsageEvent): void {
+/**
+ * Record token usage for one AI call. Never throws or rejects; awaiting it is
+ * only needed by a caller that reads the usage back (a budget check).
+ */
+export function recordAiUsage(event: AiUsageEvent): Promise<void> {
   try {
     usageLogger.info(
       {
@@ -34,6 +39,7 @@ export function recordAiUsage(event: AiUsageEvent): void {
         modelId: event.modelId,
         workspaceId: event.workspaceId,
         userId: event.userId,
+        jobId: event.jobId,
         promptTokens: event.promptTokens,
         completionTokens: event.completionTokens,
       },
@@ -46,20 +52,25 @@ export function recordAiUsage(event: AiUsageEvent): void {
 
     // Durable, per-call accounting (IA-04). Inserted best-effort so a DB hiccup
     // can never break the AI call.
-    void db
+    return db
       .insert(aiUsageEvents)
       .values({
         workspaceId: event.workspaceId ?? null,
         userId: event.userId ?? null,
         surface: event.surface,
+        jobId: event.jobId ?? null,
         provider: event.provider,
         modelId: event.modelId,
         promptTokens: event.promptTokens,
         completionTokens: event.completionTokens,
       })
-      .catch(() => {});
+      .then(
+        () => {},
+        () => {},
+      );
   } catch {
     // Observability must never break the AI call.
+    return Promise.resolve();
   }
 }
 

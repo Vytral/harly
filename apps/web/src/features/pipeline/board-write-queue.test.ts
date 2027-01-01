@@ -42,9 +42,8 @@ function move(id: string, applicationId: string): MoveOperation {
     fromStageId: "s-applied",
     toStageId: "s-screen",
     toStageName: "Screening",
-    index: 0,
+    placement: null,
     outcome: "active",
-    orderedApplicationIds: [applicationId],
     keyboard: false,
   };
 }
@@ -187,7 +186,7 @@ describe("quiet writes", () => {
   it("never asks the server to email on a board move", async () => {
     await runBoardWrite(move("op-1", "a"));
     expect(actions.moveApplicationInPipeline).toHaveBeenCalledWith(
-      expect.objectContaining({ applicationId: "a", notifyCandidate: false }),
+      expect.not.objectContaining({ notifyCandidate: expect.anything() }),
     );
   });
 
@@ -205,7 +204,7 @@ describe("quiet writes", () => {
     };
     await runBoardWrite(bulk);
     expect(actions.bulkMoveApplications).toHaveBeenLastCalledWith(
-      expect.objectContaining({ notifyCandidate: false }),
+      expect.objectContaining({ notifyCandidate: undefined }),
     );
     await runBoardWrite({ ...bulk, notifyCandidate: true });
     expect(actions.bulkMoveApplications).toHaveBeenLastCalledWith(

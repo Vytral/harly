@@ -11,6 +11,9 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "node",
+    // Both do nothing unless the database tests ask for a database per worker.
+    globalSetup: ["src/test-support/worker-databases.ts"],
+    setupFiles: ["src/test-support/worker-database.ts"],
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
   },
 });

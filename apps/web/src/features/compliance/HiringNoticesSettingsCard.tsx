@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Scale } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { toast } from "@/lib/notification-island/toast";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader } from "@/components/ui/card";
-import { FormFooter } from "@/components/ui/form-footer";
+import { CardHeader } from "@/components/ui/card";
+import { FormSection } from "@/components/ui/form-section";
+import { useSafeTransition } from "@/components/ui/use-safe-transition";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -20,7 +21,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 
-import { saveHiringComplianceSettingsAction } from "./actions";
+import { draftAiNoticeAction, saveHiringComplianceSettingsAction } from "./actions";
 import { canadianNoticeTemplate, canadianTemplateChoices } from "./canada-notice-templates";
 import {
   MAX_NOTICE_LENGTH,
@@ -49,11 +50,17 @@ export function HiringNoticesSettingsCard({
   const router = useRouter();
   const [saved, setSaved] = useState(notices);
   const [draft, setDraft] = useState(notices);
-  const [pending, startSave] = useTransition();
+  const [pending, startSave, saveFailure] = useSafeTransition();
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
 
   function update(kind: NoticeKind, patch: Partial<NoticeSettings>) {
     setDraft((current) => ({ ...current, [kind]: { ...current[kind], ...patch } }));
+  }
+
+  function draftFromSettings() {
+    draftAiNoticeAction()
+      .then((text) => update("aiInHiring", { text }))
+      .catch(() => toast.error(t("draftFailed")));
   }
 
   function save() {
@@ -70,8 +77,19 @@ export function HiringNoticesSettingsCard({
   }
 
   return (
-    <Card className="gap-0 p-0">
-      <CardHeader icon={Scale} title={t("title")} description={t("description")} className="px-5 pt-5 pb-4" />
+    <FormSection
+      id="hiring-notices"
+      title={t("title")}
+      header={<CardHeader icon={Scale} title={t("title")} description={t("description")} className="px-5 pt-5 pb-4" />}
+      action={save}
+      dirty={dirty}
+      saving={pending}
+      onDiscard={() => setDraft(saved)}
+      error={saveFailure?.message}
+      className="gap-0 p-0"
+      errorClassName="px-5 py-2"
+      footer={{ hint: t("templateNote") }}
+    >
       <div className="divide-y divide-hairline border-t border-hairline">
         {NOTICE_KINDS.map((kind) => {
           const notice = draft[kind];
@@ -129,6 +147,11 @@ export function HiringNoticesSettingsCard({
                         </SelectContent>
                       </Select>
                     ) : null}
+                    {kind === "aiInHiring" ? (
+                      <Button type="button" variant="ghost" size="sm" onClick={draftFromSettings}>
+                        {t("draftFromSettings")}
+                      </Button>
+                    ) : null}
                     <Button
                       type="button"
                       variant="ghost"
@@ -172,13 +195,6 @@ export function HiringNoticesSettingsCard({
           );
         })}
       </div>
-      <FormFooter
-        dirty={dirty}
-        saving={pending}
-        onDiscard={() => setDraft(saved)}
-        onSave={save}
-        hint={t("templateNote")}
-      />
-    </Card>
+    </FormSection>
   );
 }

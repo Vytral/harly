@@ -27,7 +27,31 @@ export type CanonicalInboundEmail = {
    * person's record.
    */
   senderAuthenticated?: boolean;
+  /** An automatic reply or a bounce, see `isAutomaticMail`. */
+  automatic?: boolean;
 };
+
+/**
+ * Whether mail was sent by a machine rather than written by its sender: an
+ * auto reply or a delivery report. Only what the headers declare is detected;
+ * an out-of-office answer that declares nothing reads as a person.
+ */
+export function isAutomaticMail(input: {
+  from: string;
+  header: (name: string) => string | null | undefined;
+}): boolean {
+  const value = (name: string) => (input.header(name) ?? "").trim().toLowerCase();
+  const submitted = value("auto-submitted");
+  return (
+    (submitted !== "" && !submitted.startsWith("no")) ||
+    /(^|<)(mailer-daemon|postmaster)@/i.test(input.from.trim()) ||
+    value("return-path") === "<>" ||
+    value("content-type").startsWith("multipart/report") ||
+    /^(auto_reply|bulk|junk)\b/.test(value("precedence")) ||
+    value("x-autoreply") !== "" ||
+    value("x-autorespond") !== ""
+  );
+}
 
 /**
  * Reads the authentication headers a receiving provider stamps on a message.
@@ -61,6 +85,8 @@ export type InboundParseContext = {
   apiKey?: string;
   /** Receives a note whenever an adapter has to leave something out of the email. */
   warn?: (message: string, meta?: Record<string, unknown>) => void;
+  /** How to download attachments, where the deployment can check the address first. */
+  fetch?: (url: string, init?: RequestInit) => Promise<Response>;
 };
 
 export type InboundProviderId = "resend" | "postmark";

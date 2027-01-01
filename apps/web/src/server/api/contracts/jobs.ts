@@ -9,6 +9,7 @@ import {
   jobUpdateSchema,
 } from "@harly/validators";
 
+import { candidateEmailSchema, NO_EMAIL_NOTE } from "./candidate-email";
 import { defineContract } from "./core";
 import { errorEnvelopeSchema, successEnvelopeSchema } from "./types";
 
@@ -59,6 +60,10 @@ const jobStageSchema = z.object({
   archivedAt: z.string().nullable(),
   emailConfig: z.object({ candidateUpdatesEnabled: z.boolean() }),
   slaDays: z.number().int().nullable(),
+  /** What candidates read about what happens next in this stage. */
+  candidateNextStep: z.string().nullable(),
+  /** Days by which candidates in this stage are told to expect news. */
+  candidateResponseDays: z.number().int().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -68,6 +73,7 @@ const stageListQuery = z.object({
 const jobStageArchiveResultSchema = z.object({
   stage: jobStageSchema,
   movedApplications: z.number().int().nonnegative(),
+  candidateEmail: candidateEmailSchema.optional(),
 });
 
 const idPath = z.object({ id: z.string().uuid() });
@@ -79,6 +85,7 @@ const listQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional(),
   cursor: z.string().optional(),
   status: z.enum(["draft", "open", "closed"]).optional(),
+  updatedSince: z.iso.datetime({ offset: true }).optional(),
 });
 
 export const listJobsContract = defineContract({
@@ -87,7 +94,7 @@ export const listJobsContract = defineContract({
   operationId: "listJobs",
   summary: "List jobs",
   description:
-    "Retrieve a cursor-paginated list of jobs for the workspace. Publishable keys only see jobs that are public on the career page, with public fields only.",
+    "Retrieve a cursor-paginated list of jobs for the workspace. Publishable keys only see jobs that are public on the career page, with public fields only. With `updatedSince` (ignored for publishable keys) the list is ordered by last change, oldest first, instead of newest first.",
   tags: ["Jobs"],
   auth: { scopes: ["jobs:read"] },
   access: { records: "scoped" },
@@ -368,7 +375,7 @@ export const archiveJobStageContract = defineContract({
   operationId: "archiveJobStage",
   summary: "Archive job stage",
   description:
-    "Retire a stage and keep its history. Applications in it are moved to `mergeIntoStageId`, which must be an active stage with the same outcome (active stages merge into active stages; hired, rejected or withdrawn stages only into a stage of the same kind).",
+    "Retire a stage and keep its history. Applications in it are moved to `mergeIntoStageId`, which must be an active stage with the same outcome (active stages merge into active stages; hired, rejected or withdrawn stages only into a stage of the same kind). " + NO_EMAIL_NOTE,
   tags: ["Jobs", "Pipeline"],
   auth: { scopes: ["stages:write"] },
   access: {

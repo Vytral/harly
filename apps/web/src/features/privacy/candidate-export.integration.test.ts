@@ -194,6 +194,13 @@ describe.skipIf(!runPipelineIntegration)("what a candidate's own data download h
       name: "Teammate",
       clientUserId: person.candidateId,
     });
+    await db.insert(activityEvents).values({
+      workspaceId: fx.workspaceId,
+      entityType: "candidate",
+      entityId: person.candidateId,
+      type: "candidate.email_changed",
+      metadata: { previousEmail: "changed-from@example.test", newEmail: "changed-to@example.test" },
+    });
     await db.insert(dsarRequests).values([
       { workspaceId: fx.workspaceId, candidateId: person.candidateId, type: "export", status: "completed", requestedBy: "signed-in-with@example.test", processedBy: "candidate-self-service" },
       // Filed by the team: not an address of theirs.
@@ -220,11 +227,12 @@ describe.skipIf(!runPipelineIntegration)("what a candidate's own data download h
       mail("signed-in-with@example.test", "two"),
       mail(`${INTERNAL}-staff@example.test`, `${INTERNAL} three`),
       mail(teammate!.email, `${INTERNAL} four`),
+      mail("changed-from@example.test", "five"),
     ]);
 
     const data = (await buildCandidateDataExport({ candidateId: person.candidateId, workspaceId: fx.workspaceId }))!;
 
-    expect((data.messages as { textBody: string }[]).map((message) => message.textBody).sort()).toEqual(["one", "two"]);
+    expect((data.messages as { textBody: string }[]).map((message) => message.textBody).sort()).toEqual(["five", "one", "two"]);
     expect(data.messagesNotIncluded).toBe(2);
   });
 
@@ -263,14 +271,11 @@ describe.skipIf(!runPipelineIntegration)("what a candidate's own data download h
     });
     const attached = file(`${INTERNAL}-reference.pdf`, id);
     await db.insert(candidateFiles).values([file("sent-by-them.pdf", null), attached]);
-    await db.insert(activityEvents).values({
-      workspaceId: fx.workspaceId,
-      actorId: id,
-      entityType: "candidate",
-      entityId: person.candidateId,
-      type: "file.uploaded",
-      metadata: { fileName: attached.fileName, fileUrl: attached.fileUrl },
-    });
+    const activity = { workspaceId: fx.workspaceId, entityType: "candidate" as const, entityId: person.candidateId, type: "file.uploaded" };
+    await db.insert(activityEvents).values([
+      { ...activity, actorId: id, metadata: { fileName: attached.fileName, fileUrl: attached.fileUrl } },
+      { ...activity, actorId: null, metadata: { fileName: "sent-by-them.pdf", fileUrl: `/uploads/${person.candidateId}/sent-by-them.pdf`, via: "candidate" } },
+    ]);
     await db.delete(user).where(eq(user.id, id));
 
     const data = (await buildCandidateDataExport({ candidateId: person.candidateId, workspaceId: fx.workspaceId }))!;

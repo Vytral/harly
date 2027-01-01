@@ -8,6 +8,7 @@ import {
 } from "@/features/integrations/health/repository";
 
 import { aiFailureForceState, aiFailureMessage, isCallerAbort } from "./health-model";
+import { keepAlive } from "@harly/db/background";
 
 type HealthRecorder = {
   success: (workspaceId: string, startedAt: Date) => Promise<void>;
@@ -37,10 +38,10 @@ export function aiHealthMiddleware(
 ): LanguageModelMiddleware {
   const fail = (error: unknown) => {
     if (isCallerAbort(error)) return;
-    void recorder.failure(workspaceId, error).catch(() => undefined);
+    keepAlive(recorder.failure(workspaceId, error).catch(() => undefined), "recorder.failure");
   };
   const ok = (startedAt: Date) => {
-    void recorder.success(workspaceId, startedAt).catch(() => undefined);
+    keepAlive(recorder.success(workspaceId, startedAt).catch(() => undefined), "recorder.success");
   };
 
   return {

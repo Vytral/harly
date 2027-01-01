@@ -720,6 +720,7 @@ export function JobForm({
       />
 
         <FocusModeShell
+          title={title || eyebrow || t("editorHeading")}
           topBar={
           <JobEditorTopBar
             onExit={handleExit}
@@ -741,6 +742,7 @@ export function JobForm({
           onActiveChange={handleActiveChange}
           onSelect={(key) => jumpToSection(key as SectionKey)}
           secondaryActions={railActions}
+          criteriaHref={job ? `/dashboard/jobs/${job.id}/criteria` : undefined}
         />
 
         <div
@@ -760,6 +762,7 @@ export function JobForm({
             before it rather than a forced full-viewport stretch.
           */}
           <JobEditorMobileNav
+            criteriaHref={job ? `/dashboard/jobs/${job.id}/criteria` : undefined}
             sections={railSections}
             active={activeSection}
             onSelect={(key) => jumpToSection(key as SectionKey)}

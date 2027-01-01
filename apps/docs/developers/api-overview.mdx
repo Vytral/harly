@@ -11,11 +11,19 @@ https://hiring.example.com/api/v1
 
 The OpenAPI document is available from a running installation at
 `/api/v1/openapi.json`. Use it as the source of truth for exact schemas and
-route parameters.
+route parameters. It also describes what Harly sends to
+[webhooks](/developers/webhooks): one entry per event, with the delivery headers
+and the fields of its `data`.
 
-The repository also includes a generated snapshot at `/openapi.json`. With the
-Harly dev server running on port 3000, refresh it after changing an API
-contract with:
+Shared objects such as `Candidate`, `Application` or `Job` are named under
+`components.schemas`, so a client generator makes one type for each.
+`x-harly-required-scopes` on an operation lists the scopes it needs, and
+`x-harly-conditional-scopes` those needed only by some requests.
+
+The repository includes a generated snapshot at `/openapi.json`. After changing
+an API contract, a route, a scope or a webhook event, refresh it with the
+command below. It needs no running server or database. The unit tests fail while
+the snapshot is out of date or something is not described.
 
 ```bash
 pnpm generate:openapi
@@ -23,7 +31,7 @@ pnpm generate:openapi
 
 ## Authenticate
 
-Create a key from **Settings → Developers → API keys**, copy the raw value
+Create a key from **Settings → API & webhooks → API keys**, copy the raw value
 once, and send it as a bearer token:
 
 ```bash
@@ -76,9 +84,34 @@ curl 'https://hiring.example.com/api/v1/candidates?limit=50'
 curl 'https://hiring.example.com/api/v1/candidates?limit=50&cursor=cursor_01j1abc'
 ```
 
-- Do not assume a stable sort order or page number.
+- Do not assume a stable sort order or page number (except with
+  `updatedSince`, below).
 - `meta.nextCursor` is absent when you have reached the last page.
-- `limit` defaults to `25` and caps at `100`.
+- `limit` defaults to `25` and caps at `100`. It must be a positive whole
+  number. Values such as `10abc` or `1.5` return `400`.
+
+## Syncing changes
+
+`GET /api/v1/candidates`, `/applications` and `/jobs` accept `updatedSince`, an
+ISO 8601 time with a time zone (encode `+` as `%2B`). The list then holds the
+records changed at or after that time, ordered by last change, oldest first.
+Follow `meta.pagination.nextCursor` with the same parameters until `hasMore` is
+false. A cursor from a list without `updatedSince` is refused with `400`.
+
+```bash
+curl 'https://hiring.example.com/api/v1/applications?updatedSince=2026-07-01T00:00:00Z&limit=100' \
+  -H 'Authorization: Bearer harly_sk_live_YOUR_KEY'
+```
+
+- Store records by `id`. A record that changes while you page can appear twice,
+  the second time with its new values. None is skipped because of the change.
+- Start the next run a few minutes before the newest `updatedAt` you received,
+  so a write that was still being saved is not missed.
+- `updatedAt` belongs to the record itself. Adding a tag, note or file does not
+  change a candidate's `updatedAt`.
+- Deleted and trashed records do not appear. Use
+  [webhooks](/developers/webhooks) to hear about them.
+- Publishable keys ignore `updatedSince`.
 
 ## Idempotency
 
@@ -139,6 +172,47 @@ Use [webhooks](/developers/webhooks) to react to changes instead of polling
 every resource. See [API resource reference](/developers/api-reference) for
 the full scope and operation inventory.
 
+`GET /api/v1/candidates/{id}/communications` (scope `candidates:read`) answers
+what was sent to a candidate, what is waiting and what was deliberately not
+sent. It is read only, takes `applicationId`, `limit` and `cursor`, and returns
+no message bodies or candidate addresses.
+
+## Recruiter lists
+
+These answer for the member who created the key, as their screens do.
+
+- `GET /candidates` takes the filters of the candidate list: `job`, `dept`,
+  `role`, `stageKind`, `stage`, `status`, `owner` (`me`, `none` or a user id),
+  `source`, `skill`, `reason`, `appliedFrom`, `appliedTo`, `stageDaysOver`,
+  `contactedBefore`, `followUp`, `inPool`, `referred`, `mine`, `stalled`.
+  Repeat a parameter to match any of its values. `sort` (`recent`, `oldest`,
+  `modified`, `name`) changes the order; without it the list stays newest first.
+  `search` also looks in tags, notes, skills and past employers.
+- Some filters need the scope that could read what they reveal: application
+  filters `applications:read`, `followUp` `tasks:read`, `inPool` `pool:read`,
+  `tag` `tags:read`, and `search` `applications:read`, `notes:read` and
+  `tags:read`. `stalled` also needs `tasks:read`, and `sort=oldest`
+  `applications:read`.
+- `GET /applications` adds `stageKind`, `ownerId` and `appliedAfter`;
+  `GET /tasks` adds `kind` and `due`.
+- `PUT` and `DELETE /applications/{id}/follow-up` set and cancel a follow-up.
+- `GET /feedback-requests` lists feedback still owed, and
+  `POST /feedback-requests/{id}/remind` sends a reminder, at most once a day.
+  Both need `candidates:read` with `tasks:read` or `tasks:write`.
+- `GET /applications/{id}/decisions` reads recorded hiring decisions
+  (`applications:read` and `scorecards:read`). Decisions are recorded in Harly.
+
+Bulk changes are not offered over the API or MCP.
+
+## Imports and evaluations
+
+- `GET /imports` and `/imports/{id}` (`activity:read`) show where each import
+  stands, in counts and codes. Starting one is done in Harly.
+- `GET /applications/{id}/evaluation` (`applications:read` and
+  `scorecards:read`) shows the evaluation as the application's screen does.
+  Private criteria also need `jobs:read`. Running evaluations is done in Harly.
+- The candidate object carries `availability` and `talentConsentExpiresAt`.
+
 ## Try it
 
 The OpenAPI document at `/api/v1/openapi.json` is importable into Insomnia,
@@ -148,6 +222,8 @@ Postman, or any OpenAPI-compatible tool:
 curl -o harly-openapi.json \
   'https://hiring.example.com/api/v1/openapi.json'
 ```
+
+For n8n, see the [example workflows](/integrations/n8n).
 
 See the [API integration tutorial](/tutorials/api-integration) for an
 end-to-end walkthrough with webhook verification.

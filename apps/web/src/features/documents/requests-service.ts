@@ -11,15 +11,16 @@ import {
   documentRequests,
   jobHiringTeam,
   member as authMembers,
-  notifications,
 } from "@harly/db";
+import { notify } from "@/features/comms/notify";
 
 import { createLocalizedPortalNotification } from "@/features/portal/notify";
-import { withNotificationCopy } from "@/features/notifications/copy";
+import { persistDomainEvent } from "@/server/events/emit";
 import {
   REQUEST_REMINDER_INTERVAL_HOURS,
   REQUEST_REMINDER_LEAD_HOURS,
   REQUEST_REMINDER_OVERDUE_DAYS,
+  requestStatusesBefore,
   selectRequestReminder,
 } from "./requests-shared";
 
@@ -191,6 +192,89 @@ export async function createDocumentRequestsForWorkflow(input: {
   });
 }
 
+export type RequestActivity =
+  | "document.request_accepted"
+  | "document.request_declined"
+  | "document.request_waived"
+  | "document.request_cancelled";
+
+/** Audit trail for what happened to one request, on the candidate's timeline. */
+export async function logRequestActivity(
+  tx: DatabaseTransaction,
+  input: {
+    workspaceId: string;
+    actorId: string | null;
+    type: RequestActivity;
+    request: { id: string; candidateId: string; applicationId: string; title: string };
+    note?: string | null;
+  },
+) {
+  await tx.insert(activityEvents).values({
+    workspaceId: input.workspaceId,
+    actorId: input.actorId,
+    entityType: "candidate",
+    entityId: input.request.candidateId,
+    type: input.type,
+    metadata: {
+      requestId: input.request.id,
+      applicationId: input.request.applicationId,
+      title: input.request.title,
+      ...(input.note ? { note: input.note } : {}),
+    },
+  });
+}
+
+/**
+ * Ends one request: `cancelled` for one the candidate has not acted on, which
+ * they are told about, `waived` for one no longer needed. Null when the request
+ * is not in a state that allows it. The caller resumes waiting workflows once
+ * the transaction committed.
+ */
+export async function closeRequestInTx(
+  tx: DatabaseTransaction,
+  input: { workspaceId: string; requestId: string; to: "cancelled" | "waived"; actorId: string | null },
+) {
+  const [row] = await tx
+    .update(documentRequests)
+    .set({ status: input.to, reviewedById: input.actorId, reviewedAt: new Date(), updatedAt: new Date() })
+    .where(
+      and(
+        eq(documentRequests.workspaceId, input.workspaceId),
+        eq(documentRequests.id, input.requestId),
+        inArray(documentRequests.status, requestStatusesBefore(input.to)),
+      ),
+    )
+    .returning({
+      id: documentRequests.id,
+      title: documentRequests.title,
+      candidateId: documentRequests.candidateId,
+      applicationId: documentRequests.applicationId,
+      packageId: documentRequests.packageId,
+    });
+  if (!row) return null;
+  if (row.packageId) {
+    await reconcileDocumentRequestPackage(tx, { workspaceId: input.workspaceId, packageId: row.packageId });
+  }
+  await logRequestActivity(tx, {
+    workspaceId: input.workspaceId,
+    actorId: input.actorId,
+    type: input.to === "cancelled" ? "document.request_cancelled" : "document.request_waived",
+    request: row,
+  });
+  if (input.to === "cancelled") {
+    await createLocalizedPortalNotification({
+      database: tx,
+      workspaceId: input.workspaceId,
+      candidateId: row.candidateId,
+      type: "document_cancelled",
+      params: { title: row.title },
+      href: `/portal/applications/${row.applicationId}`,
+      metadata: { requestId: row.id, applicationId: row.applicationId },
+    });
+  }
+  return row;
+}
+
 /** Recompute package state from its item rows inside the caller's transaction. */
 export async function reconcileDocumentRequestPackage(
   tx: DatabaseTransaction,
@@ -202,7 +286,12 @@ export async function reconcileDocumentRequestPackage(
   // second transaction recalculates against the first transaction's commit
   // instead of overwriting a completed package with a stale `pending` state.
   const [packageRow] = await tx
-    .select({ id: documentRequestPackages.id })
+    .select({
+      id: documentRequestPackages.id,
+      status: documentRequestPackages.status,
+      candidateId: documentRequestPackages.candidateId,
+      applicationId: documentRequestPackages.applicationId,
+    })
     .from(documentRequestPackages)
     .where(and(
       eq(documentRequestPackages.workspaceId, input.workspaceId),
@@ -240,6 +329,20 @@ export async function reconcileDocumentRequestPackage(
       eq(documentRequestPackages.workspaceId, input.workspaceId),
       eq(documentRequestPackages.id, input.packageId),
     ));
+  // Recorded with the change; the recovery and automation jobs carry it on.
+  if (status === "completed" && packageRow.status !== "completed" && packageRow.applicationId) {
+    await persistDomainEvent(tx, {
+      name: "document_request.completed",
+      workspaceId: input.workspaceId,
+      aggregateType: "application",
+      aggregateId: packageRow.applicationId,
+      payload: {
+        application: { id: packageRow.applicationId },
+        candidate: { id: packageRow.candidateId },
+        packageId: input.packageId,
+      },
+    });
+  }
   return status;
 }
 
@@ -419,25 +522,27 @@ export async function sendDocumentRequestReminders(
       const candidateName = [row.firstName, row.lastName].filter(Boolean).join(" ") || row.email;
       const staff = await resolveDocumentRequestStaff(tx, row);
       if (staff.length > 0) {
-        await tx
-          .insert(notifications)
-          .values(staff.map((userId) => ({
+        await notify(
+          {
             workspaceId: row.workspaceId,
-            userId,
-            actorId: null,
-            type: "document.request_overdue",
+            actorUserId: null,
+            surface: "system",
+            event: {
+              kind: "team",
+              type: "documents_offers",
+              applicationId: row.applicationId,
+              audience: { members: staff },
+            },
+            notificationType: "document.request_overdue",
             title: "Document request overdue",
             body: `${candidateName} has not uploaded "${row.title}" and it is past its due date.`,
             href: `/dashboard/candidates/${row.candidateId}`,
-            metadata: withNotificationCopy(
-              { requestId: row.id, applicationId: row.applicationId },
-              { key: "documentRequestOverdueStaff", values: { candidateName, documentTitle: row.title } },
-            ),
+            metadata: { requestId: row.id, applicationId: row.applicationId },
+            copy: { key: "documentRequestOverdueStaff", values: { candidateName, documentTitle: row.title } },
             dedupeKey: `doc-request-overdue-${row.id}`,
-          })))
-          .onConflictDoNothing({
-            target: [notifications.workspaceId, notifications.userId, notifications.dedupeKey],
-          });
+          },
+          tx,
+        );
       }
       overdue += 1;
     }

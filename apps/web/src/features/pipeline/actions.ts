@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "@/i18n/server";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { z } from "zod";
 
 import { db, jobStages } from "@harly/db";
 import { getWorkspaceContext } from "@/features/workspaces/context";
@@ -12,11 +13,17 @@ import {
   requirePermission,
 } from "@/features/workspaces/permissions-server";
 import {
-  previewStageUpdateEmail,
+  candidateEmailAnswers,
+  type CandidateEmailAnswer,
+} from "@/features/comms/email-choice";
+import { moveEmailReport, previewMove } from "@/features/comms/move-preview";
+import type { MoveEmailReport, MovePreview } from "@/features/comms/move-report";
+import {
+  cancelMoveEmails,
+  cancelScheduledStageEmail,
   sendStageUpdateForLastMove,
-  type StageUpdatePreview,
 } from "@/features/pipeline/stage-notify";
-import { automaticMoveNotification } from "@/features/pipeline/offer-stage-email";
+import { resolveSearchActor } from "@/features/search/workspace-search";
 import { sessionTransitionActor } from "@/features/pipeline/session-actor";
 import {
   TransitionError,
@@ -25,6 +32,8 @@ import {
   type RejectionInput,
   type TransitionResult,
 } from "@/features/applications/transitions";
+import type { Placement } from "@/features/pipeline/paging";
+import { placeInColumn } from "@/features/pipeline/placement";
 import { createLogger } from "@/lib/logger";
 import { MAX_BULK_APPLICATIONS } from "@/features/pipeline/bulk-limits";
 import { ConcurrencyConflictError } from "@/lib/concurrent";
@@ -38,15 +47,20 @@ type MoveApplicationStageInput = {
   toStageId: string;
   workspaceId: string;
   /**
-   * Whether this move emails the candidate the stage update. The dashboard
-   * always sends the recruiter's choice (quiet unless they opted in). Omitted:
-   * the stage's own setting decides, as for REST, MCP and automations.
+   * Whether this move emails the candidate the stage update: `true` send,
+   * `false` skip, omitted when nobody was asked, which leaves it to the
+   * workspace's rule for `surface`.
    */
   notifyCandidate?: boolean;
+  /** Set by the MCP server and the assistant, which call these actions too. */
+  surface?: ActionSurface;
 };
 
+type ActionSurface = "dashboard" | "mcp" | "ai_chat";
+
 type MoveApplicationInPipelineInput = MoveApplicationStageInput & {
-  orderedApplicationIds: string[];
+  /** Next to which card it goes; without it, the end of the column. */
+  placement?: Placement;
 };
 
 type BulkMoveApplicationsInput = {
@@ -55,6 +69,7 @@ type BulkMoveApplicationsInput = {
   workspaceId: string;
   /** See `MoveApplicationStageInput.notifyCandidate`. */
   notifyCandidate?: boolean;
+  surface?: ActionSurface;
 };
 
 type UpdateApplicationStatusInput = {
@@ -72,7 +87,8 @@ type UpdateApplicationStatusInput = {
    * email the candidate unless `sendEmail` is true, so it can undo a mistaken
    * rejection quietly.
    */
-  reactivation?: { sendEmail: boolean };
+  reactivation?: { sendEmail?: boolean };
+  surface?: ActionSurface;
   /**
    * Only read when `status` is "hired". Hiring needs an accepted offer on each
    * application; without one it fails with `offerRequired` unless this reason
@@ -101,6 +117,7 @@ export type PipelineActionErrorCode =
   | "invalid"
   | "offerSigningRevocationFailed"
   | "offerRequired"
+  | "stage_emails_disabled"
   | "failed";
 
 export type PipelineActionResult = {
@@ -110,6 +127,14 @@ export type PipelineActionResult = {
   code?: PipelineActionErrorCode;
   /** With `decisionRequired`: what the destination stage means. */
   decision?: "rejected" | "hired";
+  /** After a dashboard move: what happened to the candidate email. */
+  candidateEmail?: MoveEmailReport;
+  /** For the MCP server: what happened to each application and its email. */
+  outcomes?: Array<{
+    applicationId: string;
+    changed: boolean;
+    candidateEmail: CandidateEmailAnswer;
+  }>;
 };
 
 type PipelineActionFailureKey =
@@ -118,6 +143,8 @@ type PipelineActionFailureKey =
   | "invalidApplicationMove"
   | "unableToMoveApplications"
   | "stageEmailNotSent"
+  | "stageEmailsDisabled"
+  | "scheduledEmailGone"
   | "invalidApplicationStatus"
   | "applicationsNotFound"
   | "invalidRejectionDetails"
@@ -183,6 +210,11 @@ async function transitionFailure(
         return failure(error.code, { code: "invalid" });
       case "offerRequired":
         return failure("hireNeedsAcceptedOffer", { code: "offerRequired" });
+      case "stage_emails_disabled":
+        return failure("stageEmailsDisabled", { code: "stage_emails_disabled" });
+      // Only asked for by API and MCP, which answer in their own words.
+      case "candidate_email_not_applicable":
+        return failure("invalidApplicationStatus", { code: "invalid" });
       case "offerSigningRevocationFailed":
         return failure("offerSigningRevocationFailed", {
           code: "offerSigningRevocationFailed",
@@ -193,11 +225,24 @@ async function transitionFailure(
   return failure(fallback, { code: "failed" });
 }
 
+/** The move is committed: failing to describe it must not report a failed move. */
+async function reportMove(result: TransitionResult): Promise<MoveEmailReport | null> {
+  if (!result.applications.some((applied) => applied.changed)) return null;
+  try {
+    return await moveEmailReport(await resolveSearchActor(), result);
+  } catch (error) {
+    log.error(error, "the candidate email of a saved move could not be described");
+    return null;
+  }
+}
+
 async function runTransition(
   input: {
     workspaceId: string;
     applicationIds: string[];
     transition: ApplicationTransition;
+    surface?: ActionSurface;
+    placement?: Placement;
   },
   fallback: PipelineActionFailureKey,
   context: string,
@@ -207,32 +252,74 @@ async function runTransition(
     if (workspace.id !== input.workspaceId) {
       return failure("workspaceAccessDenied", { code: "permissionDenied" });
     }
-    // The dashboard always states the recruiter's choice; MCP reaches here without one.
-    let transition = input.transition;
-    if (transition.kind === "move" && transition.notifyCandidate === undefined) {
-      const notifyCandidate = await automaticMoveNotification({
-        workspaceId: input.workspaceId,
-        toStageId: transition.toStageId,
-        applicationIds: input.applicationIds,
-      });
-      if (notifyCandidate !== undefined) transition = { ...transition, notifyCandidate };
-    }
+    const placement = parsePlacement(input.placement);
     const result: TransitionResult = await transitionApplications({
       workspaceId: input.workspaceId,
       actor: await sessionTransitionActor(),
       applicationIds: input.applicationIds,
-      transition,
+      transition: input.transition,
+      // A server action takes any string from its caller.
+      source: {
+        surface:
+          input.surface === "mcp" || input.surface === "ai_chat" ? input.surface : "dashboard",
+      },
+      ...(placement
+        ? {
+            inTransaction: async (tx, [moved]) => {
+              if (moved?.application.status === "active") {
+                await placeInColumn(tx, input.workspaceId, moved, placement);
+              }
+            },
+          }
+        : {}),
     });
     revalidatePath("/dashboard/pipeline");
-    return { success: true, emailWarning: result.emailWarning };
+    const candidateEmail =
+      input.transition.kind === "move" && input.surface !== "mcp" && input.surface !== "ai_chat"
+        ? await reportMove(result)
+        : null;
+    const outcomes =
+      input.surface === "mcp" ? await describeOutcomes(input.workspaceId, result) : undefined;
+    return {
+      success: true,
+      emailWarning: result.emailWarning,
+      ...(candidateEmail ? { candidateEmail } : {}),
+      ...(outcomes ? { outcomes } : {}),
+    };
   } catch (error) {
     return transitionFailure(error, fallback, context);
   }
 }
 
+/** Like `reportMove`: a description that fails does not undo a saved change. */
+async function describeOutcomes(workspaceId: string, result: TransitionResult) {
+  try {
+    const answers = await candidateEmailAnswers(workspaceId, result.applications);
+    return result.applications.map((applied, index) => ({
+      applicationId: applied.application.id,
+      changed: applied.changed,
+      candidateEmail: answers[index]!,
+    }));
+  } catch (error) {
+    log.error(error, "the candidate emails of a saved change could not be described");
+    return undefined;
+  }
+}
+
+/** A server action takes anything from its caller: anything odd means "at the end". */
+function parsePlacement(value: unknown): Placement {
+  const parsed = placementSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+const placementSchema = z.union([
+  z.strictObject({ before: z.uuid() }),
+  z.strictObject({ after: z.uuid() }),
+]);
+
 /**
  * Board drag or menu move of one application to a non-terminal stage.
- * `orderedApplicationIds` is the destination column order; without it the
+ * `placement` names the card it goes before or after; without it the
  * application goes to the end of the column. A hired or rejected destination
  * fails with `decisionRequired`.
  */
@@ -243,14 +330,12 @@ export async function moveApplicationInPipeline(
     {
       workspaceId: input.workspaceId,
       applicationIds: [input.applicationId],
+      surface: input.surface,
+      placement: input.placement,
       transition: {
         kind: "move",
         toStageId: input.toStageId,
         fromStageId: input.fromStageId,
-        orderedApplicationIds:
-          input.orderedApplicationIds.length > 0
-            ? input.orderedApplicationIds
-            : undefined,
         ...(input.notifyCandidate !== undefined
           ? { notifyCandidate: input.notifyCandidate }
           : {}),
@@ -264,10 +349,7 @@ export async function moveApplicationInPipeline(
 export async function moveApplicationStage(
   input: MoveApplicationStageInput,
 ): Promise<PipelineActionResult> {
-  return moveApplicationInPipeline({
-    ...input,
-    orderedApplicationIds: [],
-  });
+  return moveApplicationInPipeline(input);
 }
 
 /** Move up to MAX_BULK_APPLICATIONS applications of one job to a non-terminal stage, atomically. */
@@ -288,6 +370,7 @@ export async function bulkMoveApplications(
     {
       workspaceId: input.workspaceId,
       applicationIds: input.applicationIds,
+      surface: input.surface,
       transition: {
         kind: "move",
         toStageId: input.toStageId,
@@ -329,6 +412,9 @@ export async function emailCandidateStageUpdate(input: {
       actorUserId: user.id,
     });
     if (!result.sent) {
+      if (result.reason === "stage_emails_disabled") {
+        return failure("stageEmailsDisabled", { code: "stage_emails_disabled" });
+      }
       return result.reason === "notFound"
         ? failure("applicationsNotFound", { code: "notFound" })
         : failure("stageEmailNotSent", { code: "invalid" });
@@ -341,23 +427,84 @@ export async function emailCandidateStageUpdate(input: {
 }
 
 /**
- * The subject and template of the stage-update email for this application and
- * stage, shown before the recruiter chooses to email the candidate. Null when
- * the application or stage cannot be read.
+ * "Don't send": cancel a stage email that is still waiting, by its outbox row or
+ * its application. Fails once it is being sent.
  */
-export async function getStageUpdateEmailPreview(input: {
+export async function cancelScheduledCandidateEmail(input: {
   workspaceId: string;
-  applicationId: string;
-  stageId: string;
-}): Promise<StageUpdatePreview | null> {
+  target: { outboxId: string } | { applicationId: string };
+}): Promise<PipelineActionResult> {
   try {
     const { organization: workspace } = await getWorkspaceContext();
-    if (workspace.id !== input.workspaceId) return null;
-    await requireApplicationPermission("candidates:move", input.applicationId);
-    return await previewStageUpdateEmail(input);
+    if (workspace.id !== input.workspaceId) {
+      return failure("workspaceAccessDenied", { code: "permissionDenied" });
+    }
+    const result = await cancelScheduledStageEmail({
+      workspaceId: workspace.id,
+      actor: await sessionTransitionActor(),
+      target: input.target,
+    });
+    if (!result.cancelled) {
+      return failure("scheduledEmailGone", {
+        code: result.reason === "notFound" ? "notFound" : "invalid",
+      });
+    }
+    return { success: true };
   } catch (error) {
-    log.error(error, "getStageUpdateEmailPreview failed");
+    return transitionFailure(error, "scheduledEmailGone", "cancelScheduledCandidateEmail");
+  }
+}
+
+const movePreviewSchema = z.object({
+  workspaceId: z.string(),
+  applicationIds: z.array(z.uuid()).min(1).max(MAX_BULK_APPLICATIONS),
+  toStageId: z.uuid(),
+  page: z.number().int().min(0).optional(),
+});
+
+/**
+ * "Who will be told" before moving into a stage. Null when it cannot be worked
+ * out; the move follows the rule either way.
+ */
+export async function getMovePreview(
+  input: z.input<typeof movePreviewSchema>,
+): Promise<MovePreview | null> {
+  try {
+    const { workspaceId, ...query } = movePreviewSchema.parse(input);
+    const actor = await resolveSearchActor();
+    if (actor.workspaceId !== workspaceId) return null;
+    return await previewMove({ actor, ...query });
+  } catch (error) {
+    log.error(error, "getMovePreview failed");
     return null;
+  }
+}
+
+const cancelMoveSchema = z.object({
+  workspaceId: z.string(),
+  eventIds: z.array(z.uuid()).min(1).max(MAX_BULK_APPLICATIONS),
+});
+
+/**
+ * "Don't send" after a move: stops its waiting emails. `tooLate` counts the ones
+ * a worker already has or has sent.
+ */
+export async function cancelMoveCandidateEmails(
+  input: z.input<typeof cancelMoveSchema>,
+): Promise<PipelineActionResult & { cancelled?: number; tooLate?: number }> {
+  try {
+    const parsed = cancelMoveSchema.parse(input);
+    const actor = await resolveSearchActor();
+    if (actor.workspaceId !== parsed.workspaceId) {
+      return failure("workspaceAccessDenied", { code: "permissionDenied" });
+    }
+    const result = await cancelMoveEmails({ actor, eventIds: parsed.eventIds });
+    if (result === "denied") return failure("permissionDenied", { code: "permissionDenied" });
+    if (result === "notFound") return failure("scheduledEmailGone", { code: "notFound" });
+    return { success: true, ...result };
+  } catch (error) {
+    log.error(error, "cancelMoveCandidateEmails failed");
+    return failure("scheduledEmailGone", { code: "failed" });
   }
 }
 
@@ -403,7 +550,7 @@ export async function updateApplicationStatus(
     case "active":
       transition = {
         kind: "reactivate",
-        sendEmail: input.reactivation?.sendEmail ?? false,
+        sendEmail: input.reactivation?.sendEmail,
       };
       break;
     default:
@@ -414,6 +561,7 @@ export async function updateApplicationStatus(
     {
       workspaceId: input.workspaceId,
       applicationIds: input.applicationIds,
+      surface: input.surface,
       transition,
     },
     "unableToUpdateStatus",
@@ -438,9 +586,10 @@ export async function updateStageEmailSettings(
     const [updatedStage] = await db
       .update(jobStages)
       .set({
-        emailConfig: {
+        // Merged in the database so keys this action does not know survive.
+        emailConfig: sql`coalesce(${jobStages.emailConfig}, '{}'::jsonb) || ${JSON.stringify({
           candidateUpdatesEnabled: input.candidateUpdatesEnabled,
-        },
+        })}::jsonb`,
         updatedAt: new Date(),
       })
       .where(

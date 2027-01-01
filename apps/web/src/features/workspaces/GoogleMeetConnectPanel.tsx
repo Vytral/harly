@@ -1,17 +1,17 @@
 "use client";
 
-import { IntegrationHealthNotice } from "@/features/integrations/health/ui/IntegrationHealthNotice";
+import { StatusRowSlot } from "@/features/integrations/ui/StatusRowSlot";
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { providerStatusLabel, providerStatusTone } from "@/features/integrations/health/connection-label";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useConfirmDisconnect } from "@/features/workspaces/useConfirmDisconnect";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
   disconnectGCalAction,
-  testGCalConnectionAction,
 } from "@/features/workspaces/gcal-settings-actions";
 import type { WorkspaceGCalStatus } from "@/lib/gcal/config";
 import {
@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { useSafeRequest } from "@/components/ui/use-safe-transition";
 
 /**
  * Google Meet shares the Google Calendar OAuth connection (same token, same
@@ -55,8 +56,8 @@ export function GoogleMeetConnectPanel({
   const router = useRouter();
   const isConnected = status.hasRefreshToken;
   const [open, setOpen] = useState(isConnected);
-  const [disconnecting, startDisconnect] = useTransition();
-  const [testing, startTest] = useTransition();
+  const [disconnecting, startDisconnect] = useSafeRequest();
+  const confirmDisconnect = useConfirmDisconnect();
 
   const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "success" : "neutral") : "neutral");
   const statusLabel = providerStatusLabel(health, isConnected
@@ -67,7 +68,8 @@ export function GoogleMeetConnectPanel({
 
   const installUrl = `/api/integrations/google/install?ws=${workspaceId}`;
 
-  function disconnect() {
+  async function disconnect() {
+    if (!(await confirmDisconnect("googleCalendar"))) return;
     startDisconnect(async () => {
       const result = await disconnectGCalAction();
       if (!result.ok) {
@@ -76,20 +78,6 @@ export function GoogleMeetConnectPanel({
       }
       toast.success(t("disconnected"));
       router.refresh();
-    });
-  }
-
-  function testConnection() {
-    startTest(async () => {
-      const result = await testGCalConnectionAction();
-      if (result.ok) {
-        toast.success(t("connectionWorking"));
-      } else {
-        toast.error(result.error ?? t("testFailed"));
-        // The server clears a revoked token on invalid_grant; refresh so the
-        // panel immediately exposes the reconnect action.
-        router.refresh();
-      }
     });
   }
 
@@ -124,7 +112,7 @@ export function GoogleMeetConnectPanel({
           ) : null
         }
       />
-      {health ? <IntegrationHealthNotice health={health} reconnectHref={installUrl} /> : null}
+      <StatusRowSlot />
 
       {!status.hasCredentials && !isConnected ? (
         <IntegrationSetupGuide envVars={["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]} />
@@ -132,7 +120,7 @@ export function GoogleMeetConnectPanel({
 
       {isConnected ? (
         <Card className="overflow-hidden p-0">
-          <div className="grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="grid grid-cols-1 divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0">
             <StatCell label={t("account")}>
               <GoogleCalendarLogo className="size-4" />
               {status.accountEmail ?? t("notConnected")}
@@ -146,21 +134,6 @@ export function GoogleMeetConnectPanel({
               ) : (
                 t("notEnabled")
               )}
-            </StatCell>
-            <StatCell label={t("status")}>
-              <button
-                type="button"
-                onClick={testConnection}
-                disabled={testing}
-                className="flex items-center gap-1.5 text-sm font-medium text-near-ink hover:underline disabled:opacity-50"
-              >
-                {testing ? (
-                  <LoaderCircleIcon className="size-3.5 animate-spin" />
-                ) : (
-                  <BadgeCheckIcon className="size-3.5" />
-                )}
-                {testing ? t("testing") : t("testConnection")}
-              </button>
             </StatCell>
           </div>
         </Card>

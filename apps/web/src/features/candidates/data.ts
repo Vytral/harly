@@ -1,14 +1,20 @@
 import "server-only";
 
 import { forgetReadings, unreadableKeyOfFile } from "@/lib/resume/reading-status";
-import { deleteSelfIdentification } from "@/features/compliance/self-id-store";
+import { importSystemName, shownSourceSql } from "@/features/applications/imported";
+import { resumeChangedSince } from "@/features/evaluations/resume-changed";
+import { MATERIAL_CHANGED } from "@/lib/evaluation/score-facts";
+import { WITHDRAW_REASONS } from "@/features/portal/withdraw-reasons";
+import { portalMessagesEnabled } from "@/features/candidate-messages/portal-thread";
+import { readVerdictStatus, type Recommendation, type VerdictStatus } from "@/lib/evaluation/projection";
+import type { Support } from "@/lib/evaluation/support";
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import { hasNoHiredApplication } from "@/features/candidates/lifecycle-sql";
 
 import {
   and,
   desc,
   asc,
-  count,
   eq,
   inArray,
   isNotNull,
@@ -19,10 +25,9 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
-import { getTranslations } from "@/i18n/server";
+import { getLocale, getTranslations } from "@/i18n/server";
+import { normalizeTimeZone } from "@/features/reports/window";
 import { db, effectiveStageKind } from "@harly/db";
-import { candidateOwnedIds } from "./retention-copies";
-import { candidateDocumentIds } from "./retention-documents";
 import {
   activityEvents,
   aiEvaluations,
@@ -36,33 +41,21 @@ import {
   candidateReferrals,
   candidateTags,
   candidateMessages,
-  candidatePortalMagicLinks,
   documentLegalHolds,
-  documentRequests,
-  documentVersions,
   documents,
-  domainEventOutbox,
   dsarRequests,
-  emailOutbox,
-  interviews,
   jobs,
   jobStages,
   mailAttachments,
   mailMessages,
-  mailIdempotencyKeys,
   mailUnificationMigrations,
   mailThreads,
   poolEntries,
   scorecards,
   offers,
-  savedSignatures,
   signatureEnvelopes,
-  signatureArtifacts,
-  slackDeliveries,
-  notifications,
-  tasks,
-  webhookDeliveries,
   user as authUsers,
+  workspaceSettings,
 } from "@harly/db";
 import type {
   CandidateEducationEntry,
@@ -76,23 +69,35 @@ import {
   jobScopeSql,
   type WorkspaceSearchActor,
 } from "@/features/search/scope";
+import { hiddenScoreApplicationIds } from "@/features/evaluations/blind";
+import { loadScoreFacts } from "@/features/evaluations/score-facts";
+import { loadEvaluationDetails, type EvaluationDetail } from "@/features/evaluations/view";
+import { coverageMessageKey, coverageOfCriteria, UNREVIEWED, type CoverageBasis } from "@/lib/evaluation/score-facts";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import {
-  directoryApplicationWhere,
-  directoryOrder,
-  directoryPredicates,
-  latestMatchingApplication,
-  type DirectoryQueryFilters,
-} from "@/features/candidates/directory-query";
+  parseCandidateFilter,
+  type CandidateFilter,
+  type CandidateSort,
+} from "@/features/filters/candidate-filter";
 import {
-  getWorkspaceBlindFeedbackEnabled,
+  latestMatchingApplication,
+  listCandidateIds,
+  listCandidatePage,
+  type CandidateTotal,
+} from "@/features/filters/candidate-page";
+import { listCandidateFacet } from "@/features/filters/facets";
+import { applicationJoins, applicationWhere } from "@/features/filters/candidate-sql";
+import {
   splitVisibleScorecards,
 } from "@/features/scorecards/visibility";
+import { getBlindFeedbackMode, owedFeedbackApplicationIds } from "@/features/scorecards/blind-mode";
+import { structuredEntries } from "@/features/evaluations/scorecard-entries";
+import { loadRubricVersions, loadScorecardEdits } from "@/features/scorecards/history";
+import { overSlaSql } from "@/features/pipeline/sla-sql";
 import { findDuplicateSuspects } from "@/features/candidates/duplicate-candidates";
 import type { DuplicateReason } from "@/features/candidates/duplicate-signals";
 import { rejectionReasonLabels } from "@/features/rejection-reasons/data";
 import { rejectionReasonLabel } from "@/features/rejection-reasons/shared";
-import { deleteConversationsForCandidate } from "@/features/ai-chat/data";
 import {
   interviewTypeLabel,
   interviewModeLabel,
@@ -101,7 +106,15 @@ import type {
   InterviewType,
   InterviewMode,
 } from "@/features/interviews/shared";
-import { cancelInterviewGCalEvent } from "@/lib/gcal/sync";
+import { getMemberPermissions } from "@/features/workspaces/member-permissions";
+import { forgetCandidateDeletion, unfinishedDeletions, type UnfinishedDeletion } from "@/features/candidates/deletion-jobs";
+import {
+  linkedInterviewsOf,
+  remainingExternalItems,
+  type ExternalItem,
+} from "@/features/candidates/external-events";
+import { releaseHoldsOfRestored } from "@/features/scheduling/closed";
+import { cancelCalendarEvent } from "@/lib/calendar/port";
 import { cancelInterviewTeamsMeeting } from "@/lib/outlook/teams-sync";
 import { cancelInterviewZoomMeeting } from "@/lib/zoom/sync";
 import { cancelInterviewJitsiMeeting } from "@/lib/jitsi/sync";
@@ -109,9 +122,17 @@ import { getWorkspaceCalConfig } from "@/lib/cal/config";
 import { cancelCalBooking } from "@/lib/cal/client";
 import { getWorkspaceEsignConfig } from "@/lib/esign/config";
 import { archiveSubmissionIdempotent } from "@/lib/esign/client";
-import { storage } from "@/lib/storage";
-import { isWorkspaceStorageKey } from "@/lib/storage-validation";
-import { resumeKeyFromUrl } from "@/lib/resume/storage-key";
+import { eraseStoredFiles } from "@/lib/storage-erase";
+import { seesPrivateCriteria } from "@/features/workspaces/connection-view";
+import { workspaceStorageKeyFromUrl } from "./lifecycle/storage-key";
+
+export { workspaceStorageKeyFromUrl };
+import { addressesWithOwn, candidateDocumentIds } from "./lifecycle/context";
+import { eraseDomains, eraseStorageKeys } from "./lifecycle/registry";
+import { detachLiftedHolds, redactHoldRecords } from "./retention-holds";
+import { holdBlocks } from "./retention-rules";
+import { findCandidatePayloads, personOf } from "./retention-copies";
+import { CandidateBusyError } from "./retention-team-text";
 
 export type CandidateApplicationStatus =
   | "active"
@@ -162,6 +183,10 @@ export type CandidateListItem = {
 };
 
 export type CandidateDirectoryFilters = {
+  /** A full multi-value filter; replaces the single-value fields below. */
+  filter?: CandidateFilter;
+  /** Every match up to this many, instead of a page. */
+  exportAll?: number;
   query?: string;
   department?: string;
   role?: string;
@@ -173,7 +198,7 @@ export type CandidateDirectoryFilters = {
   mine?: boolean;
   /** Only active applications past their stage's SLA. */
   overSla?: boolean;
-  sort?: "recent" | "oldest" | "modified" | "name";
+  sort?: CandidateSort;
   page?: number;
   pageSize?: number;
 };
@@ -194,6 +219,21 @@ export type CandidateDirectoryPage = {
   hasNextPage: boolean;
 };
 
+export type CandidateDirectoryRow = CandidateDirectoryPage["rows"][number];
+
+export type CandidateDirectoryScreenPage = {
+  rows: CandidateDirectoryRow[];
+  /** Touched since the list was opened; may repeat rows already shown. */
+  moved: CandidateDirectoryRow[];
+  nextCursor: string | null;
+  total: CandidateTotal;
+};
+
+const DIRECTORY_PAGE_SIZE = 50;
+/** Most rows one screen read returns (reloading what "load more" had shown). */
+const MAX_DIRECTORY_PAGE = 500;
+const EXPORT_CHUNK = 1000;
+
 export type CandidateDirectoryFacets = {
   departments: string[];
   roles: string[];
@@ -210,11 +250,15 @@ export type AiEvaluationCriterion = {
   /** Null means unverified / unknown — never coerce to 0 for display. */
   score: number | null;
   evidence: string | null;
-  status?: "met" | "partially_met" | "not_met" | "not_demonstrated" | "unknown";
+  status?: VerdictStatus;
+  /** For a disqualifier, `met` means the disqualifying condition applies. */
+  disqualifier?: boolean;
   evidenceStrength?: string;
   lastEvidenceDate?: string;
   /** Phase 6 (§22.4): deterministic vs semantic provenance for review badges. */
   matchMethod?: string;
+  /** Whether the quote supports the verdict; only with published criteria. */
+  support?: Support;
 };
 
 export type ImpactHighlightItem = {
@@ -226,15 +270,28 @@ export type CandidateAiEvaluationItem = {
   id: string;
   applicationId: string;
   source: "ai" | "rules";
+  /** The rules scored it because the monthly AI token limit was reached. */
+  aiLimited?: boolean;
   engineVersion: string;
   rubricVersion: string;
   evidenceCoverage: number | null;
+  evidenceCoverageBasis: CoverageBasis | null;
+  reviewedAt: string | null;
+  reviewedByName: string | null;
+  reviewedScore: number | null;
+  reviewedEvidenceCoverage: number | null;
+  /** The evidence view; absent where the caller only needs the headline. */
+  detail?: EvaluationDetail;
   confidence: number | null;
   requiresHumanReview: boolean;
+  /** The score was retired: the records it was scored on have since been merged. */
+  materialChanged: boolean;
+  /** A newer resume arrived after this was scored. */
+  resumeChanged: boolean;
   provider: string;
   modelId: string;
-  score: number;
-  recommendation: "strong_yes" | "yes" | "maybe" | "no";
+  score: number | null;
+  recommendation: Recommendation;
   summary: string;
   strengths: string[];
   gaps: string[];
@@ -306,6 +363,16 @@ function textFromMetadata(value: unknown, key: string) {
   return typeof entry === "string" ? entry : null;
 }
 
+function candidateWithdrawalLabel(
+  metadata: unknown,
+  tl: (key: string, values?: Record<string, string>) => string,
+) {
+  const reason = WITHDRAW_REASONS.find((code) => code === textFromMetadata(metadata, "reasonCode"));
+  return reason
+    ? tl("withdrewInPortalBecause", { reason: tl(`withdrawReasons.${reason}`) })
+    : tl("withdrewInPortal");
+}
+
 /** Defensive mapping for the Phase 5 impact snapshot (AI rows carry null). */function toImpactHighlights(value: unknown): ImpactHighlightItem[] {
   if (!Array.isArray(value)) return [];
   const out: ImpactHighlightItem[] = [];
@@ -340,10 +407,7 @@ function criterionDetailsByLabel(value: unknown): Map<string, Pick<AiEvaluationC
         ? entry.evidence.method
         : null;
     const evidenceObj = isRecord(entry.evidence) ? entry.evidence : null;
-    const status = typeof entry.status === "string" &&
-      ["met", "partially_met", "not_met", "not_demonstrated", "unknown"].includes(entry.status)
-      ? entry.status as AiEvaluationCriterion["status"]
-      : undefined;
+    const status = typeof entry.status === "string" ? readVerdictStatus(entry.status) : undefined;
     const evidenceStrength = typeof entry.evidenceStrength === "string"
       ? entry.evidenceStrength
       : evidenceObj && typeof evidenceObj.strength === "string"
@@ -381,29 +445,6 @@ function criterionDetailsByLabel(value: unknown): Map<string, Pick<AiEvaluationC
     }
   }
   return details;
-}
-
-export function workspaceStorageKeyFromUrl(
-  workspaceId: string,
-  fileUrl: string,
-) {
-  const resumeKey = resumeKeyFromUrl(fileUrl);
-  if (resumeKey && isWorkspaceStorageKey(workspaceId, resumeKey, "resumes")) {
-    return resumeKey;
-  }
-
-  const path = fileUrl.startsWith("/")
-    ? fileUrl
-    : (() => {
-        try {
-          return new URL(fileUrl).pathname;
-        } catch {
-          return fileUrl;
-        }
-      })();
-  const marker = path.indexOf("workspaces/");
-  const key = marker >= 0 ? path.slice(marker) : null;
-  return key && isWorkspaceStorageKey(workspaceId, key, "images") ? key : null;
 }
 
 /**
@@ -465,7 +506,7 @@ export async function listCandidates() {
       applicationId: applications.id,
       applicationJobId: applications.jobId,
       applicationStatus: applications.status,
-      applicationSource: applications.source,
+      applicationSource: shownSourceSql(),
       appliedAt: applications.appliedAt,
       jobTitle: jobs.title,
       jobDepartment: jobs.department,
@@ -662,92 +703,67 @@ export async function listCandidates() {
     }));
 }
 
-/**
- * Server-side candidate directory query. The legacy listCandidates function
- * remains for profile/agent consumers; the dashboard directory uses this
- * bounded path so filters, counts and pagination share one SQL predicate.
- */
-export async function listCandidateDirectory(
-  input: CandidateDirectoryFilters = {},
-): Promise<CandidateDirectoryPage> {
-  const actor = await requireCandidateReadActor();
+/** The rows of the directory for `ids`, in that order. */
+async function hydrateDirectoryRows(
+  actor: WorkspaceSearchActor,
+  filter: CandidateFilter,
+  candidateIds: string[],
+): Promise<CandidateDirectoryRow[]> {
+  if (candidateIds.length === 0) return [];
   const workspace = { id: actor.workspaceId };
-  const applicationScope = scopedApplicationJobPredicate(actor);
-  const pageSize = Math.min(Math.max(input.pageSize ?? 50, 10), 100);
-  const page = Math.max(Math.floor(input.page ?? 1), 1);
-  const filters: DirectoryQueryFilters = {
-    ...input,
-    query: input.query?.trim().replace(/\s+/g, " ").slice(0, 100) ?? "",
-  };
-
-  const latestApplication = latestMatchingApplication(
-    actor,
-    filters,
-    "latest_application",
-  );
-
+  const latestApplication = latestMatchingApplication(actor, filter, "latest_application", candidateIds);
   const applicationCounts = db
     .select({
       candidateId: applications.candidateId,
       value: sql<number>`count(*)::int`.as("value"),
     })
     .from(applications)
-    .where(and(eq(applications.workspaceId, workspace.id), applicationScope))
+    .where(
+      and(
+        eq(applications.workspaceId, workspace.id),
+        inArray(applications.candidateId, candidateIds),
+        scopedApplicationJobPredicate(actor),
+      ),
+    )
     .groupBy(applications.candidateId)
     .as("application_counts");
 
-  const where = and(...directoryPredicates(actor, filters, latestApplication));
+  const unordered = await db
+    .select({
+      id: candidates.id,
+      firstName: candidates.firstName,
+      lastName: candidates.lastName,
+      email: candidates.email,
+      phone: candidates.phone,
+      location: sql<string | null>`coalesce(${candidates.address}, ${candidates.location})`,
+      avatarUrl: candidates.avatarUrl,
+      githubUrl: candidates.githubUrl,
+      updatedAt: candidates.updatedAt,
+      applicationCount: sql<number>`coalesce(${applicationCounts.value}, 0)::int`,
+      applicationId: latestApplication.id,
+      applicationJobId: applications.jobId,
+      applicationStatus: applications.status,
+      applicationSource: shownSourceSql(),
+      appliedAt: applications.appliedAt,
+      applicationOwnerId: applications.ownerId,
+      applicationOwnerName: authUsers.name,
+      applicationOverSla: sql<boolean>`${overSlaSql()}`,
+      jobTitle: jobs.title,
+      jobDepartment: jobs.department,
+      currentStageName: jobStages.name,
+    })
+    .from(candidates)
+    .leftJoin(latestApplication, eq(latestApplication.candidateId, candidates.id))
+    .leftJoin(applications, eq(applications.id, latestApplication.id))
+    .leftJoin(jobs, applicationJoins(actor).jobs)
+    .leftJoin(jobStages, applicationJoins(actor).jobStages)
+    .leftJoin(applicationCounts, eq(applicationCounts.candidateId, candidates.id))
+    .leftJoin(authUsers, eq(authUsers.id, applications.ownerId))
+    .where(and(eq(candidates.workspaceId, workspace.id), inArray(candidates.id, candidateIds)));
 
-  const [totalRow, rows] = await Promise.all([
-    db
-      .select({ total: count() })
-      .from(candidates)
-      .leftJoin(
-        latestApplication,
-        eq(latestApplication.candidateId, candidates.id),
-      )
-      .where(where),
-    db
-      .select({
-        id: candidates.id,
-        firstName: candidates.firstName,
-        lastName: candidates.lastName,
-        email: candidates.email,
-        phone: candidates.phone,
-        location: sql<string | null>`coalesce(${candidates.address}, ${candidates.location})`,
-        avatarUrl: candidates.avatarUrl,
-        githubUrl: candidates.githubUrl,
-        updatedAt: candidates.updatedAt,
-        applicationCount: sql<number>`coalesce(${applicationCounts.value}, 0)::int`,
-        applicationId: latestApplication.id,
-        applicationJobId: latestApplication.jobId,
-        applicationStatus: latestApplication.status,
-        applicationSource: latestApplication.source,
-        appliedAt: latestApplication.appliedAt,
-        applicationOwnerId: latestApplication.ownerId,
-        applicationOwnerName: authUsers.name,
-        applicationOverSla: latestApplication.overSla,
-        jobTitle: latestApplication.jobTitle,
-        jobDepartment: latestApplication.jobDepartment,
-        currentStageName: latestApplication.stageName,
-      })
-      .from(candidates)
-      .leftJoin(
-        latestApplication,
-        eq(latestApplication.candidateId, candidates.id),
-      )
-      .leftJoin(
-        applicationCounts,
-        eq(applicationCounts.candidateId, candidates.id),
-      )
-      .leftJoin(authUsers, eq(authUsers.id, latestApplication.ownerId))
-      .where(where)
-      .orderBy(...directoryOrder(filters.sort, latestApplication))
-      .limit(pageSize)
-      .offset((page - 1) * pageSize),
-  ]);
+  const byId = new Map(unordered.map((row) => [row.id, row]));
+  const rows = candidateIds.flatMap((id) => byId.get(id) ?? []);
 
-  const candidateIds = rows.map((row) => row.id);
   const [tagRows, poolRows, privacyRows, referralRows, optionRows] = candidateIds.length
     ? await Promise.all([
         db
@@ -822,7 +838,7 @@ export async function listCandidateDirectory(
           )
           .where(
             and(
-              directoryApplicationWhere(actor, filters),
+              applicationWhere(actor, filter),
               inArray(applications.candidateId, candidateIds),
             ),
           )
@@ -859,8 +875,7 @@ export async function listCandidateDirectory(
     referralRows.filter((row) => row.featured).map((row) => row.candidateId),
   );
 
-  return {
-    rows: rows.map((row) => ({
+  return rows.map((row) => ({
       id: row.id,
       firstName: row.firstName,
       lastName: row.lastName,
@@ -894,68 +909,103 @@ export async function listCandidateDirectory(
             }
           : null,
       updatedAt: row.updatedAt,
-    })),
-    total: Number(totalRow[0]?.total ?? 0),
+    }));
+}
+
+/** One screenful of the directory: keyset paged, with a capped total. */
+export async function listCandidateDirectoryPage(input: {
+  filter: CandidateFilter;
+  cursor?: string | null;
+  limit?: number;
+}): Promise<CandidateDirectoryScreenPage> {
+  const actor = await requireCandidateReadActor();
+  const page = await listCandidatePage(actor, input.filter, {
+    cursor: input.cursor,
+    limit: Math.min(Math.max(Math.floor(input.limit ?? DIRECTORY_PAGE_SIZE), 10), MAX_DIRECTORY_PAGE),
+  });
+  const rows = await hydrateDirectoryRows(actor, input.filter, [...page.ids, ...page.movedIds]);
+  const moved = new Set(page.movedIds);
+  return {
+    rows: rows.filter((row) => !moved.has(row.id)),
+    moved: rows.filter((row) => moved.has(row.id)),
+    nextCursor: page.nextCursor,
+    total: page.total,
+  };
+}
+
+/** The single-value input of the export action and the MCP directory. */
+function toCandidateFilter(input: CandidateDirectoryFilters): CandidateFilter {
+  if (input.filter) return input.filter;
+  return parseCandidateFilter({
+    q: input.query,
+    dept: input.department,
+    role: input.role,
+    stage: input.stage,
+    status: input.status,
+    source: input.source,
+    tag: input.tag,
+    mine: input.mine ? "1" : undefined,
+    stalled: input.overSla ? "1" : undefined,
+    sort: input.sort,
+  });
+}
+
+/**
+ * Positional (`page`) reads of the directory for the CSV export and MCP, built
+ * from the same filter SQL as the screen. `exportAll` returns every match up to
+ * `exportAll` rows in one consistent read, or none when there are more.
+ */
+export async function listCandidateDirectory(
+  input: CandidateDirectoryFilters = {},
+): Promise<CandidateDirectoryPage> {
+  const actor = await requireCandidateReadActor();
+  const filter = toCandidateFilter(input);
+
+  if (input.exportAll !== undefined) {
+    const found = await listCandidateIds(actor, filter, { max: input.exportAll + 1 });
+    const rows: CandidateDirectoryRow[] = [];
+    if (found.length <= input.exportAll) {
+      for (let start = 0; start < found.length; start += EXPORT_CHUNK) {
+        const ids = found.slice(start, start + EXPORT_CHUNK).map((row) => row.candidateId);
+        rows.push(...(await hydrateDirectoryRows(actor, filter, ids)));
+      }
+    }
+    const total =
+      found.length <= input.exportAll
+        ? found.length
+        : (await listCandidatePage(actor, filter, { limit: 1, count: "exact" })).total.value;
+    return { rows, total, page: 1, pageSize: rows.length, hasNextPage: false };
+  }
+
+  const pageSize = Math.min(Math.max(input.pageSize ?? DIRECTORY_PAGE_SIZE, 10), 100);
+  const page = Math.max(Math.floor(input.page ?? 1), 1);
+  const found = await listCandidatePage(actor, filter, {
+    limit: pageSize,
+    offset: (page - 1) * pageSize,
+    count: "exact",
+  });
+  return {
+    rows: await hydrateDirectoryRows(actor, filter, found.ids),
+    total: found.total.value,
     page,
     pageSize,
-    hasNextPage: page * pageSize < Number(totalRow[0]?.total ?? 0),
+    hasNextPage: page * pageSize < found.total.value,
   };
 }
 
 export async function listCandidateDirectoryFacets(): Promise<CandidateDirectoryFacets> {
   const actor = await requireCandidateReadActor();
-  const workspace = { id: actor.workspaceId };
-  const [departmentRows, roleRows, stageRows, sourceRows, tagRows] = await Promise.all([
-    db
-      .selectDistinct({ value: jobs.department })
-      .from(jobs)
-      .where(and(eq(jobs.workspaceId, workspace.id), isNull(jobs.deletedAt), isNotNull(jobs.department), jobScopeSql(actor)))
-      .orderBy(asc(jobs.department)),
-    db
-      .selectDistinct({ value: jobs.title })
-      .from(jobs)
-      .where(and(eq(jobs.workspaceId, workspace.id), isNull(jobs.deletedAt), jobScopeSql(actor)))
-      .orderBy(asc(jobs.title)),
-    db
-      .selectDistinct({ value: jobStages.name })
-      .from(jobStages)
-      .where(
-        and(
-          eq(jobStages.workspaceId, workspace.id),
-          isNull(jobStages.archivedAt),
-          jobScopeSql(actor)
-            ? inArray(jobStages.jobId, scopedJobIdsSubquery(actor))
-            : undefined,
-        ),
-      )
-      .orderBy(asc(jobStages.name)),
-    db
-      .selectDistinct({ value: applications.source })
-      .from(applications)
-      .innerJoin(jobs, and(eq(jobs.id, applications.jobId), eq(jobs.workspaceId, workspace.id), isNull(jobs.deletedAt)))
-      .where(and(eq(applications.workspaceId, workspace.id), isNotNull(applications.source), jobScopeSql(actor)))
-      .orderBy(asc(applications.source)),
-    db
-      .selectDistinct({ value: candidateTags.label })
-      .from(candidateTags)
-      .where(
-        and(
-          eq(candidateTags.workspaceId, workspace.id),
-          isNotNull(candidateTags.label),
-          candidateScopeSql(actor, candidateTags.candidateId),
-        ),
-      )
-      .orderBy(asc(candidateTags.label)),
-  ]);
-
-  const values = (rows: { value: string | null }[]) =>
-    rows.map((row) => row.value?.trim()).filter((value): value is string => Boolean(value));
+  const [departments, roles, stages, sources, tags] = await Promise.all(
+    (["dept", "role", "stage", "source", "tag"] as const).map(async (key) =>
+      (await listCandidateFacet(actor, key)).map((option) => option.value),
+    ),
+  );
   return {
-    departments: values(departmentRows),
-    roles: values(roleRows),
-    stages: values(stageRows),
-    sources: values(sourceRows),
-    tags: values(tagRows),
+    departments: departments!,
+    roles: roles!,
+    stages: stages!,
+    sources: sources!,
+    tags: tags!,
   };
 }
 
@@ -1022,7 +1072,7 @@ export async function getCandidateProfile(candidateId: string) {
       storedStageKind: jobStages.kind,
       status: applications.status,
       appliedAt: applications.appliedAt,
-      source: applications.source,
+      source: shownSourceSql(),
       rejectionReasonCode: applications.rejectionReasonCode,
       rejectionNote: applications.rejectionNote,
       rejectedAt: applications.rejectedAt,
@@ -1190,6 +1240,8 @@ export async function getCandidateProfile(candidateId: string) {
       stageName: scorecards.stageName,
       interviewId: scorecards.interviewId,
       authorId: scorecards.authorId,
+      criteria: scorecards.criteria,
+      rubricId: scorecards.rubricId,
       authorName: authUsers.name,
       authorImage: authUsers.image,
       createdAt: scorecards.createdAt,
@@ -1206,26 +1258,36 @@ export async function getCandidateProfile(candidateId: string) {
 
   // Blind feedback: others' scorecards stay hidden until the viewer has
   // submitted their own for the application (see scorecards/visibility.ts).
+  const blindMode = await getBlindFeedbackMode(workspace.id);
   const { visible: visibleScorecardRows, hidden: hiddenScorecardCount } =
     splitVisibleScorecards(
       scorecardRows.filter((row) => inProfileScope(row.applicationId)),
       {
         userId: actor.userId,
         permissions: actor.permissions,
-        blindEnabled: await getWorkspaceBlindFeedbackEnabled(workspace.id),
+        blindEnabled: blindMode !== "off",
+        strict: blindMode === "strict",
+        owed: blindMode === "strict" ? await owedFeedbackApplicationIds(actor) : undefined,
       },
     );
+  const [scorecardEdits, scorecardVersions] = await Promise.all([
+    loadScorecardEdits(workspace.id, visibleScorecardRows.map((row) => row.id)),
+    loadRubricVersions(workspace.id, visibleScorecardRows.map((row) => row.rubricId)),
+  ]);
+  const seesPrivate = seesPrivateCriteria(actor.permissions);
 
   const aiEvaluationRows = await db
     .select({
       id: aiEvaluations.id,
       applicationId: aiEvaluations.applicationId,
+      rubricId: aiEvaluations.rubricId,
       source: aiEvaluations.source,
       engineVersion: aiEvaluations.engineVersion,
       rubricVersion: aiEvaluations.rubricVersion,
       evidenceCoverage: aiEvaluations.evidenceCoverage,
       confidence: aiEvaluations.confidence,
       requiresHumanReview: aiEvaluations.requiresHumanReview,
+      evaluationStatus: aiEvaluations.evaluationStatus,
       provider: aiEvaluations.provider,
       modelId: aiEvaluations.modelId,
       score: aiEvaluations.score,
@@ -1238,6 +1300,7 @@ export async function getCandidateProfile(candidateId: string) {
       updatedAt: aiEvaluations.updatedAt,
       impactHighlightsSnapshot: aiEvaluations.impactHighlightsSnapshot,
       criterionDetailsSnapshot: aiEvaluations.criterionDetailsSnapshot,
+      evaluationMetadataSnapshot: aiEvaluations.evaluationMetadataSnapshot,
     })
     .from(aiEvaluations)
     .where(
@@ -1247,6 +1310,23 @@ export async function getCandidateProfile(candidateId: string) {
       ),
     )
     .orderBy(desc(aiEvaluations.updatedAt));
+
+  // A panelist who has not submitted sees neither scores nor verdicts.
+  const hiddenEvaluations = await hiddenScoreApplicationIds(
+    actor,
+    aiEvaluationRows.map((row) => row.applicationId),
+  );
+  const limitedByAiLimit = new Set(
+    aiEvaluationRows.filter((row) => (row.evaluationMetadataSnapshot as { aiLimitReached?: boolean } | null)?.aiLimitReached).map((row) => row.id),
+  );
+  const shownEvaluationIds = aiEvaluationRows
+    .map((row) => row.applicationId)
+    .filter((id) => inProfileScope(id) && !hiddenEvaluations.has(id));
+  const [scoreFacts, evaluationDetails, newerResume] = await Promise.all([
+    loadScoreFacts(workspace.id, shownEvaluationIds),
+    loadEvaluationDetails(workspace.id, shownEvaluationIds, actor),
+    resumeChangedSince(workspace.id, shownEvaluationIds),
+  ]);
 
   const tagRows = await db
     .select({ id: candidateTags.id, label: candidateTags.label })
@@ -1273,6 +1353,7 @@ export async function getCandidateProfile(candidateId: string) {
       applicationId: mailMessages.applicationId,
       readAt: mailMessages.readAt,
       deliveryStatus: mailMessages.deliveryStatus,
+      portalAt: mailThreads.portalAt,
     })
     .from(mailMessages)
     .innerJoin(
@@ -1345,6 +1426,7 @@ export async function getCandidateProfile(candidateId: string) {
         ),
       ),
     );
+  const portalMessages = await portalMessagesEnabled(workspace.id);
   const messageRows = [
     ...canonicalMessageRows,
     ...legacyMessageRows.map((message) => ({
@@ -1472,16 +1554,44 @@ export async function getCandidateProfile(candidateId: string) {
 
   const tl = await getTranslations("labels.candidates.activity");
   const ilt = await getTranslations("labels.interviews");
-  const activity: CandidateActivityItem[] = visibleEvents.map((event) => {
+  const tv = await getTranslations("features.evaluationView");
+  // When an interview the candidate moved was and is, on the workspace's clock.
+  const interviewClock = visibleEvents.some((event) => event.type.startsWith("interview."))
+    ? new Intl.DateTimeFormat(await getLocale(), {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        // Named, so nobody reads the workspace's clock as their own.
+        timeZoneName: "short",
+        timeZone: normalizeTimeZone(
+          (
+            await db
+              .select({ timeZone: workspaceSettings.timezone })
+              .from(workspaceSettings)
+              .where(eq(workspaceSettings.organizationId, workspace.id))
+          )[0]?.timeZone,
+        ),
+      })
+    : null;
+  // `application.imported` is for the record; the application's own entry in
+  // the timeline already says which system it came from.
+  const activity: CandidateActivityItem[] = visibleEvents.filter((event) => event.type !== "application.imported").map((event) => {
     const mapped = (() => {
     if (event.type === "application.created") {
       const jobTitle = applicationJobTitles.get(event.entityId) ?? tl("aJob");
       const source = textFromMetadata(event.metadata, "source");
+      const system = importSystemName(
+        candidateApplications.find((application) => application.id === event.entityId)?.source,
+      );
       return {
         id: event.id,
         type: event.type,
         label:
-          source === "csv_import"
+          system
+            ? tl("importedFrom", { system, job: jobTitle })
+            : source === "csv_import"
             ? tl("addedViaCsvImport", { job: jobTitle })
             : tl("appliedToJob", { job: jobTitle }),
         actorName: event.actorName,
@@ -1553,6 +1663,26 @@ export async function getCandidateProfile(candidateId: string) {
       };
     }
 
+    if (event.type === "candidate.email_changed") {
+      return {
+        id: event.id,
+        type: event.type,
+        label: tl("emailChanged"),
+        actorName: event.actorName,
+        createdAt: event.createdAt,
+      };
+    }
+
+    if (event.type === "application.human_review_requested") {
+      return {
+        id: event.id,
+        type: event.type,
+        label: tl("humanReviewRequested"),
+        actorName: event.actorName,
+        createdAt: event.createdAt,
+      };
+    }
+
     if (event.type === "file.uploaded") {
       return {
         id: event.id,
@@ -1582,7 +1712,11 @@ export async function getCandidateProfile(candidateId: string) {
         label:
           textFromMetadata(event.metadata, "reason") === "hired_for_another_role"
             ? tl("withdrawnHiredElsewhere")
-            : tl("markedAsWithdrawn"),
+            : textFromMetadata(event.metadata, "via") === "candidate"
+              ? [candidateWithdrawalLabel(event.metadata, tl), textFromMetadata(event.metadata, "note")]
+                  .filter(Boolean)
+                  .join(": ")
+              : tl("markedAsWithdrawn"),
         actorName: event.actorName,
         createdAt: event.createdAt,
       };
@@ -1602,19 +1736,19 @@ export async function getCandidateProfile(candidateId: string) {
       event.type === "evaluation.ai_generated" ||
       event.type === "evaluation.rules_generated"
     ) {
-      const score =
-        event.metadata && typeof event.metadata === "object"
-          ? (event.metadata as Record<string, unknown>).score
-          : null;
-      const source =
-        event.metadata && typeof event.metadata === "object"
-          ? (event.metadata as Record<string, unknown>).source
-          : null;
+      // Coverage travels with the score; entries written before it did show neither.
+      const metadata = (event.metadata ?? {}) as Record<string, unknown>;
+      const { score, source, evidenceCoverage, evidenceCoverageBasis } = metadata;
+      const hidden = event.entityType === "application" && hiddenEvaluations.has(event.entityId);
+      const suffix =
+        !hidden && typeof score === "number" && typeof evidenceCoverage === "number"
+          ? ` · ${tv("score", { score })} · ${tv(coverageMessageKey(evidenceCoverageBasis), { percent: evidenceCoverage })}`
+          : "";
       return {
         id: event.id,
         type: event.type,
         label: tl(source === "rules" || event.type === "evaluation.rules_generated" ? "automaticEvaluation" : "aiEvaluation", {
-          suffix: typeof score === "number" ? ` · ${score}/100` : "",
+          suffix,
         }),
         actorName: event.actorName,
         createdAt: event.createdAt,
@@ -1648,6 +1782,7 @@ export async function getCandidateProfile(candidateId: string) {
         "interview.no_show": tl("interviewNoShow"),
         "interview.confirmed": tl("interviewConfirmed"),
         "interview.reschedule_requested": tl("interviewRescheduleRequested"),
+        "interview.effects_failed": tl("interviewEffectsFailed"),
       };
       const meta = isRecord(event.metadata) ? event.metadata : null;
       const interviewType =
@@ -1665,12 +1800,28 @@ export async function getCandidateProfile(candidateId: string) {
         ? interviewModeLabel(interviewMode, ilt)
         : null;
       const suffix = [typeLabel, modeLabel].filter(Boolean).join(" · ");
+      const byCandidate = meta?.via === "candidate";
+      if (byCandidate && event.type === "interview.rescheduled") {
+        interviewLabels["interview.rescheduled"] = tl("interviewMovedByCandidate");
+      }
+      if (byCandidate && event.type === "interview.canceled") {
+        interviewLabels["interview.canceled"] = tl("interviewCanceledByCandidate");
+      }
+      const at = (value: unknown) =>
+        typeof value === "string" && interviewClock ? interviewClock.format(new Date(value)) : null;
+      const from = at(meta?.from);
+      const to = at(meta?.to);
+      const history = [
+        from && to ? tl("interviewMovedFromTo", { from, to }) : from,
+        textFromMetadata(event.metadata, "candidateReason"),
+      ].filter(Boolean);
       return {
         id: event.id,
         type: event.type,
         label: suffix
           ? tl("labelWithDetail", { label: interviewLabels[event.type] ?? event.type, detail: suffix })
           : (interviewLabels[event.type] ?? event.type),
+        detail: history.join(" · ") || null,
         actorName: event.actorName,
         createdAt: event.createdAt,
       };
@@ -1685,6 +1836,8 @@ export async function getCandidateProfile(candidateId: string) {
         "offer.withdrawn": tl("offerWithdrawn"),
         "offer.expired": tl("offerExpired"),
         "offer.deadline_extended": tl("offerDeadlineExtended"),
+        "offer.request_created": tl("offerRequestCreated"),
+        "offer.request_answered": tl("offerRequestAnswered"),
         "offer.approval_requested": tl("offerApprovalRequested"),
         "offer.approval_approved": tl("offerApprovalApproved"),
         "offer.approval_rejected": tl("offerApprovalRejected"),
@@ -1931,23 +2084,34 @@ export async function getCandidateProfile(candidateId: string) {
       comment: row.comment,
       stageName: row.stageName,
       interviewId: row.interviewId,
+      criteria: structuredEntries(row.criteria, seesPrivate),
+      criteriaVersion: row.rubricId ? (scorecardVersions.get(row.rubricId) ?? null) : null,
+      editedAt: scorecardEdits.get(row.id)?.toISOString() ?? null,
       isMine: row.authorId === actor.userId,
       authorName: row.authorName,
       authorImage: row.authorImage,
       createdAt: row.createdAt.toISOString(),
     })),
     hiddenScorecardCount,
-    aiEvaluations: aiEvaluationRows.filter((row) => inProfileScope(row.applicationId)).map((row) => {
+    hiddenEvaluationApplicationIds: [...hiddenEvaluations].filter(inProfileScope),
+    aiEvaluations: (await shareableEvaluationText(aiEvaluationRows, actor)).filter((row) => inProfileScope(row.applicationId) && !hiddenEvaluations.has(row.applicationId)).map((row) => {
       const details = criterionDetailsByLabel(row.criterionDetailsSnapshot);
       return {
       id: row.id,
       applicationId: row.applicationId,
       source: (row.source === "rules" ? "rules" : "ai") as "ai" | "rules",
+      aiLimited: limitedByAiLimit.has(row.id),
       engineVersion: row.engineVersion,
       rubricVersion: row.rubricVersion,
-      evidenceCoverage: row.evidenceCoverage,
+      ...(scoreFacts.get(row.applicationId) ?? {
+        ...UNREVIEWED,
+        ...coverageOfCriteria(row.source, row.evidenceCoverage, row.criteria),
+      }),
+      detail: evaluationDetails.get(row.applicationId),
       confidence: row.confidence,
       requiresHumanReview: row.requiresHumanReview,
+      materialChanged: row.evaluationStatus === MATERIAL_CHANGED,
+      resumeChanged: newerResume.has(row.applicationId),
       provider: row.provider,
       modelId: row.modelId,
       score: row.score,
@@ -1963,6 +2127,9 @@ export async function getCandidateProfile(candidateId: string) {
         // The rules snapshot is the rules engine's own breakdown; an AI score
         // shows the AI's criteria (rows saved before this fix still carry a
         // rules snapshot next to an AI score, so gate on the source).
+        const stored = Array.isArray(row.criteria) ? (row.criteria as AiEvaluationCriterion[]) : [];
+        // Verdict rows of a published version are complete as stored.
+        if (stored.some((criterion) => "key" in criterion)) return stored;
         if (row.source === "rules" && details.size > 0) {
           return [...details.values()].map((detail) => ({
             label: detail.label ?? "",
@@ -1974,9 +2141,8 @@ export async function getCandidateProfile(candidateId: string) {
             matchMethod: detail.matchMethod,
           }));
         }
-        if (!Array.isArray(row.criteria)) return [];
         // Legacy adapter only: merge sparse status onto truncated criteria JSON.
-        return (row.criteria as AiEvaluationCriterion[]).map((criterion) => {
+        return stored.map((criterion) => {
           const detail = details.get(criterion.label);
           return detail ? { ...criterion, ...detail } : criterion;
         });
@@ -1994,6 +2160,7 @@ export async function getCandidateProfile(candidateId: string) {
       applicationId: row.applicationId,
       direction: row.direction,
       transport: row.source,
+      portal: portalMessages && "portalAt" in row && row.portalAt !== null,
       subject: row.subject,
       body: row.body,
       toEmail: Array.isArray(row.toEmails) ? String(row.toEmails[0] ?? "") : "",
@@ -2026,9 +2193,16 @@ export type TrashedCandidateItem = {
   email: string;
   githubUrl: string | null;
   deletedAt: Date;
+  /** A permanent deletion that was tried and has not finished; only for who may delete. */
+  deletion: (UnfinishedDeletion & { remaining: ExternalItem[] }) | null;
 };
 
-/** Candidates moved to the trash (soft-deleted), most recently deleted first. */
+/**
+ * Candidates moved to the trash (soft-deleted), most recently deleted first. A
+ * role limited to some jobs gets only the deletions of its own people that
+ * could not finish, and only when it may delete; the rest of the trash is for
+ * unrestricted roles.
+ */
 export async function listTrashedCandidates(): Promise<TrashedCandidateItem[]> {
   const { organization: workspace } = await getWorkspaceContext();
   const actor = await resolveSearchActor();
@@ -2054,13 +2228,24 @@ export async function listTrashedCandidates(): Promise<TrashedCandidateItem[]> {
     )
     .orderBy(desc(candidates.deletedAt));
 
-  return rows.map((row) => ({
-    id: row.id,
-    fullName: `${row.firstName} ${row.lastName}`,
-    email: row.email,
-    githubUrl: row.githubUrl,
-    deletedAt: row.deletedAt as Date,
-  }));
+  const mayDelete = (await getMemberPermissions(workspace.id, actor.userId)).includes("candidates:delete");
+  const unfinished = await unfinishedDeletions(workspace.id, mayDelete ? rows.map((row) => row.id) : []);
+  const listed = isUnrestrictedScope(actor.scope) ? rows : rows.filter((row) => unfinished.has(row.id));
+  return Promise.all(
+    listed.map(async (row) => {
+      const state = unfinished.get(row.id);
+      return {
+        id: row.id,
+        fullName: `${row.firstName} ${row.lastName}`,
+        email: row.email,
+        githubUrl: row.githubUrl,
+        deletedAt: row.deletedAt as Date,
+        deletion: state
+          ? { ...state, remaining: await remainingExternalItems(workspace.id, row.id) }
+          : null,
+      };
+    }),
+  );
 }
 
 /**
@@ -2176,9 +2361,31 @@ export async function restoreCandidate(
     )
     .returning({ id: candidates.id });
 
-  return candidate
-    ? ({ ok: true } as const)
-    : ({ ok: false, error: t("candidateNotFound") } as const);
+  if (!candidate) return { ok: false, error: t("candidateNotFound") } as const;
+  await releaseHoldsOfRestored(workspace.id, candidateId);
+  await forgetCandidateDeletion(workspace.id, candidateId);
+  return { ok: true } as const;
+}
+
+/** Whether a legal hold still protects any of these documents. */
+async function blockedByHold(
+  executor: Pick<typeof db, "select">,
+  workspaceId: string,
+  documentIds: string[],
+): Promise<boolean> {
+  if (documentIds.length === 0) return false;
+  const [held] = await executor
+    .select({ id: documentLegalHolds.id })
+    .from(documentLegalHolds)
+    .where(
+      and(
+        eq(documentLegalHolds.workspaceId, workspaceId),
+        inArray(documentLegalHolds.documentId, documentIds),
+        holdBlocks('"document_legal_holds"'),
+      ),
+    )
+    .limit(1);
+  return Boolean(held);
 }
 
 /** Permanently delete a trashed candidate and all related records (cascade). */
@@ -2225,183 +2432,23 @@ export async function permanentlyDeleteCandidate(
     );
   const applicationIds = applicationRows.map((row) => row.id);
 
+  const ref = { workspaceId: workspace.id, candidateId };
   // Candidate rows cascade-delete most ATS data, but several historical and
-  // hub tables intentionally use SET NULL or have polymorphic links. Collect
-  // those records explicitly so a deleted candidate cannot reappear in other
-  // sections of the product.
-  const [
-    associatedDocuments,
-    requestedDocuments,
-    mailAttachmentRows,
-    mailMessageRows,
-    mailThreadRows,
-    legacyMessageRows,
-    candidateFileRows,
-    candidateSignatureRows,
-  ] = await Promise.all([
-    candidateOwnedIds(db, { workspaceId: workspace.id, candidateId }).then((owned) =>
-      candidateDocumentIds(db, { workspaceId: workspace.id, candidateId }, owned),
-    ),
-    db
-      .select({ documentId: documentRequests.documentId })
-      .from(documentRequests)
-      .where(
-        and(
-          eq(documentRequests.workspaceId, workspace.id),
-          or(
-            eq(documentRequests.candidateId, candidateId),
-            applicationIds.length > 0
-              ? inArray(documentRequests.applicationId, applicationIds)
-              : undefined,
-          ),
-        ),
-      ),
-    db
-      .select({
-        messageId: mailAttachments.messageId,
-        storageKey: mailAttachments.storageKey,
-      })
-      .from(mailAttachments)
-      .innerJoin(
-        mailMessages,
-        and(
-          eq(mailMessages.id, mailAttachments.messageId),
-          eq(mailMessages.workspaceId, workspace.id),
-        ),
-      )
-      .where(
-        and(
-          eq(mailAttachments.workspaceId, workspace.id),
-          or(
-            eq(mailMessages.candidateId, candidateId),
-            applicationIds.length > 0
-              ? inArray(mailMessages.applicationId, applicationIds)
-              : undefined,
-          ),
-        ),
-      ),
-    db
-      .select({ id: mailMessages.id, threadId: mailMessages.threadId })
-      .from(mailMessages)
-      .where(
-        and(
-          eq(mailMessages.workspaceId, workspace.id),
-          or(
-            eq(mailMessages.candidateId, candidateId),
-            applicationIds.length > 0
-              ? inArray(mailMessages.applicationId, applicationIds)
-              : undefined,
-          ),
-        ),
-      ),
-    db
-      .select({ id: mailThreads.id })
-      .from(mailThreads)
-      .where(
-        and(
-          eq(mailThreads.workspaceId, workspace.id),
-          or(
-            eq(mailThreads.candidateId, candidateId),
-            applicationIds.length > 0
-              ? inArray(mailThreads.applicationId, applicationIds)
-              : undefined,
-          ),
-        ),
-      ),
-    db
-      .select({
-        id: candidateMessages.id,
-        attachments: candidateMessages.attachments,
-      })
-      .from(candidateMessages)
-      .where(
-        and(
-          eq(candidateMessages.workspaceId, workspace.id),
-          eq(candidateMessages.candidateId, candidateId),
-        ),
-      ),
-    db
-      .select({ id: candidateFiles.id, fileUrl: candidateFiles.fileUrl, contentHash: candidateFiles.contentHash })
-      .from(candidateFiles)
-      .where(
-        and(
-          eq(candidateFiles.workspaceId, workspace.id),
-          eq(candidateFiles.candidateId, candidateId),
-        ),
-      ),
-    db
-      .select({ storageKey: savedSignatures.storageKey })
-      .from(savedSignatures)
-      .where(
-        and(
-          eq(savedSignatures.workspaceId, workspace.id),
-          eq(savedSignatures.ownerType, "candidate"),
-          eq(savedSignatures.ownerId, candidateId),
-        ),
-      ),
-  ]);
-
-  const documentIds = [
-    ...associatedDocuments,
-    ...requestedDocuments.map((row) => row.documentId),
-  ].filter((id): id is string => Boolean(id));
-  const legacyCandidateFileIds = candidateFileRows.map((row) => row.id);
-  const legacyDocuments =
-    legacyCandidateFileIds.length > 0
+  // hub tables intentionally use SET NULL or have polymorphic links. Each
+  // domain of `lifecycle/` erases its own.
+  const uniqueDocumentIds = await candidateDocumentIds(db, ref, applicationIds);
+  const documentRows =
+    uniqueDocumentIds.length > 0
       ? await db
-          .select({ id: documents.id })
+          .select({ signatureEnvelopeRefId: documents.signatureEnvelopeRefId })
           .from(documents)
           .where(
             and(
               eq(documents.workspaceId, workspace.id),
-              inArray(documents.legacyCandidateFileId, legacyCandidateFileIds),
+              inArray(documents.id, uniqueDocumentIds),
             ),
           )
       : [];
-  const uniqueDocumentIds = [
-    ...new Set([...documentIds, ...legacyDocuments.map((row) => row.id)]),
-  ];
-
-  const [documentRows, versionRows, signatureArtifactRows, fileRows] =
-    await Promise.all([
-      uniqueDocumentIds.length > 0
-        ? db
-            .select({
-              storageKey: documents.storageKey,
-              signatureEnvelopeRefId: documents.signatureEnvelopeRefId,
-            })
-            .from(documents)
-            .where(
-              and(
-                eq(documents.workspaceId, workspace.id),
-                inArray(documents.id, uniqueDocumentIds),
-              ),
-            )
-        : Promise.resolve([]),
-      uniqueDocumentIds.length > 0
-        ? db
-            .select({ storageKey: documentVersions.storageKey })
-            .from(documentVersions)
-            .where(
-              and(
-                eq(documentVersions.workspaceId, workspace.id),
-                inArray(documentVersions.documentId, uniqueDocumentIds),
-              ),
-            )
-        : Promise.resolve([]),
-      uniqueDocumentIds.length > 0
-        ? db
-            .select({ storageKey: signatureArtifacts.storageKey })
-            .from(signatureArtifacts)
-            .where(
-              and(
-                eq(signatureArtifacts.workspaceId, workspace.id),
-                inArray(signatureArtifacts.documentId, uniqueDocumentIds),
-              ),
-            )
-        : Promise.resolve([]),
-      Promise.resolve(candidateFileRows),
-    ]);
 
   const candidateOfferRows = await db
     .select({ signatureEnvelopeRefId: offers.signatureEnvelopeRefId })
@@ -2443,28 +2490,7 @@ export async function permanentlyDeleteCandidate(
           )
       : [];
 
-  const legacyAttachmentKeys = legacyMessageRows.flatMap((row) =>
-    Array.isArray(row.attachments)
-      ? row.attachments.flatMap((attachment) =>
-          typeof attachment === "object" &&
-          attachment !== null &&
-          "storageKey" in attachment &&
-          typeof attachment.storageKey === "string"
-            ? [attachment.storageKey]
-            : [],
-        )
-      : [],
-  );
-
-  const [heldDocument] =
-    uniqueDocumentIds.length > 0
-      ? await db
-          .select({ id: documentLegalHolds.id })
-          .from(documentLegalHolds)
-          .where(inArray(documentLegalHolds.documentId, uniqueDocumentIds))
-          .limit(1)
-      : [];
-  if (heldDocument) {
+  if (await blockedByHold(db, workspace.id, uniqueDocumentIds)) {
     return {
       ok: false,
       error: t("legalHoldBlocksErase"),
@@ -2477,27 +2503,21 @@ export async function permanentlyDeleteCandidate(
   // workspace-owned resume, hub document, mail attachment, and avatar before
   // the rows;
   // fail closed if any object cannot be erased so the request can be retried.
+  const owned = await eraseStorageKeys({
+    ...ref,
+    executor: db,
+    applicationIds,
+    addresses: await addressesWithOwn(db, ref),
+  });
   const storageKeys = new Set(
-    [
-      ...fileRows.map((file) => file.fileUrl),
-      ...documentRows.map((file) => file.storageKey),
-      ...versionRows.map((file) => file.storageKey),
-      ...signatureArtifactRows.map((file) => file.storageKey),
-      ...candidateSignatureRows.map((file) => file.storageKey),
-      ...mailAttachmentRows.map((file) => file.storageKey),
-      ...legacyAttachmentKeys.filter((key) =>
-        key.startsWith(`mailboxes/${workspace.id}/`),
-      ),
-      candidate.avatarUrl,
-    ]
+    owned.keys
       .filter((url): url is string => Boolean(url))
       .map((url) => workspaceStorageKeyFromUrl(workspace.id, url) ?? url)
       .filter(
         (key) =>
           key.startsWith(`workspaces/${workspace.id}/`) ||
           key.startsWith(`mailboxes/${workspace.id}/`),
-      )
-      .filter((key): key is string => Boolean(key)),
+      ),
   );
   // Only DocuSeal holds a request of its own; one signed in Harly goes with the rows.
   const activeExternalSignatures = signatureEnvelopeRows.filter(
@@ -2527,40 +2547,18 @@ export async function permanentlyDeleteCandidate(
     }
   }
 
-  // Cancel any Google Calendar events for this candidate's interviews before
-  // the cascade delete removes the rows (and we lose the gcalEventId refs).
-  const linkedInterviews = await db
-    .select({
-      id: interviews.id,
-      gcalEventId: interviews.gcalEventId,
-      teamsMeetingId: interviews.teamsMeetingId,
-      zoomMeetingId: interviews.zoomMeetingId,
-      jitsiRoom: interviews.jitsiRoom,
-      calBookingUid: interviews.calBookingUid,
-    })
-    .from(interviews)
-    .where(
-      and(
-        eq(interviews.candidateId, candidateId),
-        eq(interviews.workspaceId, workspace.id),
-        or(
-          isNotNull(interviews.gcalEventId),
-          isNotNull(interviews.teamsMeetingId),
-          isNotNull(interviews.zoomMeetingId),
-          isNotNull(interviews.jitsiRoom),
-          isNotNull(interviews.calBookingUid),
-        ),
-      ),
-    );
+  // Cancel what this candidate's interviews have at the providers before the
+  // cascade delete removes the rows (and we lose the ids).
+  const linkedInterviews = await linkedInterviewsOf(workspace.id, candidateId);
 
   for (const iv of linkedInterviews) {
     const cancellations = [
       iv.gcalEventId
-        ? cancelInterviewGCalEvent({
+        ? cancelCalendarEvent({
             workspaceId: workspace.id,
             interviewId: iv.id,
-            gcalEventId: iv.gcalEventId,
-          })
+            ref: { provider: "google_calendar", eventId: iv.gcalEventId },
+          }).then((result) => result.ok)
         : Promise.resolve(true),
       iv.teamsMeetingId
         ? cancelInterviewTeamsMeeting({
@@ -2587,6 +2585,13 @@ export async function permanentlyDeleteCandidate(
             config ? cancelCalBooking(config, iv.calBookingUid!) : false,
           )
         : Promise.resolve(true),
+      iv.outlookEventId || iv.outlookMayHold
+        ? cancelCalendarEvent({
+            workspaceId: workspace.id,
+            interviewId: iv.id,
+            ref: { provider: "outlook_calendar", eventId: iv.outlookEventId ?? "" },
+          }).then((result) => result.ok)
+        : Promise.resolve(true),
     ];
     const results = await Promise.all(cancellations);
     if (results.some((result) => !result)) {
@@ -2598,254 +2603,62 @@ export async function permanentlyDeleteCandidate(
     }
   }
 
-  // Files last of what cannot be undone: everything that can still refuse the
-  // deletion has been asked, so a refusal never leaves a person without them.
-  const storageResults = await Promise.allSettled(
-    [...storageKeys].map((key) => storage.delete(key)),
-  );
-  if (storageResults.some((result) => result.status === "rejected")) {
-    return {
-      ok: false,
-      error: t("eraseStorageFailed"),
-    } as const;
-  }
-
-  // Erase the candidate's AI chat history (IA-02 / GDPR Art. 17). Conversations
-  // linked via candidateId also cascade-delete their messages; this explicit
-  // delete covers the same rows and is safe to run regardless.
-  await deleteConversationsForCandidate(candidateId, workspace.id);
-
-  const canonicalMessageIds = mailMessageRows.map((row) => row.id);
-  const canonicalThreadIds = [
-    ...new Set([
-      ...mailThreadRows.map((row) => row.id),
-      ...mailMessageRows.map((row) => row.threadId),
-    ]),
-  ];
-  const legacyMessageIds = legacyMessageRows.map((row) => row.id);
+  const payloads = (await findCandidatePayloads([ref])).get(candidateId)!;
 
   const now = new Date();
-  const [deleted] = await db.transaction(async (tx) => {
-    // Voluntary self-identification answers go explicitly (the FK would also
-    // cascade), so erasure never depends on a constraint staying in place.
-    await deleteSelfIdentification({ workspaceId: workspace.id, candidateId }, tx);
-    await forgetReadings(candidateFileRows, tx);
-    // Remove polymorphic/history rows before the candidate FK is gone. These
-    // are the records that previously survived as orphaned traces.
-    await tx
-      .delete(activityEvents)
-      .where(
-        and(
-          eq(activityEvents.workspaceId, workspace.id),
-          or(
-            and(
-              eq(activityEvents.entityType, "candidate"),
-              eq(activityEvents.entityId, candidateId),
-            ),
-            applicationIds.length > 0
-              ? and(
-                  eq(activityEvents.entityType, "application"),
-                  inArray(activityEvents.entityId, applicationIds),
-                )
-              : undefined,
-          ),
-        ),
-      );
-    const relatedEntityIds = [candidateId, ...applicationIds];
-    const relatedIdsPattern = relatedEntityIds.join("|");
-    await tx
-      .delete(tasks)
-      .where(
-        and(
-          eq(tasks.workspaceId, workspace.id),
-          or(
-            eq(tasks.candidateId, candidateId),
-            applicationIds.length > 0
-              ? inArray(tasks.applicationId, applicationIds)
-              : undefined,
-          ),
-        ),
-      );
-    await tx
-      .delete(notifications)
-      .where(
-        and(
-          eq(notifications.workspaceId, workspace.id),
-          sql`coalesce(${notifications.metadata}::text, '') ~ ${relatedIdsPattern}`,
-        ),
-      );
-    await tx
-      .delete(emailOutbox)
-      .where(
-        and(
-          eq(emailOutbox.workspaceId, workspace.id),
-          sql`${emailOutbox.payload}::text ~ ${relatedIdsPattern}`,
-        ),
-      );
-    await tx
-      .delete(webhookDeliveries)
-      .where(
-        and(
-          eq(webhookDeliveries.workspaceId, workspace.id),
-          sql`${webhookDeliveries.payload}::text ~ ${relatedIdsPattern}`,
-        ),
-      );
-    await tx
-      .delete(slackDeliveries)
-      .where(
-        and(
-          eq(slackDeliveries.workspaceId, workspace.id),
-          sql`${slackDeliveries.payload}::text ~ ${relatedIdsPattern}`,
-        ),
-      );
-    await tx
-      .delete(domainEventOutbox)
-      .where(
-        and(
-          eq(domainEventOutbox.workspaceId, workspace.id),
-          or(
-            inArray(domainEventOutbox.aggregateId, relatedEntityIds),
-            sql`${domainEventOutbox.payload}::text ~ ${relatedIdsPattern}`,
-          ),
-        ),
-      );
-    if (legacyMessageIds.length > 0 || canonicalMessageIds.length > 0) {
-      await tx
-        .delete(mailUnificationMigrations)
-        .where(
-          and(
-            eq(mailUnificationMigrations.workspaceId, workspace.id),
-            or(
-              legacyMessageIds.length > 0
-                ? inArray(
-                    mailUnificationMigrations.candidateMessageId,
-                    legacyMessageIds,
-                  )
-                : undefined,
-              canonicalMessageIds.length > 0
-                ? inArray(
-                    mailUnificationMigrations.mailMessageId,
-                    canonicalMessageIds,
-                  )
-                : undefined,
-            ),
-          ),
-        );
+  let held = false;
+  let storageFailed = false;
+  const purge = db.transaction(async (tx) => {
+    const trashed = and(
+      eq(candidates.id, candidateId),
+      eq(candidates.workspaceId, workspace.id),
+      isNotNull(candidates.deletedAt),
+    );
+    // Restored or deleted since the checks above: leave everything as it is.
+    const [locked] = await tx.select({ id: candidates.id }).from(candidates).where(trashed).for("update");
+    if (!locked) return [];
+    // Placing a hold takes the same lock, so one placed since the check above is seen here.
+    const documentIds = await candidateDocumentIds(tx, ref, applicationIds);
+    if (await blockedByHold(tx, workspace.id, documentIds)) {
+      held = true;
+      return [];
     }
-    if (canonicalThreadIds.length > 0 || canonicalMessageIds.length > 0) {
+    // The rows cascade with the candidate; what was recorded about reading them does not.
+    await forgetReadings(
       await tx
-        .delete(mailIdempotencyKeys)
-        .where(
-          and(
-            eq(mailIdempotencyKeys.workspaceId, workspace.id),
-            or(
-              canonicalThreadIds.length > 0
-                ? inArray(mailIdempotencyKeys.threadId, canonicalThreadIds)
-                : undefined,
-              canonicalMessageIds.length > 0
-                ? inArray(
-                    mailIdempotencyKeys.mailMessageId,
-                    canonicalMessageIds,
-                  )
-                : undefined,
-              eq(mailIdempotencyKeys.candidateId, candidateId),
-              applicationIds.length > 0
-                ? inArray(mailIdempotencyKeys.applicationId, applicationIds)
-                : undefined,
-            ),
-          ),
-        );
+        .select({ id: candidateFiles.id, contentHash: candidateFiles.contentHash })
+        .from(candidateFiles)
+        .where(and(eq(candidateFiles.workspaceId, workspace.id), eq(candidateFiles.candidateId, candidateId))),
+      tx,
+    );
+    await redactHoldRecords(tx, workspace.id, documentIds, await personOf(tx, ref, [candidateId]));
+    await detachLiftedHolds(tx, workspace.id, documentIds);
+    await eraseDomains(tx, ref, payloads, { processedBy, now });
+    const rows = await tx.delete(candidates).where(trashed).returning({ id: candidates.id });
+    // Files last of what cannot be undone: everything that can still refuse the
+    // deletion has been asked, so a refusal never leaves a person without them.
+    if (!(await eraseStoredFiles([...storageKeys]))) {
+      storageFailed = true;
+      // Rolls the rows back, so the deletion can be retried.
+      tx.rollback();
     }
-    await tx
-      .delete(mailMessages)
-      .where(
-        and(
-          eq(mailMessages.workspaceId, workspace.id),
-          or(
-            eq(mailMessages.candidateId, candidateId),
-            applicationIds.length > 0
-              ? inArray(mailMessages.applicationId, applicationIds)
-              : undefined,
-          ),
-        ),
-      );
-    await tx
-      .delete(mailThreads)
-      .where(
-        and(
-          eq(mailThreads.workspaceId, workspace.id),
-          or(
-            eq(mailThreads.candidateId, candidateId),
-            applicationIds.length > 0
-              ? inArray(mailThreads.applicationId, applicationIds)
-              : undefined,
-            canonicalThreadIds.length > 0
-              ? inArray(mailThreads.id, canonicalThreadIds)
-              : undefined,
-          ),
-        ),
-      );
-    await tx
-      .delete(candidatePortalMagicLinks)
-      .where(
-        and(
-          eq(candidatePortalMagicLinks.workspaceId, workspace.id),
-          sql`lower(${candidatePortalMagicLinks.email}) = lower(${candidate.email})`,
-        ),
-      );
-    if (uniqueDocumentIds.length > 0) {
-      await tx
-        .delete(documents)
-        .where(
-          and(
-            eq(documents.workspaceId, workspace.id),
-            inArray(documents.id, uniqueDocumentIds),
-          ),
-        );
-    }
-    await tx
-      .delete(savedSignatures)
-      .where(
-        and(
-          eq(savedSignatures.workspaceId, workspace.id),
-          eq(savedSignatures.ownerType, "candidate"),
-          eq(savedSignatures.ownerId, candidateId),
-        ),
-      );
-    await tx
-      .update(dsarRequests)
-      .set({
-        status: "completed",
-        processedBy,
-        notes: sql`concat_ws(E'\\n\\n', ${dsarRequests.notes}, 'Erasure fulfilled by permanent candidate deletion.')`,
-        completedAt: now,
-        updatedAt: now,
-      })
-      .where(
-        and(
-          eq(dsarRequests.workspaceId, workspace.id),
-          eq(dsarRequests.candidateId, candidateId),
-          eq(dsarRequests.type, "erasure"),
-          inArray(dsarRequests.status, ["pending", "processing", "blocked"]),
-        ),
-      );
-    return tx
-      .delete(candidates)
-      .where(
-        and(
-          eq(candidates.id, candidateId),
-          eq(candidates.workspaceId, workspace.id),
-          isNotNull(candidates.deletedAt),
-        ),
-      )
-      .returning({ id: candidates.id });
+    return rows;
   });
+  const [deleted] = await purge.catch((error: unknown) => {
+    if (error instanceof CandidateBusyError) return [null];
+    if (storageFailed) return [];
+    throw error;
+  });
+  if (storageFailed) return { ok: false, error: t("eraseStorageFailed") } as const;
+  if (held) return { ok: false, error: t("legalHoldBlocksErase"), legalHold: true } as const;
+  if (deleted === null) return { ok: false, error: t("eraseBusy") } as const;
 
   if (deleted) {
     const externalInterviewResources = linkedInterviews.reduce(
       (count, interview) =>
         count +
         Number(Boolean(interview.gcalEventId)) +
+        Number(Boolean(interview.outlookEventId)) +
         Number(Boolean(interview.teamsMeetingId)) +
         Number(Boolean(interview.zoomMeetingId)) +
         Number(Boolean(interview.jitsiRoom)) +
@@ -2856,15 +2669,15 @@ export async function permanentlyDeleteCandidate(
       ok: true,
       stats: {
         applications: applicationIds.length,
-        candidateFiles: candidateFileRows.length,
-        legacyMessages: legacyMessageRows.length,
-        mailAttachments: mailAttachmentRows.length,
-        mailMessages: mailMessageRows.length,
-        mailThreads: canonicalThreadIds.length,
-        documents: uniqueDocumentIds.length,
-        documentVersions: versionRows.length,
-        signatureArtifacts: signatureArtifactRows.length,
-        savedSignatures: candidateSignatureRows.length,
+        candidateFiles: owned.stats.candidateFiles!,
+        legacyMessages: owned.stats.legacyMessages!,
+        mailAttachments: owned.stats.mailAttachments!,
+        mailMessages: owned.stats.mailMessages!,
+        mailThreads: owned.stats.mailThreads!,
+        documents: owned.stats.documents!,
+        documentVersions: owned.stats.documentVersions!,
+        signatureArtifacts: owned.stats.signatureArtifacts!,
+        savedSignatures: owned.stats.savedSignatures!,
         interviews: linkedInterviews.length,
         externalInterviewResources,
         externalSignatureRequests: activeExternalSignatures.length,

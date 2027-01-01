@@ -1,10 +1,10 @@
 "use client";
 
+import { SidePanel, SidePanelClose } from "@/components/ui/side-panel";
 import {
   useMemo,
   useEffect,
   useState,
-  useTransition,
   type ComponentType,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -16,6 +16,7 @@ import {
   createMemberAction,
   editMemberProfileAction,
   removeWorkspaceMemberAction,
+  rotateInviteLinkAction,
   resendWorkspaceInvitationAction,
   setMemberPasswordAction,
   updateMemberRolesAction,
@@ -50,7 +51,6 @@ import {
   PencilIcon,
   PlusIcon,
   RefreshCwIcon,
-  SearchIcon,
   SettingsIcon,
   ShieldCheckIcon,
   Trash2Icon,
@@ -61,7 +61,10 @@ import { GithubIcon } from "@/components/ui/icons/GithubIcon";
 import { LinkedinLogo } from "@/components/ui/icons/brands";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { DataTable, DataTableCard, type Column } from "@/components/ui/data-table";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Filters } from "@/components/ui/filters";
 import {
   Dialog,
   DialogContent,
@@ -88,13 +91,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Sheet, SheetClose, SheetTrigger } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { copyText } from "@/lib/utils";
 import { listMemberSessionsAction, revokeMemberSessionAction, type SessionDevice } from "@/features/security/session-actions";
 import { StatusPill } from "@/components/ui/status-pill";
+import { SaveError } from "@/components/ui/save-error";
+import { useRegisterDirty } from "@/components/ui/form-section";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useDirtyValues, useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 export type AssignableRole = { key: string; name: string };
 
@@ -103,8 +109,9 @@ const initialActionState = { success: false } as {
   error?: string;
 };
 
-function formatInvitationDate(date: Date, locale: string) {
+function formatInvitationDate(date: Date, locale: string, timeZone: string | undefined) {
   return new Intl.DateTimeFormat(locale, {
+    timeZone,
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -153,7 +160,7 @@ export function MembersAndRoles({
             {t("tabMembers")}
           </TabsTrigger>
           {canManageRoles ? (
-            <TabsTrigger value="roles" count={roles.length}>
+            <TabsTrigger value="roles" count={roles.length} data-reveals="roles">
               <ShieldCheckIcon aria-hidden className="size-4" />
               {t("tabRoles")}
             </TabsTrigger>
@@ -161,15 +168,17 @@ export function MembersAndRoles({
         </TabsList>
 
         {canManageRoles && tab === "roles" ? (
-          <Sheet open={creatingRole} onOpenChange={setCreatingRole} mobilePresentation="bottom-on-mobile">
-            <SheetTrigger asChild>
+          <RoleEditor
+            mode="create"
+            open={creatingRole}
+            onOpenChange={setCreatingRole}
+            trigger={
               <Button>
                 <PlusIcon className="size-4" />
                 {t("newRole")}
               </Button>
-            </SheetTrigger>
-            <RoleEditor mode="create" onDone={() => setCreatingRole(false)} />
-          </Sheet>
+            }
+          />
         ) : null}
       </div>
 
@@ -191,7 +200,9 @@ export function MembersAndRoles({
 
       {canManageRoles ? (
         <TabsContent value="roles">
-          <RolesManager roles={roles} />
+          <div id="roles">
+            <RolesManager roles={roles} />
+          </div>
         </TabsContent>
       ) : null}
     </Tabs>
@@ -237,6 +248,8 @@ function SocialLinkField({
   );
 }
 
+type MemberFilterKey = "q" | "role";
+
 function MembersPanel({
   members,
   invitations,
@@ -262,13 +275,16 @@ function MembersPanel({
   canEditMemberAccess: boolean;
   emailIdentity: WorkspaceEmailIdentityStatus;
 }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.workspaces.membersSection");
   const locale = useLocale();
   const router = useRouter();
   const [overrides, setOverrides] = useState<Record<string, string>>({});
-  const [query, setQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState("all");
-  const [saving, startSave] = useTransition();
+  const [values, setValues] = useState<Partial<Record<MemberFilterKey, string[]>>>({});
+  const query = values.q?.[0] ?? "";
+  const roleFilter = values.role?.[0] ?? "all";
+  const [saving, startSave, saveFailure] = useSafeTransition();
+  const [generating, startGenerate] = useSafeRequest();
   const [editingIdentity, setEditingIdentity] = useState<WorkspaceMemberItem | null>(
     null,
   );
@@ -276,6 +292,7 @@ function MembersPanel({
   const roleName = (key: string) =>
     assignableRoles.find((r) => r.key === key)?.name ?? roleLabel(key);
   const draftFor = (m: WorkspaceMemberItem) => overrides[m.id] ?? m.role;
+  const isLockedOwner = (m: WorkspaceMemberItem) => m.isCurrentUser && m.role === "owner";
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -293,9 +310,9 @@ function MembersPanel({
         const ao = a.role === "owner" ? 0 : 1;
         const bo = b.role === "owner" ? 0 : 1;
         if (ao !== bo) return ao - bo;
-        return a.name.localeCompare(b.name);
+        return a.name.localeCompare(b.name, locale);
       });
-  }, [members, overrides, query, roleFilter]);
+  }, [members, overrides, query, roleFilter, locale]);
 
   const dirty = members.filter(
     (m) => overrides[m.id] !== undefined && overrides[m.id] !== m.role,
@@ -316,93 +333,23 @@ function MembersPanel({
     });
   }
 
+  useRegisterDirty(dirty.length > 0);
+
   const pendingInvitations = invitations.filter((i) => i.status === "pending");
 
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-56 max-w-sm flex-1 items-center gap-3">
-          <div className="relative min-w-0 flex-1">
-            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("searchPlaceholder")}
-              className="pl-9"
-            />
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={roleFilter} onValueChange={setRoleFilter}>
-            <SelectTrigger className="w-44 shrink-0">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("allRoles")}</SelectItem>
-              {assignableRoles.map((r) => (
-                <SelectItem key={r.key} value={r.key}>
-                  {r.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {canInviteMembers || canManageInviteLinks ? (
-            <>
-              {canManageInviteLinks ? (
-                <InviteLinkButton
-                  inviteLink={inviteLink}
-                  assignableRoles={assignableRoles}
-                />
-              ) : null}
-              {canManageMemberAccounts ? (
-                <CreateMemberButton assignableRoles={assignableRoles} />
-              ) : null}
-              {canInviteMembers ? (
-                <InviteTeammatesSheet
-                  assignableRoles={assignableRoles}
-                  pendingInvitations={invitations}
-                  trigger={
-                    <Button>
-                      <UserPlusIcon className="size-4" />
-                      {t("invite")}
-                    </Button>
-                  }
-                />
-              ) : null}
-            </>
-          ) : null}
-        </div>
-      </div>
-
-      <Card className="gap-0 overflow-hidden py-0">
-        {/* The count lives in the tab; the band only names the columns. */}
-        <div className="flex items-center justify-between border-b border-hairline bg-card-inset px-5 py-2.5">
-          <p className="text-caption font-medium text-soft-ink">{t("memberColumn")}</p>
-          <p className="hidden text-caption font-medium text-soft-ink sm:block">{t("roleColumn")}</p>
-        </div>
-        <CardContent className="p-0">
-          <ul className="divide-y">
-            {visible.map((member) => {
-              const isLockedOwner =
-                member.isCurrentUser && member.role === "owner";
-              const draft = draftFor(member);
-              const changed = draft !== member.role;
-              return (
-                <li
-                  key={member.id}
-                  className="flex flex-wrap items-center gap-3 px-5 py-3.5 transition-colors hover:bg-muted/20"
-                >
+  const identity = (member: WorkspaceMemberItem) => (
+    <div className="flex min-w-0 max-w-[420px] items-center gap-3 py-2">
                   <UserAvatar name={member.name} src={member.image} size="sm" />
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-2 text-sm font-medium">
-                      <span className="truncate">{member.name}</span>
+                      <span className="truncate max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]">{member.name}</span>
                       {member.isCurrentUser ? (
                         <Badge variant="secondary" className="shrink-0">
                           {t("you")}
                         </Badge>
                       ) : null}
                     </p>
-                    <p className="truncate text-xs text-muted-foreground">
+                    <p className="truncate text-xs text-muted-foreground max-lg:whitespace-normal max-lg:[overflow-wrap:anywhere]">
                       {member.email}
                     </p>
                     {member.status !== "active" ? (
@@ -430,8 +377,9 @@ function MembersPanel({
                       ) : canManageMemberAccounts ? (
                         <button
                           type="button"
+                          disabled={generating}
                           onClick={() =>
-                            startSave(async () => {
+                            startGenerate(async () => {
                               const result = await generateMemberSenderIdentityAction({
                                 memberId: member.id,
                               });
@@ -452,72 +400,136 @@ function MembersPanel({
                     ) : null}
                   </div>
 
-                  {!canEditMembers || isLockedOwner ? (
-                    <Badge variant="outline">{roleName(member.role)}</Badge>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <Select
-                        value={draft}
-                        onValueChange={(value) =>
-                          setOverrides((prev) => ({
-                            ...prev,
-                            [member.id]: value,
-                          }))
-                        }
-                      >
-                        <SelectTrigger
-                          className={
-                            changed
-                              ? "w-40 border-near-ink/50 bg-sage-wash/40"
-                              : "w-40"
-                          }
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {assignableRoles.map((r) => (
-                            <SelectItem key={r.key} value={r.key}>
-                              {r.name}
-                            </SelectItem>
-                          ))}
-                          {assignableRoles.some((r) => r.key === member.role) ? null : (
-                            // A role that no longer exists still shows its name
-                            // instead of an empty select.
-                            <SelectItem value={member.role}>
-                              {roleName(member.role)}
-                            </SelectItem>
-                          )}
-                        </SelectContent>
-                      </Select>
-                      {!member.isCurrentUser &&
-                      (canManageMemberAccounts || canEditMemberAccess || canRemoveMembers) ? (
-                      <MemberRowActions
-                          member={member}
-                          workspaceMembers={members}
-                          canManageMemberAccounts={canManageMemberAccounts}
-                          canEditMemberAccess={canEditMemberAccess}
-                          canRemoveMembers={canRemoveMembers}
-                        />
-                      ) : null}
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-            {visible.length === 0 ? (
-              <li className="flex flex-col items-center gap-2 px-4 py-12 text-center">
-                <span className="mb-1 flex size-11 items-center justify-center rounded-2xl bg-card-inset text-soft-ink">
-                  <UsersIcon aria-hidden className="size-5" />
-                </span>
-                <p className="text-sm font-medium">{t("noMembersMatch")}</p>
-                <p className="text-xs text-muted-foreground">
-                  {t("tryDifferentSearch")}
-                </p>
-              </li>
-            ) : null}
-          </ul>
-        </CardContent>
-      </Card>
+    </div>
+  );
+
+  const role = (member: WorkspaceMemberItem) => {
+    const draft = draftFor(member);
+    return !canEditMembers || isLockedOwner(member) ? (
+      <Badge variant="outline">{roleName(member.role)}</Badge>
+    ) : (
+      <Select
+        value={draft}
+        onValueChange={(value) => setOverrides((prev) => ({ ...prev, [member.id]: value }))}
+      >
+        <SelectTrigger
+          aria-label={t("roleOf", { name: member.name })}
+          className={draft !== member.role ? "w-40 border-near-ink/50 bg-sage-wash/40" : "w-40"}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {assignableRoles.map((r) => (
+            <SelectItem key={r.key} value={r.key}>
+              {r.name}
+            </SelectItem>
+          ))}
+          {assignableRoles.some((r) => r.key === member.role) ? null : (
+            // A role that no longer exists still shows its name
+            // instead of an empty select.
+            <SelectItem value={member.role}>{roleName(member.role)}</SelectItem>
+          )}
+        </SelectContent>
+      </Select>
+    );
+  };
+
+  const rowMenu = (member: WorkspaceMemberItem) =>
+    canEditMembers &&
+    !member.isCurrentUser &&
+    (canManageMemberAccounts || canEditMemberAccess || canRemoveMembers) ? (
+      <MemberRowActions
+        member={member}
+        workspaceMembers={members}
+        canManageMemberAccounts={canManageMemberAccounts}
+        canEditMemberAccess={canEditMemberAccess}
+        canRemoveMembers={canRemoveMembers}
+      />
+    ) : null;
+
+  const columns: Column<WorkspaceMemberItem>[] = [
+    { id: "member", header: t("memberColumn"), cell: identity },
+    { id: "role", header: t("roleColumn"), cell: role },
+    { id: "actions", header: <span className="sr-only">{t("actionsColumn")}</span>, align: "end", cell: rowMenu },
+  ];
+
+  const clear = () => setValues({});
+
+  return (
+    <div className="space-y-5">
+      {canInviteMembers || canManageInviteLinks ? (
+        <div id="member-invite" className="flex flex-wrap items-center justify-end gap-2">
+              {canManageInviteLinks ? (
+                <InviteLinkButton
+                  inviteLink={inviteLink}
+                  assignableRoles={assignableRoles}
+                />
+              ) : null}
+              {canManageMemberAccounts ? (
+                <CreateMemberButton assignableRoles={assignableRoles} />
+              ) : null}
+              {canInviteMembers ? (
+                <InviteTeammatesSheet
+                  assignableRoles={assignableRoles}
+                  pendingInvitations={invitations}
+                  trigger={
+                    <Button>
+                      <UserPlusIcon className="size-4" />
+                      {t("invite")}
+                    </Button>
+                  }
+                />
+              ) : null}
+        </div>
+      ) : null}
+
+      <div id="members">
+        <DataTableCard>
+          <Filters
+            search={{ key: "q", label: t("searchPlaceholder"), placeholder: t("searchPlaceholder"), debounceMs: 0 }}
+            filters={[
+              {
+                key: "role",
+                label: t("roleColumn"),
+                kind: "select",
+                options: assignableRoles.map((r) => ({ value: r.key, label: r.name })),
+              },
+            ]}
+            values={values}
+            onChange={(key, value) => setValues((current) => ({ ...current, [key]: value ?? undefined }))}
+            onClear={clear}
+          />
+          <DataTable
+            label={t("tabMembers")}
+            rows={visible}
+            rowId={(member) => member.id}
+            rowLabel={(member) => member.name}
+            columns={columns}
+            renderMobileRow={(member) => (
+              <div className="min-w-0">
+                {identity(member)}
+                <div className="flex flex-wrap items-center gap-2">
+                  {role(member)}
+                  {rowMenu(member)}
+                </div>
+              </div>
+            )}
+            empty={
+              <EmptyState
+                variant="filtered"
+                icon={UsersIcon}
+                title={t("noMembersMatch")}
+                description={t("tryDifferentSearch")}
+                action={
+                  <Button variant="outline" size="sm" onClick={clear}>
+                    {t("clearFilters")}
+                  </Button>
+                }
+              />
+            }
+          />
+        </DataTableCard>
+      </div>
 
       {pendingInvitations.length > 0 ? (
         <div className="space-y-2.5">
@@ -545,7 +557,7 @@ function MembersPanel({
                       <p className="text-xs text-muted-foreground">
                         {t("roleExpires", {
                           role: roleName(item.role),
-                          date: formatInvitationDate(item.expiresAt, locale),
+                          date: formatInvitationDate(item.expiresAt, locale, viewerZone),
                         })}
                       </p>
                     </div>
@@ -564,13 +576,16 @@ function MembersPanel({
       ) : null}
 
       {canEditMembers && dirty.length > 0 ? (
-        <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-2xl border border-near-ink/30 bg-card px-4 py-3 shadow-[0_8px_24px_-12px_rgba(31,41,38,0.25)]">
-          <p className="text-sm">
-            {t.rich("unsavedRoleChanges", {
-              count: dirty.length,
-              strong: (chunks) => <span className="font-medium">{chunks}</span>,
-            })}
-          </p>
+        <div className="sticky bottom-[calc(1rem+var(--tabbar-offset,0px))] z-10 flex items-center justify-between gap-3 rounded-2xl border border-near-ink/30 bg-card px-4 py-3 shadow-[0_8px_24px_-12px_rgba(31,41,38,0.25)]">
+          <div className="text-sm">
+            <p>
+              {t.rich("unsavedRoleChanges", {
+                count: dirty.length,
+                strong: (chunks) => <span className="font-medium">{chunks}</span>,
+              })}
+            </p>
+            <SaveError failure={saveFailure} />
+          </div>
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
@@ -612,9 +627,15 @@ function SenderIdentityDialog({
   const t = useTranslations("features.workspaces.membersSection");
   const [localPart, setLocalPart] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [saving, startSaving] = useTransition();
+  const [saving, startSaving, saveFailure] = useSafeTransition();
 
   const open = member !== null;
+  useRegisterDirty(
+    open &&
+      displayName !== "" &&
+      (localPart !== (member.senderLocalPart ?? "") ||
+        displayName !== (member.senderDisplayName ?? member.name)),
+  );
 
   return (
     <Dialog
@@ -658,6 +679,7 @@ function SenderIdentityDialog({
               />
             </div>
           </div>
+          <SaveError failure={saveFailure} />
           <DialogFooter>
             <Button variant="ghost" onClick={onClose} disabled={saving}>
               {t("cancel")}
@@ -760,11 +782,9 @@ function MemberRowActions({
         />
       ) : null}
       {canEditMemberAccess ? (
-        <Sheet open={accessOpen} onOpenChange={setAccessOpen} mobilePresentation="bottom-on-mobile">
-          <DrawerLayout title={t("accessProfileTitle", { name: member.name })} className="sm:max-w-lg" description={t("accessProfileDescription")}>
-            <MemberAccessForm member={member} workspaceMembers={workspaceMembers} onDone={() => setAccessOpen(false)} />
-          </DrawerLayout>
-        </Sheet>
+        <SidePanel open={accessOpen} onOpenChange={setAccessOpen} title={t("accessProfileTitle", { name: member.name })} description={t("accessProfileDescription")} className="sm:max-w-lg">
+          <MemberAccessForm member={member} workspaceMembers={workspaceMembers} onDone={() => setAccessOpen(false)} />
+        </SidePanel>
       ) : null}
       {canRemoveMembers ? (
         <RemoveMemberDialog
@@ -788,7 +808,8 @@ function RemoveMemberDialog({
 }) {
   const t = useTranslations("features.workspaces.membersSection");
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useSafeRequest();
+  const confirm = useConfirm();
 
   function remove() {
     startTransition(async () => {
@@ -802,6 +823,21 @@ function RemoveMemberDialog({
       onOpenChange(false);
       toast.success(t("memberRemoved", { name: member.name }));
       router.refresh();
+      if (
+        result.offerNewInviteLink &&
+        (await confirm({
+          tone: "warning",
+          title: t("newInviteLinkTitle"),
+          description: t("newInviteLinkBody", { name: member.name }),
+          confirmLabel: t("newInviteLinkConfirm"),
+          cancelLabel: t("newInviteLinkKeep"),
+        }))
+      ) {
+        const rotated = await rotateInviteLinkAction();
+        if (rotated.success) toast.success(t("newInviteLinkDone"));
+        else toast.error(rotated.error ?? t("newInviteLinkFailed"));
+        router.refresh();
+      }
     });
   }
 
@@ -834,7 +870,7 @@ function RemoveMemberDialog({
 function ResendInvitationButton({ invitationId }: { invitationId: string }) {
   const t = useTranslations("features.workspaces.membersSection");
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useSafeRequest();
 
   return (
     <Button
@@ -862,7 +898,7 @@ function ResendInvitationButton({ invitationId }: { invitationId: string }) {
 function CancelInvitationButton({ invitationId }: { invitationId: string }) {
   const t = useTranslations("features.workspaces.membersSection");
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useSafeRequest();
 
   return (
     <Button
@@ -902,12 +938,13 @@ function ManageMemberAccountSheet({
 }) {
   const t = useTranslations("features.workspaces.membersSection");
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} mobilePresentation="bottom-on-mobile">
-      <DrawerLayout
+    <SidePanel
+      open={open}
+      onOpenChange={onOpenChange}
         title={t("manageTitle", { name: member.name })}
         className="sm:max-w-lg"
         description={t("manageDescription")}
-      >
+    >
         <Tabs defaultValue="profile" className="gap-5">
           <TabsList>
             <TabsTrigger value="profile">
@@ -939,19 +976,21 @@ function ManageMemberAccountSheet({
             <MemberAccessForm member={member} workspaceMembers={workspaceMembers} onDone={() => onOpenChange(false)} />
           </TabsContent>
         </Tabs>
-      </DrawerLayout>
-    </Sheet>
+      </SidePanel>
   );
 }
 
 function MemberAccessForm({ member, workspaceMembers, onDone }: { member: WorkspaceMemberItem; workspaceMembers: WorkspaceMemberItem[]; onDone: () => void }) {
+  const viewerZone = useViewerTimeZone();
+  const locale = useLocale();
   const t = useTranslations("features.workspaces.membersSection");
   const router = useRouter();
-  const [saving, startSave] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
   const [sessions, setSessions] = useState<SessionDevice[] | null>(null);
-  const [sessionPending, startSession] = useTransition();
+  const [sessionPending, startSession] = useSafeRequest();
   const [form, setForm] = useState({ department: member.department ?? "", region: member.region ?? "", team: member.team ?? "", managerMemberId: member.managerMemberId ?? "none", status: member.status });
   useEffect(() => { void listMemberSessionsAction(member.id).then(setSessions).catch(() => setSessions([])); }, [member.id]);
+  const markSaved = useDirtyValues(form);
   function submit() {
     startSave(async () => {
       const result = await updateMemberAccessAction({ memberId: member.id, ...form, managerMemberId: form.managerMemberId === "none" ? null : form.managerMemberId });
@@ -959,7 +998,7 @@ function MemberAccessForm({ member, workspaceMembers, onDone }: { member: Worksp
         toast.error(result.error ?? t("accessUpdateFailed"));
         return;
       }
-      toast.success(t("accessUpdated")); onDone(); router.refresh();
+      markSaved(); toast.success(t("accessUpdated")); onDone(); router.refresh();
     });
   }
   return <div className="space-y-4">
@@ -971,8 +1010,9 @@ function MemberAccessForm({ member, workspaceMembers, onDone }: { member: Worksp
       <div className="space-y-1.5"><Label htmlFor="mm-manager">{t("manager")}</Label><Select value={form.managerMemberId} onValueChange={(value) => setForm((p) => ({ ...p, managerMemberId: value }))}><SelectTrigger id="mm-manager"><SelectValue placeholder={t("noManager")} /></SelectTrigger><SelectContent><SelectItem value="none">{t("noManager")}</SelectItem>{workspaceMembers.filter((candidate) => candidate.id !== member.id && candidate.status === "active").map((candidate) => <SelectItem key={candidate.id} value={candidate.id}>{candidate.name}</SelectItem>)}</SelectContent></Select></div>
     </div>
     <div className="space-y-1.5"><Label htmlFor="mm-status">{t("membershipStatus")}</Label><Select value={form.status} onValueChange={(value: typeof form.status) => setForm((p) => ({ ...p, status: value }))}><SelectTrigger id="mm-status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="active">{t("active")}</SelectItem><SelectItem value="suspended">{t("suspended")}</SelectItem><SelectItem value="inactive">{t("inactive")}</SelectItem></SelectContent></Select></div>
-    <div className="space-y-2 border-t pt-4"><div><p className="text-sm font-medium">{t("activeDevices")}</p><p className="text-xs text-muted-foreground">{t("revokeHint")}</p></div>{sessions === null ? <p className="text-xs text-muted-foreground">{t("loadingSessions")}</p> : sessions.length === 0 ? <p className="text-xs text-muted-foreground">{t("noActiveSessions")}</p> : <div className="divide-y rounded-lg border">{sessions.map((item) => <div key={item.id} className="flex items-center gap-3 px-3 py-2.5"><div className="min-w-0 flex-1"><p className="truncate text-xs font-medium">{item.userAgent ?? t("unknownDevice")}</p><p className="text-[11px] text-muted-foreground">{item.ipAddress ?? t("unknownIp")} · {item.updatedAt.toLocaleString()}</p></div><Button type="button" size="sm" variant="outline" disabled={sessionPending} onClick={() => startSession(async () => { const result = await revokeMemberSessionAction(member.id, item.id); if (!result.ok) { toast.error(result.error); return; } setSessions((previous) => previous?.filter((session) => session.id !== item.id) ?? []); toast.success(t("sessionRevoked")); })}>{t("revoke")}</Button></div>)}</div>}</div>
-    <div className="flex justify-end gap-2 border-t pt-4"><SheetClose asChild><Button variant="ghost" disabled={saving}>{t("cancel")}</Button></SheetClose><Button onClick={submit} disabled={saving}>{saving ? t("saving") : t("saveAccess")}</Button></div>
+    <div className="space-y-2 border-t pt-4"><div><p className="text-sm font-medium">{t("activeDevices")}</p><p className="text-xs text-muted-foreground">{t("revokeHint")}</p></div>{sessions === null ? <p className="text-xs text-muted-foreground">{t("loadingSessions")}</p> : sessions.length === 0 ? <p className="text-xs text-muted-foreground">{t("noActiveSessions")}</p> : <div className="divide-y rounded-lg border">{sessions.map((item) => <div key={item.id} className="flex items-center gap-3 px-3 py-2.5"><div className="min-w-0 flex-1"><p className="truncate text-xs font-medium">{item.userAgent ?? t("unknownDevice")}</p><p className="text-[11px] text-muted-foreground">{item.ipAddress ?? t("unknownIp")} · {item.updatedAt.toLocaleString(locale, { timeZone: viewerZone })}</p></div><Button type="button" size="sm" variant="outline" disabled={sessionPending} onClick={() => startSession(async () => { const result = await revokeMemberSessionAction(member.id, item.id); if (!result.ok) { toast.error(result.error); return; } setSessions((previous) => previous?.filter((session) => session.id !== item.id) ?? []); toast.success(t("sessionRevoked")); })}>{t("revoke")}</Button></div>)}</div>}</div>
+    <SaveError failure={saveFailure} />
+    <div className="flex justify-end gap-2 border-t pt-4"><SidePanelClose><Button variant="ghost" disabled={saving}>{t("cancel")}</Button></SidePanelClose><Button onClick={submit} disabled={saving}>{saving ? t("saving") : t("saveAccess")}</Button></div>
   </div>;
 }
 
@@ -985,7 +1025,7 @@ function EditMemberProfileForm({
 }) {
   const t = useTranslations("features.workspaces.membersSection");
   const router = useRouter();
-  const [saving, startSave] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
   const [form, setForm] = useState({
     name: member.name,
     email: member.email,
@@ -1001,6 +1041,8 @@ function EditMemberProfileForm({
   const set = (key: keyof typeof form) => (value: string) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
+  const markSaved = useDirtyValues(form);
+
   function submit() {
     startSave(async () => {
       const result = await editMemberProfileAction({
@@ -1011,6 +1053,7 @@ function EditMemberProfileForm({
         toast.error(result.error ?? t("profileUpdateFailed"));
         return;
       }
+      markSaved();
       toast.success(t("profileUpdated"));
       onDone();
       router.refresh();
@@ -1105,12 +1148,13 @@ function EditMemberProfileForm({
         />
       </div>
 
+      <SaveError failure={saveFailure} />
       <div className="flex justify-end gap-2 border-t pt-4">
-        <SheetClose asChild>
+        <SidePanelClose>
           <Button variant="ghost" disabled={saving}>
             {t("cancel")}
           </Button>
-        </SheetClose>
+        </SidePanelClose>
         <Button onClick={submit} disabled={saving || !form.name || !form.email}>
           {saving ? t("saving") : t("saveProfile")}
         </Button>
@@ -1127,12 +1171,14 @@ function ResetMemberPasswordForm({
   onDone: () => void;
 }) {
   const t = useTranslations("features.workspaces.membersSection");
-  const [saving, startSave] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
 
   const mismatch = confirm.length > 0 && password !== confirm;
   const tooShort = password.length > 0 && password.length < 8;
+
+  const markSaved = useDirtyValues([password, confirm]);
 
   function submit() {
     if (password !== confirm) {
@@ -1148,6 +1194,7 @@ function ResetMemberPasswordForm({
         toast.error(result.error ?? t("passwordResetFailed"));
         return;
       }
+      markSaved();
       toast.success(t("passwordReset", { name: member.name }));
       setPassword("");
       setConfirm("");
@@ -1188,12 +1235,13 @@ function ResetMemberPasswordForm({
           <p className="text-xs text-destructive">{t("passwordsMismatch")}</p>
         ) : null}
       </div>
+      <SaveError failure={saveFailure} />
       <div className="flex justify-end gap-2 border-t pt-4">
-        <SheetClose asChild>
+        <SidePanelClose>
           <Button variant="ghost" disabled={saving}>
             {t("cancel")}
           </Button>
-        </SheetClose>
+        </SidePanelClose>
         <Button
           variant="destructive"
           onClick={submit}
@@ -1225,24 +1273,24 @@ function CreateMemberButton({
   const [open, setOpen] = useState(false);
 
   return (
-    <Sheet open={open} onOpenChange={setOpen} mobilePresentation="bottom-on-mobile">
-      <SheetTrigger asChild>
+    <SidePanel
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
         <Button variant="outline">
           <PlusIcon className="size-4" />
           {t("createMember")}
         </Button>
-      </SheetTrigger>
-      <DrawerLayout
+      }
         title={t("createMemberTitle")}
         className="sm:max-w-lg"
         description={t("createMemberDescription")}
-      >
+    >
         <CreateMemberForm
           assignableRoles={assignableRoles}
           onDone={() => setOpen(false)}
         />
-      </DrawerLayout>
-    </Sheet>
+      </SidePanel>
   );
 }
 
@@ -1255,7 +1303,7 @@ function CreateMemberForm({
 }) {
   const t = useTranslations("features.workspaces.membersSection");
   const router = useRouter();
-  const [saving, startSave] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
   const assignable = assignableRoles.filter((r) => r.key !== "owner");
   const [form, setForm] = useState({
     name: "",
@@ -1277,6 +1325,8 @@ function CreateMemberForm({
     toast.success(t("passwordCopied"));
   }
 
+  const markSaved = useDirtyValues(form);
+
   function submit() {
     startSave(async () => {
       const result = await createMemberAction({
@@ -1291,6 +1341,7 @@ function CreateMemberForm({
         toast.error(result.error ?? t("createMemberFailed"));
         return;
       }
+      markSaved();
       toast.success(t("memberAdded", { name: form.name }));
       onDone();
       router.refresh();
@@ -1388,12 +1439,13 @@ function CreateMemberForm({
         </p>
       </div>
 
+      <SaveError failure={saveFailure} />
       <div className="flex justify-end gap-2 border-t pt-4">
-        <SheetClose asChild>
+        <SidePanelClose>
           <Button variant="ghost" disabled={saving}>
             {t("cancel")}
           </Button>
-        </SheetClose>
+        </SidePanelClose>
         <Button
           onClick={submit}
           disabled={

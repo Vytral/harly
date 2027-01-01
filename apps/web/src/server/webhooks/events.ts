@@ -1,10 +1,69 @@
 import "server-only";
 
+import type { DomainEventName } from "@/server/events/registry";
+
 /**
- * Registry of outbound webhook event types. Adding a new event here makes it
- * subscribable in the dashboard and emittable from the domain layer.
+ * Domain events that may reach customers' webhooks once something emits them.
+ * `planned` events are not subscribable, listed or delivered; the change that
+ * starts emitting one marks it `live` and adds its `labels.webhooks.events`
+ * translations.
  */
-export const WEBHOOK_EVENTS = [
+export const ADDED_WEBHOOK_EVENTS = {
+  "application.owner_changed": { status: "live", label: "Application owner changed" },
+  "automation.paused": { status: "live", label: "Automation paused" },
+  "automation.run_failed": { status: "live", label: "Automation run failed" },
+  "candidate.merged": { status: "live", label: "Candidates merged" },
+  "candidate.message_received": { status: "live", label: "Candidate message received" },
+  "candidate.request_created": { status: "live", label: "Candidate request created" },
+  "candidate.request_decided": { status: "live", label: "Candidate request decided" },
+  "candidate.resume_updated": { status: "live", label: "Candidate resume updated" },
+  "candidate.tag_added": { status: "live", label: "Candidate tag added" },
+  "candidate.tag_removed": { status: "live", label: "Candidate tag removed" },
+  "candidate.talent_consent_changed": { status: "live", label: "Talent pool consent changed" },
+  "criteria.published": { status: "live", label: "Evaluation criteria published" },
+  "document_request.completed": { status: "live", label: "Document request completed" },
+  "email.delivery_failed": { status: "live", label: "Email delivery failed" },
+  "evaluation.reviewed": { status: "live", label: "Evaluation reviewed" },
+  "evaluation_run.completed": { status: "live", label: "Evaluation run completed" },
+  "feedback.requested": { status: "live", label: "Feedback requested" },
+  "import.completed": { status: "live", label: "Import completed" },
+  "import.undone": { status: "live", label: "Import undone" },
+  "integration.state_changed": { status: "live", label: "Integration state changed" },
+  "interview_invitation.booked": { status: "live", label: "Interview invitation booked" },
+  "interview_invitation.created": { status: "live", label: "Interview invitation created" },
+  "interview_invitation.expired": { status: "live", label: "Interview invitation expired" },
+  "interview_invitation.times_needed": { status: "live", label: "Interview times needed" },
+  "job.approval_decided": { status: "live", label: "Job approval decided" },
+  "offer.approval_decided": { status: "live", label: "Offer approval decided" },
+  "task.due": { status: "live", label: "Task due" },
+} as const satisfies Partial<Record<DomainEventName, { status: "planned" | "live"; label: string }>>;
+
+/** Never sent to webhooks. */
+export const INTERNAL_ONLY_EVENTS = [
+  // The outcome, and why an invitation was withdrawn, can name a rejection the
+  // candidate has not been told about.
+  "hiring_decision.recorded",
+  "interview_invitation.revoked",
+  // Team activity and progress of the product itself.
+  "bulk_operation.finished",
+  "candidate.note_added",
+  "webhook_endpoint.paused",
+] as const satisfies readonly DomainEventName[];
+
+type Added = typeof ADDED_WEBHOOK_EVENTS;
+type LiveAddedEvent = {
+  [K in keyof Added]: "live" extends Added[K]["status"] ? K : never;
+}[keyof Added];
+
+const liveAddedEvents = Object.entries(ADDED_WEBHOOK_EVENTS).filter(
+  ([, event]) => (event.status as string) === "live",
+);
+
+/**
+ * Registry of outbound webhook event types. An event here is subscribable in
+ * the dashboard and emittable from the domain layer.
+ */
+const ESTABLISHED_WEBHOOK_EVENTS = [
   "application.created",
   "application.stage_changed",
   "application.status_changed",
@@ -41,9 +100,14 @@ export const WEBHOOK_EVENTS = [
   "webhook.received",
 ] as const;
 
-export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
+export type WebhookEvent = (typeof ESTABLISHED_WEBHOOK_EVENTS)[number] | LiveAddedEvent;
 
-export const WEBHOOK_EVENT_LABELS: Record<WebhookEvent, string> = {
+export const WEBHOOK_EVENTS: readonly WebhookEvent[] = [
+  ...ESTABLISHED_WEBHOOK_EVENTS,
+  ...liveAddedEvents.map(([name]) => name as LiveAddedEvent),
+];
+
+const ESTABLISHED_LABELS: Record<(typeof ESTABLISHED_WEBHOOK_EVENTS)[number], string> = {
   "application.created": "Application submitted",
   "application.stage_changed": "Application moved stage",
   "application.status_changed": "Application status changed",
@@ -79,6 +143,19 @@ export const WEBHOOK_EVENT_LABELS: Record<WebhookEvent, string> = {
   "evaluation.completed": "AI evaluation completed",
   "webhook.received": "Inbound webhook received",
 };
+
+export const WEBHOOK_EVENT_LABELS = {
+  ...ESTABLISHED_LABELS,
+  ...Object.fromEntries(liveAddedEvents.map(([name, event]) => [name, event.label])),
+} as Record<WebhookEvent, string>;
+
+/** English title of an event; automations also post for events webhooks never get. */
+export function eventTitle(event: string): string {
+  const known = (WEBHOOK_EVENT_LABELS as Record<string, string>)[event];
+  if (known) return known;
+  const words = event.replace(/[._]/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 /**
  * camelCase key under `labels.webhooks.events` for an event id, so UI can show
@@ -125,6 +202,9 @@ export type WebhookEnvelopeInput = {
  */
 export function buildWebhookEnvelope(input: WebhookEnvelopeInput): Record<string, unknown> {
   const occurredAt = input.occurredAt ?? new Date().toISOString();
+  // Ours, to tell a person's act from an automation's: not part of the event.
+  const data = { ...input.data };
+  delete data.causedByPerson;
   return {
     event: input.event,
     eventId: input.eventId ?? null,
@@ -138,6 +218,6 @@ export function buildWebhookEnvelope(input: WebhookEnvelopeInput): Record<string
     aggregate: input.aggregateType || input.aggregateId
       ? { type: input.aggregateType ?? null, id: input.aggregateId ?? null }
       : null,
-    data: input.data,
+    data,
   };
 }

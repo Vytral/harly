@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   createPublicApplication: vi.fn(),
+  promised: vi.fn(),
   getContext: vi.fn(),
   parse: vi.fn(),
   select: vi.fn(),
 }));
 
+vi.mock("@/features/applications/response-promise", () => ({ promisedResponseDays: mocks.promised }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/server", () => ({ after: vi.fn() }));
@@ -22,6 +24,7 @@ vi.mock("@/features/applications/data", () => ({
   createPublicApplication: mocks.createPublicApplication,
   getPublicJobApplicationContext: mocks.getContext,
 }));
+vi.mock("@/features/applications/drafts/submitted", () => ({ clearDraftsAfterSubmit: vi.fn() }));
 vi.mock("@/features/applications/throttle", () => ({ enforceApplyThrottles: vi.fn(async () => undefined) }));
 vi.mock("@/lib/captcha", () => ({ CAPTCHA_RESPONSE_FIELDS: [], verifyCaptchaToken: vi.fn(async () => true) }));
 vi.mock("@/lib/honeypot", () => ({ HONEYPOT_FIELD: "_hp", isHoneypotTripped: () => false }));
@@ -47,7 +50,10 @@ vi.mock("@/i18n/server", () => ({
   getTranslations: async () => (key: string) => key,
 }));
 
+import { normalizeJobApplicationConfig } from "@/features/jobs/config";
+
 import { submitApplicationAction } from "./actions";
+import { formVersion } from "./drafts/content";
 
 const form = () => {
   const data = new FormData();
@@ -65,6 +71,7 @@ describe("submitApplicationAction", () => {
     });
     mocks.parse.mockReturnValue({ email: "ada@example.com", questionAnswers: {} });
     mocks.select.mockReturnValue([]);
+    mocks.promised.mockResolvedValue(null);
   });
 
   it.each(["alreadyApplied", "duplicateApplication"])(
@@ -75,6 +82,32 @@ describe("submitApplicationAction", () => {
       expect(result).toEqual({ status: "success", message: "received" });
     },
   );
+
+  it("adds the response time where one is set, the same for a repeated application", async () => {
+    mocks.promised.mockResolvedValue(7);
+    const answers = [];
+    for (const outcome of [{ ok: true, candidateId: "c" }, { ok: false, code: "alreadyApplied", message: "x" }]) {
+      mocks.createPublicApplication.mockResolvedValueOnce(outcome);
+      answers.push(await submitApplicationAction({ jobSlug: "engineer" }, { status: "idle" }, form()));
+    }
+    expect(answers).toEqual([
+      { status: "success", message: "received replyWithin" },
+      { status: "success", message: "received replyWithin" },
+    ]);
+  });
+
+  it("creates nothing when the form changed since the page was opened", async () => {
+    mocks.getContext.mockResolvedValue({
+      workspaceId: "ws-1",
+      keywords: [],
+      applicationConfig: { ...normalizeJobApplicationConfig({}), consentText: "v2" },
+    });
+    const data = form();
+    data.set("formVersion", formVersion(normalizeJobApplicationConfig({}), "v1"));
+    const result = await submitApplicationAction({ jobSlug: "engineer" }, { status: "idle" }, data);
+    expect(result).toEqual({ status: "error", message: "formChanged" });
+    expect(mocks.createPublicApplication).not.toHaveBeenCalled();
+  });
 
   it("still reports failures an applicant can act on", async () => {
     mocks.createPublicApplication.mockResolvedValue({ ok: false, code: "resumeRequired", message: "x" });

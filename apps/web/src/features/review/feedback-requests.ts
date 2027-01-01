@@ -10,9 +10,9 @@ import {
   db,
   interviewFeedbackRequests,
   jobs,
-  notifications,
   user,
 } from "@harly/db";
+import { notify } from "@/features/comms/notify";
 
 import {
   feedbackRequestBlock,
@@ -25,8 +25,9 @@ import {
   loadJobAccessTargets,
   type EligibleMember,
 } from "@/features/jobs/member-access";
-import { withNotificationCopy } from "@/features/notifications/copy";
 import { logAuditEvent } from "@/lib/audit-log";
+import { persistDomainEvent, publishPersistedDomainEvents, type PersistedDomainEvent } from "@/server/events/emit";
+import { runOfEffect } from "@/server/events/run-of";
 
 /**
  * "Request feedback": a teammate asks colleagues for their feedback on an
@@ -118,6 +119,41 @@ async function loadApplicationTarget(
   };
 }
 
+/**
+ * One open request per person and application: asking again refreshes it. The
+ * last reminder time stays, so asking again does not allow a second one today.
+ */
+export async function upsertFeedbackRequest(
+  tx: Tx,
+  input: {
+    workspaceId: string;
+    applicationId: string;
+    userId: string;
+    requestedById: string;
+    note: string | null;
+    dueAt: Date;
+    now: Date;
+  },
+): Promise<string> {
+  const { now, ...values } = input;
+  const [row] = await tx
+    .insert(interviewFeedbackRequests)
+    .values(values)
+    .onConflictDoUpdate({
+      target: [interviewFeedbackRequests.applicationId, interviewFeedbackRequests.userId],
+      targetWhere: sql`${interviewFeedbackRequests.interviewId} is null and ${interviewFeedbackRequests.status} = 'pending'`,
+      set: {
+        dueAt: input.dueAt,
+        note: input.note,
+        requestedById: input.requestedById,
+        reminderCount: 0,
+        updatedAt: now,
+      },
+    })
+    .returning({ id: interviewFeedbackRequests.id });
+  return row!.id;
+}
+
 /** Who can be asked: active members who may give feedback and can see the job. */
 export async function listFeedbackReviewerOptions(input: {
   workspaceId: string;
@@ -207,76 +243,47 @@ export async function requestApplicationFeedback(
   const nameOf = new Map(names.map((row) => [row.id, row.name]));
   const actorName = nameOf.get(input.actorUserId) ?? "A teammate";
 
+  const events: PersistedDomainEvent[] = [];
   await db.transaction(async (tx) => {
     for (const reviewerId of reviewerIds) {
-      // A second ask of someone with an open request refreshes it.
-      const [open] = await tx
-        .select({ id: interviewFeedbackRequests.id })
-        .from(interviewFeedbackRequests)
-        .where(
-          and(
-            eq(interviewFeedbackRequests.workspaceId, input.workspaceId),
-            eq(interviewFeedbackRequests.applicationId, application.id),
-            eq(interviewFeedbackRequests.userId, reviewerId),
-            isNull(interviewFeedbackRequests.interviewId),
-            eq(interviewFeedbackRequests.status, "pending"),
-          ),
-        )
-        .for("update")
-        .limit(1);
-      const requestId = open
-        ? (
-            await tx
-              .update(interviewFeedbackRequests)
-              .set({
-                dueAt,
-                note,
-                requestedById: input.actorUserId,
-                remindedAt: null,
-                reminderCount: 0,
-                updatedAt: now,
-              })
-              .where(eq(interviewFeedbackRequests.id, open.id))
-              .returning({ id: interviewFeedbackRequests.id })
-          )[0]!.id
-        : (
-            await tx
-              .insert(interviewFeedbackRequests)
-              .values({
-                workspaceId: input.workspaceId,
-                applicationId: application.id,
-                userId: reviewerId,
-                requestedById: input.actorUserId,
-                note,
-                dueAt,
-              })
-              .returning({ id: interviewFeedbackRequests.id })
-          )[0]!.id;
+      const requestId = await upsertFeedbackRequest(tx, {
+        workspaceId: input.workspaceId,
+        applicationId: application.id,
+        userId: reviewerId,
+        requestedById: input.actorUserId,
+        note,
+        dueAt,
+        now,
+      });
 
-      await tx
-        .insert(notifications)
-        .values({
+      await notify(
+        {
           workspaceId: input.workspaceId,
-          userId: reviewerId,
-          actorId: input.actorUserId,
-          type: "feedback.requested",
+          actorUserId: input.actorUserId,
+          surface: "dashboard",
+          event: {
+            kind: "team",
+            type: "feedback.due",
+            applicationId: application.id,
+            recipients: [reviewerId],
+          },
+          notificationType: "feedback.requested",
           title: `${actorName} asked for your feedback on ${application.candidateName}`,
           body: note ?? application.jobTitle,
           href: `/dashboard/candidates/${application.candidateId}?application=${application.id}`,
-          metadata: withNotificationCopy(
-            { applicationId: application.id, requestId },
-            {
-              key: "feedbackRequested",
-              values: {
-                actor: actorName,
-                candidateName: application.candidateName,
-                job: application.jobTitle,
-              },
+          metadata: { applicationId: application.id, requestId },
+          copy: {
+            key: "feedbackRequested",
+            values: {
+              actor: actorName,
+              candidateName: application.candidateName,
+              job: application.jobTitle,
             },
-          ),
+          },
           dedupeKey: `feedback-request:${requestId}:${now.getTime()}`,
-        })
-        .onConflictDoNothing();
+        },
+        tx,
+      );
     }
 
     await tx.insert(activityEvents).values({
@@ -293,7 +300,23 @@ export async function requestApplicationFeedback(
         dueAt: dueAt.toISOString(),
       },
     });
+    events.push(
+      await persistDomainEvent(tx, {
+        name: "feedback.requested",
+        workspaceId: input.workspaceId,
+        actorId: input.actorUserId,
+        aggregateType: "application",
+        aggregateId: application.id,
+        payload: {
+          application: { id: application.id },
+          candidate: { id: application.candidateId },
+          reviewerIds,
+          dueAt: dueAt.toISOString(),
+        },
+      }),
+    );
   });
+  await publishPersistedDomainEvents(events);
 
   await logAuditEvent({
     workspaceId: input.workspaceId,
@@ -305,6 +328,176 @@ export async function requestApplicationFeedback(
   });
 
   return { requested: reviewerIds.length };
+}
+
+/**
+ * The requests of an automation step. Unlike a person asking again, it never
+ * touches an open request, and asks each reviewer once per `effectKey`, however
+ * often the step is repeated. The caller has checked that the workflow's creator
+ * may ask; reviewers without access to the job are left out here.
+ */
+export async function requestAutomationFeedback(input: {
+  workspaceId: string;
+  actorUserId: string;
+  applicationId: string;
+  reviewerIds: readonly string[];
+  dueAt: Date;
+  note: string | null;
+  /** Reviewers who get the request without the note. */
+  noteHiddenFrom?: ReadonlySet<string>;
+  effectKey: string;
+}): Promise<{ requested: string[]; alreadyOpen: string[]; noAccess: string[] }> {
+  const { application, job } = await loadApplicationTarget(input.workspaceId, input.applicationId);
+  const eligible = new Set(
+    (
+      await listMembersWithJobAccess({
+        workspaceId: input.workspaceId,
+        job,
+        permission: "interviews:feedback",
+      })
+    ).map((entry) => entry.userId),
+  );
+  const wanted = [...new Set(input.reviewerIds)].sort();
+  const noAccess = wanted.filter((id) => !eligible.has(id));
+  const requested: string[] = [];
+  const alreadyOpen: string[] = [];
+
+  const events: PersistedDomainEvent[] = [];
+  await db.transaction(async (tx) => {
+    // One automation at a time per application: the checks below then hold.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${`feedback-request:${application.id}`}, 0))`,
+    );
+    const [done] = await tx
+      .select({ metadata: activityEvents.metadata })
+      .from(activityEvents)
+      .where(
+        and(
+          eq(activityEvents.workspaceId, input.workspaceId),
+          eq(activityEvents.entityId, application.id),
+          eq(activityEvents.type, "feedback.requested"),
+          sql`${activityEvents.metadata}->>'effectKey' = ${input.effectKey}`,
+        ),
+      )
+      .limit(1);
+    if (done) {
+      requested.push(...((done.metadata as { reviewerIds?: string[] }).reviewerIds ?? []));
+      return;
+    }
+    const open = new Set(
+      (
+        (await tx.execute(sql`
+          select f.user_id as "userId" from interview_feedback_requests f
+          left join interviews i on i.id = f.interview_id
+          where f.workspace_id = ${input.workspaceId}
+            and f.status = 'pending'
+            and coalesce(f.application_id, i.application_id) = ${application.id}
+        `)) as unknown as { userId: string }[]
+      ).map((row) => row.userId),
+    );
+    for (const reviewerId of wanted) {
+      if (!eligible.has(reviewerId)) continue;
+      if (open.has(reviewerId)) {
+        alreadyOpen.push(reviewerId);
+        continue;
+      }
+      const note = input.noteHiddenFrom?.has(reviewerId) ? null : input.note;
+      // A person may have asked in the same instant; theirs stands.
+      const [row] = await tx
+        .insert(interviewFeedbackRequests)
+        .values({
+          workspaceId: input.workspaceId,
+          applicationId: application.id,
+          userId: reviewerId,
+          requestedById: input.actorUserId,
+          note,
+          dueAt: input.dueAt,
+        })
+        .onConflictDoNothing()
+        .returning({ id: interviewFeedbackRequests.id });
+      if (!row) {
+        alreadyOpen.push(reviewerId);
+        continue;
+      }
+      requested.push(reviewerId);
+      await notify(
+        {
+          workspaceId: input.workspaceId,
+          // Nobody is asking in person, so the workflow's creator can be asked.
+          actorUserId: null,
+          actorId: input.actorUserId,
+          surface: "automation",
+          event: {
+            kind: "team",
+            type: "feedback.due",
+            applicationId: application.id,
+            recipients: [reviewerId],
+          },
+          notificationType: "feedback.requested",
+          title: `Your feedback is requested on ${application.candidateName}`,
+          body: note ?? application.jobTitle,
+          href: `/dashboard/candidates/${application.candidateId}?application=${application.id}`,
+          metadata: { applicationId: application.id, requestId: row.id },
+          copy: {
+            key: "feedbackRequestedByAutomation",
+            values: { candidateName: application.candidateName, job: application.jobTitle },
+          },
+          dedupeKey: `feedback-request:${row.id}`,
+        },
+        tx,
+      );
+    }
+    if (requested.length === 0) return;
+    const names = await tx
+      .select({ id: user.id, name: user.name })
+      .from(user)
+      .where(inArray(user.id, requested));
+    const nameOf = new Map(names.map((row) => [row.id, row.name]));
+    await tx.insert(activityEvents).values({
+      workspaceId: input.workspaceId,
+      actorId: input.actorUserId,
+      entityType: "application",
+      entityId: application.id,
+      type: "feedback.requested",
+      metadata: {
+        applicationId: application.id,
+        jobId: application.jobId,
+        reviewerIds: requested,
+        reviewerNames: requested.map((id) => nameOf.get(id) ?? ""),
+        dueAt: input.dueAt.toISOString(),
+        effectKey: input.effectKey,
+      },
+    });
+    events.push(
+      await persistDomainEvent(tx, {
+        name: "feedback.requested",
+        workspaceId: input.workspaceId,
+        actorId: input.actorUserId,
+        aggregateType: "application",
+        aggregateId: application.id,
+        automationParentRunId: await runOfEffect(input.workspaceId, input.effectKey, tx),
+        payload: {
+          application: { id: application.id },
+          candidate: { id: application.candidateId },
+          reviewerIds: requested,
+          dueAt: input.dueAt.toISOString(),
+        },
+      }),
+    );
+  });
+  await publishPersistedDomainEvents(events);
+
+  if (requested.length > 0) {
+    await logAuditEvent({
+      workspaceId: input.workspaceId,
+      actorId: input.actorUserId,
+      action: "application.feedback_requested",
+      resourceType: "application",
+      resourceId: application.id,
+      metadata: { reviewerIds: requested, dueAt: input.dueAt.toISOString() },
+    });
+  }
+  return { requested, alreadyOpen, noAccess };
 }
 
 export type PendingFeedbackRequest = {

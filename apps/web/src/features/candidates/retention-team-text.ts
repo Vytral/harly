@@ -285,7 +285,7 @@ export async function clearAssessmentText(
             when 'object' then (
               select coalesce(jsonb_object_agg(field.key, field.value), '{}'::jsonb)
               from jsonb_each(entry.value) field
-              where field.key = 'label' or jsonb_typeof(field.value) in ('number', 'boolean', 'null')
+              where field.key in ('label', 'key') or jsonb_typeof(field.value) in ('number', 'boolean', 'null')
             )
             when 'number' then entry.value
             else '{}'::jsonb
@@ -421,7 +421,14 @@ export async function clearExtendedCandidateData(
     }
     await tx
       .update(tasks)
-      .set({ title: REDACTED, description: null, updatedAt: keep(tasks.updatedAt) })
+      .set({
+        title: REDACTED,
+        description: null,
+        // Nobody is left to follow up with.
+        status: sql`case when ${tasks.kind} = 'follow_up' and ${tasks.status} in ('pending', 'in_progress') then 'canceled' else ${tasks.status} end`,
+        wakeOn: null,
+        updatedAt: keep(tasks.updatedAt),
+      })
       .where(inArray(tasks.id, taskIds));
   }
 
@@ -497,9 +504,22 @@ export async function clearExtendedCandidateData(
       .set({ simulation: null, updatedAt: keep(automationAiProposals.updatedAt) })
       .where(stillMentions("automationAiProposals"));
   }
-  if (matches.workflowRuns.length > 0) {
-    await clearAutomationRuns(tx, ref, terms, stillMentions("workflowRuns"));
-  }
+  // Also the runs that say in their subject columns who they are about.
+  await clearAutomationRuns(
+    tx,
+    ref,
+    terms,
+    or(
+      matches.workflowRuns.length > 0 ? stillMentions("workflowRuns") : undefined,
+      and(
+        eq(workflowRuns.workspaceId, workspaceId),
+        or(
+          eq(workflowRuns.candidateId, candidateId),
+          applicationIds.length > 0 ? inArray(workflowRuns.applicationId, [...applicationIds]) : undefined,
+        ),
+      ),
+    )!,
+  );
   // The sender's id for an inbound webhook can be their address.
   if (person.emails.length > 0) {
     await tx

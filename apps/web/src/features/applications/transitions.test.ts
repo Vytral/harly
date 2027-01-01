@@ -7,11 +7,11 @@ vi.mock("@/features/pipeline/emails", () => ({
 
 import type { db } from "@harly/db";
 
+import { resolveRejectionEmail, resolveStageEmail } from "@/features/comms/policy";
 import { ConcurrencyConflictError } from "@/lib/concurrent";
 
 import {
   TransitionError,
-  candidateEmailKind,
   permissionForTransition,
   transitionApplications,
   type TransitionActor,
@@ -27,71 +27,62 @@ describe("permissionForTransition", () => {
   });
 });
 
-describe("candidateEmailKind", () => {
+// The cases of the 0.6.4 rule, now asked of the policy every transition goes through.
+describe("candidate email of a workspace with no rule", () => {
   const move = {
+    mode: "legacy" as const,
+    surface: "api" as const,
+    choice: "default" as const,
+    hasAddress: true,
+    stageEnabled: true,
     previousStatus: "active" as const,
-    nextStatus: "active" as const,
-    fromStageOrder: 1,
-    toStageOrder: 3,
-    toStageCandidateUpdatesEnabled: true,
+    fromOrder: 1,
+    toOrder: 3,
+    offerPending: false,
   };
+  const sends = (input: Partial<Parameters<typeof resolveStageEmail>[0]> = {}) =>
+    resolveStageEmail({ ...move, ...input }).send;
 
   it("emails a forward move into a stage with updates on", () => {
-    expect(candidateEmailKind(move)).toBe("stage");
+    expect(sends()).toBe(true);
   });
 
-  it("never says 'moving forward' on a backward or same-position move", () => {
-    expect(candidateEmailKind({ ...move, fromStageOrder: 4, toStageOrder: 2 })).toBeNull();
-    expect(candidateEmailKind({ ...move, fromStageOrder: 3, toStageOrder: 3 })).toBeNull();
+  it("never says 'moving forward' on a backward or same-position move, even when asked", () => {
+    expect(sends({ fromOrder: 4, toOrder: 2 })).toBe(false);
+    expect(sends({ fromOrder: 3, toOrder: 3 })).toBe(false);
+    expect(sends({ fromOrder: 4, toOrder: 2, choice: "send" })).toBe(false);
   });
 
   it("stays silent when the origin position is unknown", () => {
-    expect(candidateEmailKind({ ...move, fromStageOrder: null })).toBeNull();
+    expect(sends({ fromOrder: null })).toBe(false);
   });
 
-  it("respects the per-stage toggle and an explicit opt-out", () => {
-    expect(candidateEmailKind({ ...move, toStageCandidateUpdatesEnabled: false })).toBeNull();
-    expect(candidateEmailKind({ ...move, notifyCandidate: false })).toBeNull();
-  });
-
-  it("lets the caller choose: true sends, false suppresses, omitted follows the stage setting", () => {
-    expect(candidateEmailKind({ ...move, notifyCandidate: true })).toBe("stage");
-    expect(candidateEmailKind({ ...move, notifyCandidate: false })).toBeNull();
-    expect(candidateEmailKind({ ...move })).toBe("stage");
-  });
-
-  it("still never says 'moving forward' on a backward move, even when asked", () => {
-    expect(
-      candidateEmailKind({ ...move, fromStageOrder: 4, toStageOrder: 2, notifyCandidate: true }),
-    ).toBeNull();
+  it("respects the per-stage toggle and the caller's choice", () => {
+    expect(sends({ stageEnabled: false, choice: "send" })).toBe(false);
+    expect(sends({ choice: "send" })).toBe(true);
+    expect(sends({ choice: "skip" })).toBe(false);
   });
 
   it("emails a rejection only when the decision says so, and only for a new rejection", () => {
-    const reject = { ...move, nextStatus: "rejected" as const };
-    expect(candidateEmailKind({ ...reject, rejectionSendEmail: true })).toBe("rejected");
-    expect(candidateEmailKind({ ...reject, rejectionSendEmail: false })).toBeNull();
-    expect(
-      candidateEmailKind({ ...reject, previousStatus: "rejected", rejectionSendEmail: true }),
-    ).toBeNull();
-    // The stage toggle does not gate a rejection the recruiter chose to send.
-    expect(
-      candidateEmailKind({ ...reject, rejectionSendEmail: true, toStageCandidateUpdatesEnabled: false }),
-    ).toBe("rejected");
-  });
-
-  it("does not email on hire or withdrawal", () => {
-    expect(candidateEmailKind({ ...move, nextStatus: "hired" })).toBeNull();
-    expect(candidateEmailKind({ ...move, nextStatus: "withdrawn" })).toBeNull();
+    const reject = {
+      surface: "dashboard" as const,
+      choice: "send" as const,
+      hasAddress: true,
+      previousStatus: "active" as const,
+      mode: "legacy" as const,
+      viaMove: false,
+    };
+    expect(resolveRejectionEmail(reject).send).toBe(true);
+    expect(resolveRejectionEmail({ ...reject, choice: "skip" }).send).toBe(false);
+    expect(resolveRejectionEmail({ ...reject, previousStatus: "rejected" }).send).toBe(false);
   });
 
   it("emails a reactivation only on request, and still respects the stage toggle", () => {
-    const reopen = { ...move, previousStatus: "rejected" as const, fromStageOrder: 9, toStageOrder: 2 };
-    expect(candidateEmailKind(reopen)).toBeNull();
-    expect(candidateEmailKind({ ...reopen, notifyCandidate: false })).toBeNull();
-    expect(candidateEmailKind({ ...reopen, notifyCandidate: true })).toBe("stage");
-    expect(
-      candidateEmailKind({ ...reopen, notifyCandidate: true, toStageCandidateUpdatesEnabled: false }),
-    ).toBeNull();
+    const reopen = { previousStatus: "rejected" as const, fromOrder: 9, toOrder: 2 };
+    expect(sends(reopen)).toBe(false);
+    expect(sends({ ...reopen, choice: "skip" })).toBe(false);
+    expect(sends({ ...reopen, choice: "send" })).toBe(true);
+    expect(sends({ ...reopen, choice: "send", stageEnabled: false })).toBe(false);
   });
 });
 

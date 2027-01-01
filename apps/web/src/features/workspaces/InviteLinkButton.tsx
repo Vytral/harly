@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useBrowserOrigin } from "@/lib/date-hydration";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
@@ -35,6 +36,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { useSafeToggle } from "@/components/ui/use-safe-transition";
 
 /** Share-link icon (streamline:share-link via better-icons). */
 function ShareLinkIcon({ className }: { className?: string }) {
@@ -69,7 +71,7 @@ export function InviteLinkButton({
 }) {
   const t = useTranslations("features.workspaces.inviteLinkButton");
   const router = useRouter();
-  const [pending, start] = useTransition();
+  const [pending, start] = useSafeToggle();
   const [copied, setCopied] = useState(false);
   // Sacred rule: a shareable link never grants Owner. Promotion is a
   // deliberate act from the members list.
@@ -82,10 +84,8 @@ export function InviteLinkButton({
     inviteLink.role === "owner" ? defaultInvitableRole : inviteLink.role,
   );
 
-  const url =
-    inviteLink.token && typeof window !== "undefined"
-      ? `${window.location.origin}/join/${inviteLink.token}`
-      : null;
+  const origin = useBrowserOrigin();
+  const url = inviteLink.token && origin ? `${origin}/join/${inviteLink.token}` : null;
 
   function enable() {
     start(async () => {
@@ -207,7 +207,7 @@ export function InviteLinkButton({
               {t("roleLabel")}
             </Label>
             <Select value={role} onValueChange={setRole}>
-              <SelectTrigger className="h-9 w-full">
+              <SelectTrigger aria-label={t("roleLabel")} className="h-9 w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -28,7 +28,6 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StatusPill } from "@/components/ui/status-pill";
-import { Switch } from "@/components/ui/switch";
 import { duration, easing, useMotionSafe } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -42,8 +41,10 @@ import {
   type KindDecision,
   type NameCheck,
 } from "./model";
+import { visibleStageSections, type StageSectionProps } from "./sections";
 
 type StageRowProps = {
+  jobId: string;
   stage: EditorStage;
   /** 1-based position among active stages, for accessible labels. */
   position: number;
@@ -57,10 +58,8 @@ type StageRowProps = {
   onRename: (name: string) => void;
   onRecolor: (color: string | null) => void;
   onChangeKind: (kind: StageKind) => void;
-  onToggleEmail: (enabled: boolean) => void;
-  onChangePublicName: (publicName: string | null) => void;
-  /** Days an active application may sit in this stage; null uses the default. */
-  onChangeSla: (slaDays: number | null) => void;
+  /** The one save every settings section shares. */
+  onSave: StageSectionProps["onSave"];
   onArchive: () => void;
   onDelete: () => void;
 };
@@ -71,6 +70,7 @@ type StageRowProps = {
  * keyboard users who do not want to drag.
  */
 export function StageRow({
+  jobId,
   stage,
   position,
   total,
@@ -83,9 +83,7 @@ export function StageRow({
   onRename,
   onRecolor,
   onChangeKind,
-  onToggleEmail,
-  onChangePublicName,
-  onChangeSla,
+  onSave,
   onArchive,
   onDelete,
 }: StageRowProps) {
@@ -108,32 +106,7 @@ export function StageRow({
   const lockNote = kindLockNote(stage, labels);
   const hasCandidates = stage.applicationCount > 0;
   const nameInputId = `stage-name-${stage.id}`;
-  const emailId = `stage-email-${stage.id}`;
-  const publicNameId = `stage-public-name-${stage.id}`;
-  const [publicNameDraft, setPublicNameDraft] = useState<{ value: string; base: string | null } | null>(null);
-  const editingPublicName = publicNameDraft !== null && publicNameDraft.base === stage.publicName;
-  const shownPublicName = editingPublicName ? publicNameDraft.value : (stage.publicName ?? "");
-
-  const slaId = `stage-sla-${stage.id}`;
-  const [slaDraft, setSlaDraft] = useState<{ value: string; base: number | null } | null>(null);
-  const editingSla = slaDraft !== null && slaDraft.base === stage.slaDays;
-  const shownSla = editingSla ? slaDraft.value : (stage.slaDays?.toString() ?? "");
-
-  function commitSla() {
-    if (!editingSla || busy) return;
-    const raw = slaDraft.value.trim();
-    const parsed = raw === "" ? null : Number(raw);
-    setSlaDraft(null);
-    if (parsed !== null && (!Number.isInteger(parsed) || parsed < 1 || parsed > 365)) return;
-    if (parsed !== stage.slaDays) onChangeSla(parsed);
-  }
-
-  function commitPublicName() {
-    if (!editingPublicName || busy) return;
-    const next = publicNameDraft.value.trim() || null;
-    setPublicNameDraft(null);
-    if (next !== stage.publicName) onChangePublicName(next);
-  }
+  const sectionProps = { jobId, stage, busy, onSave };
 
   function commitName() {
     if (!editingName || busy) return;
@@ -350,78 +323,15 @@ export function StageRow({
           {labels("candidateCount", { count: stage.applicationCount })}
         </StatusPill>
 
-        <div className="flex items-center gap-2" title={t("emailCandidatesHelp")}>
-          <Switch
-            id={emailId}
-            checked={stage.emailConfig.candidateUpdatesEnabled}
-            disabled={busy}
-            onCheckedChange={onToggleEmail}
-            aria-label={t("emailToggleLabel", { name: stage.name })}
-          />
-          <Label htmlFor={emailId} className="text-xs font-normal text-muted-foreground">
-            {t("emailCandidates")}
-          </Label>
-        </div>
+        {visibleStageSections("inline", stage).map(({ id, Component }) => (
+          <Component key={id} {...sectionProps} />
+        ))}
 
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-2 pl-[4.5rem]">
-        <Label htmlFor={publicNameId} className="text-xs font-normal text-muted-foreground">
-          {t("publicNameLabel")}
-        </Label>
-        <Input
-          id={publicNameId}
-          value={shownPublicName}
-          maxLength={120}
-          disabled={busy}
-          placeholder={stage.name}
-          onChange={(event) => setPublicNameDraft({ value: event.target.value, base: stage.publicName })}
-          onBlur={commitPublicName}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              commitPublicName();
-            } else if (event.key === "Escape" && editingPublicName) {
-              event.preventDefault();
-              setPublicNameDraft(null);
-            }
-          }}
-          className="h-7 w-56 text-xs"
-        />
-        <p className="basis-full text-xs text-muted-foreground">{t("publicNameHelp")}</p>
-      </div>
-
-      {isOutcomeKind(stage.kind) ? null : (
-        <div className="mt-2 flex flex-wrap items-center gap-2 pl-[4.5rem]">
-          <Label htmlFor={slaId} className="text-xs font-normal text-muted-foreground">
-            {t("slaLabel")}
-          </Label>
-          <Input
-            id={slaId}
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={365}
-            value={shownSla}
-            disabled={busy}
-            placeholder={t("slaPlaceholder")}
-            onChange={(event) => setSlaDraft({ value: event.target.value, base: stage.slaDays })}
-            onBlur={commitSla}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                commitSla();
-              } else if (event.key === "Escape" && editingSla) {
-                event.preventDefault();
-                setSlaDraft(null);
-              }
-            }}
-            className="h-7 w-24 text-xs"
-          />
-          <span className="text-xs text-muted-foreground">{t("slaUnit")}</span>
-          <p className="basis-full text-xs text-muted-foreground">{t("slaHelp")}</p>
-        </div>
-      )}
+      {visibleStageSections("block", stage).map(({ id, Component }) => (
+        <Component key={id} {...sectionProps} />
+      ))}
 
       <div className="mt-1.5 space-y-1 pl-[4.5rem] text-xs leading-5 text-muted-foreground">
         <p>

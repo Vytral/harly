@@ -16,8 +16,9 @@ import {
   PaperPlaneDuotoneIcon,
   TrayIcon,
 } from "@/components/ui/icons/phosphor";
-import { RelativeTime } from "@/lib/date-hydration";
+import { RelativeTime, useViewerTimeZone } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
+import { splitQuoted } from "@/lib/mail/quoted";
 import { MailComposer, type ComposerAttachment, type ComposerTemplate } from "@/features/mailbox/MailComposer";
 import { ThreadChips } from "@/features/mailbox/InboxThreadMeta";
 import { threadPersonName } from "@/features/mailbox/inbox-filters";
@@ -79,19 +80,6 @@ function AttachmentDownload({ attachment }: { attachment: InboxMessage["attachme
   );
 }
 
-/** Splits a reply body into what the sender wrote and the quoted history below it. */
-export function splitQuoted(body: string): { main: string; quoted: string } {
-  const lines = body.split("\n");
-  const index = lines.findIndex(
-    (line, i) =>
-      (/^On .{5,200}wrote:\s*$/i.test(line.trim()) || /^-{2,}\s*Original Message\s*-{2,}$/i.test(line.trim()) || /^>/.test(line)) && i > 0,
-  );
-  if (index < 1) return { main: body, quoted: "" };
-  const main = lines.slice(0, index).join("\n").trimEnd();
-  if (!main.trim()) return { main: body, quoted: "" };
-  return { main, quoted: lines.slice(index).join("\n").trim() };
-}
-
 function isAutomated(message: InboxMessage) {
   return message.direction === "outbound" && /^(no-?reply|noreply|notifications?)@/i.test(message.fromEmail);
 }
@@ -103,7 +91,7 @@ function dayLabel(iso: string, t: ReturnType<typeof useTranslations>, locale: st
   const diff = Math.round((startOf(today) - startOf(date)) / 86_400_000);
   if (diff === 0) return t("today");
   if (diff === 1) return t("yesterday");
-  return date.toLocaleDateString(locale, { weekday: "short", month: "short", day: "numeric", year: date.getFullYear() === today.getFullYear() ? undefined : "numeric" });
+  return date.toLocaleDateString(locale, { timeZone: undefined, weekday: "short", month: "short", day: "numeric", year: date.getFullYear() === today.getFullYear() ? undefined : "numeric" });
 }
 
 const noopSubscribe = () => () => {};
@@ -140,6 +128,7 @@ function dayKey(iso: string) {
 }
 
 function MessageCard({ message, senderName, collapsed, onToggle }: { message: InboxMessage; senderName: string; collapsed: boolean; onToggle: () => void }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.mailbox.inboxThreadReader");
   const outbound = message.direction === "outbound";
   const automated = isAutomated(message);
@@ -148,7 +137,7 @@ function MessageCard({ message, senderName, collapsed, onToggle }: { message: In
   const label = outbound ? (automated ? t("automated") : t("you")) : senderName;
   const bodyId = `thread-message-${message.id}`;
   const locale = useLocale();
-  const stamp = useClientValue(() => new Date(message.receivedAt).toLocaleString(locale), message.receivedAt);
+  const stamp = useClientValue(() => new Date(message.receivedAt).toLocaleString(locale, { timeZone: viewerZone }), message.receivedAt);
 
   return (
     <article className={cn("flex w-full", outbound ? "justify-end" : "justify-start")} aria-label={t("messageLabel", { label, time: stamp })}>
@@ -252,9 +241,11 @@ export function InboxThreadReader({
   /** Suppress the "Email sending is not connected" nudge (public demo). */
   hideSendingNotice?: boolean;
 }) {
-  const canSendReply = canReply && Boolean(thread.participantEmail);
-  const tRoot = useTranslations();
-  const participantName = threadPersonName(thread, tRoot);
+  // A portal conversation is answered in the portal with or without email.
+  const sendable = canReply || Boolean(thread.portal);
+  const canSendReply = sendable && Boolean(thread.participantEmail);
+  const tMailbox = useTranslations("labels.mailbox");
+  const participantName = threadPersonName(thread, tMailbox);
   const replySubject = /^re:/i.test(thread.subject) ? thread.subject : `Re: ${thread.subject}`;
   const chronological = useMemo(() => [...messages].reverse(), [messages]);
   const [showEarlier, setShowEarlier] = useState(false);
@@ -375,7 +366,12 @@ export function InboxThreadReader({
       </div>
 
       <footer className="shrink-0 border-t border-hairline bg-card px-4 py-3 sm:px-5">
-        {!canReply && !hideSendingNotice ? (
+        {thread.portal ? (
+          <p className="mx-auto mb-2 w-full max-w-3xl text-xs leading-5 text-soft-ink">
+            {canReply ? t("portalAndEmail") : t("portalOnly")}
+          </p>
+        ) : null}
+        {!sendable && !hideSendingNotice ? (
           <div className="flex items-start gap-3 rounded-[var(--radius-inner)] bg-card-inset px-4 py-3">
             <EnvelopeSimpleDuotoneIcon className="mt-0.5 size-5 shrink-0 text-soft-ink" />
             <div className="min-w-0 text-sm">

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   requirePermission: vi.fn(),
@@ -30,6 +30,7 @@ vi.mock("ai", async (importOriginal) => ({
   ...(await importOriginal<typeof import("ai")>()),
   generateText: mocks.generateText,
 }));
+vi.mock("@/lib/ai/metered", () => ({ meteredModel: () => "model" }));
 vi.mock("@/lib/ai/models-catalog", () => ({ getProviderModels: mocks.getProviderModels }));
 vi.mock("@harly/db", () => ({
   db: {
@@ -55,7 +56,7 @@ vi.mock("next-intl/server", async () => (await import("@/test-support/intl-serve
 beforeEach(() => {
   vi.clearAllMocks();
   delete process.env.HARLY_ALLOW_LOCAL_LLM;
-  mocks.requirePermission.mockResolvedValue({ organization: { id: "org-1" } });
+  mocks.requirePermission.mockResolvedValue({ organization: { id: "org-1" }, user: { id: "user-1" } });
   mocks.getWorkspaceAiStatus.mockResolvedValue({ hasApiKey: false, provider: null });
   mocks.getWorkspaceAiConfig.mockResolvedValue(null);
   mocks.generateText.mockResolvedValue({ text: "OK", output: { reply: "OK" } });
@@ -75,7 +76,7 @@ describe("saveAiSettingsAction", () => {
       expect.objectContaining({ aiBaseUrl: "https://gateway.example.com/v1", aiProvider: "openai-compatible" }),
     );
     // Failures recorded against the previous configuration are dropped.
-    expect(mocks.clearIntegrationHealth).toHaveBeenCalledWith("org-1", "ai");
+    expect(mocks.clearIntegrationHealth).toHaveBeenCalledWith("org-1", "ai", { keepNotice: true });
   });
 
   it("returns the host error to the UI for a foreign host on a hosted provider", async () => {
@@ -223,5 +224,31 @@ describe("listProviderModelsAction", () => {
     const result = await listProviderModelsAction({ provider: "groq" });
     expect(result.source).toBe("builtin");
     expect(result.models.map((m) => m.id)).toContain("llama-3.3-70b-versatile");
+  });
+});
+
+describe("on Cloudflare Workers", () => {
+  beforeEach(() => vi.stubEnv("HARLY_WORKERS_RUNTIME", "1"));
+  afterEach(() => vi.unstubAllEnvs());
+
+  const input = { modelId: "m", apiKey: "key", enabled: true };
+
+  it.each([
+    ["a provider with no official endpoint", { provider: "azure", baseUrl: "https://team.openai.azure.com/openai/v1" }, "Azure OpenAI can't be used"],
+    ["a local server", { provider: "ollama" }, "can't be used"],
+    ["a custom endpoint", { provider: "openai", baseUrl: "https://api.openai.com/proxy/v1" }, "Custom endpoints can't be used"],
+  ])("neither saves nor tests %s", async (_, settings, message) => {
+    for (const result of [
+      await saveAiSettingsAction({ ...input, ...settings }),
+      await testAiConnectionAction({ ...input, ...settings }),
+    ]) {
+      expect(result).toMatchObject({ ok: false, error: expect.stringContaining(message) });
+    }
+    expect(mocks.insertValues).not.toHaveBeenCalled();
+    expect(mocks.generateText).not.toHaveBeenCalled();
+  });
+
+  it("saves a listed provider with its official endpoint", async () => {
+    await expect(saveAiSettingsAction({ ...input, provider: "anthropic" })).resolves.toEqual({ ok: true });
   });
 });

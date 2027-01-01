@@ -4,8 +4,7 @@ import { Output } from "ai";
 import { generateText } from "@/lib/ai/generate";
 import { z } from "zod";
 
-import { getModel } from "@/lib/ai/registry";
-import { recordAiUsage } from "@/lib/ai/usage";
+import { meteredModel } from "@/lib/ai/metered";
 import { UNTRUSTED_DATA_GUARDRAIL, withOutputLanguage } from "@/lib/ai/prompts/guardrails";
 import type { AiModelConfig } from "@/lib/ai/providers";
 import {
@@ -30,6 +29,8 @@ export type EmailDraftInput = {
   senderName?: string | null;
   /** Optional: include score context for more tailored rejections / strong invites. */
   aiScore?: number | null;
+  /** A separate metric, stated next to the score. */
+  aiEvidenceCoverage?: string | null;
   aiRecommendation?: string | null;
   aiEvaluationSummary?: string | null;
   /** User-provided purpose or wording that must be preserved in the draft. */
@@ -85,7 +86,7 @@ export async function draftEmailWithAI(
   assertAnonymizationAllows(config, ANONYMIZATION_BLOCKED_MESSAGES.emailDraft);
   const scoreContext =
     input.aiScore != null
-      ? `\nAI fit score: ${input.aiScore}/100 (${input.aiRecommendation ?? "unknown recommendation"})`
+      ? `\nAI fit score: ${input.aiScore}/100 (${input.aiRecommendation ?? "unknown recommendation"})${input.aiEvidenceCoverage ? `\n${input.aiEvidenceCoverage}` : ""}`
       : "";
   const privateEvaluationContext = input.aiEvaluationSummary?.trim()
     ? `\nPrivate recruiter-only evaluation context (never expose it to the candidate): ${input.aiEvaluationSummary.trim()}`
@@ -115,7 +116,7 @@ export async function draftEmailWithAI(
     `\n\nInstruction: ${TYPE_INSTRUCTIONS[input.type]}`;
 
   const result = await generateText({
-    model: getModel(config),
+    model: meteredModel(config, { surface: "candidate_email_draft" }),
     instructions: withOutputLanguage(SYSTEM_PROMPT, "the candidate's previous messages, or the job posting when there are none"),
     prompt,
     output: Output.object({
@@ -126,7 +127,6 @@ export async function draftEmailWithAI(
     }),
   });
 
-  recordAiUsage({ surface: "candidate_email_draft", provider: config.provider, modelId: config.modelId, promptTokens: result.usage.inputTokens ?? 0, completionTokens: result.usage.outputTokens ?? 0 });
   if (!result.output) throw new Error("AI returned no email draft.");
 
   const candidateText = `${result.output.subject}\n${result.output.body}`.toLocaleLowerCase();

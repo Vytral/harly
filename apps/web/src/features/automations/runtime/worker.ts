@@ -28,6 +28,7 @@ import {
   workflowNodeExecutions,
   workflowRuns,
 } from "@harly/db";
+import { keepAlive } from "@harly/db/background";
 
 import {
   evaluateConditions,
@@ -52,9 +53,14 @@ import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import { graphNodeStore } from "./node-store";
 import { graphRunLeases, type RunLease } from "./leases";
 import { graphRunStore } from "./run-store";
+import { withSecretRedaction } from "../secrets/redact";
 import { actorCanActOnRecords, actorHasPermission } from "./workflow-permissions";
 import { effectiveApprovalPolicy } from "./approval-policy";
 import { rejectionHold } from "../rejection-hold";
+import { OCCURRENCE_GONE } from "../create-run";
+import { occurrenceStillHolds } from "../time/occurrence";
+import { logTriggerSkips } from "../trigger-log";
+import { createLogger } from "@/lib/logger";
 import { actionRejects, startedByScore } from "../score-rejection-guard";
 import {
   literalInput,
@@ -62,6 +68,7 @@ import {
   SCORE_REJECTION_MESSAGE,
 } from "../score-rejection-policy";
 import { nextLocalDeadline } from "./local-time";
+import { waitUntilDeadline } from "./wait-until";
 import {
   releaseUnstartedExternalActionReservation,
   recordExternalActionOutcome,
@@ -86,6 +93,8 @@ export type ActionExecutionRequest = {
   actorUserId: string;
   triggerEvent: WorkflowEvent;
   triggerPayload: Record<string, unknown>;
+  /** The run this one retries or replays. */
+  replayOfRunId?: string | null;
   node: Extract<WorkflowNode, { type: "action" }>;
   input: Record<string, JsonValue>;
   effectKey: string;
@@ -96,6 +105,8 @@ export type ActionAdapter = {
   /** Provider I/O only. Never called inside a DB transaction. */
   execute(request: ActionExecutionRequest): Promise<NodeOutcome>;
 };
+
+const log = createLogger("automations");
 
 export type V2WorkerOptions = {
   database?: typeof db;
@@ -172,6 +183,35 @@ function actionErrorDetails(result: ActionResult) {
   } as const;
 }
 
+/**
+ * The same for a step and for every retry of it, although a retry is a new run
+ * with new effect keys: a step that acted and then failed must not act again.
+ */
+async function onceKeyOf(database: typeof db, request: ActionExecutionRequest): Promise<string> {
+  let origin = request.runId;
+  let parent = request.replayOfRunId;
+  for (let depth = 0; parent && depth < 20; depth += 1) {
+    origin = parent;
+    const [run] = await database
+      .select({ replayOfRunId: workflowRuns.replayOfRunId })
+      .from(workflowRuns)
+      .where(and(eq(workflowRuns.workspaceId, request.workspaceId), eq(workflowRuns.id, parent)));
+    parent = run?.replayOfRunId;
+  }
+  return origin === request.runId ? request.effectKey : `workflow:${origin}:node:${request.node.id}`;
+}
+
+/** The output of a step skipped for a merged candidate. */
+function mergedSkip(
+  output: Readonly<Record<string, unknown>>,
+  payload: Record<string, unknown>,
+): JsonValue {
+  const { applicationId } = triggerIds(payload);
+  return jsonValueSchema.parse(
+    "applicationId" in output ? { ...output, applicationId: applicationId ?? "" } : output,
+  );
+}
+
 /** Real production adapter: same registry handlers as legacy engine. */
 export function createRegistryActionAdapter(
   database: typeof db = db,
@@ -234,6 +274,9 @@ export function createRegistryActionAdapter(
           actionInput: parsed.data as Record<string, unknown>,
           targetFields: handler.targetFields,
         });
+        if (!resolvedTarget.ok && resolvedTarget.merged && handler.mergedOutput) {
+          return { status: "succeeded", output: mergedSkip(handler.mergedOutput, request.triggerPayload) };
+        }
         if (!resolvedTarget.ok) {
           return {
             status: "failed",
@@ -272,13 +315,17 @@ export function createRegistryActionAdapter(
           triggerEvent: request.triggerEvent,
           triggerPayload: request.triggerPayload,
           effectKey: request.effectKey,
+          onceKey: await onceKeyOf(database, request),
+          nodeId: request.node.id,
           runId: request.runId,
           workflowId: request.workflowId,
           signal: request.signal,
           target: resolvedTarget.target,
         };
 
-        const result = await handler.run(parsed.data, context);
+        const result = await withSecretRedaction(database, request.workspaceId, parsed.data, () =>
+          handler.run(parsed.data, context),
+        );
         if (result.success) {
           const output = jsonValueSchema.safeParse(result.data ?? {});
           if (!output.success) {
@@ -389,6 +436,33 @@ async function loadClaimedLogicalStatus(
   return row?.logicalStatus ?? null;
 }
 
+/** Whether an action, delay or wait step of this run already started. */
+async function hasActedOrWaited(database: typeof db, runId: string, graph: unknown): Promise<boolean> {
+  const nodes = (graph as { nodes?: Array<{ id: string; type: string }> } | null)?.nodes ?? [];
+  const ids = nodes.filter((node) => ["action", "delay", "wait"].includes(node.type)).map((node) => node.id);
+  if (ids.length === 0) return false;
+  const [row] = await database
+    .select({ id: workflowNodeExecutions.id })
+    .from(workflowNodeExecutions)
+    .where(and(eq(workflowNodeExecutions.runId, runId), inArray(workflowNodeExecutions.nodeId, ids)))
+    .limit(1);
+  return Boolean(row);
+}
+
+/** For "why didn't it run": a step is waiting out a held rejection, or gave up on it. */
+async function noteHeld(database: typeof db, run: typeof workflowRuns.$inferSelect) {
+  await logTriggerSkips(database, run.workspaceId, [
+    {
+      workflowId: run.workflowId,
+      triggerEvent: run.triggerEvent,
+      reason: "action_held",
+      applicationId: run.applicationId,
+      candidateId: run.candidateId,
+      sourceEventId: run.sourceEventId,
+    },
+  ]).catch((error) => log.warn({ error, runId: run.id }, "[automations] trigger log write failed"));
+}
+
 async function evaluateCondition(
   database: typeof db,
   workspaceId: string,
@@ -425,11 +499,36 @@ function waitDeadline(
   return new Date(Date.now() + hours * 60 * 60_000);
 }
 
+/**
+ * The date of a `delay` until, read when the step is reached. A date already
+ * past settles the step at once; one that cannot be used ends the run.
+ */
+async function processWaitUntil(
+  store: ReturnType<typeof graphNodeStore>,
+  lease: RunLease,
+  node: Extract<WorkflowNode, { type: "delay" }>,
+  value: JsonValue | undefined,
+): Promise<{ type: "wait"; at: Date } | { type: "continue" | "failed" | { error: string } }> {
+  const deadline = waitUntilDeadline(value, node.offsetMs, node.timeZone);
+  if (!deadline.ok) return { type: { error: deadline.code } };
+  if (deadline.at.getTime() > Date.now()) return { type: "wait", at: deadline.at };
+  const reservation = await store.reserve(lease, node.id, {});
+  if (!reservation) return { type: "failed" };
+  // A wait already registered resumes through its own deadline.
+  if (reservation.kind === "existing") return { type: "wait", at: deadline.at };
+  const settled = await store.settle(lease, reservation.execution.id, reservation.attemptId, {
+    status: "succeeded",
+    output: { until: deadline.at.toISOString(), alreadyPast: true },
+    port: "elapsed",
+  });
+  return { type: settled ? "continue" : "failed" };
+}
+
 async function processWait(
   database: typeof db,
   lease: RunLease,
   decision: Extract<AdvanceDecision, { type: "wait" }>,
-): Promise<"waiting" | "continue" | "failed"> {
+): Promise<"waiting" | "continue" | "failed" | { error: string }> {
   const store = graphNodeStore(database);
   const input: Record<string, JsonValue> =
     decision.node.type === "approval"
@@ -440,7 +539,14 @@ async function processWait(
       : decision.resourceId
         ? { resourceId: decision.resourceId }
         : {};
-  const deadlineAt = waitDeadline(decision.node);
+  let deadlineAt: Date;
+  if (decision.node.type === "delay" && decision.node.mode === "until") {
+    const until = await processWaitUntil(store, lease, decision.node, decision.until);
+    if (until.type !== "wait") return until.type;
+    deadlineAt = until.at;
+  } else {
+    deadlineAt = waitDeadline(decision.node);
+  }
   const registration = await store.registerWait(
     lease,
     decision.node.id,
@@ -612,7 +718,7 @@ export async function runWorkflowV2(
     options.heartbeatIntervalMs ?? DEFAULT_HEARTBEAT_INTERVAL_MS,
   );
   const heartbeat = setInterval(() => {
-    void leases
+    keepAlive(leases
       .renew(lease)
       .then((ok) => {
         if (!ok) {
@@ -623,7 +729,7 @@ export async function runWorkflowV2(
       .catch(() => {
         leaseLost = true;
         abort.abort("WORKER_HEARTBEAT_FAILED");
-      });
+      }), "leases.renew");
   }, heartbeatMs);
 
   try {
@@ -667,6 +773,11 @@ export async function runWorkflowV2(
 
       if (decision.type === "wait") {
         const waitResult = await processWait(database, lease, decision);
+        if (typeof waitResult === "object") {
+          return (await runStore.fail(lease, waitResult.error))
+            ? { status: "failed", code: waitResult.error }
+            : { status: "lost", code: "FAILURE_COMMIT_REJECTED" };
+        }
         if (waitResult === "waiting") return { status: "waiting" };
         if (waitResult === "failed")
           return { status: "lost", code: "WAIT_COMMIT_REJECTED" };
@@ -701,6 +812,19 @@ export async function runWorkflowV2(
         continue;
       }
 
+      // A time run that has done nothing yet gives up when its reason is gone:
+      // the candidate left the stage, the interview moved. Once it has acted or
+      // waited, the author's own steps decide.
+      if (
+        !context.run.replayOfRunId &&
+        !(await hasActedOrWaited(database, lease.runId, context.version.graph)) &&
+        !(await occurrenceStillHolds(database, context.run))
+      ) {
+        return (await runStore.stop(lease, OCCURRENCE_GONE))
+          ? { status: "stopped", code: OCCURRENCE_GONE }
+          : { status: "lost", code: "STOP_COMMIT_REJECTED" };
+      }
+
       // Before reserving: a held step costs no attempt and no quota.
       const hold = await rejectionHold({
         database,
@@ -711,6 +835,7 @@ export async function runWorkflowV2(
         targetFields:
           getAutomationTool(decision.node.actionType, decision.node.toolVersion)?.targetFields ?? [],
       });
+      if (hold) await noteHeld(database, context.run);
       if (hold?.kind === "wait") {
         await leases.deferPaused(lease, hold.until, hold.code);
         return { status: "waiting", code: hold.code };
@@ -801,6 +926,7 @@ export async function runWorkflowV2(
                 actorUserId: context.version.createdById ?? "",
                 triggerEvent: context.run.triggerEvent as WorkflowEvent,
                 triggerPayload: context.run.triggerPayload as Record<string, unknown>,
+                replayOfRunId: context.run.replayOfRunId,
                 node: decision.node,
                 input: jsonObject(reservation.execution.inputSnapshot as JsonValue),
                 effectKey: reservation.execution.effectKey,
@@ -856,6 +982,7 @@ export async function runWorkflowV2(
               actorUserId: context.version.createdById ?? "",
               triggerEvent: context.run.triggerEvent as WorkflowEvent,
               triggerPayload: context.run.triggerPayload as Record<string, unknown>,
+              replayOfRunId: context.run.replayOfRunId,
               node: decision.node,
               input: jsonObject(reservation.execution.inputSnapshot as JsonValue),
               effectKey: reservation.execution.effectKey,
@@ -1313,6 +1440,8 @@ export async function resolveWorkflowApproval(
     decision: "approved" | "rejected";
     runId?: string;
     nodeId?: string;
+    /** The vote was stored and the step still waits for others. */
+    onRecorded?: () => void;
   },
   database: typeof db = db,
 ): Promise<number> {
@@ -1325,6 +1454,8 @@ export async function resolveWorkflowApproval(
       deadlineAt: workflowNodeExecutions.deadlineAt,
       inputSnapshot: workflowNodeExecutions.inputSnapshot,
       graph: workflowDefinitionVersions.graph,
+      applicationId: workflowRuns.applicationId,
+      candidateId: workflowRuns.candidateId,
     })
     .from(workflowNodeExecutions)
     .innerJoin(
@@ -1366,14 +1497,23 @@ export async function resolveWorkflowApproval(
         item.type === "approval" && item.id === candidate.nodeId,
     );
     if (!node) continue;
-    const lease = await graphRunLeases(database).claim(
-      {
-        workspaceId: input.workspaceId,
-        runId: candidate.runId,
-        workerId: `approval-resolver:${randomUUID()}`,
-      },
-      { allowWaiting: true },
-    );
+    // Deciding takes access to the record the run is about, not only being listed.
+    const inScope = await actorCanActOnRecords(database, input.workspaceId, input.actorId, candidate);
+    if (!inScope.ok) continue;
+    // Somebody else deciding at this moment holds the run for an instant: wait
+    // for them, or their colleague's vote would be lost.
+    let lease = null;
+    for (let attempt = 0; !lease && attempt < 30; attempt += 1) {
+      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 100));
+      lease = await graphRunLeases(database).claim(
+        {
+          workspaceId: input.workspaceId,
+          runId: candidate.runId,
+          workerId: `approval-resolver:${randomUUID()}`,
+        },
+        { allowWaiting: true },
+      );
+    }
     if (!lease) continue;
     // The vote belongs to the currently effective approval round. Keep lease
     // renewal, vote insertion, and threshold evaluation in one short
@@ -1410,6 +1550,7 @@ export async function resolveWorkflowApproval(
           and(
             eq(authMembers.organizationId, input.workspaceId),
             eq(authMembers.userId, input.actorId),
+            eq(authMembers.status, "active"),
           ),
         )
         .limit(1)
@@ -1459,6 +1600,7 @@ export async function resolveWorkflowApproval(
       (!voteState.rejected && !voteState.approved)
     ) {
       await graphRunLeases(database).release(lease, "waiting");
+      if (voteState.kind === "state") input.onRecorded?.();
       continue;
     }
     const ok = await graphNodeStore(database).resolveWaiting(

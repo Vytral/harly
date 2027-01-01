@@ -28,7 +28,9 @@ import {
   webhookDeliveries,
 } from "@harly/db";
 
-import { workspaceStorageKeyFromUrl } from "./data";
+import { workspaceStorageKeyFromUrl } from "./lifecycle/storage-key";
+import { anonymizationStorageKeys, anonymizeDomains } from "./lifecycle/registry";
+import { mergedIdsOf } from "./lifecycle/context";
 import { candidateDocuments } from "./retention-documents";
 import {
   clearAssessmentText,
@@ -39,6 +41,7 @@ import {
   type PayloadMatches,
 } from "./retention-team-text";
 import type { ChatPerson } from "./retention-chats";
+import { redactHoldRecords } from "./retention-holds";
 
 /**
  * Personal data of a candidate that lives outside the `candidates` row: what
@@ -79,6 +82,7 @@ const RETAINED_ACTIVITY_METADATA_KEYS = [
   "fromStageId",
   "hiredApplicationId",
   "hiredJobId",
+  "holdId",
   "interviewId",
   "jobId",
   "jobTitle",
@@ -226,8 +230,14 @@ export async function candidateCopyStorageKeys(
       key?.startsWith(`workspaces/${ref.workspaceId}/`) ||
       key?.startsWith(`mailboxes/${ref.workspaceId}/`),
   );
+  const newer = await anonymizationStorageKeys({
+    ...ref,
+    executor,
+    applicationIds,
+    addresses: await addressesOnlyOf(executor, ref),
+  });
   return [
-    ...new Set([...snapshotKeys, ...attachmentKeys].filter((key): key is string => Boolean(key))),
+    ...new Set([...snapshotKeys, ...attachmentKeys, ...newer].filter((key): key is string => Boolean(key))),
   ];
 }
 
@@ -236,7 +246,7 @@ export async function candidateCopyStorageKeys(
  * address another candidate record also has, or a teammate who once applied, is
  * left out: deleting by it would remove mail that is not about this candidate.
  */
-async function addressesOnlyOf(tx: Executor, ref: CandidateRef): Promise<string[]> {
+export async function addressesOnlyOf(tx: Executor, ref: CandidateRef): Promise<string[]> {
   const rows = (await tx.execute(sql`
     with own as (
       select lower(c."email") as email from "candidates" c
@@ -244,6 +254,11 @@ async function addressesOnlyOf(tx: Executor, ref: CandidateRef): Promise<string[
       union
       select lower(a."snapshot"->>'email') from "applications" a
       where a."candidate_id" = ${ref.candidateId} and a."workspace_id" = ${ref.workspaceId}
+      union
+      -- Addresses they changed away from in the portal.
+      select lower(e."metadata"->>'previousEmail') from "activity_events" e
+      where e."workspace_id" = ${ref.workspaceId} and e."entity_type" = 'candidate'
+        and e."entity_id" = ${ref.candidateId} and e."type" = 'candidate.email_changed'
     )
     select own.email from own
     where own.email is not null and own.email <> ''
@@ -295,24 +310,6 @@ async function deletedDocumentIdsOf(
   return ids.filter((id) => !existing.some((row) => row.id === id));
 }
 
-/**
- * Duplicates merged into the person, and those merged into them. Their records
- * moved, but stored copies made before the merge still carry their ids.
- */
-async function mergedIdsOf(executor: Executor, ref: CandidateRef): Promise<string[]> {
-  const rows = (await executor.execute(sql`
-    with recursive merged as (
-      select "id" from "candidates"
-      where "workspace_id" = ${ref.workspaceId} and "merged_into_id" = ${ref.candidateId}
-      union
-      select c."id" from "candidates" c inner join merged m on c."merged_into_id" = m."id"
-      where c."workspace_id" = ${ref.workspaceId}
-    )
-    select "id" from merged where "id" <> ${ref.candidateId}
-  `)) as unknown as Array<{ id: string }>;
-  return rows.map((row) => row.id);
-}
-
 /** The names duplicates had, which the merge entry keeps until it is cleared. */
 async function mergedNamesOf(executor: Executor, ref: CandidateRef): Promise<ChatPerson["names"]> {
   const rows = (await executor.execute(sql`
@@ -330,7 +327,7 @@ async function mergedNamesOf(executor: Executor, ref: CandidateRef): Promise<Cha
  * Who the candidate is, for finding mentions of them: the ids of their records
  * and, while retention has not erased them yet, their addresses, phones and names.
  */
-async function personOf(
+export async function personOf(
   executor: Executor,
   ref: CandidateRef,
   relatedIds: readonly string[],
@@ -363,7 +360,7 @@ async function personOf(
 }
 
 /** Every id a stored copy may use for this candidate. */
-async function relatedRecordsOf(
+export async function relatedRecordsOf(
   executor: Executor,
   ref: CandidateRef,
   applicationIds: readonly string[],
@@ -599,6 +596,7 @@ export async function clearCandidateCopies(
         ),
       ),
     );
+  await redactHoldRecords(tx, workspaceId, documentIds, person);
   await clearAssessmentText(tx, ref, applicationIds, records.interviewIds);
   await clearExtendedCandidateData(
     tx,
@@ -609,4 +607,6 @@ export async function clearCandidateCopies(
     ref.payloads,
     person,
   );
+  // The tables each domain of `lifecycle/` clears on its own.
+  await anonymizeDomains({ tx, workspaceId, candidateId, applicationIds, addresses, relatedIds, person });
 }

@@ -19,8 +19,8 @@ function snippet(value: string | null, fallback: string) {
 function ThreadRow({ thread, selected, unread, onSelect }: { thread: InboxThread; selected: boolean; unread: boolean; onSelect: (thread: InboxThread) => void }) {
   const t = useTranslations("features.mailbox.inboxConversationList");
   const ref = useRef<HTMLButtonElement>(null);
-  const tRoot = useTranslations();
-  const name = threadPersonName(thread, tRoot);
+  const tMailbox = useTranslations("labels.mailbox");
+  const name = threadPersonName(thread, tMailbox);
 
   // Keep the keyboard-selected row in view (j/k can move past the fold).
   useEffect(() => {

@@ -19,6 +19,16 @@ export type CandidatePortalNotificationItem = {
   createdAt: string;
 };
 
+/**
+ * An interview notice opens the preparation page. Decided on reading, so what is
+ * stored keeps working for notices already written and after a rollback.
+ */
+export function notificationHref(row: { type: string; href: string | null; metadata: unknown }): string | null {
+  if (row.type !== "interview_scheduled" && row.type !== "interview_rescheduled") return row.href;
+  const id = (row.metadata as { interviewId?: unknown } | null)?.interviewId;
+  return typeof id === "string" && row.href?.startsWith("/portal/applications/") ? `/portal/interviews/${id}` : row.href;
+}
+
 export async function listCandidatePortalNotifications(input: {
   workspaceId: string;
   candidateId: string;
@@ -32,6 +42,7 @@ export async function listCandidatePortalNotifications(input: {
       body: candidatePortalNotifications.body,
       href: candidatePortalNotifications.href,
       params: candidatePortalNotifications.params,
+      metadata: candidatePortalNotifications.metadata,
       readAt: candidatePortalNotifications.readAt,
       createdAt: candidatePortalNotifications.createdAt,
     })
@@ -61,7 +72,7 @@ export async function listCandidatePortalNotifications(input: {
     id: row.id,
     type: row.type,
     ...localizePortalNotification(row, t, locale),
-    href: row.href,
+    href: notificationHref(row),
     read: row.readAt !== null,
     createdAt: row.createdAt.toISOString(),
   }));

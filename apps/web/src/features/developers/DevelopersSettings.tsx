@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { dateFnsLocale } from "@/lib/date-fns-locale";
@@ -32,6 +32,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { Chip, SecretBanner } from "@/features/developers/developers-ui";
+import type { WebhookFilterChoices } from "@/features/developers/filter-choices";
 import {
   WebhooksSection,
   type WebhookView,
@@ -39,6 +40,9 @@ import {
 import { EmbedSection } from "@/features/developers/EmbedSection";
 import type { EventOption } from "@/features/developers/webhook-ui";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useRegisterDirty } from "@/components/ui/form-section";
+import { SaveError } from "@/components/ui/save-error";
+import { useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 /** Message keys for API scopes , raw scope strings surface in a tooltip. */
 const SCOPE_KEYS = {
@@ -85,6 +89,7 @@ export function DevelopersSettings(props: {
   scopes: string[];
   publishableScopes: string[];
   webhookEvents: EventOption[];
+  webhookFilterChoices: WebhookFilterChoices;
 }) {
   return (
     <div className="space-y-6">
@@ -98,6 +103,7 @@ export function DevelopersSettings(props: {
         canManage={props.canManage}
         webhooks={props.webhooks}
         events={props.webhookEvents}
+        filterChoices={props.webhookFilterChoices}
       />
       <EmbedSection
         appUrl={props.appUrl}
@@ -123,7 +129,8 @@ function ApiKeysSection({
   const t = useTranslations("features.developers.developersSettings");
   const locale = useLocale();
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition, saveFailure] = useSafeTransition();
+  const [revoking, startRevoke] = useSafeRequest();
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("");
   const [type, setType] = useState<"secret" | "publishable">("secret");
@@ -135,6 +142,8 @@ function ApiKeysSection({
     () => (type === "publishable" ? publishableScopes : scopes),
     [type, scopes, publishableScopes],
   );
+
+  useRegisterDirty(showForm && (name !== "" || selectedScopes.length > 0));
 
   function toggleScope(scope: string) {
     setSelectedScopes((prev) =>
@@ -174,7 +183,7 @@ function ApiKeysSection({
 
   function revoke(id: string) {
     setRevokingId(id);
-    startTransition(async () => {
+    startRevoke(async () => {
       const result = await revokeApiKeyAction(id);
       if (!result.ok) {
         toast.error(result.error ?? t("toasts.revokeFailed"));
@@ -183,11 +192,11 @@ function ApiKeysSection({
       }
       toast.success(t("toasts.revoked"));
       router.refresh();
-    });
+    }, () => setRevokingId(null));
   }
 
   return (
-    <Card className="gap-5 p-6">
+    <Card id="api-keys" className="gap-5 p-6">
       <SectionHeader
         icon={KeyRoundIcon}
         title={t("apiKeysTitle")}
@@ -272,6 +281,7 @@ function ApiKeysSection({
           >
             {pending && <LoaderCircleIcon className="size-4 animate-spin" />} {t("createKey")}
           </Button>
+          <SaveError failure={saveFailure} />
         </div>
       )}
 
@@ -349,10 +359,10 @@ function ApiKeysSection({
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem
                         variant="destructive"
-                        disabled={pending && revokingId === key.id}
+                        disabled={revoking && revokingId === key.id}
                         onClick={() => revoke(key.id)}
                       >
-                        {pending && revokingId === key.id && (
+                        {revoking && revokingId === key.id && (
                           <LoaderCircleIcon className="size-3.5 animate-spin" />
                         )}
                         {t("revokeKey")}

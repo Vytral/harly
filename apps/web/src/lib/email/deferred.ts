@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { db, emailOutbox } from "@harly/db";
 
@@ -36,6 +36,8 @@ export async function cancelPendingApplicationEmails(
     applicationId: string;
     kinds?: readonly string[];
     note?: string;
+    /** Only rows that were held back on purpose (`sendAt`). */
+    scheduledOnly?: boolean;
   },
   database: Pick<typeof db, "update"> = db,
 ): Promise<number> {
@@ -56,6 +58,7 @@ export async function cancelPendingApplicationEmails(
         sql`${emailOutbox.payload}->>'applicationId' = ${input.applicationId}`,
         isNull(emailOutbox.providerMessageId),
         isNull(emailOutbox.sentAt),
+        input.scheduledOnly ? isNotNull(emailOutbox.sendAt) : undefined,
       ),
     )
     .returning({ id: emailOutbox.id });

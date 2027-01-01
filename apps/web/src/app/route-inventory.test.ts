@@ -12,13 +12,16 @@ import { staffSessionPolicy, STAFF_OR_PORTAL_PATHS } from "@/lib/proxy-routes";
 const INVENTORY = {
   // Acts with the staff session: the full workspace security policy.
   staff: `
+    (dashboard)/dashboard/candidates/import/[runId]/results.csv
+    (fullscreen)/dashboard/review/card
     api/ai/chat
     api/applications/resume/presign
-    api/documents/presign
+    api/candidates/[candidateId]/access-export
     api/documents/[documentId]
     api/documents/[documentId]/evidence
     api/documents/[documentId]/evidence/[artifactId]
     api/documents/[documentId]/versions/[versionNumber]
+    api/documents/presign
     api/health/integrations
     api/inbound-email/attachments/[messageId]/[index]
     api/integrations/google/callback
@@ -88,22 +91,57 @@ const INVENTORY = {
     api/v1/api-keys/[id]
     api/v1/api-keys/[id]/rotate
     api/v1/applications
-    api/v1/applications/bulk
     api/v1/applications/[id]
+    api/v1/applications/[id]/answers
+    api/v1/applications/[id]/candidate-email/cancel
+    api/v1/applications/[id]/follow-up
     api/v1/applications/[id]/hire
     api/v1/applications/[id]/move
     api/v1/applications/[id]/reject
+    api/v1/applications/bulk
     api/v1/automations
     api/v1/automations/[id]
+    api/v1/automations/[id]/dry-run
+    api/v1/automations/[id]/duplicate
+    api/v1/automations/[id]/export
+    api/v1/automations/[id]/owner
     api/v1/automations/[id]/runs
+    api/v1/automations/[id]/runs/[runId]
     api/v1/automations/[id]/runs/[runId]/cancel
     api/v1/automations/[id]/runs/[runId]/retry
+    api/v1/automations/[id]/versions
+    api/v1/automations/[id]/versions/compare
+    api/v1/automations/[id]/why-not
+    api/v1/automations/import
+    api/v1/automations/runs
+    api/v1/automations/runs/acknowledge
+    api/v1/automations/runs/retry
+    api/v1/candidate-requests
+    api/v1/candidate-requests/[id]/decision
+    api/v1/candidate-survey/summary
     api/v1/candidates
     api/v1/candidates/[id]
+    api/v1/candidates/[id]/communications
     api/v1/candidates/[id]/files
+    api/v1/candidates/[id]/files/[fileId]/content
     api/v1/candidates/[id]/notes
     api/v1/candidates/[id]/tags
     api/v1/candidates/[id]/tags/[tagId]
+    api/v1/file-downloads
+    api/v1/interview-invitations
+    api/v1/interview-invitations/[id]
+    api/v1/interview-invitations/[id]/extend
+    api/v1/interview-invitations/[id]/resend
+    api/v1/interview-invitations/[id]/revoke
+    api/v1/interview-slots
+    api/v1/imports
+    api/v1/imports/[id]
+    api/v1/applications/[id]/evaluation
+    api/v1/feedback-requests/[id]/remind
+    api/v1/feedback-requests
+    api/v1/applications/[id]/decisions
+    api/v1/interview-templates
+    api/v1/interview-templates/[id]
     api/v1/interviews
     api/v1/interviews/[id]
     api/v1/interviews/[id]/cancel
@@ -111,12 +149,22 @@ const INVENTORY = {
     api/v1/jobs
     api/v1/jobs/[id]
     api/v1/jobs/[id]/close
+    api/v1/jobs/[id]/criteria
+    api/v1/jobs/[id]/criteria/draft
+    api/v1/jobs/[id]/criteria/publish
+    api/v1/jobs/[id]/email-policy
+    api/v1/jobs/[id]/hiring-team
+    api/v1/jobs/[id]/hiring-team/[userId]
     api/v1/jobs/[id]/publish
     api/v1/jobs/[id]/stages
-    api/v1/jobs/[id]/stages/reorder
     api/v1/jobs/[id]/stages/[stageId]
     api/v1/jobs/[id]/stages/[stageId]/archive
+    api/v1/jobs/[id]/stages/[stageId]/email-policy
+    api/v1/jobs/[id]/stages/[stageId]/team-notice
+    api/v1/jobs/[id]/stages/reorder
+    api/v1/jobs/[id]/team-notices
     api/v1/me
+    api/v1/members
     api/v1/offers
     api/v1/offers/[id]
     api/v1/offers/[id]/approval
@@ -129,6 +177,7 @@ const INVENTORY = {
     api/v1/pool-entries
     api/v1/pool-entries/[id]
     api/v1/pool-entries/[id]/assign
+    api/v1/rejection-reasons
     api/v1/scorecards
     api/v1/tasks
     api/v1/tasks/[id]
@@ -137,7 +186,9 @@ const INVENTORY = {
     api/v1/webhooks/[id]/deliveries
     api/v1/webhooks/[id]/deliveries/[deliveryId]/attempts
     api/v1/webhooks/[id]/deliveries/[deliveryId]/replay
+    api/v1/webhooks/[id]/replay
     api/v1/webhooks/[id]/test
+    api/v1/webhooks/events
   `,
   // A bearer token of its own: MCP and OAuth clients, SCIM, updater, metrics.
   bearer: `
@@ -162,6 +213,8 @@ const INVENTORY = {
     api/native-sign/[token]/document
     api/native-sign/[token]/fields
     api/native-sign/[token]/submit
+    api/portal/auth/link
+    api/public/job-alerts/unsubscribe
     api/storage/upload
   `,
   // Signature or secret of a provider.
@@ -175,6 +228,8 @@ const INVENTORY = {
   `,
   cron: `
     api/cron/automations
+    api/cron/bulk-operations
+    api/cron/candidate-care
     api/cron/candidate-deletions
     api/cron/candidate-reconciliation
     api/cron/demo-reset
@@ -184,15 +239,18 @@ const INVENTORY = {
     api/cron/esign-reconciliation
     api/cron/esign-reminders
     api/cron/evaluation-jobs
+    api/cron/imports
     api/cron/interview-reminders
     api/cron/interview-sync
     api/cron/job-expiry
     api/cron/mail-reconciliation
     api/cron/mailbox-sync
     api/cron/offer-deadlines
+    api/cron/resume-reading
     api/cron/retention-enforcement
     api/cron/scheduled-reports
     api/cron/task-reminders
+    api/cron/team-digests
     api/cron/webhooks/dispatch
   `,
   // Anyone: health, public career API and assets. oauth/authorize only
@@ -204,6 +262,8 @@ const INVENTORY = {
     api/pdfjs/[asset]
     api/public/v1/image/normalize
     api/public/v1/image/presign
+    (public)/board/[workspaceSlug]/feed.xml
+    (public)/jobs.xml
     api/public/v1/jobs
     api/public/v1/jobs/[slug]
     api/public/v1/jobs/[slug]/applications
@@ -250,7 +310,8 @@ const files = readdirSync(src, { recursive: true, encoding: "utf8" })
 
 /** `api/documents/[documentId]` as a request path the proxy would see. */
 const requestPath = (route: string) =>
-  `/${route}`.replace("[...key]", "workspaces/ws/documents/file.pdf").replace(/\[[^\]]+\]/g, "x1");
+  // Route groups are folders, not part of the address.
+  `/${route.replace(/\([^)]+\)\//g, "")}`.replace("[...key]", "workspaces/ws/documents/file.pdf").replace(/\[[^\]]+\]/g, "x1");
 
 describe("route inventory", () => {
   const listed = Object.values(INVENTORY).flatMap(lines);
@@ -277,8 +338,15 @@ describe("route inventory", () => {
 
   it("has a second check in every staff handler, behind the proxy", () => {
     const own = /getWorkspaceContext(OrNull)?\(|require[A-Za-z]*Permission\(|requireDsarExport\(|refuseBlockedSession\(/;
+    // A handler that only formats what a checked function returns.
+    const delegated: Record<string, string> = {
+      "(dashboard)/dashboard/candidates/import/[runId]/results.csv": "features/imports/results-file.ts",
+      // Streams what the authorized data function builds.
+      "api/candidates/[candidateId]/access-export": "features/privacy/access-export/access.ts",
+    };
     const unchecked = [...lines(INVENTORY.staff), ...lines(INVENTORY.staffOrPortal), ...lines(INVENTORY.staffSetup)].filter(
-      (route) => !own.test(readFileSync(path.join(src, "app", route, "route.ts"), "utf8")),
+      (route) =>
+        !own.test(readFileSync(path.join(src, delegated[route] ?? `app/${route}/route.ts`), "utf8")),
     );
     expect(unchecked).toEqual([]);
   });
@@ -305,6 +373,9 @@ describe("route inventory", () => {
     ["/api/auth/organization/invite-member", "every-workspace"],
     ["/api/auth/organization/get-full-organization", "every-workspace"],
     ["/api/something-new", "full"],
+    ["/dashboard/candidates/import/run-1/results.csv", "full"],
+    ["/dashboard/review/card", "full"],
+    ["/dashboard/review", "none"],
     ["/uploads/workspaces/ws/images/logo.png", "none"],
     ["/uploads/logos/logo.png", "none"],
     ["/uploads/workspaces/ws/images%2F..%2Fresumes%2Fcv.pdf", "full"],

@@ -1,3 +1,4 @@
+import { CATALOG } from "../../catalog/generated/client";
 import { fieldKindCatalog, type BuilderT } from "../catalog";
 import { nodeTitle } from "../node-copy";
 import { dominatorsOf } from "../../definition/validate";
@@ -17,56 +18,7 @@ export type BindingOption = {
   reason?: string;
 };
 
-const OUTPUT_PATHS: Record<string, { path: string; labelKey: string; example: string }[]> = {
-  move_stage: [{ path: "stageId", labelKey: "bindings.outputs.stageId", example: "stg_123" }],
-  set_status: [{ path: "status", labelKey: "bindings.outputs.status", example: "hired" }],
-  add_note: [{ path: "noteId", labelKey: "bindings.outputs.noteId", example: "note_123" }],
-  add_tag: [{ path: "label", labelKey: "bindings.outputs.tag", example: "onboarding" }],
-  remove_tag: [{ path: "label", labelKey: "bindings.outputs.removedTag", example: "onboarding" }],
-  create_task: [{ path: "taskId", labelKey: "bindings.outputs.taskId", example: "tsk_123" }],
-  send_email: [{ path: "outboxId", labelKey: "bindings.outputs.queuedEmailId", example: "mail_123" }],
-  http_request: [
-    { path: "status", labelKey: "bindings.outputs.httpStatus", example: "200" },
-    { path: "body", labelKey: "bindings.outputs.responseBody", example: "{\"ok\":true}" },
-  ],
-  send_booking_link: [
-    { path: "outboxId", labelKey: "bindings.outputs.queuedEmailId", example: "mail_123" },
-    { path: "bookingUrl", labelKey: "bindings.outputs.bookingUrl", example: "https://cal.example.com/book" },
-  ],
-  send_slack: [
-    { path: "provider", labelKey: "bindings.outputs.chatProvider", example: "slack" },
-    { path: "queued", labelKey: "bindings.outputs.queued", example: "true" },
-  ],
-  send_telegram: [{ path: "provider", labelKey: "bindings.outputs.chatProvider", example: "telegram" }],
-  send_discord: [{ path: "provider", labelKey: "bindings.outputs.chatProvider", example: "discord" }],
-  send_in_app_alert: [
-    { path: "recipientUserId", labelKey: "bindings.outputs.recipientUserId", example: "usr_123" },
-    { path: "notified", labelKey: "bindings.outputs.notified", example: "true" },
-  ],
-  request_documents: [
-    { path: "primaryRequestId", labelKey: "bindings.outputs.uploadedRequestId", example: "req_123" },
-    { path: "packageId", labelKey: "bindings.outputs.documentPackageId", example: "pkg_123" },
-  ],
-  generate_document: [
-    { path: "documentId", labelKey: "bindings.outputs.generatedDocumentId", example: "doc_123" },
-    { path: "documentVersionId", labelKey: "bindings.outputs.documentVersionId", example: "ver_123" },
-  ],
-  send_document_for_signature: [
-    { path: "documentId", labelKey: "bindings.outputs.signedDocumentId", example: "doc_123" },
-    { path: "envelopeId", labelKey: "bindings.outputs.signatureEnvelopeId", example: "env_123" },
-  ],
-  schedule_interview: [
-    { path: "interviewId", labelKey: "bindings.outputs.interviewId", example: "int_123" },
-    { path: "meetLink", labelKey: "bindings.outputs.meetingLink", example: "https://meet.example.com/abc" },
-  ],
-  reschedule_interview: [
-    { path: "interviewId", labelKey: "bindings.outputs.interviewId", example: "int_123" },
-    { path: "meetingUrl", labelKey: "bindings.outputs.meetingLink", example: "https://meet.example.com/abc" },
-  ],
-  cancel_interview: [{ path: "interviewId", labelKey: "bindings.outputs.canceledInterviewId", example: "int_123" }],
-  create_offer: [{ path: "offerId", labelKey: "bindings.outputs.offerId", example: "offer_123" }],
-  send_offer: [{ path: "offerId", labelKey: "bindings.outputs.sentOfferId", example: "offer_123" }],
-};
+const GENERIC_OUTPUTS = [{ path: "result", labelKey: "bindings.outputs.result", example: "ok" }];
 
 const FIELD_KIND_GROUP: Record<string, BindingGroup> = {
   trigger: "event",
@@ -112,8 +64,8 @@ export function bindingOptionsFor(graph: WorkflowGraphV2, nodeId: string, t: Bui
     const guaranteed = dominators.has(node.id);
     const outputs =
       node.type === "action"
-        ? (OUTPUT_PATHS[node.actionType] ?? [{ path: "result", labelKey: "bindings.outputs.result", example: "ok" }])
-        : [{ path: "result", labelKey: "bindings.outputs.result", example: "ok" }];
+        ? (CATALOG.actions.find((action) => action.type === node.actionType)?.bindings ?? GENERIC_OUTPUTS)
+        : GENERIC_OUTPUTS;
     const stepTitle = nodeTitle(node, t);
     for (const output of outputs) {
       options.push({

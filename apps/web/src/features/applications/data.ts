@@ -2,12 +2,13 @@ import "server-only";
 
 import type { ApplicationAttribution } from "@/lib/application-attribution";
 import {
-  isSelfIdentificationEnabled,
+  isSelfIdentificationEnabled, resolveNotices,
   readHiringComplianceSettings,
 } from "@/features/compliance/config";
 import { resolveSelfIdForm } from "@/features/compliance/self-id-form";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq , type SQL } from "drizzle-orm";
+import { after } from "next/server";
 
 import { db, jobs, organization, workspaceSettings } from "@harly/db";
 import {
@@ -26,6 +27,8 @@ import {
 } from "@/features/applications/consent";
 import type { ApplicationFormValues } from "@/lib/validations/applications";
 import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
+import { createLogger } from "@/lib/logger";
+import { keepAlive } from "@harly/db/background";
 
 export type PublicApplicationResult =
   | { ok: true; applicationId: string; candidateId: string }
@@ -70,22 +73,43 @@ export type PublicApplicationConfig = JobApplicationConfig & {
 
 export { getApplicationConflictCode };
 
-/** English message for a uniqueness race, kept for callers outside the apply flow. */
-export function getApplicationConflictMessage(error: unknown): string | null {
-  const code = getApplicationConflictCode(error);
-  return code ? PUBLIC_APPLICATION_FAILURE_MESSAGES[code] : null;
-}
-
 export async function getPublicJobApplicationContext(input: {
   jobSlug: string;
   workspaceSlug?: string;
   /** Career site or form locale: the Canada self-identification preset is shown in French for `fr`. */
   locale?: string;
 }) {
+  return readJobApplicationContext(
+    and(
+      eq(jobs.slug, input.jobSlug),
+      input.workspaceSlug ? eq(organization.slug, input.workspaceSlug) : undefined,
+    ),
+    input.locale,
+  );
+}
+
+/** The same, for a job a signed-in candidate opens in their own workspace's portal. */
+export async function getPortalJobApplicationContext(input: {
+  jobId: string;
+  workspaceId: string;
+  locale?: string;
+}) {
+  return readJobApplicationContext(
+    and(eq(jobs.id, input.jobId), eq(jobs.workspaceId, input.workspaceId)),
+    input.locale,
+  );
+}
+
+async function readJobApplicationContext(which: SQL | undefined, locale: string | undefined) {
   const [row] = await db
     .select({
       id: jobs.id,
+      slug: jobs.slug,
+      country: jobs.jobLocationCountry,
       workspaceId: jobs.workspaceId,
+      workspaceSlug: organization.slug,
+      workspaceName: organization.name,
+      legalPages: workspaceSettings.legalPages,
       keywords: jobs.keywords,
       applicationConfig: jobs.applicationConfig,
       legalConfigured: workspaceSettings.legalConfigured,
@@ -98,15 +122,7 @@ export async function getPublicJobApplicationContext(input: {
       workspaceSettings,
       eq(workspaceSettings.organizationId, jobs.workspaceId),
     )
-    .where(
-      and(
-        eq(jobs.slug, input.jobSlug),
-        publicJobVisibilityConditions(),
-        input.workspaceSlug
-          ? eq(organization.slug, input.workspaceSlug)
-          : undefined,
-      ),
-    )
+    .where(and(publicJobVisibilityConditions(), which))
     .orderBy(desc(jobs.publishedAt), desc(jobs.createdAt))
     .limit(1);
 
@@ -121,10 +137,17 @@ export async function getPublicJobApplicationContext(input: {
   const compliance = readHiringComplianceSettings(row.careerConfig);
   return {
     id: row.id,
+    slug: row.slug,
+    country: row.country,
     workspaceId: row.workspaceId,
+    workspaceSlug: row.workspaceSlug,
+    workspaceName: row.workspaceName,
+    consentCheckboxText: row.consentText,
+    legalPages: row.legalPages as Record<string, string> | null,
+    notices: resolveNotices(compliance, normalizedApplicationConfig.compliance, "form"),
     /** The self-identification questions this job asks, or null. */
     selfIdForm: isSelfIdentificationEnabled(compliance, normalizedApplicationConfig.compliance)
-      ? resolveSelfIdForm(compliance.selfIdentification, input.locale)
+      ? resolveSelfIdForm(compliance.selfIdentification, locale)
       : null,
     keywords: Array.isArray(row.keywords) ? (row.keywords as string[]) : [],
     applicationConfig: {
@@ -201,12 +224,33 @@ export async function createPublicApplication(
     },
     locale: options.locale,
   });
-  if (!outcome.ok) return publicApplicationFailure(publicFailureCode(outcome.code));
+  if (!outcome.ok) {
+    // The visitor is told nothing; the owner of the address is.
+    if (outcome.code === "alreadyApplied") {
+      noticeAfterResponse({ workspaceId: job.workspaceId, jobId: job.id, email: values.email });
+    }
+    return publicApplicationFailure(publicFailureCode(outcome.code));
+  }
   return {
     ok: true,
     applicationId: outcome.application.id,
     candidateId: outcome.candidate.id,
   };
+}
+
+function noticeAfterResponse(input: { workspaceId: string; jobId: string; email: string }) {
+  const work = () =>
+    import("@/features/candidate-links/notices")
+      .then(({ sendAlreadyAppliedNotice }) => sendAlreadyAppliedNotice(input))
+      .catch((error) =>
+        createLogger("applications").error({ error }, "repeated application notice failed"),
+      );
+  try {
+    after(work);
+  } catch {
+    // No request scope (a script or a test): run it detached.
+    keepAlive(work(), "application notice");
+  }
 }
 
 /**

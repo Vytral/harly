@@ -5,6 +5,7 @@ import { and, asc, eq, gt, inArray, ne, sql } from "drizzle-orm";
 import { applications, db, interviews } from "@harly/db";
 
 import { pendingRejectionNotices } from "@/features/portal/rejection-visibility";
+import { revokeInvitationsOfClosedApplications } from "@/features/scheduling/closed";
 import { createLogger } from "@/lib/logger";
 
 import { closeInterview } from "./lifecycle";
@@ -22,7 +23,7 @@ const SWEEP_LIMIT = 50;
 
 /**
  * Cancel the upcoming interviews of applications that were just rejected,
- * withdrawn or hired, the way a recruiter would: the candidate and interviewers
+ * withdrawn or hired (their open booking links are revoked too), the way a recruiter would: the candidate and interviewers
  * are told, and calendar events and video meetings are removed. Interviews whose
  * time has passed are left for the team to mark as completed or no-show.
  *
@@ -44,6 +45,16 @@ export async function cancelInterviewsOfClosedApplications(input: {
   if (input.applicationIds.length === 0) return;
   const database = input.database ?? db;
   const now = input.now ?? new Date();
+  try {
+    await revokeInvitationsOfClosedApplications({
+      workspaceId: input.workspaceId,
+      applicationIds: input.applicationIds,
+      database,
+      now,
+    });
+  } catch (error) {
+    log.error({ error }, "could not revoke the booking links of closed applications");
+  }
   try {
     const upcoming = await database
       .select({
@@ -100,10 +111,16 @@ export async function cancelInterviewsOfClosedApplications(input: {
  */
 export async function cancelInterviewsAfterRejectionNotice(
   database: typeof db = db,
+  only?: { workspaceId: string },
 ): Promise<number> {
   const due = (await database.execute(sql`
     select distinct a."workspace_id", a."id" as "application_id"
-    from "interviews" i
+    from (
+      select "workspace_id", "application_id" from "interviews"
+      where "status" = 'scheduled' and "scheduled_at" > now()
+      union
+      select "workspace_id", "application_id" from "interview_invitations" where "status" = 'open'
+    ) i
     join "applications" a on a."id" = i."application_id" and a."workspace_id" = i."workspace_id"
     join lateral (
       select e."metadata" from "activity_events" e
@@ -115,7 +132,8 @@ export async function cancelInterviewsAfterRejectionNotice(
     left join "email_outbox" o
       on o."workspace_id" = a."workspace_id"
       and o."dedupe_key" = 'pipeline:' || (rejection."metadata"->>'emailEventId')
-    where i."status" = 'scheduled' and i."scheduled_at" > now() and a."status" = 'rejected'
+    where a."status" = 'rejected'
+      ${only ? sql`and a."workspace_id" = ${only.workspaceId}` : sql``}
       and (
         o."status" = 'sent'
         or (rejection."metadata"->>'candidateNoticeAt')::timestamptz <= now() - ${EMAIL_GRACE}

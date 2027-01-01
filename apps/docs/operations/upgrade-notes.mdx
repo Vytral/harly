@@ -1,11 +1,419 @@
 ---
 title: "Upgrade notes"
-description: "Per-release upgrade notes for self-hosters: migrations, behavior changes, new environment variables, known limitations, and post-upgrade checks for Harly 0.3.0 and 0.2.4."
+description: "Per-release upgrade notes for self-hosted Harly 0.2.4 to 0.7.0: migrations, breaking changes, new environment variables, and checks to run after upgrading."
 ---
 
 Existing installations upgrade in place. Read the notes for every release you
 skip, and take a [backup](/operations/backups) first. `harly update`
 does this for you.
+
+## Upgrading to 0.7.0
+
+Back up the database and file storage first. The upgrade applies its database
+migrations (`0172` to `0186`) on start; they only add to the schema. If you come
+from 0.6.5 or earlier, read the [release notes of the 0.6 releases you
+skip](https://github.com/Vytral/harly/blob/main/CHANGELOG.md) as well: 0.6.5 and
+0.6.6 change what data retention removes and how security settings apply.
+The CLI is `@harly/cli` 0.9.0.
+
+### Before you upgrade
+
+- **Webhook delivery history.** Delivery bodies older than 90 days are removed,
+  history from before the upgrade included. Set
+  `WEBHOOK_DELIVERY_RETENTION_DAYS=0` before upgrading to keep them.
+- **Your own scheduler.** The bundled scheduler needs no change. If you call the
+  jobs yourself, add `POST /api/cron/imports` every 30 seconds, `bulk-operations`
+  every 10 seconds, `team-digests` every 5 minutes and `candidate-care` every
+  hour, keep `candidate-deletions` running, and allow `evaluation-jobs` 8 minutes.
+  See [the scheduler](/self-hosting/operations).
+- **Old automation runs.** See [Automation failures and
+  retries](#automation-failures-and-retries) if runs of the old builder from the
+  last three days must not finish.
+- **Candidate links.** Turn off click tracking in your email provider, and limit
+  who can read proxy logs that record addresses.
+
+### What changes by itself
+
+- **Reports** no longer count imported people, earlier CSV imports included, as
+  applications received or in the funnel, sources, diversity and time to hire.
+  Past figures can go down. See
+  [imported applications](/product/reports-and-analytics#imported-applications).
+- **Candidate portals that are on:** the confirmation email and the repeated
+  application notice carry a sign-in button, and candidates can replace their
+  resume, state their availability and change their email. Withdrawing stays off
+  until you turn it on.
+- **Unfinished applications:** where the workspace can send email, candidates can
+  save one and get a link that works once. Drafts and their files are deleted
+  after 14 days. There is no switch.
+- **Scores:** interviewers who still owe feedback no longer see the automatic
+  score while blind feedback is on (people who can edit the job do). Every score
+  shows its evidence coverage, and below half of the criteria weight there is no
+  score.
+- **API keys and assistant connections** see only what their scopes cover. A key
+  that already has `automations:read` or `automations:write` starts working on
+  `GET /api/v1/automations` again, if its creator may manage automations.
+- **Team email:** stored batch and digest choices are honoured.
+- **Notices:** you may get one for each upcoming interview whose interviewer can
+  no longer attend, and one for each integration that is already broken. Outlook
+  notification emails, which never arrived, start arriving.
+- **Interface:** on phones the main sections are in a bar at the bottom, settings
+  are regrouped, and the portal's "Last update" can show an older date than before.
+
+### What runs once
+
+| What | How long | Needs |
+| --- | --- | --- |
+| New database indexes, built in one step | About 2 seconds with 200,000 candidates; new applications wait meanwhile | Nothing |
+| Emails queued by earlier versions are linked to their candidates (not those that name only an address) | About 100 minutes for a million emails | Scheduler |
+| Skills and employers are prepared for search | About 10,000 candidates a minute | `candidate-deletions` job |
+| Activity dates are filled for candidate lists | A few minutes; lists may be slower | Scheduler |
+
+The durations are measurements on test installations; yours will differ.
+
+### What needs a setting or a permission
+
+- **Full export of a candidate** (`dsar:export`) belongs to owners and admins. An
+  Admin role you have edited and saved needs it added.
+- **Off until you turn them on** in existing workspaces: candidate messages and
+  requests about offers, withdrawal from the portal, job alerts, the job feed,
+  the candidate survey, talent pool consent, strict blind feedback, the stage
+  email rule, team notices at a stage, and reading interviewers' calendars (a
+  workspace's first calendar connection turns it on and says so).
+
+### What cannot be undone
+
+- The removal of old webhook delivery bodies.
+- The first scheduler run deletes what candidates wrote on interview invitations
+  that expired or were withdrawn more than 90 days ago, and their time zone.
+- Deactivating a member deletes their private calendar feed, busy times and
+  reserved times. Suspending keeps the feed.
+- Old automation runs that are ended without acting. You can run them again from
+  **Needs attention**.
+
+### Automations start counting at publication
+
+Automations no longer run for events that happened before they were published or
+resumed. New time triggers need no new scheduled job: the existing `automations`
+job starts them. Going back to 0.6 pauses the automations that use them; after
+upgrading again they count from the moment they are restored.
+
+### New automation steps
+
+Going back to 0.6 pauses the automations that use **Assign application owner**,
+**Request feedback**, **Notify the team**, **Send scheduling link** or a wait
+until a date, and holds their waiting runs.
+
+A run that the dispatcher had already counted against the per-minute limit is no
+longer counted a second time when the scheduler is the one to start it.
+
+### Automation failures and retries
+
+**Needs attention** starts with every failed and uncertain run already in your
+history. Mark the old ones as dealt with.
+
+Harly 0.6 could leave runs waiting for ever. From the first scheduler run after
+the upgrade, a run of this kind that started more than three days ago is ended
+as failed, without doing anything, and listed there too. Runs from the last
+three days are finished normally. If you do not want even those to act, pause
+automations for the workspace before upgrading, and cancel them before resuming.
+
+Retrying a run that already happened twice is no longer possible: a failed run
+is retried once, and a replay of it is refused when a later step already ran.
+Members whose role is limited to some jobs no longer see names in the run history
+of automations for records outside that limit, and cannot act on those runs.
+
+### Webhooks
+
+Existing endpoints keep their events, secret and signatures. Two things now
+happen without being configured:
+
+- The body of a [delivery older than 90 days](/developers/webhooks#how-long-deliveries-are-kept)
+  is removed, including history recorded before the upgrade. Set
+  `WEBHOOK_DELIVERY_RETENTION_DAYS=0` before upgrading to keep it.
+- An endpoint with 20 deliveries given up in a row and no success for 72 hours
+  is paused, and members who manage integrations are told. This also applies to
+  endpoints that were already failing.
+
+"Pause deliveries" now keeps events for later; what it used to do (stop and
+discard) is **Turn off**.
+
+**Rolling back.** 0.6 cannot pause or filter, so `downgrade prepare` turns those
+endpoints off: events that happen on 0.6 are not queued for them. It makes a
+secret rotation that is half way sign with the old secret.
+
+### Stage email rule
+
+Existing workspaces have no rule and send stage emails as before. New
+workspaces start with **Ask**: API, MCP and automation moves in them send no
+stage email.
+
+**Rolling back after choosing a rule.** Earlier versions ignore the rule. After
+a rollback, API, MCP and automation moves email candidates again, also in
+workspaces set to **Ask** or **Never**, and emails that were waiting under
+**Automatic** are still sent when due unless the application moved. Before you
+roll back, turn off **Suggest emailing candidates** on the stages that must stay
+quiet.
+
+### Before going back to 0.6
+
+Do not only change the image. Prepare the data while 0.7 is still running, with
+`harly downgrade check` and `harly downgrade prepare`, or with **Settings →
+Updates → Going back to 0.6** on a managed platform. See [Going back from 0.7 to
+0.6](/self-hosting/operations#going-back-from-0-7-to-0-6) for what is set aside and
+restored.
+
+Go back to **0.6.6**. Earlier 0.6 releases lack its security fixes, and 0.6.6 is
+the version the way back is tested with.
+
+- Pause integrations that send `notifyCandidate: false`: 0.6 ignores the field.
+- Remove the new events from your webhook endpoints and disable automations that
+  use new triggers.
+- Do not publish an imported automation on 0.6 while something in it is missing:
+  0.6 does not block it.
+- 0.6 ignores filter parameters it does not know, so filtered API lists come back
+  unfiltered.
+- Links that 0.7 sent to candidates stop working until you upgrade again.
+
+## Upgrading to 0.6.4
+
+0.6.4 is a reliability release with no new migrations. The CLI is
+`@harly/cli` 0.8.1.
+
+### Behavior changes
+
+1. **Score-based rejection needs approval. Check your workflows.** Automations
+   can no longer reject an applicant, or erase their data, from an evaluation
+   score or recommendation without a person's approval. Workflows that do this
+   stop with `SCORE_REJECTION_NEEDS_APPROVAL` until you add an approval step
+   after the score.
+2. **Retention clears more data.** It also clears an anonymized candidate's
+   cover letter, answers, application snapshot, rejection note, messages,
+   synced mail, portal access and queued copies. Candidates that earlier
+   versions already anonymized are cleaned in the background after the
+   upgrade, also where retention has since been turned off. This cannot be
+   undone.
+3. **Offers on new installations** are delivered through native signing.
+   Existing workspaces keep their setting. With native signing, offers sent
+   through the API need a signature field placed first.
+4. **Bulk moves** on the pipeline need every selected application to be active.
+5. API, MCP and automation moves into an offer stage no longer email the
+   candidate until an offer has been sent.
+6. Interview emails have a **Join the meeting** button. The **Download .ics**
+   link is gone; the calendar file is still attached.
+
+## Upgrading to 0.6.3
+
+No new migrations. This release repairs sign-up on new installations and invite
+links, which could not create accounts since 0.6.0.
+
+### Behavior changes
+
+1. Rejecting, withdrawing or hiring cancels that application's upcoming
+   interviews. The candidate and interviewers get the cancellation email, even
+   if you chose not to send a rejection email.
+2. The candidates search covers the whole directory as you type.
+
+## Upgrading to 0.6.1 and 0.6.2
+
+No new migrations and nothing to configure.
+
+## Upgrading to 0.6.0
+
+0.6.0 reworks the hiring flow: moves, rejections, hires, interviews and offers
+follow the same rules on every surface. It also changes how REST API keys and
+hires work, so read the API changes before you upgrade an installation with
+integrations or automations. The CLI is `@harly/cli` 0.8.0.
+
+### Migrations
+
+The container applies three migrations (`0169` to `0171`) on start. Take a
+backup first with `harly backup`.
+
+| Migration | What it does | Notes |
+| --- | --- | --- |
+| `0169` | Recruiting flow: application owner, stage `sla_days` and `public_name`, job openings and close reason, offer approval, expiry and reminder columns, interview participants and feedback requests, email outbox `send_at`, the suppression list, template variants and versions, and duplicate dismissals | Before adding a unique index, it cancels all but the newest pending approval request for each job. It also rebuilds one scorecard index. No table or column is dropped. |
+| `0170` | `workspace_settings.gravatar_enabled` defaults to `true` | Workspaces that never saved a setting get Gravatar on. |
+| `0171` | Adds `use_resume_photo`, default `true` | Resume photos become avatars in every workspace until an admin turns it off. |
+
+### Breaking changes for API and automation users
+
+1. **Hiring needs an accepted offer.** REST hires and moves into a Hired stage,
+   MCP and automation steps answer 422 `offer_required` when the application
+   has no accepted offer. Send `withoutOfferReason` to hire anyway.
+2. **Offers only at an Offer stage.** Creating an offer elsewhere answers 409
+   with `offer_stage_required`, `offer_already_open` or
+   `application_not_active`.
+3. **New scopes.** Deleting a candidate needs `candidates:delete`, creating a
+   job needs `jobs:create`, and opening a job needs `jobs:publish`. Recreate
+   integration keys that relied on the old scopes. See the
+   [scope inventory](/developers/api-authorization#scope-inventory).
+4. **Keys act as their creator.** A REST API key uses its creator's current
+   permissions and role scope. Out-of-scope records answer 404, and the key
+   stops working when its creator is removed or suspended.
+5. **`mail.received` is removed** from [webhook events](/developers/webhooks#event-types).
+   It never fired.
+
+See the [API reference](/developers/api-reference) for the new request fields
+and error codes.
+
+### Behavior changes
+
+1. **Private mail servers are refused.** Workspace IMAP and SMTP servers on
+   private or internal addresses fail until you set
+   `HARLY_ALLOW_PRIVATE_MAIL_HOSTS=true`. See
+   [security-sensitive settings](/deployment/configuration#security-sensitive-settings).
+2. **`AI_ENCRYPTION_KEY` is optional.** Without it, Harly derives the key for
+   stored secrets from `BETTER_AUTH_SECRET`. If you rely on the derived key,
+   set `AI_ENCRYPTION_KEY` before you rotate `BETTER_AUTH_SECRET`. See
+   [encryption key for stored secrets](/deployment/configuration#encryption-key-for-stored-secrets).
+3. **Short-lived signed tokens** (upload links, OAuth state, signing sessions)
+   issued before the upgrade stop working and must be requested again.
+4. **New scheduler jobs**: `task-reminders`, `offer-deadlines`,
+   `interview-reminders` and `job-expiry`. The bundled scheduler runs them. Add
+   them to a custom scheduler; see the
+   [scheduler runbook](/self-hosting/operations#scheduler-and-queue-runbook).
+5. **Dashboard stage moves are quiet by default.** Moves by REST API keys, MCP
+   tools and automations still email the candidate as before.
+6. **Avatars.** Gravatar is on for workspaces that never saved a setting, and
+   resume photos become avatars by default. See
+   [candidate avatars and Gravatar](/security/privacy#candidate-avatars-and-gravatar).
+7. **"Use an older passkey"** is removed from sign-in. Passkey sign-in without
+   an email keeps working.
+8. **Security headers.** Harly sends a baseline Content-Security-Policy, and
+   webhook endpoints are throttled per address.
+
+### New environment variables
+
+`harly init` from CLI 0.8.0 writes both variables. Installations created by an
+older `harly init` keep their own `compose.yaml`. Add these lines to the shared
+`environment` block of the app service:
+
+```yaml
+HARLY_ALLOW_PRIVATE_MAIL_HOSTS: ${HARLY_ALLOW_PRIVATE_MAIL_HOSTS:-false}
+RESEND_WEBHOOK_SECRET: ${RESEND_WEBHOOK_SECRET:-}
+```
+
+`RESEND_WEBHOOK_SECRET` turns on Resend bounce and spam-complaint handling.
+See [configuration](/deployment/configuration#email).
+
+### After upgrading
+
+1. If ChatGPT's MCP connector still shows an error, remove the Harly connector
+   in ChatGPT and add it again. See [MCP troubleshooting](/developers/mcp#troubleshooting).
+2. Open your published career page. The workspace at the root of `HARLY_URL`
+   now serves it at `/`; see [public addresses](/product/career-page#public-addresses).
+3. Recreate API keys that relied on the old scopes or whose creator left.
+4. Run `harly doctor` to confirm the scheduler and migrations are healthy.
+
+## Upgrading to 0.5.3
+
+No migrations. The CLI is `@harly/cli` 0.7.2. If you deployed to DigitalOcean
+App Platform from `deploy/digitalocean/app.template.yaml`, the scheduler could
+not reach the web service. Add `HARLY_INTERNAL_URL=${web.PRIVATE_URL}` to your
+scheduler component.
+
+## Upgrading to 0.5.1 and 0.5.2
+
+0.5.1 fixes the findings of a security and correctness audit. The container
+applies one migration (`0168`): new indexes, a nullable document version column
+and a job slug index that ignores trashed jobs. 0.5.2 has no migrations.
+
+### Check before upgrading
+
+1. API keys created by members who have since left the workspace stop working
+   and must be issued again.
+2. Production secrets made of repeated or low-variety characters are rejected
+   at startup. Secrets must be at least 32 random-looking characters.
+3. Harly no longer trusts the `X-Forwarded-Peer` header. If you relied on it,
+   list your extra proxy hops in `TRUSTED_PROXY_IPS`.
+4. If `.env` sets only the deprecated `NEXT_PUBLIC_APP_URL` or
+   `BETTER_AUTH_URL`, set `HARLY_URL` instead.
+
+## Upgrading to 0.5.0
+
+0.5.0 translates the web app and interview emails into Spanish, French,
+German, Brazilian Portuguese and Dutch. There is nothing to configure.
+
+### Migrations
+
+The container applies one additive migration (`0167`) on start. It adds a
+nullable email language column to candidates and users. Existing records keep
+no stored language.
+
+### Behavior changes
+
+1. **Language follows the browser.** Harly picks the interface language from
+   the browser. Each person can change it in **Settings → Account** or on the
+   sign-in and onboarding screens.
+2. **Interview emails** go out in the candidate's language. Notifications,
+   default pipeline stage names and the built-in email, job and document
+   templates show in the viewer's language.
+
+## Upgrading to 0.4.0
+
+0.4.0 makes a fresh installation usable without a mail or AI provider, adds
+candidate portal sign-in methods, and splits rejecting, exporting and offer
+decisions into their own permissions. The CLI is `@harly/cli` 0.7.0.
+
+### Migrations
+
+The container applies two migrations (`0165`, `0166`) on start. Neither drops
+or renames anything.
+
+| Migration | What it does | Notes |
+| --- | --- | --- |
+| `0165` | Candidate portal sign-in: password credentials, one-time codes, passkeys, challenges, and the workspace's enabled sign-in methods | Existing workspaces keep magic link and OAuth on and passkeys off. Password and access code are turned on only where neither outgoing email nor any portal OAuth client is configured. |
+| `0166` | Adds the new permissions to stored roles: `candidates:reject` to roles with `candidates:edit`, `offers:decide` to roles with `offers:manage` or `offers:approve`, and `candidates:export` to roles with `candidates:view` | Touches custom roles and saved overrides of built-in roles. No role loses a capability. |
+
+### Behavior changes
+
+1. **Separate permissions for rejecting, exporting and offer answers.**
+   Rejecting, deleting and exporting candidates are now separate permissions,
+   and recording a candidate's answer to an offer is separate from approving
+   it. Because `0166` grants `candidates:export` to every role that can view
+   candidates, remove **Export candidate data** from roles that should not
+   download candidate data. See
+   [existing custom roles](/security/access-control#existing-custom-roles).
+2. **Hiring managers no longer export** the candidate directory by default.
+3. **New built-in roles**: Viewer, Interviewer, Coordinator and Sourcer. See
+   [built-in roles](/security/access-control#built-in-roles).
+4. **Candidate portal sign-in methods** are chosen in **Settings → Candidate
+   portal**. New installations start with password and access code, which need
+   no external service. See [candidate portal](/product/candidate-portal).
+5. **Offers without an email provider** are marked as sent, and the recruiter
+   shares the portal link with the candidate.
+6. **API key scopes.** `jobs:publish`, `jobs:delete`, `applications:reject`,
+   `applications:hire` and `offers:decide` are new. The older `*:write` scopes
+   still cover them, so existing keys keep working. See
+   [API authorization](/developers/api-authorization).
+7. **Harly AI stays hidden** until an AI provider is configured and usable.
+
+### New environment variables
+
+All are optional; see [configuration](/deployment/configuration).
+
+| Variable | What it does |
+| --- | --- |
+| `HARLY_ORG_NAME` | Organization name that `harly init` writes to `.env` and the onboarding wizard uses as the default. |
+| `HARLY_MODELS_DEV` | Set to `0` so the model picker never contacts models.dev and uses its bundled list. |
+| `HARLY_ALLOW_LOCAL_LLM` | Set to `1` to allow a custom AI endpoint on a local or LAN host. |
+
+Installations created by an older `harly init` keep their own `compose.yaml`,
+and `harly update` does not rewrite it. Add the variables you use to the shared
+`environment` block of the app service:
+
+```yaml
+HARLY_ORG_NAME: ${HARLY_ORG_NAME:-}
+HARLY_MODELS_DEV: ${HARLY_MODELS_DEV:-}
+HARLY_ALLOW_LOCAL_LLM: ${HARLY_ALLOW_LOCAL_LLM:-}
+```
+
+### After upgrading
+
+1. Review roles in **Settings → Members & roles** and remove **Export
+   candidate data** where it does not belong.
+2. Check the enabled sign-in methods in **Settings → Candidate portal**.
+3. Run `harly doctor` to confirm the scheduler and migrations are healthy.
 
 ## Upgrading to 0.3.0
 
@@ -31,7 +439,7 @@ working while they run. Migrations wait at most 30 seconds for a table lock
 ### Behavior changes
 
 1. **Rejecting asks for a reason.** Seven default reasons are created on first
-   use; manage them in **Settings → Company & brand**. REST and AI callers that
+   use; manage them in **Settings → General**. REST and AI callers that
    send no reason record "Other" and still send the rejection email.
 2. **MCP is on and members can connect agents.** `mcp:use` is added to the
    built-in Recruiter and Hiring manager roles and `mcp:manage` to Admin. Custom
@@ -41,7 +449,7 @@ working while they run. Migrations wait at most 30 seconds for a table lock
    connected it.
 3. **E-signature reminders** follow the workspace cadence and cap (every 3 days,
    at most 3), measured from the current signer's invite. Configure them in
-   **Settings → Harly Signature**.
+   **Settings → Signatures**.
 4. **Public pages.** The career page builder, Showcase template, candidate
    portal, and signing pages are redesigned. Stored career page configurations
    still parse. Check your published page once.
@@ -143,7 +551,7 @@ or minor releases inside the window you set.
 
 1. Decide in **Settings → AI agents (MCP)** whether MCP stays on and which
    clients may connect.
-2. Review **Settings → Roles** for `mcp:use` and `mcp:manage`.
+2. Review **Settings → Members & roles → Roles** for `mcp:use` and `mcp:manage`.
 3. Open your published career page and the candidate portal once.
 4. Install the updater if you want in-app updates.
 5. Run `harly doctor` to confirm the scheduler and migrations are healthy.
@@ -176,11 +584,11 @@ The container applies six additive migrations (`0153`–`0158`) on start.
 ### Behavior changes
 
 1. **Gravatar is off.** An owner or admin can re-enable it in **Settings →
-   Company**.
+   Hiring process**.
 2. **Exports need `dsar:manage`.** The consent report and the audit-log export
    (which also needs `security:manage`) no longer key off the owner/admin role.
    Owners, admins, and the default Recruiter role hold `dsar:manage`; grant it to
-   custom roles in **Settings → Roles**.
+   custom roles in **Settings → Members & roles → Roles**.
 3. **Role scope is enforced everywhere.** Roles limited to specific jobs,
    departments, or regions see only in-scope data in the UI, AI tools, and AI
    write actions. Reports are not available to such roles yet.

@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { toast } from "@/lib/notification-island/toast";
 import { cn } from "@/lib/utils";
@@ -12,13 +12,22 @@ import { useUnsavedChangesGuard } from "@/components/focus-mode/useUnsavedChange
 import { UnsavedChangesDialog } from "@/components/focus-mode/UnsavedChangesDialog";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { PreviewFrame, PREVIEW_DEVICE_WIDTH, type PreviewDevice } from "@/components/preview/PreviewFrame";
-import { saveCareerPageConfigAction } from "@/features/career-page/actions";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog, useConfirm } from "@/components/ui/confirm-dialog";
+import {
+  createCareerPreviewLinkAction,
+  discardCareerPageDraftAction,
+  publishCareerPageAction,
+  saveCareerPageDraftAction,
+  type CareerPageActionResult,
+} from "@/features/career-page/actions";
 import {
   CAREER_PRESETS,
   type CareerPageConfig,
   type CareerTemplate,
   type PresetCopy,
 } from "@/features/career-page/config";
+import type { JobAlertFormProps } from "@/features/job-alerts/JobAlertForm";
 import type { Locale } from "@/i18n/config";
 import { CareerPreviewLocale } from "@/features/career-page/CareerPreviewLocale";
 import type { CareerPreviewMessages } from "@/features/career-page/preview-messages";
@@ -52,16 +61,29 @@ const DEVICES = [
   { value: "mobile", icon: SmartphoneIcon },
 ] as const;
 
+type Write = "save" | "publish" | "discard";
+type Conflict = Extract<CareerPageActionResult, { conflict: true }> & { write: Write };
+
 export function CareerPageBuilder({
   initialConfig,
+  initialDraft,
+  initialVersion,
+  published,
   workspace,
   boardBase,
   presetCopies,
   previewMessages,
   jobs,
   availableLegalPages = [],
+  jobAlerts = null,
 }: {
+  /** The draft when there is one, else the live page. */
   initialConfig: CareerPageConfig;
+  initialDraft: boolean;
+  /** Names what the builder loaded; writes are refused if it has moved. */
+  initialVersion: string;
+  /** Whether the live page was ever published. */
+  published: boolean;
   workspace: BuilderWorkspace;
   /** Public board base (`getPublicBoardBase`): `""` when this workspace is served at the site root. */
   boardBase: PublicBoardBase;
@@ -71,34 +93,49 @@ export function CareerPageBuilder({
   previewMessages: Record<Locale, CareerPreviewMessages>;
   jobs: Job[];
   availableLegalPages?: string[];
+  /** The inert job alert form, when the board offers one. */
+  jobAlerts?: JobAlertFormProps | null;
 }) {
   const router = useRouter();
   const t = useTranslations("features.careerPage.careerPageBuilder");
+  const tTopBar = useTranslations("features.careerPage.builderTopBar");
   // A never-configured workspace starts from the Minimal preset, and that
   // preset can be published as-is (what you see is what goes live).
-  const [neverPublished, setNeverPublished] = useState(initialConfig.template === "");
-  const [config, setConfig] = useState<CareerPageConfig>(() =>
-    initialConfig.template === ""
-      ? CAREER_PRESETS.minimal(presetCopies[initialConfig.language], initialConfig.language)
-      : initialConfig,
+  const startingConfig = useCallback(
+    (from: CareerPageConfig) =>
+      from.template === ""
+        ? CAREER_PRESETS.minimal(presetCopies[from.language], from.language)
+        : from,
+    [presetCopies],
   );
-  const [published, setPublished] = useState(() => JSON.stringify(initialConfig));
+  const [neverPublished, setNeverPublished] = useState(!published);
+  const [config, setConfig] = useState<CareerPageConfig>(() => startingConfig(initialConfig));
+  const [hasDraft, setHasDraft] = useState(initialDraft);
+  const [version, setVersion] = useState(initialVersion);
+  // What the server holds for this editor; null while nothing has been stored.
+  const [baseline, setBaseline] = useState<string | null>(() =>
+    initialConfig.template === "" ? null : JSON.stringify(initialConfig),
+  );
   const [activeSection, setActiveSection] = useState<BuilderSection>("template");
   const [device, setDevice] = useState<PreviewDevice>("desktop");
   const [mobileView, setMobileView] = useState<"edit" | "preview">("edit");
-  const [publishing, startPublish] = useTransition();
-  const [justPublished, setJustPublished] = useState(false);
-  // Errors are shown from the first failed publish on, then live.
+  const [busy, setBusy] = useState<Write | "preview" | null>(null);
+  const busyRef = useRef(false);
+  const [flash, setFlash] = useState<"saved" | "published" | null>(null);
+  const [conflict, setConflict] = useState<Conflict | null>(null);
+  // Errors are shown from the first failed save on, then live.
   const [showErrors, setShowErrors] = useState(false);
   // Bumped on reset so uncontrolled editors (rich text) reload their value.
   const [contentKey, setContentKey] = useState(0);
   const editorRef = useRef<HTMLDivElement>(null);
 
-  const dirty = useMemo(
-    () => neverPublished || JSON.stringify(config) !== published,
-    [config, published, neverPublished],
+  const unsaved = useMemo(
+    () => baseline === null || JSON.stringify(config) !== baseline,
+    [config, baseline],
   );
-  const { confirmDiscard, discardDialogProps } = useUnsavedChangesGuard(dirty);
+  const { confirmDiscard, discardDialogProps } = useUnsavedChangesGuard(unsaved);
+  const confirm = useConfirm();
+  const format = useFormatter();
 
   const tLogic = useTranslations("labels.careerPage.builderLogic");
   const tTemplates = useTranslations("labels.careerPage.templates");
@@ -114,13 +151,13 @@ export function CareerPageBuilder({
       producer(next);
       return next;
     });
-    setJustPublished(false);
+    setFlash(null);
   }, []);
 
   const replaceConfig = useCallback((next: CareerPageConfig) => {
     setConfig(next);
     setContentKey((k) => k + 1);
-    setJustPublished(false);
+    setFlash(null);
   }, []);
 
   function handleTemplateChange(t: CareerTemplate) {
@@ -134,55 +171,145 @@ export function CareerPageBuilder({
     router.push("/dashboard");
   }
 
-  const handlePublish = useCallback(() => {
-    if (!dirty || publishing) return;
+  /** Whether the fields pass the server's rules; shows the first that does not. */
+  const validate = useCallback(() => {
     const issues = validateConfig(config, tLogic);
     const paths = Object.keys(issues);
-    if (paths.length > 0) {
-      setShowErrors(true);
-      const first = paths[0];
-      setActiveSection(sectionOfPath(first));
-      toast.error(t("fixFields", { count: paths.length }));
-      // Wait for the panel to render (and its card to open), then reveal the field.
-      window.setTimeout(() => {
-        const el = editorRef.current?.querySelector<HTMLElement>(`[data-field-path="${CSS.escape(first)}"]`);
-        el?.scrollIntoView({ behavior: "smooth", block: "center" });
-        el?.querySelector<HTMLElement>("input, textarea, [contenteditable=true]")?.focus({ preventScroll: true });
-      }, 80);
-      return;
-    }
-    const snapshot = config;
-    startPublish(async () => {
-      const result = await saveCareerPageConfigAction(snapshot);
-      if (result.success) {
-        setPublished(JSON.stringify(snapshot));
-        setNeverPublished(false);
-        setShowErrors(false);
-        setJustPublished(true);
-        toast.success(t("published"));
-      } else {
-        toast.error(result.error ?? t("publishFailed"));
-      }
-    });
-  }, [config, dirty, publishing, t, tLogic]);
+    if (paths.length === 0) return true;
+    setShowErrors(true);
+    const first = paths[0];
+    setActiveSection(sectionOfPath(first));
+    toast.error(t("fixFields", { count: paths.length }));
+    // Wait for the panel to render (and its card to open), then reveal the field.
+    window.setTimeout(() => {
+      const el = editorRef.current?.querySelector<HTMLElement>(`[data-field-path="${CSS.escape(first)}"]`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.querySelector<HTMLElement>("input, textarea, [contenteditable=true]")?.focus({ preventScroll: true });
+    }, 80);
+    return false;
+  }, [config, t, tLogic]);
 
-  // ⌘S / Ctrl+S publishes; always swallow the browser's "save page".
+  /** Sends one write and applies its answer. True when the server took it. */
+  const send = useCallback(
+    async (write: Write, fromVersion: string) => {
+      if (busyRef.current) return false;
+      busyRef.current = true;
+      setBusy(write);
+      const snapshot = config;
+      const failed = write === "publish" ? t("publishFailed") : t("saveFailed");
+      try {
+        const result =
+          write === "save"
+            ? await saveCareerPageDraftAction(snapshot, fromVersion)
+            : write === "publish"
+              ? await publishCareerPageAction(snapshot, fromVersion)
+              : await discardCareerPageDraftAction(fromVersion);
+        if (!result.success) {
+          if (result.conflict) setConflict({ ...result, write });
+          else toast.error(result.error);
+          return false;
+        }
+        setVersion(result.version);
+        setHasDraft(result.hasDraft);
+        setShowErrors(false);
+        if (write === "discard") {
+          replaceConfig(startingConfig(result.config));
+          setBaseline(result.config.template === "" ? null : JSON.stringify(result.config));
+          toast.success(t("draftDiscarded"));
+          return true;
+        }
+        setBaseline(JSON.stringify(snapshot));
+        if (write === "publish") setNeverPublished(false);
+        setFlash(write === "publish" ? "published" : "saved");
+        toast.success(write === "publish" ? t("published") : t("draftSaved"));
+        return true;
+      } catch {
+        toast.error(failed);
+        return false;
+      } finally {
+        busyRef.current = false;
+        setBusy(null);
+      }
+    },
+    [config, replaceConfig, startingConfig, t],
+  );
+
+  const canSave = unsaved && !busy;
+  const canPublish = (unsaved || hasDraft || neverPublished) && !busy;
+  const canDiscard = (hasDraft || (unsaved && baseline !== null)) && !busy;
+  const canPreview = (unsaved || hasDraft) && !busy;
+
+  const handleSave = useCallback(() => {
+    if (canSave && validate()) void send("save", version);
+  }, [canSave, validate, send, version]);
+
+  function handlePublish() {
+    if (canPublish && validate()) void send("publish", version);
+  }
+
+  async function handleDiscard() {
+    if (!canDiscard) return;
+    const ok = await confirm({
+      tone: "destructive",
+      title: t("discardTitle"),
+      description: t("discardDescription"),
+      confirmLabel: t("discardConfirm"),
+      cancelLabel: t("keepEditing"),
+    });
+    if (!ok) return;
+    if (hasDraft) return void send("discard", version);
+    // Nothing stored: only this window's edits go.
+    replaceConfig(JSON.parse(baseline!) as CareerPageConfig);
+  }
+
+  async function handlePreview() {
+    if (!canPreview || (unsaved && !validate())) return;
+    // Opened inside the click, or the browser treats it as a pop-up.
+    const tab = window.open("", "_blank");
+    if (!tab) return void toast.error(t("popupBlocked"));
+    tab.opener = null;
+    if (unsaved && !(await send("save", version))) return tab.close();
+    setBusy("preview");
+    try {
+      const link = await createCareerPreviewLinkAction();
+      if (link.success) return tab.location.replace(link.path);
+      tab.close();
+      toast.error(link.error);
+    } catch {
+      tab.close();
+      toast.error(t("saveFailed"));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function loadTheirs(theirs: Conflict) {
+    replaceConfig(startingConfig(theirs.config));
+    setBaseline(theirs.config.template === "" ? null : JSON.stringify(theirs.config));
+    if (!theirs.hasDraft && theirs.config.template !== "") setNeverPublished(false);
+    setHasDraft(theirs.hasDraft);
+    setVersion(theirs.version);
+    setShowErrors(false);
+    setConflict(null);
+  }
+
+  // ⌘S / Ctrl+S saves the draft; always swallow the browser's "save page".
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        handlePublish();
+        handleSave();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [handlePublish]);
+  }, [handleSave]);
 
   useEffect(() => {
-    if (!justPublished) return;
-    const t = window.setTimeout(() => setJustPublished(false), 4000);
-    return () => window.clearTimeout(t);
-  }, [justPublished]);
+    if (!flash) return;
+    const timer = window.setTimeout(() => setFlash(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [flash]);
 
   const handlePreviewLink = useCallback(
     (href: string) => {
@@ -201,19 +328,38 @@ export function CareerPageBuilder({
     [boardBase, t],
   );
 
-  const state: PublishState = publishing ? "publishing" : neverPublished ? "never" : dirty ? "dirty" : "live";
+  const state: PublishState =
+    busy === "publish"
+      ? "publishing"
+      : busy === "save"
+        ? "saving"
+        : neverPublished
+          ? "never"
+          : unsaved
+            ? "dirty"
+            : hasDraft
+              ? "draft"
+              : "live";
   const panelProps = { config, update, workspace };
 
   return (
     <>
       <FocusModeShell
+        title={tTopBar("title")}
         topBar={
           <BuilderTopBar
             state={state}
-            justPublished={justPublished}
+            flash={flash}
             templateLabel={templateLabel(config.template, tTemplates)}
             onExit={handleExit}
+            canSave={canSave}
+            canPublish={canPublish}
+            canDiscard={canDiscard}
+            canPreview={canPreview}
+            onSave={handleSave}
             onPublish={handlePublish}
+            onDiscard={() => void handleDiscard()}
+            onPreview={() => void handlePreview()}
             onTemplateClick={() => {
               setActiveSection("template");
               setMobileView("edit");
@@ -330,6 +476,7 @@ export function CareerPageBuilder({
                     workspace={workspace}
                     jobs={jobs}
                     boardRoot={boardBase}
+                    jobAlerts={jobAlerts}
                   />
                 </CareerPreviewLocale>
               </PreviewFrame>
@@ -343,6 +490,33 @@ export function CareerPageBuilder({
         onConfirm={discardDialogProps.onConfirm}
         onCancel={discardDialogProps.onCancel}
       />
+      <ConfirmDialog
+        open={conflict !== null}
+        onOpenChange={(open) => !open && setConflict(null)}
+        tone="warning"
+        title={t("conflictTitle")}
+        description={
+          conflict?.changedBy && conflict.changedAt
+            ? t("conflictDraftBy", {
+                name: conflict.changedBy,
+                date: format.dateTime(new Date(conflict.changedAt), { dateStyle: "medium", timeStyle: "short" }),
+              })
+            : t("conflictOther")
+        }
+        confirmLabel={conflict?.write === "discard" ? t("discardConfirm") : t("conflictOverwrite")}
+        cancelLabel={t("keepEditing")}
+        onConfirm={() => {
+          if (!conflict) return;
+          setConflict(null);
+          void send(conflict.write, conflict.version);
+        }}
+      >
+        {conflict ? (
+          <Button variant="outline" size="sm" onClick={() => loadTheirs(conflict)}>
+            {t("conflictLoad")}
+          </Button>
+        ) : null}
+      </ConfirmDialog>
     </>
   );
 }

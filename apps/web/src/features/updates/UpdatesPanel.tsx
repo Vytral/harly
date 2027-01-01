@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
@@ -25,6 +25,7 @@ import {
   isActiveUpdateStatus,
   type UpdateStatus,
 } from "./update-request-state";
+import { useSafeRequest } from "@/components/ui/use-safe-transition";
 
 export type UpdateRequestView = {
   id: string;
@@ -77,7 +78,7 @@ export function UpdatesPanel({ view }: { view: UpdatesView }) {
   const tStatus = useTranslations("labels.updates.status");
   const locale = useLocale();
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useSafeRequest();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const active = view.active;
   const updateAvailable = view.updateKind !== null && view.latestVersion !== null;
@@ -127,7 +128,7 @@ export function UpdatesPanel({ view }: { view: UpdatesView }) {
         : { tone: "neutral" as const, text: t("notChecked") };
 
   return (
-    <Card className="gap-5 p-6">
+    <Card id="harly-version" className="gap-5 p-6">
       <SectionHeader
         icon={DownloadIcon}
         title={t("title")}

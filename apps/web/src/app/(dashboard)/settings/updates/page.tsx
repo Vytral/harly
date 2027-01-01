@@ -1,14 +1,19 @@
+import { sql } from "@harly/db";
+import { downgrade } from "@harly/db/downgrade";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { isDemoMode } from "@harly/config";
 
 import { DemoLockedNotice } from "@/features/demo/DemoLockedNotice";
 import { getWorkspaceContext } from "@/features/workspaces/context";
+import { DowngradeCard } from "@/features/updates/DowngradeCard";
 import { getUpdateOverview } from "@/features/updates/data";
 import { AutoUpdateCard } from "@/features/updates/AutoUpdateCard";
 import { UpdatesPanel, type UpdateRequestView } from "@/features/updates/UpdatesPanel";
 import type { UpdateStatus } from "@/features/updates/update-request-state";
 import type { UpdateRequest } from "@harly/db";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +29,10 @@ const toView = (request: UpdateRequest): UpdateRequestView => ({
   finishedAt: request.finishedAt?.toISOString() ?? null,
 });
 
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.settingsNav.updates");
+}
+
 export default async function UpdatesSettingsPage() {
   // Owners only, enforced here as well as in every action. A page that does
   // not exist for everyone else leaks nothing about how updates are run.
@@ -32,6 +41,7 @@ export default async function UpdatesSettingsPage() {
 
   const overview = await getUpdateOverview(organization.id);
   const { settings } = overview;
+  const prepared = (await downgrade(sql, "status")).state === "prepared";
   const t = await getTranslations("pages.settingsUpdates.page");
 
   return (
@@ -56,6 +66,7 @@ export default async function UpdatesSettingsPage() {
           timezone: settings.window.timezone,
         }}
       />
+      <DowngradeCard key={String(prepared)} prepared={prepared} />
       <AutoUpdateCard
         initial={{
           enabled: settings.enabled,

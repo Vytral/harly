@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   insert: vi.fn(),
   values: vi.fn(),
   onConflictDoNothing: vi.fn(),
+  returning: vi.fn(),
 }));
 
 vi.mock("@harly/db", () => ({
@@ -13,33 +14,31 @@ vi.mock("@harly/db", () => ({
     userId: "user_id",
     dedupeKey: "dedupe_key",
   },
-  member: {},
-  jobHiringTeam: {},
 }));
 
-vi.mock("@/server/webhooks/events", () => ({
-  WEBHOOK_EVENT_LABELS: { "candidate.created": "Candidate created" },
+vi.mock("@/server/events/emit", () => ({
+  emitRealtimeInvalidation: vi.fn(async () => undefined),
 }));
 
-import { createNotification } from "./inbox";
+import { writeNotices } from "@/features/comms/write";
 
 describe("in-app notification persistence", () => {
-  it("deduplicates recipients and uses the workspace/user event key", async () => {
+  it("uses the workspace/user event key and reports only new rows", async () => {
     mocks.insert.mockReturnValue({ values: mocks.values });
     mocks.values.mockReturnValue({ onConflictDoNothing: mocks.onConflictDoNothing });
-
-    await createNotification({
+    mocks.onConflictDoNothing.mockReturnValue({ returning: mocks.returning });
+    mocks.returning.mockResolvedValue([{ id: "notice-1" }]);
+    const row = {
       workspaceId: "workspace-1",
-      recipientIds: ["user-1", "user-1", "user-2"],
+      userId: "user-1",
       type: "email.received",
       title: "Candidate replied",
       dedupeKey: "email:message-1",
-    });
+    };
 
-    expect(mocks.values).toHaveBeenCalledWith([
-      expect.objectContaining({ userId: "user-1", dedupeKey: "email:message-1" }),
-      expect.objectContaining({ userId: "user-2", dedupeKey: "email:message-1" }),
-    ]);
+    expect(await writeNotices([row])).toBe(1);
+
+    expect(mocks.values).toHaveBeenCalledWith([row]);
     expect(mocks.onConflictDoNothing).toHaveBeenCalledWith({
       target: ["workspace_id", "user_id", "dedupe_key"],
     });

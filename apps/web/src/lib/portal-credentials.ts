@@ -8,6 +8,7 @@ import {
   candidates,
   db,
 } from "@harly/db";
+import { revokeCandidateLinks } from "@/features/candidate-links/service";
 import { logAuditEvent } from "@/lib/audit-log";
 import {
   generateLongCode,
@@ -117,6 +118,7 @@ export async function setCandidatePassword(
         passwordChangedAt: new Date(),
       },
     });
+  await revokeCandidateLinks(db, { workspaceId, candidateId });
 }
 
 /** Verifies the current password of a signed-in candidate (no lockout side effects). */

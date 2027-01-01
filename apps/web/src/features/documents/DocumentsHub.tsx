@@ -2,17 +2,15 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import type { Route } from "next";
 import {
   Archive,
   ArchiveRestore,
   ArrowDown,
   ArrowUp,
-  Check,
-  ChevronsUpDown,
   FileText,
   FolderCog,
   LayoutGrid,
@@ -28,19 +26,10 @@ import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
 import { DropOverlay } from "@/components/ui/drop-zone";
 import { FilterPill } from "@/components/ui/FilterPill";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -50,6 +39,8 @@ import {
 } from "@/components/ui/select";
 import { StatTile } from "@/components/ui/stat-tile";
 import { StatusPill } from "@/components/ui/status-pill";
+import { usePagedRows } from "@/components/ui/use-paged-rows";
+import { useUrlFilters } from "@/components/ui/use-url-filters";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { cn } from "@/lib/utils";
 import { DocumentsWorkspaceTabs } from "./DocumentsWorkspaceTabs";
@@ -66,7 +57,18 @@ import {
   uploadToStorage,
   validateDocumentFile,
 } from "./DocumentShared";
+import { DocumentTargetPicker } from "./DocumentTargetPicker";
 import { GenerateDocumentDialog } from "./GenerateDocumentDialog";
+import type { DocumentPage, DocumentSummary, DocumentTarget } from "./list";
+import { loadDocumentsPageAction } from "./list-actions";
+import {
+  DOCUMENT_FILTER_KEYS,
+  parseDocumentFilter,
+  serializeDocumentFilter,
+  type DocumentFilterKey,
+  type DocumentSort,
+  type HubFocus,
+} from "./list-filter";
 import {
   DOCUMENT_LIST_GRID,
   SIGNATURE_STATUS_META,
@@ -74,29 +76,16 @@ import {
   documentStateMeta,
   documentTypeLabel,
   formatDocumentSize,
-  type DocumentHubData,
+  type DocumentLibrary,
   type DocumentListItem,
 } from "./shared";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
-/** Which slice of the library the stat tiles are filtering to. */
-export type HubFocus = "active" | "pending" | "expiring" | "lapsed" | "archived";
 type SortKey = "updated" | "name" | "expires";
 type SortDir = "asc" | "desc";
-type Linked = { type: "candidate" | "job"; id: string } | null;
 
-export type DocumentsHubFilters = {
-  candidateId?: string;
-  jobId?: string;
-  focus?: string;
-  q?: string;
-  category?: string;
-  signature?: string;
-  mine?: string;
-  sort?: string;
-};
+const SORT_KEY = ["sort"] as const;
 
-const DAY = 86_400_000;
-const FOCUSES: HubFocus[] = ["active", "pending", "expiring", "lapsed", "archived"];
 type Translator = ReturnType<typeof useTranslations>;
 
 function sortLabels(t: Translator): Record<string, string> {
@@ -116,18 +105,6 @@ const TONE_TO_PILL = {
   danger: "danger",
 } as const;
 
-function matchesFocus(document: DocumentListItem, focus: HubFocus, now: number) {
-  if (focus === "archived") return document.status === "archived";
-  if (document.status !== "active") return false;
-  if (focus === "active") return true;
-  if (focus === "pending") return document.signatureStatus === "pending";
-  const expires = document.expiresAt ? new Date(document.expiresAt).getTime() : null;
-  if (expires === null) return false;
-  if (focus === "expiring") return expires >= now && expires <= now + 30 * DAY;
-  // A completed contract past its date is history, not something to chase.
-  return expires < now && document.signatureStatus !== "signed";
-}
-
 function StateCell({ document }: { document: DocumentListItem }) {
   const tLabels = useTranslations("labels.documents");
   const state = documentStateMeta(document, tLabels);
@@ -139,6 +116,7 @@ function StateCell({ document }: { document: DocumentListItem }) {
 }
 
 function ExpiresCell({ document }: { document: DocumentListItem }) {
+  const viewerZone = useViewerTimeZone();
   const t = useTranslations("features.documents.documentsHub");
   const tLabels = useTranslations("labels.documents");
   const locale = useLocale();
@@ -152,7 +130,7 @@ function ExpiresCell({ document }: { document: DocumentListItem }) {
       )}
       title={hint.days < 0 ? t("passedTitle", { label: hint.label }) : t("expiresTitle", { label: hint.label })}
     >
-      {formatDate(document.expiresAt, locale)}
+      {formatDate(document.expiresAt, locale, viewerZone)}
     </span>
   );
 }
@@ -175,20 +153,21 @@ function OwnerCell({ document }: { document: DocumentListItem }) {
 }
 
 function EmptyState({
-  data,
+  canManage,
+  empty,
   filtered,
   onUpload,
   onGenerate,
   onClear,
 }: {
-  data: DocumentHubData;
+  canManage: boolean;
+  empty: boolean;
   filtered: boolean;
   onUpload: () => void;
   onGenerate: () => void;
   onClear: () => void;
 }) {
   const t = useTranslations("features.documents.documentsHub");
-  const empty = data.documents.length === 0;
   return (
     <div className="flex min-h-64 flex-col items-center justify-center gap-1.5 px-6 py-14 text-center">
       <span className="mb-3 flex size-12 items-center justify-center rounded-[var(--radius-btn)] bg-lime-wash text-sage-ink">
@@ -203,7 +182,7 @@ function EmptyState({
           : t("noMatchesHint")}
       </p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
-        {empty && data.canManage ? (
+        {empty && canManage ? (
           <>
             <Button size="sm" onClick={onUpload}>
               <Upload className="size-4" />
@@ -222,83 +201,6 @@ function EmptyState({
         ) : null}
       </div>
     </div>
-  );
-}
-
-/** Searchable "linked to" picker over candidates and jobs. */
-function LinkedPicker({
-  options,
-  value,
-  onChange,
-}: {
-  options: DocumentHubData["associationOptions"];
-  value: Linked;
-  onChange: (next: Linked) => void;
-}) {
-  const t = useTranslations("features.documents.documentsHub");
-  const [open, setOpen] = useState(false);
-  const current = value
-    ? options.find((option) => option.type === value.type && option.id === value.id)
-    : null;
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={t("linkedPicker.label")}
-          className={cn(
-            "inline-flex h-9 items-center gap-1.5 rounded-full border border-transparent bg-soft-kraft px-3.5 text-[13px] outline-none hover:bg-row-wash focus-visible:ring-[3px] focus-visible:ring-near-ink/20",
-            value && "bg-sage-wash",
-          )}
-        >
-          <span className="text-soft-ink">{t("filters.linkedTo")}</span>
-          <span className="max-w-32 truncate font-medium text-near-ink">
-            {current?.label ?? (value ? t("linkedPicker.selected") : t("filters.anyone"))}
-          </span>
-          <ChevronsUpDown className="size-3.5 text-quiet-mist" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 p-0">
-        <Command>
-          <CommandInput placeholder={t("linkedPicker.searchPlaceholder")} />
-          <CommandList>
-            <CommandEmpty>{t("linkedPicker.nothingFound")}</CommandEmpty>
-            {value ? (
-              <CommandGroup>
-                <CommandItem
-                  onSelect={() => {
-                    onChange(null);
-                    setOpen(false);
-                  }}
-                >
-                  <X className="size-4" />
-                  {t("linkedPicker.clearSelection")}
-                </CommandItem>
-              </CommandGroup>
-            ) : null}
-            {(["candidate", "job"] as const).map((type) => (
-              <CommandGroup key={type} heading={type === "candidate" ? t("linkedPicker.candidates") : t("linkedPicker.jobs")}>
-                {options
-                  .filter((option) => option.type === type)
-                  .map((option) => (
-                    <CommandItem
-                      key={option.id}
-                      value={`${type} ${option.label} ${option.id}`}
-                      onSelect={() => {
-                        onChange({ type, id: option.id });
-                        setOpen(false);
-                      }}
-                    >
-                      <span className="min-w-0 flex-1 truncate">{option.label}</span>
-                      {value?.id === option.id ? <Check className="size-4" /> : null}
-                    </CommandItem>
-                  ))}
-              </CommandGroup>
-            ))}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
   );
 }
 
@@ -330,42 +232,67 @@ function SortHeader({
 }
 
 export function DocumentsHub({
-  data,
-  initialFilters = {},
+  library: data,
+  page,
+  summary,
+  linkedTarget,
   canManageTemplates = false,
 }: {
-  data: DocumentHubData;
-  initialFilters?: DocumentsHubFilters;
+  library: DocumentLibrary;
+  /** First page of the documents matching the address. */
+  page: DocumentPage;
+  summary: DocumentSummary;
+  /** The record the address filters to, when the viewer may see it. */
+  linkedTarget: DocumentTarget | null;
   canManageTemplates?: boolean;
 }) {
+  const viewerZone = useViewerTimeZone();
   const router = useRouter();
   const confirm = useConfirm();
   const t = useTranslations("features.documents.documentsHub");
   const tLabels = useTranslations("labels.documents");
   const locale = useLocale();
   const sortLabelMap = sortLabels(t);
-  const [query, setQuery] = useState(initialFilters.q ?? "");
-  const [category, setCategory] = useState(initialFilters.category ?? "all");
-  const [focus, setFocus] = useState<HubFocus>(
-    FOCUSES.includes(initialFilters.focus as HubFocus) ? (initialFilters.focus as HubFocus) : "active",
-  );
-  const [signature, setSignature] = useState(
-    initialFilters.signature && initialFilters.signature in SIGNATURE_STATUS_META ? initialFilters.signature : "all",
-  );
-  const [mine, setMine] = useState(initialFilters.mine === "1");
-  const [linked, setLinked] = useState<Linked>(
-    initialFilters.candidateId
-      ? { type: "candidate", id: initialFilters.candidateId }
-      : initialFilters.jobId
-        ? { type: "job", id: initialFilters.jobId }
-        : null,
-  );
-  const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>(() => {
-    const [key, dir] = (initialFilters.sort ?? "").split(":");
-    return key === "name" || key === "expires" || key === "updated"
-      ? { key, dir: dir === "asc" ? "asc" : "desc" }
-      : { key: "updated", dir: "desc" };
+  const searchParams = useSearchParams();
+  const url = useUrlFilters<DocumentFilterKey>(DOCUMENT_FILTER_KEYS, { preserve: SORT_KEY });
+  const filter = parseDocumentFilter(new URLSearchParams(searchParams.toString()));
+  const { focus, mine } = filter;
+  const category = filter.category ?? "all";
+  const signature = filter.signature ?? "all";
+  const [sortKey, sortDir] = filter.sort.split(":") as [SortKey, SortDir];
+  const list = usePagedRows(page, serializeDocumentFilter(filter), {
+    load: loadDocumentsPageAction,
+    rowId: (document) => document.id,
+    couldNotLoad: t("couldNotLoad"),
   });
+  const rows = list.rows;
+  // The last "Load more" goes away with the focus on it.
+  const listEnd = useRef<HTMLParagraphElement>(null);
+  const askedForMore = useRef(false);
+  useEffect(() => {
+    if (list.hasMore || !askedForMore.current) return;
+    askedForMore.current = false;
+    if (document.activeElement === document.body) listEnd.current?.focus();
+  }, [list.hasMore]);
+  const linked = filter.candidateId
+    ? { type: "candidate" as const, id: filter.candidateId }
+    : filter.jobId
+      ? { type: "job" as const, id: filter.jobId }
+      : null;
+  const linkedName = linked && linkedTarget?.id === linked.id ? linkedTarget.label : null;
+  // What is typed shows at once; the address follows after a pause.
+  const [typed, setTyped] = useState({ value: filter.q, applied: filter.q });
+  if (typed.applied !== filter.q) {
+    // Back, forward or "clear filters" changed the address underneath.
+    setTyped({ value: typed.value.trim() === filter.q ? typed.value : filter.q, applied: filter.q });
+  }
+  const setFilter = url.set;
+  useEffect(() => {
+    const next = typed.value.trim();
+    if (next === typed.applied) return;
+    const timer = setTimeout(() => setFilter("q", next || null), 350);
+    return () => clearTimeout(timer);
+  }, [typed, setFilter]);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [generateOpen, setGenerateOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
@@ -375,90 +302,25 @@ export function DocumentsHub({
   const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
   const dragDepth = useRef(0);
 
-  const linkedName = linked
-    ? data.associationOptions.find((option) => option.type === linked.type && option.id === linked.id)?.label ?? null
-    : null;
-
-  // Keep the filters in the URL (shareable, survives refresh) without a server round trip.
-  function syncUrl(next: {
-    focus: HubFocus; q: string; category: string; signature: string; mine: boolean; linked: Linked; sort: { key: SortKey; dir: SortDir };
-  }) {
-    const params = new URLSearchParams();
-    if (next.focus !== "active") params.set("focus", next.focus);
-    if (next.q.trim()) params.set("q", next.q.trim());
-    if (next.category !== "all") params.set("category", next.category);
-    if (next.signature !== "all") params.set("signature", next.signature);
-    if (next.mine) params.set("mine", "1");
-    if (next.linked) params.set(next.linked.type === "candidate" ? "candidateId" : "jobId", next.linked.id);
-    if (next.sort.key !== "updated" || next.sort.dir !== "desc") params.set("sort", `${next.sort.key}:${next.sort.dir}`);
-    const qs = params.toString();
-    window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
+  function setLinked(next: DocumentTarget | null) {
+    url.set("candidateId", next?.type === "candidate" ? next.id : null);
+    url.set("jobId", next?.type === "job" ? next.id : null);
   }
-  const current = { focus, q: query, category, signature, mine, linked, sort };
-  function update<K extends keyof typeof current>(key: K, value: (typeof current)[K]) {
-    syncUrl({ ...current, [key]: value });
+  function setSort(key: SortKey, dir: SortDir) {
+    const next = `${key}:${dir}` as DocumentSort;
+    url.set("sort", next === "updated:desc" ? null : next);
   }
-
-  const [now] = useState(() => Date.now());
-  const counts = useMemo(() => {
-    const result = {} as Record<HubFocus, number>;
-    for (const key of FOCUSES) result[key] = data.documents.filter((d) => matchesFocus(d, key, now)).length;
-    return result;
-  }, [data.documents, now]);
-
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    const rows = data.documents.filter((document) => {
-      if (!matchesFocus(document, focus, now)) return false;
-      if (linked) {
-        const ids = linked.type === "candidate" ? document.candidateIds : document.jobIds;
-        if (!ids.includes(linked.id)) return false;
-      }
-      if (
-        needle &&
-        !`${document.name} ${document.originalName} ${document.ownerName ?? ""} ${document.associationLabels.join(" ")}`
-          .toLowerCase()
-          .includes(needle)
-      )
-        return false;
-      if (category !== "all" && document.category?.id !== category) return false;
-      if (signature !== "all" && document.signatureStatus !== signature) return false;
-      if (
-        mine &&
-        document.ownerId !== data.currentUserId &&
-        !document.assignments.some((assignment) => assignment.userId === data.currentUserId)
-      )
-        return false;
-      return true;
-    });
-    const sign = sort.dir === "asc" ? 1 : -1;
-    return rows.sort((a, b) => {
-      if (sort.key === "name") return a.name.localeCompare(b.name) * sign;
-      if (sort.key === "expires") {
-        // Documents without a date always sink to the bottom.
-        if (!a.expiresAt && !b.expiresAt) return 0;
-        if (!a.expiresAt) return 1;
-        if (!b.expiresAt) return -1;
-        return (new Date(a.expiresAt).getTime() - new Date(b.expiresAt).getTime()) * sign;
-      }
-      return (new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime()) * sign;
-    });
-  }, [data.documents, data.currentUserId, query, category, focus, signature, mine, linked, sort, now]);
 
   const filtersActive =
-    query.trim() !== "" || category !== "all" || signature !== "all" || mine || linked !== null || focus !== "active";
+    filter.q !== "" || category !== "all" || signature !== "all" || mine || linked !== null || focus !== "active";
   function clearFilters() {
-    setQuery("");
-    setCategory("all");
-    setSignature("all");
-    setMine(false);
-    setLinked(null);
-    setFocus("active");
-    syncUrl({ focus: "active", q: "", category: "all", signature: "all", mine: false, linked: null, sort });
+    setTyped({ value: "", applied: filter.q });
+    url.clear();
   }
 
-  const filteredIds = filtered.map((document) => document.id);
-  const selectedDocs = filtered.filter((document) => selectedIds.has(document.id));
+  // Selection acts on what is on screen: the rows loaded so far.
+  const filteredIds = rows.map((document) => document.id);
+  const selectedDocs = rows.filter((document) => selectedIds.has(document.id));
   const selectedInView = selectedDocs.map((document) => document.id);
   const allInViewSelected = filteredIds.length > 0 && selectedInView.length === filteredIds.length;
   const heldSelected = selectedDocs.filter((document) => document.legalHolds.some((hold) => !hold.releasedAt));
@@ -488,9 +350,7 @@ export function DocumentsHub({
     setSelectedIds(new Set());
   }
   function onSort(key: SortKey) {
-    const next = { key, dir: sort.key === key && sort.dir === "asc" ? ("desc" as const) : ("asc" as const) };
-    setSort(next);
-    update("sort", next);
+    setSort(key, sortKey === key && sortDir === "asc" ? "desc" : "asc");
   }
 
   async function uploadFiles(files: File[]) {
@@ -648,7 +508,6 @@ export function DocumentsHub({
               type="button"
               onClick={() => {
                 setLinked(null);
-                update("linked", null);
               }}
               aria-label={t("clearLinkedFilter")}
               className="rounded-full p-1 text-soft-ink transition-colors hover:bg-soft-kraft hover:text-near-ink"
@@ -665,9 +524,8 @@ export function DocumentsHub({
             type="button"
             aria-pressed={focus === tile.key}
             onClick={() => {
-              setFocus(tile.key);
               clearSelection();
-              update("focus", tile.key);
+              url.set("focus", tile.key === "active" ? null : tile.key);
             }}
             className="rounded-[var(--radius-inner)] text-left outline-none focus-visible:ring-[3px] focus-visible:ring-near-ink/20"
           >
@@ -675,8 +533,8 @@ export function DocumentsHub({
               className="h-full cursor-pointer hover:bg-soft-kraft data-[selected]:hover:bg-pure-snow"
               label={tile.label}
               selected={focus === tile.key}
-              muted={counts[tile.key] === 0}
-              value={<span className={tile.tone}>{counts[tile.key]}</span>}
+              muted={summary.counts[tile.key] === 0}
+              value={<span className={tile.tone}>{summary.counts[tile.key]}</span>}
             />
           </button>
         ))}
@@ -686,11 +544,9 @@ export function DocumentsHub({
           <div className="relative min-w-0 flex-1 lg:min-w-64">
             <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-soft-ink" />
             <Input
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                update("q", event.target.value);
-              }}
+              value={typed.value}
+              maxLength={100}
+              onChange={(event) => setTyped({ value: event.target.value, applied: typed.applied })}
               placeholder={t("searchPlaceholder")}
               aria-label={t("searchLabel")}
               className="h-9 rounded-full pl-10"
@@ -700,10 +556,7 @@ export function DocumentsHub({
             <FilterPill
               label={t("filters.category")}
               value={category}
-              onChange={(value) => {
-                setCategory(value);
-                update("category", value);
-              }}
+              onChange={(value) => url.set("category", value === "all" ? null : value)}
               options={["all", ...data.categories.filter((item) => item.active).map((item) => item.id)]}
               labelMap={{ all: t("filters.all"), ...Object.fromEntries(data.categories.map((item) => [item.id, item.name])) }}
               allValue="all"
@@ -711,10 +564,7 @@ export function DocumentsHub({
             <FilterPill
               label={t("filters.signature")}
               value={signature}
-              onChange={(value) => {
-                setSignature(value);
-                update("signature", value);
-              }}
+              onChange={(value) => url.set("signature", value === "all" ? null : value)}
               options={["all", ...Object.keys(SIGNATURE_STATUS_META)]}
               labelMap={{ all: t("filters.all"), ...Object.fromEntries(Object.keys(SIGNATURE_STATUS_META).map((key) => [key, tLabels(`signatureStatus.${key}`)])) }}
               allValue="all"
@@ -722,29 +572,34 @@ export function DocumentsHub({
             <FilterPill
               label={t("filters.owner")}
               value={mine ? "mine" : "all"}
-              onChange={(value) => {
-                setMine(value === "mine");
-                update("mine", value === "mine");
-              }}
+              onChange={(value) => url.set("mine", value === "mine" ? "1" : null)}
               options={["all", "mine"]}
               labelMap={{ all: t("filters.anyone"), mine: t("filters.me") }}
               allValue="all"
             />
-            <LinkedPicker
-              options={data.associationOptions}
-              value={linked}
-              onChange={(next) => {
-                setLinked(next);
-                update("linked", next);
-              }}
+            <DocumentTargetPicker
+              value={linked && linkedName ? { ...linked, label: linkedName } : null}
+              onChange={setLinked}
+              triggerLabel={t("linkedPicker.label")}
+              triggerClassName={cn(
+                "inline-flex h-9 items-center gap-1.5 rounded-full border border-transparent bg-soft-kraft px-3.5 text-[13px] outline-none hover:bg-row-wash focus-visible:ring-[3px] focus-visible:ring-near-ink/20",
+                linked && "bg-sage-wash",
+              )}
+              trigger={
+                <>
+                  <span className="text-soft-ink">{t("filters.linkedTo")}</span>
+                  <span className="max-w-32 truncate font-medium text-near-ink">
+                    {linkedName ?? (linked ? t("linkedPicker.selected") : t("filters.anyone"))}
+                  </span>
+                </>
+              }
             />
             <FilterPill
               label={t("filters.sort")}
-              value={`${sort.key}:${sort.dir}`}
+              value={filter.sort}
               onChange={(value) => {
                 const [key, dir] = value.split(":") as [SortKey, SortDir];
-                setSort({ key, dir });
-                update("sort", { key, dir });
+                setSort(key, dir);
               }}
               options={Object.keys(sortLabelMap)}
               labelMap={sortLabelMap}
@@ -767,7 +622,7 @@ export function DocumentsHub({
           </div>
         </div>
         <p className="text-xs text-soft-ink" aria-live="polite">
-          {t("showingCount", { shown: filtered.length, total: data.documents.length })}
+          {t("showingCount", { shown: page.total, total: summary.total })}
           {filtersActive ? (
             <button type="button" onClick={clearFilters} className="ml-2 font-medium text-near-ink underline underline-offset-2">
               {t("clearFilters")}
@@ -869,16 +724,17 @@ export function DocumentsHub({
             ) : (
               <span />
             )}
-            <SortHeader label={t("columns.name")} sortKey="name" active={sort.key === "name"} dir={sort.dir} onSort={onSort} />
+            <SortHeader label={t("columns.name")} sortKey="name" active={sortKey === "name"} dir={sortDir} onSort={onSort} />
             <span className="uppercase">{t("columns.status")}</span>
             <span className="uppercase">{t("columns.linkedTo")}</span>
             <span className="uppercase">{t("columns.owner")}</span>
-            <SortHeader label={t("columns.expires")} sortKey="expires" active={sort.key === "expires"} dir={sort.dir} onSort={onSort} />
-            <SortHeader label={t("columns.updated")} sortKey="updated" active={sort.key === "updated"} dir={sort.dir} onSort={onSort} />
+            <SortHeader label={t("columns.expires")} sortKey="expires" active={sortKey === "expires"} dir={sortDir} onSort={onSort} />
+            <SortHeader label={t("columns.updated")} sortKey="updated" active={sortKey === "updated"} dir={sortDir} onSort={onSort} />
           </div>
-          {filtered.length === 0 ? (
+          {rows.length === 0 ? (
             <EmptyState
-              data={data}
+              canManage={data.canManage}
+              empty={summary.total === 0}
               filtered={filtersActive}
               onUpload={() => setUploadOpen(true)}
               onGenerate={() => setGenerateOpen(true)}
@@ -886,7 +742,7 @@ export function DocumentsHub({
             />
           ) : (
             <ul className="divide-y divide-hairline">
-              {filtered.map((document) => {
+              {rows.map((document) => {
                 const Icon = iconForDocument(document.mimeType);
                 const isSelected = selectedIds.has(document.id);
                 return (
@@ -919,7 +775,7 @@ export function DocumentsHub({
                         <span className="block truncate text-sm font-medium text-near-ink">{document.name}</span>
                         <span className="mt-0.5 block truncate text-xs text-soft-ink">
                           {documentTypeLabel(document.mimeType, tLabels)} · {formatDocumentSize(document.sizeBytes)}
-                          <span className="md:hidden"> · {formatDate(document.updatedAt, locale)}</span>
+                          <span className="md:hidden"> · {formatDate(document.updatedAt, locale, viewerZone)}</span>
                         </span>
                       </span>
                     </Link>
@@ -938,17 +794,18 @@ export function DocumentsHub({
                     <span className="hidden text-xs text-soft-ink md:block">
                       <ExpiresCell document={document} />
                     </span>
-                    <span className="hidden text-xs text-soft-ink md:block">{formatDate(document.updatedAt, locale)}</span>
+                    <span className="hidden text-xs text-soft-ink md:block">{formatDate(document.updatedAt, locale, viewerZone)}</span>
                   </li>
                 );
               })}
             </ul>
           )}
         </section>
-      ) : filtered.length === 0 ? (
+      ) : rows.length === 0 ? (
         <section className="overflow-hidden rounded-[var(--radius-card)] bg-card shadow-[var(--shadow-card)] duration-500 animate-in fade-in slide-in-from-bottom-3">
           <EmptyState
-            data={data}
+            canManage={data.canManage}
+            empty={summary.total === 0}
             filtered={filtersActive}
             onUpload={() => setUploadOpen(true)}
             onGenerate={() => setGenerateOpen(true)}
@@ -957,7 +814,7 @@ export function DocumentsHub({
         </section>
       ) : (
         <section className="grid grid-cols-1 gap-3 duration-500 animate-in fade-in slide-in-from-bottom-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filtered.map((document) => {
+          {rows.map((document) => {
             const Icon = iconForDocument(document.mimeType);
             const isSelected = selectedIds.has(document.id);
             return (
@@ -993,7 +850,7 @@ export function DocumentsHub({
                   <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3">
                     <StateCell document={document} />
                     <span className="text-xs text-soft-ink">
-                      {document.expiresAt ? t("expiresOn", { date: formatDate(document.expiresAt, locale) }) : t("updatedOn", { date: formatDate(document.updatedAt, locale) })}
+                      {document.expiresAt ? t("expiresOn", { date: formatDate(document.expiresAt, locale, viewerZone) }) : t("updatedOn", { date: formatDate(document.updatedAt, locale, viewerZone) })}
                     </span>
                   </span>
                 </Link>
@@ -1002,12 +859,31 @@ export function DocumentsHub({
           })}
         </section>
       )}
+      {list.hasMore ? (
+        <div className="flex justify-center">
+          {/* Stays focusable while loading so keyboard users keep their place. */}
+          <Button
+            variant="outline"
+            aria-disabled={list.loading || undefined}
+            onClick={() => {
+              if (list.loading) return;
+              askedForMore.current = true;
+              list.loadMore();
+            }}
+          >
+            {t("loadMore")}
+          </Button>
+        </div>
+      ) : null}
+      <p ref={listEnd} tabIndex={-1} className="sr-only">
+        {t("showingCount", { shown: rows.length, total: page.total })}
+      </p>
       <UploadDialog
-        key={linked ? `${linked.type}:${linked.id}` : "none"}
+        key={linked ? `${linked.type}:${linked.id}:${linkedName}` : "none"}
         data={data}
         open={uploadOpen}
         onOpenChange={setUploadOpen}
-        defaultAssociation={linked}
+        defaultAssociation={linkedName && linked ? { ...linked, label: linkedName } : linked}
       />
       <GenerateDocumentDialog open={generateOpen} onOpenChange={setGenerateOpen} />
       <CategoryDialog data={data} open={categoriesOpen} onOpenChange={setCategoriesOpen} />

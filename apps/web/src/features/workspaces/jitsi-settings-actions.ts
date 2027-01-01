@@ -6,12 +6,14 @@ import { z } from "zod";
 import { db, workspaceSettings } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { auditIntegration } from "@/features/integrations/audit";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import {
   clearIntegrationHealth,
   recordIntegrationFailure,
   recordIntegrationSuccess,
 } from "@/features/integrations/health/repository";
+import { testLimitMessage } from "@/features/integrations/send-test-limit";
 import { logAuditEvent } from "@/lib/audit-log";
 import { createLogger } from "@/lib/logger";
 import { DEFAULT_JITSI_BASE_URL } from "@/lib/jitsi/config";
@@ -94,6 +96,8 @@ export async function saveJitsiSettingsAction(input: {
     action: parsed.data.enabled
       ? "integrations.jitsi_connected"
       : "integrations.jitsi_updated",
+    resourceType: "integration",
+    resourceId: "jitsi",
     metadata: { baseUrl: url },
   });
 
@@ -121,6 +125,8 @@ export async function disconnectJitsiAction(): Promise<JitsiActionResult> {
     actorId: context.user.id,
     actorEmail: context.user.email,
     action: "integrations.jitsi_disconnected",
+    resourceType: "integration",
+    resourceId: "jitsi",
   });
 
   revalidatePath(SETTINGS_PATH);
@@ -136,6 +142,9 @@ export async function testJitsiConnectionAction(input: {
 }): Promise<JitsiActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
+  const limited = await testLimitMessage(context.organization.id, "jitsi");
+  if (limited) return { ok: false, error: limited };
+  await auditIntegration(context, "jitsi", "tested");
   const t = await getTranslations("server.workspaces.jitsiSettingsActions");
 
   let target = input.baseUrl?.trim() || null;

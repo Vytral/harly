@@ -3,8 +3,7 @@ import "server-only";
 import { Output } from "ai";
 import { generateText } from "@/lib/ai/generate";
 
-import { getModel } from "@/lib/ai/registry";
-import { recordAiUsage } from "@/lib/ai/usage";
+import { meteredModel } from "@/lib/ai/metered";
 import { UNTRUSTED_DATA_GUARDRAIL, withOutputLanguage } from "@/lib/ai/prompts/guardrails";
 import {
   scorecardRefinementSchema,
@@ -57,7 +56,7 @@ export async function refineScorecardTextWithAI(
   const comment = redactForAi(input.comment, identity ?? {}, anonymize);
 
   const result = await generateText({
-    model: getModel(config),
+    model: meteredModel(config, { surface: "refine_scorecard" }),
     instructions: withOutputLanguage(SYSTEM_PROMPT, "the job posting or scorecard"),
     prompt:
       (input.jobTitle ? `Role: ${input.jobTitle}\n\n` : "") +
@@ -70,13 +69,6 @@ export async function refineScorecardTextWithAI(
     }),
   });
 
-  recordAiUsage({
-    surface: "refine_scorecard",
-    provider: config.provider,
-    modelId: config.modelId,
-    promptTokens: result.usage.inputTokens ?? 0,
-    completionTokens: result.usage.outputTokens ?? 0,
-  });
 
   const output = result.output;
   if (!output) throw new Error("AI returned no refined text.");

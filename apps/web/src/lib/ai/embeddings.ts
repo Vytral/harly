@@ -5,7 +5,9 @@ import { embed } from "@/lib/ai/generate";
 import { createOpenAI } from "@ai-sdk/openai";
 
 import { assertSafeAiBaseUrl } from "@/lib/ai/base-url";
-import { safeAiFetch } from "@/lib/ai/safe-fetch";
+import { providerFetch } from "@/lib/ai/safe-fetch";
+import { meterCall, estimateTokens } from "@/lib/ai/metered";
+import { runsOnWorkers, workersAiRefusal } from "@/lib/ai/official-endpoints";
 import { getProvider, type AiModelConfig } from "@/lib/ai/providers";
 
 /**
@@ -30,12 +32,25 @@ export function supportsEmbeddings(
  */
 export async function embedText(config: AiModelConfig, text: string): Promise<number[]> {
   assertSafeAiBaseUrl(config.provider, config.baseUrl);
-  const openai = createOpenAI({ apiKey: config.apiKey, baseURL: config.baseUrl, fetch: safeAiFetch });
-  const { embedding } = await embed({
-    model: openai.embeddingModel(EMBEDDING_MODEL_ID),
-    value: text.slice(0, 8000),
-  });
-  return embedding;
+  if (runsOnWorkers() && workersAiRefusal(config.provider, config.baseUrl)) {
+    throw new Error("Embeddings cannot use this endpoint on Cloudflare Workers.");
+  }
+  const openai = createOpenAI({ apiKey: config.apiKey, baseURL: config.baseUrl, fetch: providerFetch(config.provider) });
+  const value = text.slice(0, 8000);
+  const meter = await meterCall(
+    { ...config, modelId: EMBEDDING_MODEL_ID },
+    { surface: "matching_embedding" },
+    { promptTokens: estimateTokens(value), completionTokens: 0 },
+  );
+  let result;
+  try {
+    result = await embed({ model: openai.embeddingModel(EMBEDDING_MODEL_ID), value });
+  } catch (error) {
+    await meter.failed(error);
+    throw error;
+  }
+  await meter.done({ promptTokens: result.usage?.tokens }, () => "");
+  return result.embedding;
 }
 
 export const cosineSimilarity = aiCosineSimilarity;

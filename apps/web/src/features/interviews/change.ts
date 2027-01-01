@@ -43,6 +43,17 @@ export const EVERYTHING_CHANGED: InterviewChange = {
   candidateMessage: true,
 };
 
+export const NOTHING_CHANGED: InterviewChange = {
+  time: false,
+  mode: false,
+  location: false,
+  people: false,
+  title: false,
+  type: false,
+  notes: false,
+  candidateMessage: false,
+};
+
 function sameSet(a: readonly string[], b: readonly string[]): boolean {
   if (a.length !== b.length) return false;
   const left = new Set(a);

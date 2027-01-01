@@ -221,7 +221,10 @@ export async function readInReader<T extends ReaderTask>(
   return value as ReaderResult<T>;
 }
 
-/** Call before pdf-lib opens a PDF that somebody else may have written. */
-export async function assertPdfCanBeOpened(buffer: Buffer | Uint8Array): Promise<void> {
-  await readInReader("pdf-check", Buffer.from(buffer));
+/**
+ * Call before pdf-lib opens a PDF that somebody else may have written. Returns
+ * its page count, for callers that need nothing else.
+ */
+export async function assertPdfCanBeOpened(buffer: Buffer | Uint8Array): Promise<number> {
+  return readInReader("pdf-check", Buffer.from(buffer));
 }

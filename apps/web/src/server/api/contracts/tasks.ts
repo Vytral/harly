@@ -2,7 +2,10 @@ import { z } from "zod";
 
 import { taskCreateSchema, taskUpdateSchema } from "@/server/api/schemas";
 
+import { TASK_DUE_VALUES, TASK_KINDS } from "@/features/tasks/url-filters";
+
 import { defineContract } from "./core";
+import { repeated } from "./list-params";
 import { errorEnvelopeSchema, successEnvelopeSchema } from "./types";
 
 const taskSchema = z.object({
@@ -34,6 +37,9 @@ const taskQuery = z.object({
   priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
   candidateId: z.string().uuid().optional(),
   applicationId: z.string().uuid().optional(),
+  kind: repeated(z.enum(TASK_KINDS)),
+  /** Days are those of the member who created the key. */
+  due: repeated(z.enum(TASK_DUE_VALUES)),
   jobId: z.string().uuid().optional(),
   interviewId: z.string().uuid().optional(),
 });
@@ -153,10 +159,69 @@ export const deleteTaskContract = defineContract({
   },
 });
 
+const applicationPath = z.object({ id: z.string().uuid() });
+const followUpSchema = z.object({
+  id: z.string().uuid(),
+  applicationId: z.string().uuid(),
+  ownerId: z.string(),
+  ownerName: z.string(),
+  dueDate: z.string().nullable(),
+  wakeOnReply: z.boolean(),
+  note: z.string().nullable(),
+});
+export const followUpBodySchema = z.object({
+  dueDate: z.iso.date().describe("Calendar day (YYYY-MM-DD) in the owner's time zone."),
+  wakeOnReply: z.boolean().optional(),
+  note: z.string().trim().max(2000).nullable().optional(),
+  ownerId: z.string().min(1).optional(),
+});
+
+export const setFollowUpContract = defineContract({
+  method: "PUT",
+  path: "/api/v1/applications/{id}/follow-up",
+  operationId: "setFollowUp",
+  summary: "Set follow-up",
+  description:
+    "Creates or replaces the one open follow-up of this application and owner (default owner: the member who created the key). Omitted `wakeOnReply` and `note` are cleared. Repeating the same request changes nothing. Nothing here is visible to the candidate.",
+  tags: ["Tasks"],
+  auth: { scopes: ["tasks:write"], keyTypes: ["secret"] },
+  access: { records: "scoped", refs: [{ from: "path", field: "id", resource: "application" }] },
+  parameters: { path: applicationPath },
+  requestBody: followUpBodySchema,
+  responses: {
+    200: successEnvelopeSchema(followUpSchema),
+    401: errorEnvelopeSchema,
+    403: errorEnvelopeSchema,
+    404: errorEnvelopeSchema,
+    422: errorEnvelopeSchema,
+  },
+});
+
+export const deleteFollowUpContract = defineContract({
+  method: "DELETE",
+  path: "/api/v1/applications/{id}/follow-up",
+  operationId: "deleteFollowUp",
+  summary: "Cancel follow-up",
+  description:
+    "Cancels the owner's open follow-up on this application (default owner: the member who created the key). `canceled` is 0 when there was none.",
+  tags: ["Tasks"],
+  auth: { scopes: ["tasks:write"], keyTypes: ["secret"] },
+  access: { records: "scoped", refs: [{ from: "path", field: "id", resource: "application" }] },
+  parameters: { path: applicationPath, query: z.object({ ownerId: z.string().min(1).optional() }) },
+  responses: {
+    200: successEnvelopeSchema(z.object({ canceled: z.number().int() })),
+    401: errorEnvelopeSchema,
+    403: errorEnvelopeSchema,
+    404: errorEnvelopeSchema,
+  },
+});
+
 export const tasksContracts = [
   listTasksContract,
   createTaskContract,
   getTaskContract,
   updateTaskContract,
   deleteTaskContract,
+  setFollowUpContract,
+  deleteFollowUpContract,
 ] as const;

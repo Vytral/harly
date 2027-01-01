@@ -207,7 +207,9 @@ export function formatSaveStatus(state: SaveState, t: BuilderT, locale: string):
       return t("save.saving");
     case "saved": {
       if (!state.lastSavedAt) return t("save.saved");
+      // Saved in this browser a moment ago: the viewer's zone.
       const time = new Intl.DateTimeFormat(locale, {
+        timeZone: undefined,
         hour: "2-digit",
         minute: "2-digit",
         hourCycle: "h23",

@@ -22,7 +22,18 @@ import {
   rollbackWorkflowAction,
   setWorkspaceAutomationEnabledAction,
   toggleWorkflowAction,
+  transferWorkflowOwnerAction,
 } from "@/features/automations/actions";
+import { acknowledgeRunsAction, bulkRetryAction, listAttentionAction } from "@/features/automations/activity/actions";
+import { explainNotRunAction } from "@/features/automations/explain/server-actions";
+import {
+  diffVersionsAction,
+  duplicateAutomationAction,
+  exportAutomationAction,
+  importAutomationAction,
+  previewImportAction,
+} from "@/features/automations/portability/actions";
+import { parseSide } from "@/features/automations/portability/side";
 import { CONDITION_FIELD_GUIDE } from "@/features/automations/condition-fields";
 import { getWorkspaceAutomationPolicy } from "@/features/automations/data";
 import {
@@ -54,6 +65,7 @@ import { resolveAutomationResources } from "@/features/automations/resource-reso
 import { getWorkflowRunDiagnosis, prepareAutomationRepair } from "@/features/automations/run-repair";
 import { WORKFLOW_EVENTS } from "@/features/automations/schema";
 import { SIMULATION_SCENARIOS } from "@/features/automations/simulation-coverage";
+import { connectionHas } from "@/features/workspaces/connection-view";
 
 import { defineMcpTool, McpToolError, type McpToolDefinition } from "../../types";
 import {
@@ -191,6 +203,20 @@ async function currentContext(workflowId: string, userId: string, workspaceId: s
 const PLAN_GUIDE =
   "plan = { version: 1, name, description?, trigger: { event, filter: { field: value } }, steps?: [{ id, actionType, input: { ... }, name?, failurePolicy?: 'stop'|'route_error'|'continue' }], flow?: ordered items of { kind:'action', step } | { kind:'branch', id, conditions, trueFlow, falseFlow } | { kind:'delay', id, mode:'duration'|'next_local', durationMs } | { kind:'approval', id, eligibleActorIds, rule:'any'|'all', approvedFlow, rejectedFlow, expiredFlow } | { kind:'wait', id, waitKind:'event'|'document_package', eventName, matchedFlow, expiredFlow }, operationalPolicy? }. Prefer `flow` when order matters. Ids are alphanumeric. Valid trigger events, condition fields, and actionTypes with their inputs come from automations_catalog; stage, member, template and document ids come from automations_resolve_resources. Never invent ids.";
 
+/** Answers that show a candidate's tags, scores or profile need the scope for them. */
+function requireCandidateData() {
+  if (!connectionHas("candidates:read")) {
+    throw new McpToolError("This shows candidate data and needs the candidates:read scope.", "forbidden");
+  }
+}
+
+/** A graph without the pay it offers, for a connection that may not read offers. */
+async function withoutOfferTerms<T>(graph: T): Promise<T> {
+  if (connectionHas("offers:read") || !graph) return graph;
+  const { walkGraph } = await import("@/features/automations/portability/walk");
+  return walkGraph(graph as never, (value, { rule }) => (rule === "offerTerm" ? undefined : value)) as T;
+}
+
 export const automationsTools: McpToolDefinition[] = [
   // ----- Reads ---------------------------------------------------------------
   defineMcpTool({
@@ -255,8 +281,8 @@ export const automationsTools: McpToolDefinition[] = [
         ...(summary ?? { id: context.workflowId, name: context.name, status: context.status }),
         draftRevision: context.draftRevision,
         contentHash: context.contentHash,
-        graph: context.graph,
-        ...("subgraph" in context && context.subgraph ? { subgraph: context.subgraph } : {}),
+        graph: await withoutOfferTerms(context.graph),
+        ...("subgraph" in context && context.subgraph ? { subgraph: await withoutOfferTerms(context.subgraph) } : {}),
         validationIssues: context.validationIssues,
       };
     },
@@ -419,11 +445,17 @@ export const automationsTools: McpToolDefinition[] = [
       const result = await getRunAction(input.runId);
       assertActionOk(result, "Could not load the run.");
       const run = result.run as unknown as RunLike & { triggerPayload?: unknown };
+      // What the run was about is candidate data; how it went is not.
+      const candidateData = connectionHas("candidates:read");
       return {
         ...formatRunSummary(run),
-        untrusted_text: {
-          triggerPayload: boundJson(redactSecrets(run.triggerPayload), { maxString: 300, maxDepth: 4 }),
-        },
+        ...(candidateData
+          ? {
+              untrusted_text: {
+                triggerPayload: boundJson(redactSecrets(run.triggerPayload), { maxString: 300, maxDepth: 4 }),
+              },
+            }
+          : { limited: "Candidate data is left out: it needs the candidates:read scope." }),
         steps: (result.steps ?? []).map((step) => ({
           nodeId: step.nodeId ?? null,
           stepIndex: step.stepIndex,
@@ -434,10 +466,14 @@ export const automationsTools: McpToolDefinition[] = [
           errorCode: step.errorCode,
           startedAt: step.startedAt,
           finishedAt: step.finishedAt,
-          untrusted_text: {
-            input: boundJson(redactSecrets(step.actionInput), { maxString: 240, maxDepth: 3 }),
-            result: boundJson(redactSecrets(step.result), { maxString: 240, maxDepth: 3 }),
-          },
+          ...(candidateData
+            ? {
+                untrusted_text: {
+                  input: boundJson(redactSecrets(step.actionInput), { maxString: 240, maxDepth: 3 }),
+                  result: boundJson(redactSecrets(step.result), { maxString: 240, maxDepth: 3 }),
+                },
+              }
+            : {}),
         })),
       };
     },
@@ -454,6 +490,7 @@ export const automationsTools: McpToolDefinition[] = [
     annotations: READ,
     input: z.object({ runId: z.string().uuid().describe("Run id from automations_runs_list.") }),
     async run(input, ctx) {
+      requireCandidateData();
       const diagnosis = await guarded(
         () => getWorkflowRunDiagnosis({ workspaceId: ctx.workspaceId, actorId: ctx.userId, runId: input.runId }),
         "Could not diagnose the run.",
@@ -738,6 +775,7 @@ export const automationsTools: McpToolDefinition[] = [
       scenario: z.enum(["success", "action_failure", "uncertain_wait"]).default("success").describe("Synthetic outcome for every action."),
     }),
     async run(input, ctx) {
+      if (input.candidateId) requireCandidateData();
       const base = await currentContext(input.workflowId, ctx.userId, ctx.workspaceId);
       const result = await dryRunWorkflowAction({
         graph: parseGraph(base.graph),
@@ -825,6 +863,180 @@ export const automationsTools: McpToolDefinition[] = [
     async run(input) {
       assertActionOk(await approveWorkflowAction(input.workflowId, input.expectedRevision), "Could not approve the automation.");
       return { approved: true, workflowId: input.workflowId };
+    },
+  }),
+
+  defineMcpTool({
+    name: "automations_transfer_owner",
+    title: "Change who an automation runs as",
+    description:
+      "Make another member the one the automation runs as: its steps then have that member's permissions and role scope. Refused unless that member, and you, can do everything its steps do, and your role reaches at least what theirs does. Runs already started keep the previous member. Confirm with the user first.",
+    group: "automations",
+    scope: "automations:write",
+    permission: "automations:manage",
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    input: z.object({
+      workflowId: z.string().uuid().describe("Automation id."),
+      userId: z.string().min(1).describe("Id of the active member it should run as."),
+    }),
+    async run(input) {
+      assertActionOk(await transferWorkflowOwnerAction(input.workflowId, input.userId), "Could not change who the automation runs as.");
+      return { workflowId: input.workflowId, runsAs: input.userId };
+    },
+  }),
+
+  defineMcpTool({
+    name: "automations_explain",
+    title: "Why an automation did not run",
+    description:
+      "Why an automation did not run for one candidate: the checks in order (published, on, event seen, conditions, limits) with what was found. Needs access to the candidate. History from before an upgrade may be missing.",
+    group: "automations",
+    scope: "automations:read",
+    permission: "automations:manage",
+    annotations: READ,
+    input: z.object({
+      workflowId: z.string().uuid().describe("Automation id."),
+      candidateId: z.string().uuid().describe("Candidate id."),
+      applicationId: z.string().uuid().optional().describe("One of their applications, when they have several."),
+      at: z.string().datetime().optional().describe("When it was expected to run; now when omitted."),
+    }),
+    async run(input) {
+      requireCandidateData();
+      const result = await explainNotRunAction(input);
+      assertActionOk(result, "Could not explain the automation.");
+      return boundJson(result.ok ? result.result : null, { maxString: 400, maxArray: 60, maxDepth: 7 });
+    },
+  }),
+
+  defineMcpTool({
+    name: "automations_version_diff",
+    title: "Compare two versions of an automation",
+    description:
+      "What changed between two versions: added, removed and changed steps and settings. A side is a version number, 'draft' or 'published'. Parts you may not see are left out and reported as withheld.",
+    group: "automations",
+    scope: "automations:read",
+    permission: "automations:manage",
+    annotations: READ,
+    input: z.object({
+      workflowId: z.string().uuid().describe("Automation id."),
+      from: z.string().regex(/^(draft|published|[1-9][0-9]{0,8})$/).describe("Older side."),
+      to: z.string().regex(/^(draft|published|[1-9][0-9]{0,8})$/).describe("Newer side."),
+    }),
+    async run(input) {
+      const result = await diffVersionsAction(input.workflowId, parseSide(input.from), parseSide(input.to));
+      assertActionOk(result, "Could not compare the versions.");
+      return boundJson(result.ok ? result.data : null, { maxString: 400, maxArray: 100, maxDepth: 7 });
+    },
+  }),
+
+  defineMcpTool({
+    name: "automations_export",
+    title: "Export an automation",
+    description:
+      "The draft as a file another workspace can import. People, addresses and secret values are not in it; steps you may not read in full are listed in withheldStepIds.",
+    group: "automations",
+    scope: "automations:read",
+    permission: "automations:manage",
+    annotations: READ,
+    input: z.object({ workflowId: z.string().uuid().describe("Automation id.") }),
+    async run(input) {
+      const result = await exportAutomationAction(input.workflowId);
+      assertActionOk(result, "Could not export the automation.");
+      return result.ok ? result.data : null;
+    },
+  }),
+
+  defineMcpTool({
+    name: "automations_import",
+    title: "Import an automation as a draft",
+    description:
+      "Create a draft from an exported file. Nothing is published and nothing runs. Call with preview=true first to see the steps and which references need a value in this workspace.",
+    group: "automations",
+    scope: "automations:write",
+    permission: "automations:manage",
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    input: z.object({
+      content: z.string().min(1).max(1_000_000).describe("The file's text."),
+      mapping: z.record(z.string(), z.string().nullable()).optional().describe("Ref from the preview to an id of this workspace."),
+      preview: z.boolean().default(false).describe("Only show what would be created."),
+    }),
+    async run(input) {
+      const result = input.preview
+        ? await previewImportAction(input.content)
+        : await importAutomationAction(input.content, input.mapping ?? {});
+      assertActionOk(result, "Could not import the automation.");
+      return result.ok ? boundJson(result.data, { maxString: 400, maxArray: 100, maxDepth: 7 }) : null;
+    },
+  }),
+
+  defineMcpTool({
+    name: "automations_duplicate",
+    title: "Duplicate an automation",
+    description: "Copy an automation as a new draft that runs as you. It is off and has no versions, runs or webhook endpoints of its own.",
+    group: "automations",
+    scope: "automations:write",
+    permission: "automations:manage",
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    input: z.object({ workflowId: z.string().uuid().describe("Automation id.") }),
+    async run(input) {
+      const result = await duplicateAutomationAction(input.workflowId);
+      assertActionOk(result, "Could not duplicate the automation.");
+      return result.ok ? result.data : null;
+    },
+  }),
+
+  defineMcpTool({
+    name: "automations_attention_list",
+    title: "Automation runs that need attention",
+    description: "Failed and uncertain runs nobody has dealt with, newest first, across automations. Pass nextCursor back as cursor for more.",
+    group: "automations",
+    scope: "automations:read",
+    permission: "automations:manage",
+    annotations: READ,
+    input: z.object({
+      workflowId: z.string().uuid().optional().describe("Only this automation."),
+      cursor: z.string().max(300).optional().describe("nextCursor from a previous response."),
+    }),
+    async run(input) {
+      const result = await listAttentionAction(input);
+      assertActionOk(result, "Could not list the runs.");
+      return boundJson(result.ok ? result.page : null, { maxString: 300, maxArray: 50 });
+    },
+  }),
+
+  defineMcpTool({
+    name: "automations_runs_bulk_retry",
+    title: "Retry failed runs",
+    description:
+      "Retry up to 100 failed runs. mode 'current' (default) starts new runs on the published version without repeating unchanged steps; 'same' resumes the failed runs. Each run answers on its own; uncertain steps are refused. Confirm with the user first.",
+    group: "automations",
+    scope: "automations:write",
+    permission: "automations:manage",
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    input: z.object({
+      runIds: z.array(z.string().uuid()).min(1).max(100).describe("Run ids."),
+      mode: z.enum(["current", "same"]).default("current").describe("Published version, or the version each run used."),
+    }),
+    async run(input) {
+      const result = await bulkRetryAction(input);
+      assertActionOk(result, "Could not retry the runs.");
+      return boundJson(result.ok ? result.result : null, { maxString: 300, maxArray: 100 });
+    },
+  }),
+
+  defineMcpTool({
+    name: "automations_runs_acknowledge",
+    title: "Mark failed runs as dealt with",
+    description: "Take failed or uncertain runs off the needs-attention list without retrying them.",
+    group: "automations",
+    scope: "automations:write",
+    permission: "automations:manage",
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    input: z.object({ runIds: z.array(z.string().uuid()).min(1).max(100).describe("Run ids.") }),
+    async run(input) {
+      const result = await acknowledgeRunsAction(input.runIds);
+      assertActionOk(result, "Could not acknowledge the runs.");
+      return { acknowledged: result.ok ? result.count : 0 };
     },
   }),
 

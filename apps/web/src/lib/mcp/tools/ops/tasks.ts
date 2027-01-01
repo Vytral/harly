@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { createTask, deleteTask, updateTask } from "@/features/tasks/actions";
+import { setFollowUpAction } from "@/features/tasks/follow-up-actions";
 import {
   getMyTasksDueCount,
   getTask,
@@ -24,6 +25,7 @@ import {
   markNotificationUnread,
 } from "@/features/notifications/actions";
 
+import { getMcpActor } from "../../actor";
 import { defineMcpTool, McpToolError, type McpToolDefinition } from "../../types";
 import {
   appLink,
@@ -268,6 +270,88 @@ export const tasksTools: McpToolDefinition[] = [
         "Could not update the task.",
       );
       return formatTask(await fetchTask(taskId), ctx.appOrigin);
+    },
+  }),
+
+  defineMcpTool({
+    name: "tasks_follow_up_set",
+    title: "Set a follow-up on an application",
+    description:
+      "Set 'come back to this' on an active application: a date and, optionally, a note and wakeOnReply (due at once when the candidate replies). There is one open follow-up per application and owner, so calling again replaces it (omitted wakeOnReply and note are cleared). Assigned to you unless ownerId is set; the owner must be able to see the application. Never visible to the candidate. Finish it with tasks_complete using the returned id.",
+    group: "tasks",
+    scope: "tasks:write",
+    permission: "tasks:write",
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    input: z.object({
+      applicationId: z.string().uuid().describe("Application id (from candidates_search or candidates_get)."),
+      dueDate: dueDateField.describe("YYYY-MM-DD, a day in the owner's time zone. Not in the past."),
+      wakeOnReply: z.boolean().default(false).describe("Make it due as soon as the candidate replies."),
+      note: z.string().trim().max(2000).optional().describe("Private note for the owner."),
+      ownerId: z.string().optional().describe("Owner user id (tasks_list_assignees). Default: you."),
+    }),
+    async run(input, ctx) {
+      const result = await setFollowUpAction(input);
+      if (!result.success) throw new McpToolError(result.error);
+      return { ...result.followUp, url: appLink(ctx.appOrigin, "/dashboard/tasks") };
+    },
+  }),
+
+  defineMcpTool({
+    name: "tasks_feedback_outstanding",
+    title: "List outstanding feedback",
+    description:
+      "Feedback still owed on active applications, the most overdue first: who owes it, on whom, since when and how often they were reminded. 'owed' is what you owe, 'asked' what you asked for, 'all' everyone's (needs to manage interviews). Never includes ratings or comments.",
+    group: "tasks",
+    scope: "tasks:read",
+    permission: "candidates:view",
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    input: z.object({
+      view: z.enum(["owed", "asked", "all"]).optional().describe("Default: the first of these you may open."),
+      overdue: z.boolean().default(false).describe("Only what is past its due time."),
+      jobId: z.uuid().optional().describe("Only this job."),
+      cursor: z.string().max(200).optional().describe("nextCursor of the previous page."),
+    }),
+    async run(input, ctx) {
+      if (!(getMcpActor()?.scopes ?? []).includes("candidates:read")) {
+        throw new McpToolError("Listing feedback names candidates and needs the candidates:read scope.", "forbidden");
+      }
+      // Loaded when the tool runs: listing the tools must not load the database.
+      const [{ listFeedback }, { feedbackViews }, { resolveSearchActor }] = await Promise.all([
+        import("@/features/feedback/data"),
+        import("@/features/feedback/shared"),
+        import("@/features/search/workspace-search"),
+      ]);
+      const actor = await resolveSearchActor();
+      const view = input.view ?? feedbackViews(actor.permissions)[0];
+      if (!view || !feedbackViews(actor.permissions).includes(view)) {
+        throw new McpToolError("You do not have permission to see these requests.", "forbidden");
+      }
+      const page = await listFeedback(
+        actor,
+        { view, overdue: input.overdue, jobId: input.jobId ?? null, reviewerId: null },
+        { cursor: input.cursor },
+      );
+      return {
+        view,
+        total: page.total,
+        overdue: page.overdue,
+        nextCursor: page.nextCursor,
+        requests: page.rows.map((row) => ({
+          requestId: row.id,
+          applicationId: row.applicationId,
+          candidateId: row.candidateId,
+          candidateName: row.candidateName,
+          jobTitle: row.jobTitle,
+          reviewer: row.reviewer,
+          requestedBy: row.requestedByName,
+          note: row.note,
+          dueAt: row.dueAt,
+          overdueDays: row.overdueDays,
+          reminderCount: row.reminderCount,
+          remindedAt: row.remindedAt,
+        })),
+        url: appLink(ctx.appOrigin, "/dashboard/tasks/feedback"),
+      };
     },
   }),
 

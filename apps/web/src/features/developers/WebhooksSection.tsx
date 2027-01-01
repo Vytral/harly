@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDistanceToNow } from "date-fns";
@@ -9,8 +9,8 @@ import { dateFnsLocale } from "@/lib/date-fns-locale";
 import {
   createWebhookAction,
   deleteWebhookAction,
-  listWebhookDeliveriesAction,
-  replayWebhookDeliveryAction,
+  finishWebhookRotationAction,
+  replayFailedWebhooksAction,
   rotateWebhookSecretAction,
   testWebhookAction,
   updateWebhookAction,
@@ -25,12 +25,13 @@ import {
   selectionState,
   setAll,
   shortUrl,
-  summarizeDeliveries,
   type DeliveryLike,
   type EndpointHealth,
   type EventOption,
   type VerifyLanguage,
 } from "@/features/developers/webhook-ui";
+import { DeliveriesDialog } from "@/features/developers/WebhookDeliveries";
+import type { WebhookFilterChoices } from "@/features/developers/filter-choices";
 import { SectionHeader } from "@/features/workspaces/settings-ui";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { integrationTone } from "@/lib/status-tone";
@@ -42,7 +43,6 @@ import {
   EllipsisVerticalIcon,
   LoaderCircleIcon,
   PlusIcon,
-  RefreshCwIcon,
   SendIcon,
   ShieldCheckIcon,
   WebhookIcon,
@@ -71,10 +71,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SecretField } from "@/components/ui/secret-field";
-import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/lib/notification-island/toast";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyValues, useSafeRequest, useSafeToggle, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 export type WebhookView = {
   id: string;
@@ -82,28 +83,21 @@ export type WebhookView = {
   description: string | null;
   events: string[];
   enabled: boolean;
+  filters: { jobIds?: string[]; departments?: string[] } | null;
+  pausedAt: string | null;
+  secretSwitchAt: string | null;
+  /** Deliveries queued on a paused endpoint. */
+  waiting: number;
   createdAt: string;
   lastDelivery: DeliveryLike;
   /** Outcome of the latest deliveries (up to 20). */
   recent: { total: number; success: number; failed: number };
 };
 
-type DeliveryRow = {
-  id: string;
-  event: string;
-  status: string;
-  attempts: number;
-  responseStatus: number | null;
-  lastError: string | null;
-  nextRetryAt: string | null;
-  deliveredAt: string | null;
-  createdAt: string;
-  durationMs: number | null;
-};
-
 const HEALTH_TONE: Record<EndpointHealth, StatusPillTone> = {
   active: integrationTone("connected"),
-  paused: "neutral",
+  paused: "warning",
+  off: "neutral",
   failing: integrationTone("failed"),
   new: "neutral",
 };
@@ -131,14 +125,17 @@ export function WebhooksSection({
   canManage,
   webhooks,
   events,
+  filterChoices,
 }: {
   canManage: boolean;
   webhooks: WebhookView[];
   events: EventOption[];
+  filterChoices: WebhookFilterChoices;
 }) {
   const router = useRouter();
   const t = useTranslations("features.developers.webhooksSection");
-  const [pending, startTransition] = useTransition();
+  const [pending, startToggle] = useSafeToggle();
+  const [, startTest] = useSafeRequest();
   const [formFor, setFormFor] = useState<WebhookView | "new" | null>(null);
   const [secretDialog, setSecretDialog] = useState<{ title: string; secret: string } | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -149,19 +146,49 @@ export function WebhooksSection({
 
   function sendTest(hook: WebhookView) {
     setTests((prev) => ({ ...prev, [hook.id]: "running" }));
-    startTransition(async () => {
-      const result = await testWebhookAction(hook.id);
-      setTests((prev) => ({ ...prev, [hook.id]: result }));
+    startTest(
+      async () => {
+        const result = await testWebhookAction(hook.id);
+        setTests((prev) => ({ ...prev, [hook.id]: result }));
+        router.refresh();
+      },
+      () => setTests((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => id !== hook.id))),
+    );
+  }
+
+  function change(hook: WebhookView, patch: { enabled?: boolean; paused?: boolean }, done: string) {
+    startToggle(async () => {
+      const result = await updateWebhookAction({ id: hook.id, ...patch });
+      if (!result.ok) toast.error(result.error ?? t("updateEndpointFailed"));
+      else {
+        toast.success(done);
+        router.refresh();
+      }
+    });
+  }
+
+  function resumeAndReplay(hook: WebhookView) {
+    startToggle(async () => {
+      const resumed = await updateWebhookAction({ id: hook.id, paused: false });
+      if (!resumed.ok) {
+        toast.error(resumed.error ?? t("updateEndpointFailed"));
+        return;
+      }
+      // What failed in the week before the pause, and since.
+      const hours = Math.ceil((Date.now() - new Date(hook.pausedAt!).getTime()) / 3_600_000) + 168;
+      const result = await replayFailedWebhooksAction({ endpointId: hook.id, hours });
+      if (!result.ok) toast.error(result.error ?? t("retryDeliveryFailed"));
+      else toast.success(t("resumedAndReplayed", { count: result.queued ?? 0 }));
       router.refresh();
     });
   }
 
-  function setEnabled(hook: WebhookView, enabled: boolean) {
-    startTransition(async () => {
-      const result = await updateWebhookAction({ id: hook.id, enabled });
-      if (!result.ok) toast.error(result.error ?? t("updateEndpointFailed"));
+  function retireOldSecret(hook: WebhookView) {
+    startToggle(async () => {
+      const result = await finishWebhookRotationAction(hook.id);
+      if (!result.ok) toast.error(result.error ?? t("rotateSecretFailed"));
       else {
-        toast.success(enabled ? t("endpointResumed") : t("endpointPaused"));
+        toast.success(t("oldSecretRetired"));
         router.refresh();
       }
     });
@@ -178,19 +205,20 @@ export function WebhooksSection({
     router.refresh();
   }
 
-  async function confirmRotate() {
+  async function confirmRotate(overlapHours: number) {
     if (!toRotate) return;
-    const result = await rotateWebhookSecretAction(toRotate.id);
+    const result = await rotateWebhookSecretAction(toRotate.id, overlapHours);
     if (!result.ok || !result.secret) {
       toast.error(result.error ?? t("rotateSecretFailed"));
-      throw new Error(result.error);
+      return;
     }
+    setToRotate(null);
     setSecretDialog({ title: t("newSigningSecret"), secret: result.secret });
     router.refresh();
   }
 
   return (
-    <Card className="gap-5 p-6">
+    <Card id="webhooks" className="gap-5 p-6">
       <SectionHeader
         icon={WebhookIcon}
         title={t("webhooksTitle")}
@@ -255,7 +283,14 @@ export function WebhooksSection({
               onDeliveries={() => setDeliveriesFor(hook)}
               onEdit={() => setFormFor(hook)}
               onRotate={() => setToRotate(hook)}
-              onToggle={() => setEnabled(hook, !hook.enabled)}
+              onPause={() => change(hook, { paused: true }, t("endpointPaused"))}
+              onResume={() => change(hook, { paused: false }, t("endpointResumed"))}
+              onResumeAndReplay={() => resumeAndReplay(hook)}
+              onRetireSecret={() => retireOldSecret(hook)}
+              onToggle={() =>
+                change(hook, { enabled: !hook.enabled }, hook.enabled ? t("endpointTurnedOff") : t("endpointTurnedOn"))
+              }
+              filterChoices={filterChoices}
               onDelete={() => setToDelete(hook)}
             />
           ))}
@@ -265,6 +300,7 @@ export function WebhooksSection({
       <EndpointFormDialog
         target={formFor}
         events={events}
+        filterChoices={filterChoices}
         onClose={() => setFormFor(null)}
         onCreated={(secret) => setSecretDialog({ title: t("endpointCreated"), secret })}
       />
@@ -281,7 +317,12 @@ export function WebhooksSection({
         </DialogContent>
       </Dialog>
 
-      <DeliveriesDialog hook={deliveriesFor} onClose={() => setDeliveriesFor(null)} />
+      <DeliveriesDialog
+        hook={deliveriesFor}
+        events={events}
+        canManage={canManage}
+        onClose={() => setDeliveriesFor(null)}
+      />
 
       <ConfirmDialog
         open={toDelete !== null}
@@ -296,13 +337,10 @@ export function WebhooksSection({
         onConfirm={confirmDelete}
       />
 
-      <ConfirmDialog
+      <RotateDialog
+        key={toRotate?.id ?? "closed"}
         open={toRotate !== null}
-        onOpenChange={(open) => !open && setToRotate(null)}
-        tone="warning"
-        title={t("rotateSecretTitle")}
-        description={t("rotateSecretDescription")}
-        confirmLabel={t("rotateSecret")}
+        onClose={() => setToRotate(null)}
         onConfirm={confirmRotate}
       />
     </Card>
@@ -321,6 +359,11 @@ function EndpointRow({
   onEdit,
   onRotate,
   onToggle,
+  onPause,
+  onResume,
+  onResumeAndReplay,
+  onRetireSecret,
+  filterChoices,
   onDelete,
 }: {
   hook: WebhookView;
@@ -334,12 +377,23 @@ function EndpointRow({
   onEdit: () => void;
   onRotate: () => void;
   onToggle: () => void;
+  onPause: () => void;
+  onResume: () => void;
+  onResumeAndReplay: () => void;
+  onRetireSecret: () => void;
+  filterChoices: WebhookFilterChoices;
   onDelete: () => void;
 }) {
   const t = useTranslations("features.developers.webhooksSection");
   const tUi = useTranslations("features.developers.developersUi");
   const locale = useLocale();
-  const health = endpointHealth(hook.enabled, hook.lastDelivery);
+  const health = endpointHealth(hook.enabled, hook.lastDelivery, hook.pausedAt !== null);
+  const onlyFor = [
+    ...(hook.filters?.jobIds ?? []).map(
+      (id) => filterChoices.jobs.find((job) => job.id === id)?.title ?? t("anotherJob"),
+    ),
+    ...(hook.filters?.departments ?? []),
+  ];
   const label = (value: string) => events.find((e) => e.value === value)?.label ?? value;
   const shown = hook.events.slice(0, MAX_CHIPS);
   const more = hook.events.length - shown.length;
@@ -409,6 +463,12 @@ function EndpointRow({
             ) : null}
           </div>
 
+          {onlyFor.length > 0 ? (
+            <p className="text-[12px] text-soft-ink [overflow-wrap:anywhere]">
+              {t("onlyFor", { list: onlyFor.join(", ") })}
+            </p>
+          ) : null}
+
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] tabular-nums text-soft-ink">
             <span>{lastDeliveryText(hook.lastDelivery, t, locale)}</span>
             {hook.recent.total > 0 ? (
@@ -449,8 +509,13 @@ function EndpointRow({
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={onEdit}>{t("editEndpoint")}</DropdownMenuItem>
                 <DropdownMenuItem onClick={onRotate}>{t("rotateSigningSecret")}</DropdownMenuItem>
+                {hook.enabled ? (
+                  <DropdownMenuItem onClick={hook.pausedAt ? onResume : onPause}>
+                    {hook.pausedAt ? t("resumeDeliveries") : t("pauseDeliveries")}
+                  </DropdownMenuItem>
+                ) : null}
                 <DropdownMenuItem onClick={onToggle}>
-                  {hook.enabled ? t("pauseDeliveries") : t("resumeDeliveries")}
+                  {hook.enabled ? t("turnOff") : t("turnOn")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onClick={onDelete}>
@@ -461,6 +526,37 @@ function EndpointRow({
           </div>
         ) : null}
       </div>
+
+      {hook.enabled && hook.pausedAt ? (
+        <Callout tone="warning" title={t("pausedTitle", { when: when(hook.pausedAt, locale) })} className="mt-3">
+          <p>{t("pausedBody", { count: hook.waiting })}</p>
+          {canManage ? (
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={onTest} disabled={running}>
+                <SendIcon className="size-3.5" />
+                {t("sendTestEvent")}
+              </Button>
+              <Button size="sm" variant="outline" onClick={onResume} disabled={busy}>
+                {t("resume")}
+              </Button>
+              <Button size="sm" onClick={onResumeAndReplay} disabled={busy} className="h-auto min-h-8 whitespace-normal py-1.5">
+                {t("resumeAndReplay")}
+              </Button>
+            </div>
+          ) : null}
+        </Callout>
+      ) : null}
+
+      {hook.secretSwitchAt ? (
+        <Callout tone="info" title={t("rotationTitle", { when: when(hook.secretSwitchAt, locale) })} className="mt-3">
+          <p>{t.rich("rotationBody", { code: (chunks) => <code className="font-mono">{chunks}</code> })}</p>
+          {canManage ? (
+            <Button size="sm" variant="outline" className="mt-2" onClick={onRetireSecret} disabled={busy}>
+              {t("retireOldSecret")}
+            </Button>
+          ) : null}
+        </Callout>
+      ) : null}
 
       {test && test !== "running" ? <TestResult result={test} onDismiss={onDismissTest} /> : null}
     </li>
@@ -522,11 +618,13 @@ function TestResult({ result, onDismiss }: { result: WebhookTestResult; onDismis
 function EndpointFormDialog({
   target,
   events,
+  filterChoices,
   onClose,
   onCreated,
 }: {
   target: WebhookView | "new" | null;
   events: EventOption[];
+  filterChoices: WebhookFilterChoices;
   onClose: () => void;
   onCreated: (secret: string) => void;
 }) {
@@ -540,6 +638,7 @@ function EndpointFormDialog({
             key={editing?.id ?? "new"}
             editing={editing}
             events={events}
+            filterChoices={filterChoices}
             onClose={onClose}
             onCreated={onCreated}
           />
@@ -552,26 +651,33 @@ function EndpointFormDialog({
 function EndpointForm({
   editing,
   events,
+  filterChoices,
   onClose,
   onCreated,
 }: {
   editing: WebhookView | null;
   events: EventOption[];
+  filterChoices: WebhookFilterChoices;
   onClose: () => void;
   onCreated: (secret: string) => void;
 }) {
   const router = useRouter();
   const t = useTranslations("features.developers.webhooksSection");
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition, saveFailure] = useSafeTransition();
   const [url, setUrl] = useState(editing?.url ?? "");
   const [description, setDescription] = useState(editing?.description ?? "");
   const [selected, setSelected] = useState<string[]>(editing?.events ?? []);
+  const [jobIds, setJobIds] = useState<string[]>(editing?.filters?.jobIds ?? []);
+  const [departments, setDepartments] = useState<string[]>(editing?.filters?.departments ?? []);
+  const [sample, setSample] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const tEvents = useTranslations("labels.developers.webhooks");
   const groups = groupWebhookEvents(events, tEvents);
   const allValues = events.map((e) => e.value);
   const allState = selectionState(selected, allValues);
+
+  useDirtyValues([url, description, selected, jobIds, departments]);
 
   function submit() {
     setError(null);
@@ -583,6 +689,7 @@ function EndpointForm({
       setError(t("pickOneEvent"));
       return;
     }
+    const filters = jobIds.length || departments.length ? { jobIds, departments } : null;
     startTransition(async () => {
       if (editing) {
         const result = await updateWebhookAction({
@@ -590,6 +697,7 @@ function EndpointForm({
           url: url.trim(),
           events: selected,
           description: description.trim() || null,
+          filters,
         });
         if (!result.ok) {
           setError(result.error ?? t("updateEndpointFailed"));
@@ -604,6 +712,7 @@ function EndpointForm({
         url: url.trim(),
         events: selected,
         description: description.trim() || undefined,
+        filters,
       });
       if (!result.ok || !result.secret) {
         setError(result.error ?? t("createEndpointFailed"));
@@ -622,7 +731,7 @@ function EndpointForm({
         <DialogDescription>{t("endpointFormDescription")}</DialogDescription>
       </DialogHeader>
 
-      <div className="space-y-5">
+      <div className="min-w-0 space-y-5">
         <div className="space-y-1.5">
           <Label htmlFor="webhook-url">{t("endpointUrl")}</Label>
           <Input
@@ -652,7 +761,7 @@ function EndpointForm({
           />
         </div>
 
-        <fieldset className="space-y-2">
+        <fieldset className="min-w-0 space-y-2">
           <div className="flex items-center justify-between gap-3">
             <legend className="text-sm font-medium text-near-ink">
               {t("events")}{" "}
@@ -669,7 +778,7 @@ function EndpointForm({
             </button>
           </div>
 
-          <div className="max-h-[40dvh] space-y-4 overflow-y-auto rounded-[var(--radius-inner)] border border-hairline p-3">
+          <div className="relative max-h-[40dvh] space-y-4 overflow-y-auto rounded-[var(--radius-inner)] border border-hairline p-3">
             {groups.map((group) => {
               const values = group.events.map((e) => e.value);
               const state = selectionState(selected, values);
@@ -707,6 +816,22 @@ function EndpointForm({
                             ) : null}
                           </span>
                         </label>
+                        {event.sample ? (
+                          <div className="pl-[34px]">
+                            <button
+                              type="button"
+                              aria-expanded={sample === event.value}
+                              aria-label={`${sample === event.value ? t("hideExample") : t("showExample")} ${event.label}`}
+                              onClick={() => setSample(sample === event.value ? null : event.value)}
+                              className="rounded-md text-[12px] font-medium text-soft-ink underline-offset-2 hover:text-near-ink hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-near-ink/10"
+                            >
+                              {sample === event.value ? t("hideExample") : t("showExample")}
+                            </button>
+                            {sample === event.value ? (
+                              <CodePanel code={event.sample} language="JSON" className="mt-1" maxHeightClass="max-h-56" />
+                            ) : null}
+                          </div>
+                        ) : null}
                       </li>
                     ))}
                   </ul>
@@ -716,11 +841,43 @@ function EndpointForm({
           </div>
         </fieldset>
 
+        <fieldset className="min-w-0 space-y-2">
+          <legend className="text-sm font-medium text-near-ink">{t("filterTitle")}</legend>
+          <p className="text-[12px] text-soft-ink">{t("filterHelp")}</p>
+          {filterChoices.jobs.length === 0 ? (
+            <p className="text-[12px] text-soft-ink">{t("filterNoJobs")}</p>
+          ) : (
+            <div className="relative max-h-44 space-y-3 overflow-y-auto rounded-[var(--radius-inner)] border border-hairline p-3">
+              <FilterList
+                label={t("filterJobs")}
+                options={[
+                  ...filterChoices.jobs.map((job) => ({ value: job.id, label: job.title })),
+                  // Chosen jobs this member cannot see stay chosen.
+                  ...jobIds
+                    .filter((id) => !filterChoices.jobs.some((job) => job.id === id))
+                    .map((id) => ({ value: id, label: t("anotherJob") })),
+                ]}
+                selected={jobIds}
+                onChange={setJobIds}
+              />
+              {filterChoices.departments.length > 0 ? (
+                <FilterList
+                  label={t("filterDepartments")}
+                  options={filterChoices.departments.map((name) => ({ value: name, label: name }))}
+                  selected={departments}
+                  onChange={setDepartments}
+                />
+              ) : null}
+            </div>
+          )}
+        </fieldset>
+
         {error ? (
           <p role="alert" className="text-[12.5px] font-medium text-danger-rust">
             {error}
           </p>
         ) : null}
+        <SaveError failure={saveFailure} />
       </div>
 
       <DialogFooter>
@@ -818,186 +975,87 @@ function Step({ n, children }: { n: number; children: ReactNode }) {
   );
 }
 
-/* ── Delivery history ────────────────────────────────────────────────── */
-
-function DeliveriesDialog({ hook, onClose }: { hook: WebhookView | null; onClose: () => void }) {
+function FilterList({
+  label,
+  options,
+  selected,
+  onChange,
+}: {
+  label: string;
+  options: EventOption[];
+  selected: string[];
+  onChange: (values: string[]) => void;
+}) {
   return (
-    <Dialog open={hook !== null} onOpenChange={(open) => !open && onClose()}>
-      {hook ? (
-        <DialogContent size="lg" className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
-          <DeliveriesBody hook={hook} onClose={onClose} />
+    <div role="group" aria-label={label}>
+      <p className="text-[11px] font-medium uppercase tracking-wide text-soft-ink">{label}</p>
+      <ul className="mt-1 space-y-0.5">
+        {options.map((option) => (
+          <li key={option.value}>
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-md px-1.5 py-1 hover:bg-row-wash">
+              <Checkbox
+                checked={selected.includes(option.value)}
+                onCheckedChange={(on) => onChange(setAll(selected, [option.value], on === true))}
+              />
+              <span className="min-w-0 text-[13px] text-near-ink [overflow-wrap:anywhere]">{option.label}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/* ── Rotation ────────────────────────────────────────────────────────── */
+
+const OVERLAPS = [24, 1, 168, 0] as const;
+
+function RotateDialog({
+  open,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: (overlapHours: number) => Promise<void>;
+}) {
+  const t = useTranslations("features.developers.webhooksSection");
+  const [hours, setHours] = useState<number>(24);
+  const [pending, startTransition] = useSafeTransition();
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && !pending && onClose()}>
+      {open ? (
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("rotateSecretTitle")}</DialogTitle>
+            <DialogDescription>{t("rotateSecretDescription")}</DialogDescription>
+          </DialogHeader>
+          <fieldset className="space-y-1">
+            <legend className="mb-1 text-sm font-medium text-near-ink">{t("overlapLegend")}</legend>
+            {OVERLAPS.map((value) => (
+              <label key={value} className="flex cursor-pointer items-center gap-2.5 rounded-md px-1.5 py-1.5 hover:bg-row-wash">
+                <input
+                  type="radio"
+                  name="webhook-overlap"
+                  className="size-4 accent-[var(--near-ink)]"
+                  checked={hours === value}
+                  onChange={() => setHours(value)}
+                />
+                <span className="text-[13px] text-near-ink">{t(`overlap.h${value}`)}</span>
+              </label>
+            ))}
+          </fieldset>
+          <DialogFooter>
+            <Button variant="outline" onClick={onClose} disabled={pending}>
+              {t("cancel")}
+            </Button>
+            <Button onClick={() => startTransition(() => onConfirm(hours))} disabled={pending}>
+              {pending ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
+              {t("rotateSecret")}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       ) : null}
     </Dialog>
-  );
-}
-
-function DeliveriesBody({ hook, onClose }: { hook: WebhookView; onClose: () => void }) {
-  const router = useRouter();
-  const t = useTranslations("features.developers.webhooksSection");
-  const [, startTransition] = useTransition();
-  const [state, setState] = useState<
-    { kind: "loading" } | { kind: "error"; message: string | null } | { kind: "ready"; rows: DeliveryRow[] }
-  >({ kind: "loading" });
-  const [retrying, setRetrying] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    listWebhookDeliveriesAction(hook.id).then((result) => {
-      if (cancelled) return;
-      if (!result.ok || !result.deliveries) {
-        setState({ kind: "error", message: result.error ?? null });
-      } else {
-        setState({ kind: "ready", rows: result.deliveries });
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [hook.id, reloadKey]);
-
-  function load() {
-    setState({ kind: "loading" });
-    setReloadKey((key) => key + 1);
-  }
-
-  function retry(deliveryId: string) {
-    setRetrying(deliveryId);
-    startTransition(async () => {
-      const result = await replayWebhookDeliveryAction({ endpointId: hook.id, deliveryId });
-      setRetrying(null);
-      if (!result.ok) {
-        toast.error(result.error ?? t("retryDeliveryFailed"));
-        return;
-      }
-      toast.success(t("retryQueued"));
-      router.refresh();
-      window.setTimeout(load, 1200);
-    });
-  }
-
-  const summary = state.kind === "ready" ? summarizeDeliveries(state.rows) : null;
-
-  return (
-    <>
-      <DialogHeader>
-        <DialogTitle>{t("deliveryHistory")}</DialogTitle>
-        <DialogDescription className="font-mono text-[12px] [overflow-wrap:anywhere]">
-          {hook.url}
-        </DialogDescription>
-      </DialogHeader>
-
-      {summary && summary.total > 0 ? (
-        <p className="text-[12.5px] tabular-nums text-soft-ink">
-          {t("latestSummary", { total: summary.total, success: summary.success })}
-          {summary.failed > 0 ? (
-            <span className="text-danger-rust"> · {t("recentFailed", { failed: summary.failed })}</span>
-          ) : null}
-        </p>
-      ) : null}
-
-      <div className="space-y-2">
-        {state.kind === "loading" ? (
-          <div className="space-y-2" aria-busy="true" aria-label={t("loadingDeliveries")}>
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-[62px] w-full rounded-[var(--radius-inner)]" />
-            ))}
-          </div>
-        ) : state.kind === "error" ? (
-          <div className="flex flex-col items-center gap-2 py-8 text-center">
-            <p className="text-sm font-medium text-near-ink">{t("couldNotLoadDeliveries")}</p>
-            <p className="text-[12.5px] text-soft-ink">{state.message ?? t("loadDeliveriesFailed")}</p>
-            <Button size="sm" variant="outline" onClick={load}>
-              {t("tryAgain")}
-            </Button>
-          </div>
-        ) : state.rows.length === 0 ? (
-          <div className="py-8 text-center">
-            <p className="text-sm font-medium text-near-ink">{t("noDeliveriesYet")}</p>
-            <p className="mt-1 text-[12.5px] text-soft-ink">{t("deliveriesEmptyHint")}</p>
-          </div>
-        ) : (
-          <ul className="space-y-2">
-            {state.rows.map((row) => (
-              <DeliveryItem key={row.id} row={row} retrying={retrying === row.id} onRetry={() => retry(row.id)} />
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <DialogFooter>
-        <Button variant="outline" onClick={onClose}>
-          {t("close")}
-        </Button>
-      </DialogFooter>
-    </>
-  );
-}
-
-function DeliveryItem({
-  row,
-  retrying,
-  onRetry,
-}: {
-  row: DeliveryRow;
-  retrying: boolean;
-  onRetry: () => void;
-}) {
-  const t = useTranslations("features.developers.webhooksSection");
-  const locale = useLocale();
-  const ok = row.status === "success";
-  const inFlight = row.status === "pending" || row.status === "processing";
-  const failed = !ok && !inFlight;
-  const statusLabel = ok
-    ? t("statusDelivered")
-    : inFlight
-      ? t("statusInProgress")
-      : row.status === "dead_letter"
-        ? t("statusGaveUp")
-        : t("statusFailed");
-  return (
-    <li className="rounded-[var(--radius-inner)] bg-card-inset px-3.5 py-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusPill
-              tone={ok ? "success" : inFlight ? "neutral" : "warning"}
-              className={failed ? "bg-danger-rust/10 text-danger-rust" : undefined}
-            >
-              {statusLabel}
-            </StatusPill>
-            <code className="truncate font-mono text-[12px] text-near-ink">{row.event}</code>
-          </div>
-          <p className="flex flex-wrap gap-x-2 text-[12px] tabular-nums text-soft-ink">
-            <span>{row.responseStatus ? t("httpStatus", { status: row.responseStatus }) : t("noResponse")}</span>
-            <span aria-hidden="true">·</span>
-            <span>{formatDuration(row.durationMs)}</span>
-            <span aria-hidden="true">·</span>
-            <span>{when(row.deliveredAt ?? row.createdAt, locale)}</span>
-            {row.attempts > 1 ? (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{t("attempts", { count: row.attempts })}</span>
-              </>
-            ) : null}
-          </p>
-          {failed && row.lastError ? (
-            <p className="text-[12px] text-danger-rust [overflow-wrap:anywhere]">{row.lastError}</p>
-          ) : null}
-          {failed && row.nextRetryAt ? (
-            <p className="text-[12px] text-soft-ink">{t("nextAutomaticRetry", { when: when(row.nextRetryAt, locale) })}</p>
-          ) : null}
-        </div>
-        <Button size="sm" variant="outline" disabled={retrying || inFlight} onClick={onRetry}>
-          {retrying ? (
-            <LoaderCircleIcon className="size-3.5 animate-spin" />
-          ) : (
-            <RefreshCwIcon className="size-3.5" />
-          )}
-          {t("retry")}
-        </Button>
-      </div>
-    </li>
   );
 }

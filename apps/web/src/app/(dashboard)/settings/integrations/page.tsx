@@ -13,6 +13,8 @@ import {
   TheSvgLogo,
   WorkableLogo,
 } from "@/components/ui/icons/brands";
+import { getIntegrationHub } from "@/features/integrations/hub";
+import { IntegrationHub } from "@/features/integrations/ui/IntegrationHub";
 import { OAuthFeedback } from "@/components/OAuthFeedback";
 import {
   IntegrationMarketplace,
@@ -33,6 +35,8 @@ import { requirePagePermission } from "@/features/workspaces/permissions-server"
 import { SectionHeader } from "@/features/workspaces/settings-ui";
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +66,7 @@ const INTEGRATION_LOGOS: Record<IntegrationSlug, Logo> = {
   slack: svgBrand("slack", "Slack"),
   outlook: svgBrand("microsoft-outlook", "Microsoft Outlook"),
   discord: svgBrand("discord", "Discord"),
+  "teams-notifications": svgBrand("microsoft-teams", "Microsoft Teams"),
   telegram: svgBrand("telegram", "Telegram"),
   gmail: svgBrand("gmail", "Gmail"),
   linkedin: svgBrand("linkedin", "LinkedIn"),
@@ -90,55 +95,63 @@ const IMPORTERS: Importer[] = [
   {
     id: "csv",
     logo: FileSpreadsheet,
-    href: "/dashboard/candidates?import=csv",
+    href: "/dashboard/candidates/import?source=csv",
   },
   {
     id: "greenhouse",
-    name: "Greenhouse",
+    name: "Greenhouse (beta)",
     logo: GreenhouseImportLogo,
-    href: "/dashboard/candidates?import=greenhouse",
+    href: "/dashboard/candidates/import?source=greenhouse",
   },
   {
     id: "workable",
     name: "Workable",
     logo: WorkableLogo,
     logoClassName: "size-6",
-    href: "/dashboard/candidates?import=workable",
+    href: "/dashboard/candidates/import?source=workable",
   },
   {
     id: "ashby",
     name: "Ashby",
     logo: AshbyLogo,
     logoClassName: "size-6",
-    href: "/dashboard/candidates?import=ashby",
+    href: "/dashboard/candidates/import?source=ashby",
   },
   {
     id: "lever",
     name: "Lever",
     logo: LeverLogo,
     logoClassName: "size-6",
-    href: "/dashboard/candidates?import=lever",
+    href: "/dashboard/candidates/import?source=lever",
   },
   {
     id: "join",
     name: "JOIN.com",
     logo: JoinLogo,
     logoClassName: "size-6",
-    href: "/dashboard/candidates?import=join",
+    href: "/dashboard/candidates/import?source=join",
   },
 ];
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.settingsNav.integrations");
+}
 
 export default async function IntegrationsSettingsPage() {
   const t = await getTranslations("pages.settingsIntegrations.page");
   await requirePagePermission("integrations:manage");
   const { organization } = await getWorkspaceContext();
-  const statuses = await getIntegrationStatuses(organization.id);
+  const [statuses, hub] = await Promise.all([
+    getIntegrationStatuses(organization.id),
+    getIntegrationHub(),
+  ]);
   const integrationsConfigured = INTEGRATIONS.some(
     (i) => !i.comingSoon && isConnected(i.slug, statuses),
   );
 
   const marketplaceGroups: MarketplaceGroup[] = CATEGORY_ORDER.map(
     (category) => ({
+      anchor: `integrations-${category}`,
       label: CATEGORY_LABELS[category],
       integrations: INTEGRATIONS.filter(
         (i) => i.category === category,
@@ -172,6 +185,7 @@ export default async function IntegrationsSettingsPage() {
 
   const importerGroups: MarketplaceGroup[] = [
     {
+      anchor: "integrations-import",
       label: t("groups.sources"),
       integrations: IMPORTERS.map<MarketplaceIntegration>((i) => ({
         id: i.id,
@@ -187,7 +201,7 @@ export default async function IntegrationsSettingsPage() {
   ];
 
   return (
-    <Card className="gap-10 p-6 sm:p-8">
+    <Card id="integrations" className="gap-10 p-6 sm:p-8">
       <OAuthFeedback />
 
       <div className="border-b border-hairline pb-5">
@@ -203,7 +217,11 @@ export default async function IntegrationsSettingsPage() {
         />
       </div>
 
-      <IntegrationMarketplace groups={marketplaceGroups} />
+      <IntegrationHub entries={hub} />
+
+      <div className="border-t border-hairline pt-8">
+        <IntegrationMarketplace groups={marketplaceGroups} />
+      </div>
 
       <section className="space-y-4 border-t border-hairline pt-8">
         <div className="space-y-0.5">

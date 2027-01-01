@@ -9,6 +9,7 @@ import { isLiveSandboxWorkspace } from "@/features/demo/sandbox-state";
 import { decryptSecret, isEncryptionConfigured } from "@/lib/crypto";
 import { consumeDemoAiDailyBudget } from "./demo-budget";
 import { getDemoAiModelConfig } from "./demo";
+import { runsOnWorkers, workersAiRefusal } from "./official-endpoints";
 import { isAiProviderId, type AiModelConfig } from "./providers";
 
 export type WorkspaceAiStatus = {
@@ -27,7 +28,15 @@ export type WorkspaceAiStatus = {
   duplicateCheck: boolean;
   /** Redact identifying candidate details from resumes during application review. */
   resumeAnonymization: boolean;
+  /**
+   * Set when the stored provider or endpoint cannot be used by this deployment
+   * (Cloudflare Workers): AI is then not available, whatever the switch says.
+   */
+  unavailableHere: "provider" | "endpoint" | null;
 };
+
+const refusalHere = (provider: string | null | undefined, baseUrl: string | null | undefined) =>
+  provider && runsOnWorkers() ? workersAiRefusal(provider, baseUrl) : null;
 
 /**
  * Demo AI config for the pinned demo workspace or a live visitor sandbox.
@@ -78,6 +87,7 @@ export async function getWorkspaceAiStatus(
     autoScore: Boolean(row?.aiAutoScore),
     duplicateCheck: Boolean(row?.aiDuplicateCheck),
     resumeAnonymization: Boolean(row?.aiResumeAnonymization),
+    unavailableHere: demoConfig ? null : refusalHere(row?.aiProvider, row?.aiBaseUrl),
   };
 }
 
@@ -161,7 +171,8 @@ export async function getWorkspaceAiConfig(
     !row.aiModelId ||
     !row.aiApiKeyCiphertext ||
     !row.aiApiKeyIv ||
-    !row.aiApiKeyTag
+    !row.aiApiKeyTag ||
+    refusalHere(row.aiProvider, row.aiBaseUrl)
   ) {
     return null;
   }

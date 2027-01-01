@@ -1,16 +1,20 @@
 import "server-only";
 
-import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, exists, getTableColumns, ilike, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 
 import { ApiError, type Cursor } from "@harly/api";
-import { db, candidates, type Candidate } from "@harly/db";
+import { db, candidates, candidateTags, type Candidate } from "@harly/db";
 import type {
   CandidateEducationEntry,
   CandidateExperienceEntry,
 } from "@harly/db";
 
+import type { CandidateFilter } from "@/features/filters/candidate-filter";
+import { listCandidatePage } from "@/features/filters/candidate-page";
+import { candidateFilterSql } from "@/features/filters/candidate-sql";
 import { hasNoHiredApplication } from "@/features/candidates/lifecycle-sql";
 import { candidateScopeSql } from "@/features/search/scope";
+import { rewriteSearchText } from "@/features/search/search-text";
 import { type ActorAccess } from "@/features/workspaces/actor-access";
 import { emitWebhookEvent } from "@/server/webhooks/emit";
 import {
@@ -18,6 +22,12 @@ import {
   publishPersistedDomainEvents,
 } from "@/server/events/emit";
 import { logAuditEvent } from "@/lib/audit-log";
+import {
+  updatedKey,
+  updatedSinceOrder,
+  updatedSinceWhere,
+  type UpdatedSince,
+} from "@/server/api/updated-since";
 
 /** Workspace-scoped candidate service for the REST API. */
 
@@ -67,26 +77,101 @@ function cursorWhere(cursor: Cursor | null) {
   );
 }
 
-export async function listCandidatesForApi(input: {
+type CandidateListInput = {
   workspaceId: string;
   /** The member the key acts as; records outside their role scope are left out. */
   viewer: ActorAccess;
-  cursor: Cursor | null;
   limit: number;
-}): Promise<Candidate[]> {
+  /** Exact address, ignoring case. */
+  email?: string;
+  /** Text contained in the name, email or headline. */
+  q?: string;
+  /** Exact tag label, ignoring case. */
+  tag?: string;
+};
+
+/** What the API's own parameters ask for, inside the viewer's scope. */
+function apiPredicates(input: CandidateListInput): SQL[] {
+  const pattern = input.q ? `%${input.q.replace(/[\\%_]/g, "\\$&")}%` : null;
+  return [
+    eq(candidates.workspaceId, input.workspaceId),
+    isNull(candidates.deletedAt),
+    candidateScopeSql(input.viewer, candidates.id),
+    input.email ? sql`lower(${candidates.email}) = ${input.email.toLowerCase()}` : undefined,
+    pattern
+      ? or(
+          ilike(sql`${candidates.firstName} || ' ' || ${candidates.lastName}`, pattern),
+          ilike(candidates.email, pattern),
+          ilike(candidates.headline, pattern),
+        )
+      : undefined,
+    input.tag
+      ? exists(
+          db
+            .select({ id: candidateTags.id })
+            .from(candidateTags)
+            .where(
+              and(
+                eq(candidateTags.candidateId, candidates.id),
+                eq(candidateTags.workspaceId, input.workspaceId),
+                sql`lower(${candidateTags.label}) = ${input.tag.toLowerCase()}`,
+              ),
+            ),
+        )
+      : undefined,
+  ].filter((predicate): predicate is SQL => Boolean(predicate));
+}
+
+export async function listCandidatesForApi(
+  input: CandidateListInput & {
+    cursor: Cursor | null;
+    /** Switches to (updated_at, id) ascending; `cursor` is then ignored. */
+    updatedSince?: UpdatedSince;
+    /** The directory's filters, built by the same SQL as the screen. */
+    filter?: CandidateFilter;
+  },
+): Promise<Array<Candidate & { updatedKey?: string }>> {
+  const sync = input.updatedSince;
   return db
-    .select()
+    .select({
+      ...getTableColumns(candidates),
+      ...(sync ? { updatedKey: updatedKey(candidates.updatedAt) } : {}),
+    })
     .from(candidates)
     .where(
       and(
-        eq(candidates.workspaceId, input.workspaceId),
-        isNull(candidates.deletedAt),
-        candidateScopeSql(input.viewer, candidates.id),
-        cursorWhere(input.cursor),
+        ...apiPredicates(input),
+        ...(input.filter ? candidateFilterSql(input.viewer, input.filter) : []),
+        sync
+          ? updatedSinceWhere(sync, candidates.updatedAt, candidates.id)
+          : cursorWhere(input.cursor),
       ),
     )
-    .orderBy(desc(candidates.createdAt), desc(candidates.id))
+    .orderBy(
+      ...(sync
+        ? updatedSinceOrder(candidates.updatedAt, candidates.id)
+        : [desc(candidates.createdAt), desc(candidates.id)]),
+    )
     .limit(input.limit + 1);
+}
+
+/** The same list in one of the directory's orders, paged by its cursor. */
+export async function listSortedCandidatesForApi(
+  input: CandidateListInput & { cursor?: string | null; filter: CandidateFilter },
+): Promise<{ items: Candidate[]; nextCursor: string | null }> {
+  const page = await listCandidatePage(input.viewer, input.filter, {
+    limit: input.limit,
+    cursor: input.cursor,
+    extra: apiPredicates(input),
+  });
+  const rows = page.ids.length
+    ? await db
+        .select()
+        .from(candidates)
+        .where(and(eq(candidates.workspaceId, input.workspaceId), inArray(candidates.id, page.ids)))
+    : [];
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return { items: page.ids.flatMap((id) => byId.get(id) ?? []), nextCursor: page.nextCursor };
 }
 
 export async function getCandidateForApi(input: {
@@ -216,6 +301,7 @@ export async function updateCandidateForApi(input: {
       )
       .returning();
     if (!candidate) throw ApiError.notFound("Candidate not found.");
+    await rewriteSearchText(tx, input.workspaceId, [candidate.id]);
     return {
       updated: candidate,
       event: await persistDomainEvent(tx, {

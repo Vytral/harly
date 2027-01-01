@@ -11,6 +11,8 @@ import { useTranslations } from "next-intl";
 type EditorHandle = { insertText: (text: string) => void };
 
 type Props = {
+  /** What is written here; the editor has no label element of its own. */
+  label: string;
   /** When provided, the HTML is mirrored into a hidden input with this name. */
   name?: string;
   defaultValue?: string | null;
@@ -25,6 +27,7 @@ type Props = {
 };
 
 export function RichTextEditor({
+  label,
   name,
   defaultValue,
   placeholder,
@@ -52,7 +55,7 @@ export function RichTextEditor({
     immediatelyRender: false,
     autofocus: autoFocus ? "end" : false,
     editorProps: {
-      attributes: { style: `min-height: ${minHeight}` },
+      attributes: { style: `min-height: ${minHeight}`, "aria-label": label, "aria-multiline": "true" },
     },
     onUpdate({ editor }) {
       const html = editor.getHTML();

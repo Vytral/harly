@@ -38,6 +38,10 @@ import {
   validateGraphForPublish,
 } from "../publish-validation";
 import { listAutomaticEraseNodeIds } from "../erase-policy";
+import { assertMayAimSecrets } from "../secrets/guard";
+import { assertMayPublishAs } from "../run-as";
+import { parseRunAgain, RUN_AGAIN_KEY } from "../time/config";
+import { TIME_TRIGGER_SOURCES } from "../time/sources";
 
 export type HydratedWorkflow = WorkflowDefinition & {
   draftRevision: number;
@@ -60,7 +64,7 @@ function recipeFromInput(values: WorkflowDefinitionInput): LegacyRecipe {
   };
 }
 
-function recipeFromDefinition(def: WorkflowDefinition): LegacyRecipe {
+export function recipeFromDefinition(def: WorkflowDefinition): LegacyRecipe {
   return {
     trigger: def.trigger as Trigger,
     conditions: def.conditions as Conditions,
@@ -330,6 +334,13 @@ export async function createWorkflowWithDraft(input: {
   const name = parsed.name.trim() || UNTITLED_WORKFLOW_NAME;
 
   const database = input.database ?? db;
+  await assertMayAimSecrets({
+    database,
+    workspaceId: input.workspaceId,
+    actorId: input.createdById,
+    next: graph,
+    baselines: [],
+  });
   return database.transaction(async (tx) => {
     const [row] = await tx
       .insert(workflowDefinitions)
@@ -443,6 +454,13 @@ export async function saveWorkflowDraft(input: {
       : def.engineVersion === 2
         ? currentGraph
         : legacyToGraph(nextRecipe);
+    await assertMayAimSecrets({
+      database,
+      workspaceId: input.workspaceId,
+      actorId: input.actorId,
+      next: graph,
+      baselines: [currentGraph],
+    });
     const contentHash = semanticGraphHash(graph);
     const layout =
       input.layout ?? (draft.layout as EditorLayout) ?? emptyLayout();
@@ -786,6 +804,16 @@ export async function publishDraft(input: {
         issues,
       );
     }
+    const live = await loadLiveGraph(tx, def);
+    // Publishing what already runs gives nobody anything new.
+    if (!live || semanticGraphHash(live) !== semanticGraphHash(graph)) {
+      await assertMayPublishAs(tx as unknown as typeof db, {
+        workspaceId: input.workspaceId,
+        runnerId: def.createdById,
+        participantIds: [def.approvalRequestedById, def.approvedById, input.publisherId],
+        graph,
+      });
+    }
     await assertAiProposalPublishGate(tx, {
       workspaceId: input.workspaceId,
       workflowId: def.id,
@@ -797,6 +825,16 @@ export async function publishDraft(input: {
     const triggerChanged =
       JSON.stringify(def.trigger) !== JSON.stringify(legacy.trigger) ||
       def.triggerEvent !== legacy.trigger.event;
+    const filter = legacy.trigger.filter ?? {};
+    // A new "run again" rule listens to nothing new.
+    const listensTo = (event: string, trigger: unknown) => {
+      const filters = { ...((trigger as { filter?: Record<string, unknown> } | null)?.filter ?? {}) };
+      delete filters[RUN_AGAIN_KEY];
+      return JSON.stringify([event, Object.entries(filters).sort()]);
+    };
+    const listensAsBefore =
+      def.publishedVersionId !== null &&
+      listensTo(def.triggerEvent, def.trigger) === listensTo(legacy.trigger.event, legacy.trigger);
     const [agg] = await tx
       .select({ latest: max(workflowDefinitionVersions.version) })
       .from(workflowDefinitionVersions)
@@ -819,8 +857,7 @@ export async function publishDraft(input: {
         approvedById: def.approvedById,
         approvedAt: def.approvedAt,
         publishedById: input.publisherId,
-        // The database clock, as the events it is compared with.
-        publishedAt: sql`now()`,
+        publishedAt,
         maxRunsPerMinute: def.maxRunsPerMinute,
         maxExternalActionsPerMinute: def.maxExternalActionsPerMinute,
         circuitBreakerThreshold: def.circuitBreakerThreshold,
@@ -850,8 +887,11 @@ export async function publishDraft(input: {
         definitionVersion: versionRow.version,
         publishedVersionId: versionRow.id,
         publishedById: input.publisherId,
-        // The database clock, as the events it is compared with.
-        publishedAt: sql`now()`,
+        publishedAt,
+        // Database clock, as the events it is compared with.
+        timeActivatedAt: listensAsBefore ? (def.timeActivatedAt ?? def.publishedAt ?? sql`now()`) : sql`now()`,
+        nextScanAt: TIME_TRIGGER_SOURCES.has(legacy.trigger.event) ? sql`now()` : null,
+        reentryPolicy: parseRunAgain(filter[RUN_AGAIN_KEY]),
         // Every publish stores an immutable graph version consumed by worker v2.
         engineVersion: 2,
         triggerGeneration: triggerChanged
@@ -898,6 +938,27 @@ export async function rollbackVersionToDraft(input: {
           });
     const contentHash = semanticGraphHash(graph);
     const draft = await ensureDraftRow(tx, def, input.actorId);
+    const [live] = def.publishedVersionId
+      ? await tx
+          .select({ graph: workflowDefinitionVersions.graph })
+          .from(workflowDefinitionVersions)
+          .where(
+            and(
+              eq(workflowDefinitionVersions.workspaceId, input.workspaceId),
+              eq(workflowDefinitionVersions.id, def.publishedVersionId),
+            ),
+          )
+          .limit(1)
+      : [];
+    await assertMayAimSecrets({
+      database: db,
+      workspaceId: input.workspaceId,
+      actorId: input.actorId,
+      next: graph,
+      baselines: [draft.graph, live?.graph].flatMap((raw) =>
+        raw ? [parseStoredGraph(raw)] : [],
+      ),
+    });
     const [updatedDraft] = await tx
       .update(workflowDrafts)
       .set({

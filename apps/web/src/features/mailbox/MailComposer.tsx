@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import { Paperclip, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { useRegisterDirty } from "@/components/ui/form-section";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
@@ -136,6 +138,11 @@ export function MailComposer({
   const placeholderText = placeholder ?? t("defaultPlaceholder");
   const sendText = sendLabel ?? t("defaultSendLabel");
   const aiDraftText = aiDraftLabel ?? t("defaultAiDraftLabel");
+  // For a panel around it: the words, not the markup the editor rewrites.
+  const words = (value: string) => value.replace(/<[^>]*>|&nbsp;|\s+/g, "");
+  useRegisterDirty(
+    subject !== defaultSubject || attachments.length > 0 || words(html) !== words(normalizeBody(defaultBody)),
+  );
 
   function loadBody(next: string) {
     setEditorInitial(next);
@@ -302,7 +309,7 @@ export function MailComposer({
         </div>
       ) : null}
 
-      <RichTextEditor key={editorKey} defaultValue={editorInitial} placeholder={placeholderText} minHeight={editorMinHeight} onChange={setHtml} autoFocus={autoFocus} />
+      <RichTextEditor label={t("bodyLabel")} key={editorKey} defaultValue={editorInitial} placeholder={placeholderText} minHeight={editorMinHeight} onChange={setHtml} autoFocus={autoFocus} />
 
       {attachments.length ? (
         <ul className="flex flex-wrap gap-1.5">

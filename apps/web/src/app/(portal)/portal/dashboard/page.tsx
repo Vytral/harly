@@ -18,10 +18,12 @@ import { PortalEmptyState } from "@/features/portal/PortalEmptyState";
 import { PortalProfileCompletionCard } from "@/features/portal/PortalProfileCompletionCard";
 import { getPortalProfileCompletion } from "@/features/portal/profile-completion";
 import { listPortalApplications } from "@/features/portal/applications-data";
+import { loadCandidateExpectations } from "@/features/portal/expectations-data";
 import { candidateVisibleStageId, portalApplicationProgress } from "@/features/portal/application-progress";
 import { PortalApplicationRow } from "@/features/portal/PortalApplicationRow";
 import { PortalMoreTasks, PortalNextStep, type PortalNextStepData } from "@/features/portal/PortalNextStep";
-import { candidateTasks } from "@/features/portal/tasks";
+import { candidateTasks, selfServiceFor } from "@/features/portal/tasks";
+import { listPortalBookings } from "@/features/scheduling/portal";
 import { isValidTimeZone } from "@/lib/email/interview-time";
 import { interviewTypeTitle } from "@/features/interviews/shared";
 
@@ -88,11 +90,12 @@ export default async function PortalDashboardPage() {
     candidateId: session.candidateId,
     applicationIds: active.map((application) => application.id),
   };
-  const [interviews, offers, requests, tInterviews] = await Promise.all([
+  const [interviews, offers, requests, tInterviews, bookings] = await Promise.all([
     listPortalInterviews({ ...scope, showHiringTeam }),
     listPortalOffers(scope),
     listDocumentRequestsForPortal(scope),
     getTranslations("labels.interviews"),
+    listPortalBookings(scope, scope.applicationIds),
   ]);
   const tasks = candidateTasks({
     applications: active,
@@ -101,7 +104,10 @@ export default async function PortalDashboardPage() {
     interviews: interviews.map((interview) => ({
       ...interview,
       title: interview.title ?? interviewTypeTitle(tInterviews, interview.type),
+      selfService: selfServiceFor(interview.id, bookings),
     })),
+    bookings,
+    tInterviews,
     now: new Date(),
   });
   const primary = applications.find((a) => a.status === "active") ?? applications[0] ?? null;
@@ -115,6 +121,15 @@ export default async function PortalDashboardPage() {
   }
 
   const tProgress = await getTranslations("labels.portal.applicationProgress");
+  const expectation =
+    primary && !tasks[0]
+      ? (
+          await loadCandidateExpectations(session, [primary], (row) => ({
+            shown: row.offerShown,
+            pending: row.offerPending,
+          }))
+        ).get(primary.id)
+      : undefined;
   const waiting: PortalNextStepData | null = primary
     ? (() => {
         const progress = portalApplicationProgress({
@@ -127,10 +142,12 @@ export default async function PortalDashboardPage() {
           }),
           status: primary.status,
           showStages,
+          jobClosed: primary.jobStatus !== "open",
           orgName,
         }, tProgress);
         return {
           kind: "waiting",
+          expectation: expectation ? { ...expectation, now: new Date() } : null,
           headline: primary.status === "active" ? t("waitingTitle") : progress.headline,
           body:
             primary.status === "active"

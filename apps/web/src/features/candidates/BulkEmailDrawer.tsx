@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { SidePanel } from "@/components/ui/side-panel";
+import { SidePanel, SidePanelClose } from "@/components/ui/side-panel";
 import { Textarea } from "@/components/ui/textarea";
 
 const BULK_VARIABLES = variablesForType("general");
@@ -33,6 +33,7 @@ function skippedSummary(skipped: BulkEmailSkipped, t: (key: string, values?: Rec
   return [
     skipped.sample > 0 ? t("skippedSample", { count: skipped.sample }) : null,
     skipped.suppressed > 0 ? t("skippedSuppressed", { count: skipped.suppressed }) : null,
+    skipped.consentEnded > 0 ? t("skippedConsentEnded", { count: skipped.consentEnded }) : null,
     skipped.missingValue > 0 ? t("skippedMissingValue", { count: skipped.missingValue }) : null,
   ].filter((part): part is string => part !== null);
 }
@@ -131,11 +132,14 @@ export function BulkEmailDrawer({
         onOpenChange={onOpenChange}
         title={t("title", { count: candidateIds.length })}
         description={t("variablesHint", { example: "{{candidate_first_name}}" })}
+        dirty={open && (subject.trim() !== "" || body.trim() !== "")}
         footer={
           <>
-            <Button variant="outline" disabled={isPending} onClick={() => onOpenChange(false)}>
-              {t("cancel")}
-            </Button>
+            <SidePanelClose>
+              <Button variant="outline" disabled={isPending}>
+                {t("cancel")}
+              </Button>
+            </SidePanelClose>
             <Button
               variant="outline"
               onClick={() => showPreview(preview?.sample?.candidateId)}
@@ -164,7 +168,7 @@ export function BulkEmailDrawer({
                 ) : null}
               </div>
               <Select value={selectedTemplateId || undefined} onValueChange={applyTemplate}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label={t("startFromTemplate")} className="w-full">
                   <SelectValue placeholder={t("chooseTemplate")} />
                 </SelectTrigger>
                 <SelectContent>

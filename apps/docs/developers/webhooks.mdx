@@ -8,7 +8,7 @@ is durable and at-least-once: your receiver must be idempotent.
 
 ## Create an endpoint
 
-1. Open **Settings → Developers → Webhooks**.
+1. Open **Settings → API & webhooks → Webhooks**.
 2. Enter an HTTPS endpoint and select event types.
 3. Store the signing secret — it begins with `whsec_` — in your secret manager.
 4. Send a test delivery and confirm a `2xx` response.
@@ -100,44 +100,11 @@ app.post(
 - Treat unknown event types as accepted and observable.
 - Return `4xx` for an invalid signature, `5xx` for a transient failure.
 
-## Event types
+## Events
 
-| Event | When it fires |
-| --- | --- |
-| `application.created` | An application was created, from any channel (career page, public API, candidate portal, REST API, MCP, talent pool, import or **Add candidate**). The payload always has `application` (with `source`), `candidate` (`id`, `email`, `name`), `job` (`id`, `title`) and `source`. |
-| `application.stage_changed` | Application moved to a different stage |
-| `application.status_changed` | Application status changed (`fromStatus`, `toStatus`) |
-| `application.hired` | Application marked as hired. When it was hired without an accepted offer, the payload carries `hiredWithoutOffer.reason` |
-| `application.rejected` | Application rejected, with the `rejection.reasonCode` |
-| `application.withdrawn` | Application withdrawn, by the candidate, a recruiter or because the candidate was hired for another role |
-| `candidate.created` | Candidate record created |
-| `candidate.updated` | Candidate profile updated |
-| `candidate.referred` | A candidate was referred |
-| `candidate.referral_deleted` | A referral was removed |
-| `interview.scheduled` | Interview created |
-| `interview.rescheduled` | Interview time or details changed |
-| `interview.canceled` | Interview canceled |
-| `interview.completed` | Interview marked complete |
-| `interview.no_show` | Candidate did not attend |
-| `offer.created` | An offer was drafted |
-| `offer.sent` | An offer reached the candidate |
-| `offer.accepted` | The candidate accepted the offer (also fires `application.hired`) |
-| `offer.declined` | The candidate declined the offer |
-| `offer.withdrawn` | The offer was withdrawn, by hand or because its application was closed (`reason`) |
-| `offer.expired` | The offer passed its respond-by date without an answer |
-| `scorecard.submitted` | Interview feedback was submitted or updated (`resubmitted`) |
-| `task.created` | Task created |
-| `task.updated` | Task changed |
-| `task.completed` | Task marked done |
-| `task.deleted` | Task deleted |
-| `document.signature_sent` | A document was sent for signature |
-| `document.signature_changed` | A signer viewed, signed or declined |
-| `document.signature_voided` | A signature request was voided |
-| `job.published` | Job published or reopened. The payload carries the `job` and `previousStatus`. |
-| `job.updated` | Job content edited, unpublished back to draft (`change: "unpublished"`), or restored from the trash (`change: "restored"`) |
-| `job.closed` | Job closed, with a `reason`: `filled`, `cancelled`, `on_hold`, `expired` or `other` (a trashed job closes as `cancelled`) |
-| `evaluation.completed` | An AI evaluation finished |
-| `webhook.received` | Harly received a payload on an inbound webhook |
+[Webhook events](/developers/webhook-events) lists every event, what it means,
+when it is sent and an example. An endpoint receives only the events it
+selected: events added by a later release are never added to it.
 
 `offer.*` payloads carry `offer` (the same shape the REST API returns),
 `application`, `candidate` and `job`. Every event has an `eventId`; use it to
@@ -147,6 +114,15 @@ Webhooks are durable: if Harly stops between recording a change and queueing
 its delivery, the scheduler rebuilds the missing delivery from the event log
 within a few minutes (events from the last two hours, to endpoints that
 already existed when the event happened).
+
+## Only some jobs
+
+An endpoint can be limited to chosen jobs, departments, or both; an event passes
+when its job matches either list. Events that are not about a job, such as
+`candidate.created`, `candidate.tag_added` or `webhook.received`, are always
+sent. The filter applies when an event happens, when a lost delivery is rebuilt
+and when you replay. Deliveries already queued before you changed the filter
+are still sent.
 
 ## Delivery and retries
 
@@ -161,15 +137,70 @@ Failed deliveries are retried by the scheduler with exponential backoff:
 | 5 | 6 hours |
 | 6 | 24 hours |
 
-After 6 failed attempts, the delivery is marked permanently failed. Owners can
-inspect delivery attempts and use **Replay** from the delivery history after
-correcting the receiver.
+After 6 failed attempts, the delivery is marked permanently failed. Delivery is
+at-least-once: if Harly stops after sending and before recording the answer, the
+same delivery is sent again.
 
-## Secret format
+## Delivery log and replay
 
-Webhook secrets generated by Harly begin with `whsec_` and contain 32 bytes
-of cryptographically random data encoded as base64url. Rotate the secret by
-deleting and recreating the endpoint.
+**Settings → API & webhooks → Webhooks → Deliveries** lists every delivery of an
+endpoint. Filter by status or event, or search by record ID, event ID, delivery
+ID, HTTP status code or the text of an error. The log never shows the body.
+
+- **Retry** sends one delivery again.
+- **Replay failed** sends again everything that failed in the last hour, day,
+  week or month, oldest first, 500 at a time and at most 6 times in ten minutes.
+
+A replay is a new delivery with the same `eventId` and body, and the header
+`x-harly-replay-of` naming the delivery it repeats. Pressing twice adds nothing
+while a replay is still on its way. A replayed delivery that was still being
+retried stops retrying.
+
+A delivery is not replayed when the endpoint no longer selects its event or its
+job, when its body has been removed by age, or when the person it is about has
+been anonymized or erased. Anonymizing or erasing someone also deletes the
+deliveries that name them.
+
+## Pause and resume
+
+**Pause deliveries** stops sending. Events keep queuing, and **Resume** sends
+them oldest first at the usual pace. A test event still reaches a paused
+endpoint.
+
+**Turn off** is different: nothing is queued while an endpoint is off.
+
+Harly pauses an endpoint itself when 20 deliveries in a row have been given up
+and none has succeeded for 72 hours. Members who can manage integrations are
+told in the app and by email (unless they turned that email off).
+
+## How long deliveries are kept
+
+After 90 days (`WEBHOOK_DELIVERY_RETENTION_DAYS`) Harly removes the event data,
+the receiver's answer and the error from a delivery. The log entry stays, but
+it can no longer be replayed. Anything still waiting after that long, on a
+paused or turned-off endpoint, is given up.
+
+## Secret format and rotation
+
+Webhook secrets begin with `whsec_`. A secret is shown once, when the endpoint
+is created or rotated, and is stored encrypted.
+
+**Rotate signing secret** asks how long to keep the old one: 1 hour, 24 hours
+(default), 7 days, or not at all if it leaked. Until the old secret retires,
+every delivery carries two signatures:
+
+| Header | Signed with |
+| --- | --- |
+| `x-harly-signature-256` | the old secret |
+| `x-harly-signature-256-new` | the new secret |
+
+From then on only `x-harly-signature-256` is sent, signed with the new secret.
+To change over without losing a delivery, have your receiver accept a request
+when **either** header verifies with **either** secret you hold, deploy the new
+secret, and drop the old one after the switch. A receiver that only checks
+`x-harly-signature-256` with the old secret keeps working until the switch.
+A new rotation cannot start while one is still overlapping; retire the old
+secret first.
 
 <Note>
   Webhooks are for durable external reactions. For browser UI updates inside a

@@ -82,6 +82,15 @@ compose: the composer uses a new idempotency key for each message, so sending
 two identical messages on purpose sends two, and a double click sends one. A
 send that fails is not recorded as sent.
 
+## Portal conversations
+
+When [portal messages](/product/candidate-portal#messages) are on, a candidate's
+question appears in the Inbox with a **Portal** mark. Reply as usual: the reply
+is saved for the portal first, then emailed if the workspace can send. If the
+email fails, send the same reply again to retry the email without posting it
+twice. A portal conversation takes no attachments and cannot be moved to another
+candidate or application.
+
 ## Email many candidates
 
 Select candidates on **Candidates** and choose **Email**. Write the subject and
@@ -92,6 +101,43 @@ does not hold the page, each email is retried with growing delays, and each
 candidate can answer you. Candidates are skipped, and counted, when they are
 sample data, their address bounced or opted out, or a variable has no value for
 them (for example no job for `{{job_title}}`).
+
+## Did we tell them?
+
+Open a candidate and go to **Communication**. **Communication log** lists every
+email and portal notice, newest first, with its date, channel, sender, language
+and state: queued, scheduled, held back, sent, bounced, marked as spam, failed,
+cancelled or not sent. **Not sent** says why when Harly knows: the stage email
+rule, the choice made at the time, ended talent pool consent, a missing address,
+or the do-not-email list. Filter by application when there are several.
+
+- **Sent** means the email provider accepted it. Harly does not know whether it
+  was opened or read. A bounce or spam complaint appears only when your provider
+  reports it.
+- A message from a conversation is listed only when it was addressed to the
+  candidate, at their current or an earlier address, or written to them in
+  Harly. Mail between teammates in the same conversation is not. Mail where the
+  candidate was only in Cc is not listed, and neither is mail to a profile
+  address that belongs to your team.
+- A rejection that is waiting shows as **Held back**, with a warning above the
+  list. The candidate cannot see it, or this log: it is never part of the portal
+  or of the candidate's data download.
+- The log needs permission to view the candidate and follows job access.
+  Subjects of conversations you may not open, and offer subjects without an
+  offers permission, are left out. Message bodies are never shown here.
+- A stage email that is still waiting has **Cancel email** for whoever may move
+  the candidate, the same as **Don't send** right after the move. The row then
+  says who cancelled it and when. Rejection emails are not cancelled here:
+  reactivating the application stops one. There is no "send now".
+- Failed emails are retried or cancelled from **Settings → Delivery log**, which needs permission to edit settings.
+
+Emails queued before 0.7.0 are linked in the background after the upgrade, only
+where the stored email names the record for certain. Old emails that carry just
+an address are not listed; those already filed in a conversation are. The log
+says from when it is complete.
+
+Not recorded: interview changes, offer withdrawals and automation steps where
+nobody was to be emailed.
 
 ## Email templates
 
@@ -120,6 +166,17 @@ Harly's default stage names in the candidate's language; names you wrote are
 shown as written. If the
 workspace hides application status from candidates (**Settings → Candidate
 portal**), stage-update emails are not sent either.
+
+## Who automated email comes from
+
+Automated candidate email comes from the person whose action caused it when your
+workspace has its own sending domain. A workspace can instead send all of it
+from the workspace address under a team name, **Hiring team** by default. Choose
+it in **Settings → Email → Candidate emails**, where you can also preview what a
+candidate receives.
+Messages a person writes, including bulk email, keep that person as sender.
+Replies go where they did before. A template that uses the `sender_name`
+variable still shows the person.
 
 ## Troubleshooting
 

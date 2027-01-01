@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { CommsDatabase } from "@/features/comms/decide";
+import { announceAllFeedback, applicationOfInterview } from "@/features/comms/milestones";
 import {
   and,
   asc,
@@ -20,12 +22,10 @@ import {
   interviewParticipants,
   interviews,
   jobs,
-  notifications,
   scorecards,
   user as authUsers,
 } from "@harly/db";
 
-import { withNotificationCopy } from "@/features/notifications/copy";
 import { createLogger } from "@/lib/logger";
 
 const log = createLogger("interview-feedback");
@@ -122,6 +122,18 @@ export async function ensureFeedbackRequests(
       ],
     })
     .returning({ id: interviewFeedbackRequests.id });
+  // Everybody had already answered before anything asked them.
+  if (created.length > 0 && userIds.every((userId) => submitted.has(userId))) {
+    // The caller's transaction, when there is one.
+    const database = executor as CommsDatabase;
+    const applicationId = await applicationOfInterview(input.workspaceId, input.interview.id, database);
+    if (applicationId) {
+      await announceAllFeedback(
+        { workspaceId: input.workspaceId, applicationId, interviewId: input.interview.id, actorUserId: null },
+        database,
+      );
+    }
+  }
   return created.length;
 }
 
@@ -212,12 +224,41 @@ export type OverdueFeedbackRequest = {
   reminderCount: number;
 };
 
-/** Pending requests past their deadline that are due another nudge. */
-export async function listOverdueFeedbackRequests(
-  now: Date = new Date(),
-  limit = 100,
-): Promise<OverdueFeedbackRequest[]> {
-  const nudgeBefore = new Date(now.getTime() - FEEDBACK_NUDGE_EVERY_HOURS * HOUR_MS);
+/**
+ * A request is only open while its application is: a hire, rejection (told or
+ * held) or withdrawal closes it, and undoing that decision opens it again.
+ */
+export function applicationStillOpenSql() {
+  return sql`exists (
+    select 1 from ${applications}
+    inner join ${candidates} on ${candidates.id} = ${applications.candidateId}
+    where ${applications.id} = coalesce(
+      ${interviewFeedbackRequests.applicationId},
+      (select ${interviews.applicationId} from ${interviews} where ${interviews.id} = ${interviewFeedbackRequests.interviewId})
+    )
+    and ${applications.status} = 'active'
+    and ${candidates.deletedAt} is null and ${candidates.anonymizedAt} is null
+  )`;
+}
+
+/** Whether a reminder may be sent now, whoever sends it. */
+export function remindableSql(now: Date) {
+  return and(
+    eq(interviewFeedbackRequests.status, "pending"),
+    sql`${interviewFeedbackRequests.reminderCount} < ${FEEDBACK_MAX_NUDGES}`,
+    or(
+      isNull(interviewFeedbackRequests.remindedAt),
+      lte(
+        interviewFeedbackRequests.remindedAt,
+        new Date(now.getTime() - FEEDBACK_NUDGE_EVERY_HOURS * HOUR_MS),
+      ),
+    ),
+    applicationStillOpenSql(),
+  );
+}
+
+/** What a reminder says, for the requests a query then narrows. */
+export function selectFeedbackReminderTargets() {
   return db
     .select({
       id: interviewFeedbackRequests.id,
@@ -250,63 +291,16 @@ export async function listOverdueFeedbackRequests(
     )
     .innerJoin(jobs, and(eq(jobs.id, applications.jobId), isNull(jobs.deletedAt)))
     .innerJoin(authUsers, eq(authUsers.id, interviewFeedbackRequests.userId))
-    .where(
-      and(
-        eq(interviewFeedbackRequests.status, "pending"),
-        lte(interviewFeedbackRequests.dueAt, now),
-        sql`${interviewFeedbackRequests.reminderCount} < ${FEEDBACK_MAX_NUDGES}`,
-        or(
-          isNull(interviewFeedbackRequests.remindedAt),
-          lte(interviewFeedbackRequests.remindedAt, nudgeBefore),
-        ),
-      ),
-    )
-    .orderBy(asc(interviewFeedbackRequests.dueAt))
-    .limit(limit);
+    .$dynamic();
 }
 
-/** In-app nudge for one overdue request; marks it reminded. */
-export async function nudgeOverdueFeedback(
-  request: OverdueFeedbackRequest,
+/** Pending requests past their deadline that are due another nudge. */
+export async function listOverdueFeedbackRequests(
   now: Date = new Date(),
-): Promise<void> {
-  const claimed = await db
-    .update(interviewFeedbackRequests)
-    .set({
-      remindedAt: now,
-      reminderCount: sql`${interviewFeedbackRequests.reminderCount} + 1`,
-      updatedAt: now,
-    })
-    .where(
-      and(
-        eq(interviewFeedbackRequests.id, request.id),
-        eq(interviewFeedbackRequests.status, "pending"),
-        eq(interviewFeedbackRequests.reminderCount, request.reminderCount),
-      ),
-    )
-    .returning({ id: interviewFeedbackRequests.id });
-  // Another worker nudged it first.
-  if (claimed.length === 0) return;
-
-  await db
-    .insert(notifications)
-    .values({
-      workspaceId: request.workspaceId,
-      userId: request.userId,
-      type: "interview.feedback_due",
-      title: `Feedback needed: ${request.candidateName}`,
-      body: request.interviewId
-        ? `Your feedback on the ${request.jobTitle} interview is overdue.`
-        : `The feedback you were asked for on the ${request.jobTitle} application is overdue.`,
-      href: `/dashboard/candidates/${request.candidateId}?application=${request.applicationId}`,
-      metadata: withNotificationCopy(
-        { interviewId: request.interviewId, applicationId: request.applicationId },
-        {
-          key: request.interviewId ? "interviewFeedbackDue" : "feedbackRequestDue",
-          values: { candidateName: request.candidateName, job: request.jobTitle },
-        },
-      ),
-      dedupeKey: `interview-feedback:${request.id}:${request.reminderCount + 1}`,
-    })
-    .onConflictDoNothing();
+  limit = 100,
+): Promise<OverdueFeedbackRequest[]> {
+  return selectFeedbackReminderTargets()
+    .where(and(remindableSql(now), lte(interviewFeedbackRequests.dueAt, now)))
+    .orderBy(asc(interviewFeedbackRequests.dueAt))
+    .limit(limit);
 }

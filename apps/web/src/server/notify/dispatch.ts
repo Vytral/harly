@@ -8,16 +8,22 @@ import { getWorkspaceSlackConfig } from "@/lib/slack/config";
 import { getWorkspaceTelegramConfig } from "@/lib/telegram/config";
 import { sendTelegramMessage } from "@/lib/telegram/client";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
+import { withoutCandidateNames } from "./names";
+import { postTeams, teamsPayload } from "./teams";
+import {
+  recordIntegrationFailure,
+  recordIntegrationSuccess,
+} from "@/features/integrations/health/repository";
 import { isDemoMode } from "@harly/config";
 
-import { WEBHOOK_EVENT_LABELS, type WebhookEvent } from "@/server/webhooks/events";
+import { eventTitle, type WebhookEvent } from "@/server/webhooks/events";
 import { createLogger } from "@/lib/logger";
 import { sanitizeErrorMessage } from "@/lib/sanitize-error";
 
 const log = createLogger("notify");
 
 /**
- * Chat notifications (Slack / Discord). Fire-and-forget: a broken or slow chat
+ * Chat notifications (Slack / Discord / Teams). Fire-and-forget: a broken or slow chat
  * webhook must never break the hiring flow that triggered it. Rides the same
  * emission points as outbound webhooks (see server/webhooks/emit.ts).
  */
@@ -243,7 +249,7 @@ function normalize(
 
   return {
     emoji: EVENT_EMOJI[event] ?? "🔔",
-    title: WEBHOOK_EVENT_LABELS[event] ?? event,
+    title: eventTitle(event),
     detail: describe(event, data),
     message: customMessage,
     href: buildHref(event, data),
@@ -300,6 +306,34 @@ function discordPayload(n: Normalized): unknown {
   };
 }
 
+function teamsMessage(event: WebhookEvent, data: Record<string, unknown>, branding: ChatBranding) {
+  const n = normalize(event, data, branding);
+  return teamsPayload({
+    title: `${n.emoji} ${n.title}`,
+    detail: n.detail,
+    message: n.message,
+    fields: n.fields,
+    href: n.href,
+    footer: n.branding.hideHarlyBranding ? n.branding.name : `${n.branding.name} · Powered by Harly`,
+  });
+}
+
+/** Discord and Teams have no other health signal than what they answer to a real post. */
+async function reportChatDelivery(
+  workspaceId: string,
+  provider: string,
+  result: { ok: boolean; status?: number },
+): Promise<void> {
+  if (provider !== "discord" && provider !== "teams") return;
+  if (result.ok) return recordIntegrationSuccess(workspaceId, provider);
+  // A deleted or revoked webhook answers 401, 403 or 404.
+  const gone = result.status !== undefined && [401, 403, 404].includes(result.status);
+  await recordIntegrationFailure(workspaceId, provider, result.status ? { status: result.status } : new Error("network"), {
+    ...(gone ? { kind: "auth" as const } : {}),
+    message: result.status ? `The webhook answered HTTP ${result.status}` : "The webhook could not be reached",
+  });
+}
+
 /** POST a single formatted message to the configured provider. */
 export async function sendChatMessage(
   config: ChatConfig,
@@ -308,29 +342,35 @@ export async function sendChatMessage(
   branding: ChatBranding = DEFAULT_BRANDING,
   options: { signal?: AbortSignal; idempotencyKey?: string } = {},
 ): Promise<{ ok: boolean; status?: number; error?: string }> {
-  const n = normalize(event, data, branding);
-  const body = config.provider === "slack" ? slackPayload(n) : discordPayload(n);
+  const idempotency: Record<string, string> = options.idempotencyKey
+    ? {
+        "Idempotency-Key": options.idempotencyKey,
+        "X-Harly-Idempotency-Key": options.idempotencyKey,
+      }
+    : {};
 
   try {
     const timeout = AbortSignal.timeout(8000);
     const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
-    const res = await fetch(config.webhookUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(options.idempotencyKey
-          ? {
-              "Idempotency-Key": options.idempotencyKey,
-              "X-Harly-Idempotency-Key": options.idempotencyKey,
-            }
-          : {}),
-      },
-      body: JSON.stringify(body),
-      signal,
-    });
+    let res: Response;
+    if (config.provider === "teams") {
+      res = await postTeams(config.webhookUrl, teamsMessage(event, data, branding), { signal, headers: idempotency });
+    } else {
+      const n = normalize(event, data, branding);
+      res = await fetch(config.webhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...idempotency },
+        body: JSON.stringify(config.provider === "slack" ? slackPayload(n) : discordPayload(n)),
+        // The message carries candidate data: a redirect is a failed delivery.
+        redirect: "manual",
+        signal,
+      });
+    }
     if (!res.ok) return { ok: false, status: res.status };
     return { ok: true, status: res.status };
   } catch (error) {
+    // A Teams error can name the host of a secret address.
+    if (config.provider === "teams") return { ok: false, error: "The webhook could not be reached" };
     return { ok: false, error: error instanceof Error ? error.message : "send failed" };
   }
 }
@@ -381,7 +421,7 @@ export async function notifyChatEvent(
   event: WebhookEvent,
   data: Record<string, unknown>,
 ): Promise<void> {
-  // Demo lockdown: never POST to visitor-configured Slack/Discord webhooks.
+  // Demo lockdown: never POST to visitor-configured chat webhooks.
   if (isDemoMode()) return;
   try {
     const config = await getWorkspaceChatConfig(workspaceId);
@@ -393,9 +433,11 @@ export async function notifyChatEvent(
       enrichChatData(workspaceId, data),
       getWorkspaceChatBranding(workspaceId),
     ]);
-    const result = await sendChatMessage(config, event, enrichedData, branding, {
+    const posted = await withoutCandidateNames(workspaceId, enrichedData);
+    const result = await sendChatMessage(config, event, posted, branding, {
       idempotencyKey: typeof data.eventId === "string" ? data.eventId : undefined,
     });
+    await reportChatDelivery(workspaceId, config.provider, result);
     if (!result.ok) {
       log.error(
         {
@@ -424,7 +466,7 @@ export async function sendWorkflowChatMessage(
   event: WebhookEvent,
   data: Record<string, unknown>,
   options: { signal?: AbortSignal; database?: typeof db } = {},
-): Promise<{ queued: boolean; provider: "slack" | "discord" }> {
+): Promise<{ queued: boolean; provider: ChatConfig["provider"] }> {
   // Public demo: workflow Slack/Discord must not POST to real webhooks or queue
   // OAuth Slack deliveries that could leave the demo for a visitor's channel.
   if (isDemoMode()) {
@@ -440,15 +482,17 @@ export async function sendWorkflowChatMessage(
   }
 
   const config = await getWorkspaceChatConfig(workspaceId, database);
-  if (!config) throw new Error("No Slack or Discord integration is configured");
+  if (!config) throw new Error("No Slack, Discord or Teams integration is configured");
   const [enrichedData, branding] = await Promise.all([
     enrichChatData(workspaceId, data, database),
     getWorkspaceChatBranding(workspaceId, database),
   ]);
-  const result = await sendChatMessage(config, event, enrichedData, branding, {
+  const posted = await withoutCandidateNames(workspaceId, enrichedData, database);
+  const result = await sendChatMessage(config, event, posted, branding, {
     signal: options.signal,
     idempotencyKey: typeof data.eventId === "string" ? data.eventId : undefined,
   });
+  await reportChatDelivery(workspaceId, config.provider, result);
   if (!result.ok) {
     throw chatDeliveryError(result);
   }
@@ -480,12 +524,13 @@ export async function sendWorkflowTelegramMessage(
   if (isDemoMode()) {
     return { provider: "telegram" };
   }
-  const config = await getWorkspaceTelegramConfig(workspaceId, options.database ?? db);
+  const database = options.database ?? db;
+  const config = await getWorkspaceTelegramConfig(workspaceId, database);
   if (!config) throw new Error("No Telegram integration is configured");
   await sendTelegramMessage({
     botToken: config.botToken,
     chatId: config.chatId,
-    text: telegramText(event, data),
+    text: telegramText(event, await withoutCandidateNames(workspaceId, data, database)),
     signal: options.signal,
     workspaceId,
   });
@@ -511,10 +556,12 @@ export async function sendWorkflowDiscordMessage(
     enrichChatData(workspaceId, data, database),
     getWorkspaceChatBranding(workspaceId, database),
   ]);
-  const result = await sendChatMessage(config, event, enrichedData, branding, {
+  const posted = await withoutCandidateNames(workspaceId, enrichedData, database);
+  const result = await sendChatMessage(config, event, posted, branding, {
     signal: options.signal,
     idempotencyKey: typeof data.eventId === "string" ? data.eventId : undefined,
   });
+  await reportChatDelivery(workspaceId, config.provider, result);
   if (!result.ok) throw chatDeliveryError(result);
   return { provider: "discord" };
 }
@@ -535,7 +582,7 @@ export async function notifyTelegramEvent(
     await sendTelegramMessage({
       botToken: config.botToken,
       chatId: config.chatId,
-      text: telegramText(event, data),
+      text: telegramText(event, await withoutCandidateNames(workspaceId, data)),
       workspaceId,
     });
   } catch (error) {

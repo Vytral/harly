@@ -271,7 +271,7 @@ function ChecklistRowView({
         className="w-full shrink-0 sm:w-32"
       >
         <Link
-          href={(isPipeline ? "/dashboard/candidates?import=csv" : item.href) as Route}
+          href={(isPipeline ? "/dashboard/candidates/import?source=csv" : item.href) as Route}
         >
           {isPipeline ? t("importCsv") : item.ctaLabel}
           <ArrowRight className="size-3.5" />

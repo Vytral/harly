@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { StatusRowSlot } from "@/features/integrations/ui/StatusRowSlot";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useConfirmDisconnect } from "@/features/workspaces/useConfirmDisconnect";
 import { toast } from "@/lib/notification-island/toast";
 import type { ComponentType } from "react";
 
@@ -39,6 +41,8 @@ import { SecretInput } from "@/components/ui/secret-input";
 import { Label } from "@/components/ui/label";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyValues, useSafeRequest, useSafeToggle, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 type Logo = ComponentType<{ className?: string }>;
 
@@ -97,7 +101,7 @@ export function CaptchaConnectPanel({
   const configured = keys.hasSecretKey && Boolean(keys.siteKey);
   const isActive = status.enabled && status.provider === provider;
   const [open, setOpen] = useState(configured);
-  const [togglePending, startToggle] = useTransition();
+  const [togglePending, startToggle] = useSafeToggle();
 
   const statusTone = configured ? (isActive ? "success" : "neutral") : "neutral";
   const statusLabel = configured
@@ -170,6 +174,7 @@ export function CaptchaConnectPanel({
           ) : null
         }
       />
+      <StatusRowSlot />
 
       {status.enabled && status.provider !== provider && configured ? (
         <div className="flex items-start gap-2 rounded-xl border border-border/70 bg-muted/20 px-3 py-2 text-sm text-muted-foreground">
@@ -244,8 +249,11 @@ function CaptchaConnectForm({
   const [siteKey, setSiteKey] = useState(keys.siteKey ?? "");
   const [secretKey, setSecretKey] = useState("");
   const [enabled, setEnabled] = useState(connected ? isActive : true);
-  const [saving, startSave] = useTransition();
-  const [disconnecting, startDisconnect] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
+  const [disconnecting, startDisconnect] = useSafeRequest();
+  const confirmDisconnect = useConfirmDisconnect();
+
+  const markSaved = useDirtyValues([siteKey, secretKey, enabled]);
 
   function save() {
     startSave(async () => {
@@ -259,12 +267,14 @@ function CaptchaConnectForm({
         toast.error(result.error ?? t("couldNotSave"));
         return;
       }
+      markSaved();
       toast.success(t("settingsSaved", { name: meta.name }));
       onSaved();
     });
   }
 
-  function disconnect() {
+  async function disconnect() {
+    if (!(await confirmDisconnect("captcha"))) return;
     startDisconnect(async () => {
       const result = await disableCaptchaAction();
       if (!result.ok) {
@@ -340,6 +350,8 @@ function CaptchaConnectForm({
           control={<Switch id="captchaconnectpanel-switch-1" checked={enabled} onCheckedChange={setEnabled} />}
         />
       </div>
+
+      <SaveError failure={saveFailure} className="mt-4" />
 
       <div className="mt-6 flex items-center justify-between gap-3 border-t pt-4">
         {connected ? (

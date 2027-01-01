@@ -1,0 +1,505 @@
+{
+ "result": "\"merged\"",
+ "storage": [],
+ "tables": {
+  "activity_events": [
+   "gone: kept x2",
+   "gone: updated entity_id=\"keep.candidate\" updated_at=\"<time>\"",
+   "keep+gone: inserted actor_id=\"USER\" entity_id=\"keep.candidate\" entity_type=\"candidate\" metadata={\"moved\":{\"tags\":1,\"files\":1,\"notes\":1,\"tasks\":1,\"offers\":1,\"portal\":2,\"messages\":1,\"documents\":1,\"referrals\":1,\"interviews\":1,\"scorecards\":1,\"mailThreads\":1,\"poolEntries\":1,\"applications\":1,\"consentRecords\":1,\"privacyRequests\":1},\"mergedCandidateId\":\"gone.candidate\",\"mergedCandidateName\":\"goneword goneword\"} type=\"candidate.merged\" workspace_id=\"WS\"",
+   "keep: kept x3",
+   "other: kept x3"
+  ],
+  "ai_action_receipts": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "ai_conversation_candidates": [
+   "gone: updated candidate_id=\"keep.candidate\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "ai_conversations": [
+   "gone: updated candidate_id=\"keep.candidate\" updated_at=\"<time>\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "ai_evaluation_revisions": [
+   "gone: kept",
+   "keep+gone: inserted application_id=\"gone.application\" evaluation_id=\"gone.evaluation\" revision=2 snapshot={\"id\":\"gone.evaluation\",\"gaps\":[],\"jobId\":\"JOB\",\"score\":null,\"engine\":\"harly\",\"source\":\"ai\",\"modelId\":\"rules-v2\",\"summary\":\"goneword wrote this\",\"criteria\":[],\"provider\":\"rules\",\"rubricId\":null,\"createdAt\":\"<time>\",\"inputHash\":null,\"strengths\":[],\"updatedAt\":\"<time>\",\"confidence\":null,\"outputHash\":null,\"reviewedAt\":\"<time>\",\"usedResume\":false,\"candidateId\":\"keep.candidate\",\"workspaceId\":\"WS\",\"reviewedById\":\"USER\",\"applicationId\":\"gone.application\",\"engineVersion\":\"legacy\",\"generatedById\":null,\"inputWarnings\":null,\"reviewedScore\":70,\"rubricVersion\":\"legacy\",\"recommendation\":\"maybe\",\"rubricSnapshot\":null,\"evaluationStatus\":\"completed\",\"evidenceCoverage\":null,\"requiresHumanReview\":true,\"skillProfilesSnapshot\":null,\"candidateFactsSnapshot\":null,\"criterionDetailsSnapshot\":null,\"impactHighlightsSnapshot\":null,\"evaluationMetadataSnapshot\":null} workspace_id=\"WS\"",
+   "keep: inserted application_id=\"keep.application\" evaluation_id=\"keep.evaluation\" revision=2 snapshot={\"id\":\"keep.evaluation\",\"gaps\":[],\"jobId\":\"JOB\",\"score\":null,\"engine\":\"harly\",\"source\":\"ai\",\"modelId\":\"rules-v2\",\"summary\":\"keepword wrote this\",\"criteria\":[],\"provider\":\"rules\",\"rubricId\":null,\"createdAt\":\"<time>\",\"inputHash\":null,\"strengths\":[],\"updatedAt\":\"<time>\",\"confidence\":null,\"outputHash\":null,\"reviewedAt\":\"<time>\",\"usedResume\":false,\"candidateId\":\"keep.candidate\",\"workspaceId\":\"WS\",\"reviewedById\":\"USER\",\"applicationId\":\"keep.application\",\"engineVersion\":\"legacy\",\"generatedById\":null,\"inputWarnings\":null,\"reviewedScore\":70,\"rubricVersion\":\"legacy\",\"recommendation\":\"maybe\",\"rubricSnapshot\":null,\"evaluationStatus\":\"completed\",\"evidenceCoverage\":null,\"requiresHumanReview\":true,\"skillProfilesSnapshot\":null,\"candidateFactsSnapshot\":null,\"criterionDetailsSnapshot\":null,\"impactHighlightsSnapshot\":null,\"evaluationMetadataSnapshot\":null} workspace_id=\"WS\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "ai_evaluations": [
+   "gone: updated candidate_id=\"keep.candidate\" evaluation_status=\"material_changed\" recommendation=\"needs_information\" reviewed_score=null updated_at=\"<time>\"",
+   "keep: updated evaluation_status=\"material_changed\" recommendation=\"needs_information\" reviewed_score=null updated_at=\"<time>\"",
+   "other: kept"
+  ],
+  "ai_messages": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "api_idempotency_keys": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "api_keys": [
+   "-: kept x3"
+  ],
+  "application_answers": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "application_drafts": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "application_questions": [
+   "-: kept x3"
+  ],
+  "application_stage_history": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "applications": [
+   "gone: updated candidate_id=\"keep.candidate\" updated_at=\"<time>\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "audit_logs": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "automation_ai_jobs": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "automation_ai_proposals": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "bulk_operation_items": [
+   "gone: updated candidate_id=\"keep.candidate\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "bulk_operations": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "candidate_deletion_jobs": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "candidate_demographics": [
+   "gone: deleted",
+   "keep: kept",
+   "other: kept"
+  ],
+  "candidate_duplicate_dismissals": [
+   "gone+other: kept"
+  ],
+  "candidate_embeddings": [
+   "gone: deleted",
+   "keep: kept",
+   "other: kept"
+  ],
+  "candidate_files": [
+   "gone: updated candidate_id=\"keep.candidate\" updated_at=\"<time>\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "candidate_links": [
+   "gone: kept x2",
+   "gone: updated candidate_id=\"keep.candidate\" revoked_at=\"<time>\"",
+   "keep: kept x2",
+   "keep: updated revoked_at=\"<time>\"",
+   "other: kept x3"
+  ],
+  "candidate_messages": [
+   "gone: updated candidate_id=\"keep.candidate\" updated_at=\"<time>\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "candidate_notes": [
+   "gone: updated candidate_id=\"keep.candidate\" updated_at=\"<time>\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "candidate_portal_challenges": [
+   "gone: deleted",
+   "keep: kept",
+   "other: kept"
+  ],
+  "candidate_portal_codes": [
+   "gone: deleted",
+   "keep: kept",
+   "other: kept"
+  ],
+  "candidate_portal_credentials": [
+   "gone: deleted",
+   "keep: kept",
+   "other: kept"
+  ],
+  "candidate_portal_magic_links": [
+   "gone: deleted",
+   "keep: kept",
+   "other: kept"
+  ],
+  "candidate_portal_notifications": [
+   "gone: updated candidate_id=\"keep.candidate\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "candidate_portal_passkeys": [
+   "gone: updated candidate_id=\"keep.candidate\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "candidate_portal_sessions": [
+   "gone: deleted",
+   "keep: kept",
+   "other: kept"
+  ],
+  "candidate_referrals": [
+   "gone: deleted",
+   "keep: kept",
+   "other: kept"
+  ],
+  "candidate_requests": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "candidate_survey_invites": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "candidate_survey_responses": [
+   "-: kept x3"
+  ],
+  "candidate_tags": [
+   "gone: updated candidate_id=\"keep.candidate\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "candidates": [
+   "gone: updated address=null avatar_url=null deleted_at=\"<time>\" earliest_start_date=null education_entries=[] email=\"merged-gone.candidate@merged.invalid\" experience_entries=[] first_name=\"Merged\" github_url=null headline=null interview_availability=null last_activity_at=\"<time>\" last_name=\"duplicate\" linkedin_url=null location=null merged_at=\"<time>\" merged_into_id=\"keep.candidate\" notice_period=null phone=null search_text=null skills=[] summary=null updated_at=\"<time>\" website_url=null",
+   "keep: updated last_activity_at=\"<time>\" search_text=\"goneword wrote this\\nkeepword wrote this\" skills=[\"keepword wrote this\",\"goneword wrote this\"] updated_at=\"<time>\"",
+   "other: kept"
+  ],
+  "consent_records": [
+   "gone: updated candidate_id=\"keep.candidate\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "document_associations": [
+   "gone: updated target_id=\"keep.candidate\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "document_request_packages": [
+   "gone: updated candidate_id=\"keep.candidate\" updated_at=\"<time>\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "document_requests": [
+   "gone: updated candidate_id=\"keep.candidate\" updated_at=\"<time>\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "document_versions": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "documents": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "domain_event_outbox": [
+   "gone: kept",
+   "keep+gone: inserted actor_id=\"USER\" aggregate_id=\"keep.candidate\" aggregate_type=\"candidate\" attempts=0 automation_attempts=0 event_id=\"<uuid>\" event_name=\"candidate.merged\" event_version=1 payload={\"candidate\":{\"id\":\"keep.candidate\"},\"mergedCandidateId\":\"gone.candidate\"} published_at=\"<time>\" schema_version=1 workspace_id=\"WS\"",
+   "keep: inserted actor_id=\"USER\" aggregate_id=\"keep.candidate\" aggregate_type=\"candidate\" attempts=0 automation_attempts=0 event_id=\"<uuid>\" event_name=\"candidate.tag_added\" event_version=1 payload={\"tagId\":\"<uuid>\",\"candidate\":{\"id\":\"keep.candidate\"}} published_at=\"<time>\" schema_version=1 workspace_id=\"WS\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "dsar_requests": [
+   "gone: updated candidate_id=\"keep.candidate\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "email_outbox": [
+   "gone: kept x2",
+   "gone: updated candidate_id=\"keep.candidate\"",
+   "keep: kept x3",
+   "other: kept x3"
+  ],
+  "email_suppressions": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "evaluation_criterion_results": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "evaluation_jobs": [
+   "gone: updated candidate_id=\"keep.candidate\" updated_at=\"<time>\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "evaluation_reviews": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "external_refs": [
+   "gone: kept",
+   "gone: updated record_id=\"keep.candidate\"",
+   "keep: kept x2",
+   "other: kept x2"
+  ],
+  "hiring_decisions": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "import_items": [
+   "gone: kept x2",
+   "keep: kept x2",
+   "other: kept x2"
+  ],
+  "import_runs": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "interview_feedback_requests": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "interview_holds": [
+   "gone: deleted",
+   "keep: kept",
+   "other: kept"
+  ],
+  "interview_invitations": [
+   "gone: updated candidate_id=\"keep.candidate\" close_reason=\"manual\" status=\"revoked\" token_version=2",
+   "keep: kept",
+   "other: kept"
+  ],
+  "interview_participants": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "interview_syncs": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "interviews": [
+   "gone: updated candidate_id=\"keep.candidate\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "job_alert_subscriptions": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "job_stages": [
+   "-: kept x6"
+  ],
+  "jobs": [
+   "-: kept"
+  ],
+  "mail_attachments": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "mail_idempotency_keys": [
+   "gone: updated candidate_id=\"keep.candidate\" updated_at=\"<time>\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "mail_messages": [
+   "gone: updated candidate_id=\"keep.candidate\" updated_at=\"<time>\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "mail_threads": [
+   "gone: updated candidate_id=\"keep.candidate\" updated_at=\"<time>\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "mail_unification_migrations": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "notifications": [
+   "gone: kept x2",
+   "keep: kept x2",
+   "other: kept x2"
+  ],
+  "offer_approvals": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "offers": [
+   "gone: updated candidate_id=\"keep.candidate\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "organization": [
+   "-: kept"
+  ],
+  "pool_entries": [
+   "gone: updated candidate_id=\"keep.candidate\" updated_at=\"<time>\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "sample_data_items": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "saved_signatures": [
+   "gone: updated owner_id=\"keep.candidate\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "saved_views": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "scorecards": [
+   "gone: updated candidate_id=\"keep.candidate\" updated_at=\"<time>\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "signature_artifacts": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "signature_envelopes": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "signature_events": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "signature_evidence_events": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "signature_recipients": [
+   "gone: updated client_user_id=\"keep.candidate\" updated_at=\"<time>\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "slack_deliveries": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "subscriptions": [
+   "gone: deleted",
+   "keep: kept",
+   "other: kept"
+  ],
+  "talent_consents": [
+   "gone: updated candidate_id=\"keep.candidate\" superseded_at=\"<time>\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "tasks": [
+   "gone: kept",
+   "gone: updated candidate_id=\"keep.candidate\" updated_at=\"<time>\"",
+   "keep: kept x2",
+   "other: kept x2"
+  ],
+  "team_email_queue": [
+   "gone: updated candidate_id=\"keep.candidate\"",
+   "keep: kept",
+   "other: kept"
+  ],
+  "user": [
+   "-: kept"
+  ],
+  "webhook_deliveries": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "webhook_delivery_attempts": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "webhook_endpoints": [
+   "-: kept x3"
+  ],
+  "workflow_action_effects": [
+   "gone: kept x2",
+   "keep: kept x2",
+   "other: kept x2"
+  ],
+  "workflow_definitions": [
+   "gone: kept",
+   "keep: kept",
+   "other: kept"
+  ],
+  "workflow_node_attempts": [
+   "gone: kept x2",
+   "keep: kept x2",
+   "other: kept x2"
+  ],
+  "workflow_node_executions": [
+   "gone: kept x2",
+   "keep: kept x2",
+   "other: kept x2"
+  ],
+  "workflow_run_steps": [
+   "gone: kept x2",
+   "keep: kept x2",
+   "other: kept x2"
+  ],
+  "workflow_runs": [
+   "gone: kept",
+   "gone: updated candidate_id=\"keep.candidate\"",
+   "keep: kept x2",
+   "other: kept x2"
+  ],
+  "workflow_trigger_log": [
+   "gone: updated candidate_id=\"keep.candidate\"",
+   "keep: kept",
+   "other: kept"
+  ]
+ }
+}

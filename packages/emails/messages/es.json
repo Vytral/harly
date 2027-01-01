@@ -95,7 +95,9 @@
     "thanks": "Gracias por dedicar tiempo a postular.",
     "application": "Revisar tu postulación",
     "profile": "Completar tu perfil",
-    "jobs": "Ver otras vacantes"
+    "jobs": "Ver otras vacantes",
+    "withdraw": "Retirar esta candidatura",
+    "replyWithin": "{company} suele responder en un plazo de {days, plural, one {# día} other {# días}}."
   },
   "applicationRecruiter": {
     "subject": "{candidate} postuló a {job}",
@@ -162,7 +164,9 @@
     "duration": "Duración",
     "join": "Unirse a la reunión",
     "details": "Detalles de la entrevista",
-    "message": "Mensaje de {company}"
+    "message": "Mensaje de {company}",
+    "manage": "Cambiar o cancelar esta entrevista",
+    "rebook": "Elegir una nueva hora"
   },
   "signatureInvitation": {
     "subject": "{company} te pidió que firmes {document}",
@@ -235,6 +239,252 @@
       "preview": "Tu feedback sobre {candidate} está pendiente.",
       "heading": "Tu feedback está pendiente",
       "body": "Hola, {name}: cuéntanos cómo fue la <strong>{type}</strong> con <strong>{candidate}</strong> para <strong>{job}</strong>. El equipo está esperando tu feedback."
+    }
+  },
+  "interviewInvitation": {
+    "subject": "Elige la hora de tu entrevista: {job} en {company}",
+    "preview": "Elige la hora que te venga bien para la entrevista de {job}.",
+    "heading": "Elige la hora de tu entrevista",
+    "body": "Hola {name}: queremos conocerte para el puesto de <strong>{job}</strong> en {company}. Elige la hora que mejor te venga.",
+    "interview": "Entrevista",
+    "action": "Elegir hora",
+    "until": "Este enlace funciona hasta el {date}. Si no aparece una hora que te sirva, puedes decírnoslo en la misma página."
+  },
+  "emailChange": {
+    "confirm": {
+      "subject": "Confirma tu nuevo correo para {company}",
+      "heading": "Confirma tu nuevo correo",
+      "body": "Alguien pidió usar esta dirección en una cuenta de candidato de {company}. Abre el enlace y confirma. Sirve una sola vez, durante una hora.",
+      "button": "Confirmar este correo",
+      "notice": "Si no lo pediste, ignora este correo. No cambia nada."
+    },
+    "unavailable": {
+      "subject": "Sobre tu solicitud en {company}",
+      "heading": "Esta dirección no se puede usar",
+      "body": "Alguien pidió usar esta dirección en una cuenta de candidato de {company}. No se puede usar en esa cuenta y no ha cambiado nada.",
+      "notice": "Si no lo pediste, puedes ignorar este correo."
+    },
+    "requested": {
+      "subject": "Se pidió cambiar un correo en {company}",
+      "heading": "Cambio de correo solicitado",
+      "body": "Se pidió cambiar el correo de tu cuenta de candidato en {company} a {email}. No cambia nada hasta que esa dirección se confirme.",
+      "notice": "Si no fuiste tú, entra al portal, cancela la solicitud en tu perfil y cambia tu contraseña."
+    },
+    "changed": {
+      "subject": "Se cambió tu correo en {company}",
+      "heading": "Tu correo cambió",
+      "body": "Tu cuenta de candidato en {company} ahora usa {email}. Se cerraron todas tus sesiones.",
+      "notice": "Si no fuiste tú, contacta a {company} de inmediato."
+    }
+  },
+  "candidateNotice": {
+    "button": "Ver tu candidatura",
+    "signsIn": "Este botón inicia tu sesión una sola vez y funciona durante 7 días. No reenvíes este correo.",
+    "alreadyReceived": {
+      "subject": "Ya tenemos tu candidatura para {job}",
+      "heading": "Ya tenemos tu candidatura",
+      "body": "Alguien, probablemente tú, ha vuelto a presentarse al puesto {job} en {company}. Tu primera candidatura está registrada y no se ha creado otra. Si no has sido tú, puedes ignorar este correo."
+    },
+    "newLink": {
+      "subject": "Tu nuevo enlace de acceso para {company}",
+      "heading": "Aquí tienes tu nuevo enlace",
+      "body": "Has pedido un enlace nuevo para ver tu candidatura en {company}. Si no lo has pedido, puedes ignorar este correo."
+    },
+    "resumeDraft": {
+      "subject": "Continúa tu candidatura para {job}",
+      "heading": "Termina tu candidatura",
+      "body": "Alguien, probablemente tú, guardó un borrador de candidatura para {job} en {company}. El enlace funciona una vez. Guardamos el borrador hasta el {date} y después lo borramos. No se ha enviado nada a la empresa. Si no fuiste tú, ignora este correo.",
+      "button": "Continuar tu candidatura"
+    },
+    "offerReply": {
+      "subject": "Respuesta sobre tu oferta para {job}",
+      "heading": "El equipo ha respondido",
+      "body": "{company} ha respondido a tu pregunta sobre tu oferta para {job}."
+    },
+    "offerDeclined": {
+      "subject": "Respuesta sobre tu oferta para {job}",
+      "heading": "El equipo ha respondido a tu solicitud",
+      "body": "{company} no ha podido hacer lo que pediste sobre tu oferta para {job}."
+    },
+    "offerConfirmed": {
+      "subject": "Tu oferta para {job} está confirmada",
+      "heading": "Tu aceptación está confirmada",
+      "body": "{company} ha confirmado que aceptas la oferta para {job}. El equipo se pondrá en contacto contigo con los siguientes pasos."
+    }
+  },
+  "teamDigest": {
+    "heading": "Novedades de tu selección",
+    "intro": "Lo que ha pasado en {workspace}.",
+    "aCandidate": "Una persona candidata",
+    "mentioned": "Te han mencionado",
+    "mentionedBy": "{actor} te ha mencionado",
+    "times": "{count, plural, one {# vez} other {# veces}}",
+    "more": "{count, plural, one {Y # más.} other {Y # más.}}",
+    "open": "Abrir Harly",
+    "preferences": "Cambiar lo que recibes",
+    "subject": {
+      "mention": "{actor} te ha mencionado en {candidate}",
+      "applications": "{count, plural, one {Nueva candidatura para {job}} other {# candidaturas nuevas para {job}}}",
+      "updates": "{count, plural, one {# novedad en {workspace}} other {# novedades en {workspace}}}"
+    },
+    "sections": {
+      "needsYou": "Requiere tu atención",
+      "jobs": "Tus puestos",
+      "following": "Lo que sigues",
+      "other": "Además"
+    },
+    "types": {
+      "application_created": "Nueva candidatura",
+      "application_assigned": "Asignada a ti",
+      "application_stage_changed": "Ha pasado a otra etapa",
+      "application_status_changed": "Cambio de estado",
+      "application_hired": "Contratación",
+      "application_rejected": "Rechazo",
+      "application_withdrawn": "Candidatura retirada",
+      "candidate_created": "Nueva persona candidata",
+      "candidate_duplicate_detected": "Posible duplicado",
+      "candidate_message": "Mensaje de la persona candidata",
+      "candidate_response_overdue": "Fecha de respuesta vencida",
+      "email_received": "Ha respondido",
+      "evaluation_completed": "Evaluación de IA lista",
+      "feedback_requested": "Te piden tu valoración",
+      "feedback_requested_many": "Te pidieron feedback sobre varias candidaturas",
+      "feedback_reminder": "Recordatorio: falta tu feedback",
+      "interview_feedback_due": "Valoración atrasada",
+      "interview_scheduled": "Entrevista programada",
+      "interview_rescheduled": "Entrevista reprogramada",
+      "interview_canceled": "Entrevista cancelada",
+      "interview_completed": "Entrevista completada",
+      "interview_no_show": "Entrevista a la que no asistió",
+      "interview_reschedule_requested": "Pide cambiar la entrevista",
+      "job_published": "Oferta de empleo publicada",
+      "job_closed": "Oferta de empleo cerrada",
+      "job_team_added": "Ya formas parte del equipo de selección",
+      "job_approval_requested": "Puesto pendiente de tu aprobación",
+      "job_approval_answered": "Respuesta a la aprobación del puesto",
+      "offer_approval_requested": "Propuesta pendiente de tu aprobación",
+      "offer_approval_answered": "Respuesta a la aprobación de la propuesta",
+      "offer_accepted": "Propuesta aceptada",
+      "offer_declined": "Propuesta rechazada",
+      "offer_update": "Novedad en una propuesta",
+      "document_update": "Novedad en un documento",
+      "email_problem": "Correo no entregado",
+      "privacy_request": "Solicitud de borrado de datos",
+      "report_schedule_failing": "Un informe programado está fallando",
+      "webhook_paused": "Webhook en pausa por fallos repetidos",
+      "scorecard_submitted": "Valoración enviada",
+      "task_assigned": "Nueva tarea para ti",
+      "task_due": "Tarea pendiente",
+      "task_completed": "Tarea completada",
+      "workflow_alert": "Aviso de automatización",
+      "candidate_resume_updated": "Ha actualizado su currículum",
+      "candidate_withdrew": "Ha retirado su candidatura",
+      "evaluation_run_completed": "Reevaluación terminada",
+      "application_owner_changed": "Cambió la persona responsable de la postulación",
+      "candidate_tag_added": "Etiqueta añadida",
+      "candidate_tag_removed": "Etiqueta quitada",
+      "candidate_updated": "Datos del candidato actualizados",
+      "candidate_referred": "Candidato recomendado",
+      "candidate_referral_deleted": "Recomendación eliminada",
+      "task_created": "Tarea creada",
+      "task_updated": "Tarea actualizada",
+      "task_deleted": "Tarea eliminada",
+      "job_updated": "Empleo actualizado",
+      "evaluation_reviewed": "Evaluación de IA revisada",
+      "webhook_received": "Webhook recibido",
+      "criteria_published": "Criterios de evaluación publicados",
+      "interview_booked": "Entrevista reservada por el candidato",
+      "interview_candidate_moved": "Entrevista cambiada por el candidato",
+      "interview_candidate_canceled": "Entrevista cancelada por el candidato",
+      "ai_budget_threshold": "Límite de tokens de IA casi o totalmente usado",
+      "bulk_stopped": "Un administrador detuvo la acción en lote",
+      "bulk_completed": "Acción en lote terminada",
+      "import_finished": "Importación terminada",
+      "interview_times_needed": "Faltan horarios para la entrevista",
+      "interview_invitation_expired": "El enlace de reserva caducó sin usar",
+      "interview_effects_failed": "No se pudo preparar la entrevista",
+      "interview_calendar_unreadable": "No se puede leer el calendario",
+      "interview_interviewer_unavailable": "Un entrevistador ya no está disponible",
+      "update": "Novedad",
+      "automation_team_notice": "Aviso de una automatización para el equipo",
+      "automation_failing": "Una automatización sigue fallando",
+      "automation_needs_reconciliation": "Hay que revisar una ejecución de una automatización",
+      "automation_approval_requested": "Una automatización espera tu aprobación",
+      "automation_approval_expiring": "Una aprobación de automatización vence pronto",
+      "integration_needs_reconnect": "Una integración necesita atención",
+      "candidate_request": "Ha preguntado por su oferta",
+      "import_ready_to_review": "Importación lista para revisar",
+      "evaluation_run_finished": "Evaluación terminada",
+      "feedback_all_submitted": "Ya está toda la valoración"
+    }
+  },
+  "interviewInvitationReminder": {
+    "subject": "Recordatorio: elige hora para tu entrevista en {company}",
+    "preview": "Elige hora para tu entrevista de {job}.",
+    "heading": "Elige una hora",
+    "body": "Hola {name}, todavía no has elegido hora para tu entrevista para el puesto de <strong>{job}</strong> en {company}."
+  },
+  "interviewLinkReady": {
+    "subject": "El enlace de tu entrevista en {company}",
+    "preview": "El enlace de tu {type} el {when}.",
+    "heading": "Tu enlace está listo",
+    "body": "Hola {name}, este es el enlace de tu {type} para el puesto de <strong>{job}</strong> en {company}.",
+    "outro": "Guarda este correo para entrar en la llamada. El archivo adjunto actualiza tu calendario."
+  },
+  "interviewTimesNeeded": {
+    "subject": "{name} necesita otros horarios de entrevista",
+    "preview": "{name} espera nuevos horarios para {job}.",
+    "heading": "Faltan horarios",
+    "greeting": "Hola {name}:",
+    "note": "{name} ha indicado que ninguno de los horarios ofrecidos para {job} le sirve. Su nota está en la invitación.",
+    "noSlots": "No quedan horarios que ofrecer a {name} para {job}. Amplía el plazo o añade entrevistadores.",
+    "action": "Abrir en Harly"
+  },
+  "jobAlert": {
+    "confirm": {
+      "subject": "Confirma tus alertas de empleo de {company}",
+      "heading": "Confirma tus alertas de empleo",
+      "body": "Alguien ha pedido que esta dirección reciba un correo cuando {company} tenga vacantes nuevas. Confírmalo en 48 horas.",
+      "button": "Confirmar",
+      "note": "Si no has sido tú, ignora este correo. No se enviará nada más."
+    },
+    "manage": {
+      "subject": "Tus alertas de empleo de {company}",
+      "heading": "Ya recibes alertas de empleo",
+      "body": "Esta dirección ya está suscrita a las vacantes nuevas de {company}. Puedes cambiar lo que recibes o darte de baja.",
+      "button": "Cambiar preferencias",
+      "note": "Si no has pedido este correo, no cambia nada."
+    },
+    "digest": {
+      "subject": "{count, plural, one {# vacante nueva} other {# vacantes nuevas}} en {company}",
+      "heading": "Vacantes nuevas",
+      "body": "Se han abierto en {company} desde tu última alerta.",
+      "manage": "Cambiar preferencias o darte de baja",
+      "more": "{count, plural, one {Y # vacante nueva más} other {Y # vacantes nuevas más}}"
+    }
+  },
+  "candidateCare": {
+    "consentConfirmed": {
+      "subject": "{company} te tendrá en cuenta",
+      "heading": "Te tendremos en cuenta",
+      "body": "Aceptaste que {company} conserve tu perfil y te contacte sobre otros puestos hasta el {date}.",
+      "button": "Retirar mi permiso",
+      "note": "No tienes que hacer nada más. El botón está aquí por si cambias de opinión."
+    },
+    "consentReminder": {
+      "subject": "¿Quieres que {company} conserve tu perfil?",
+      "heading": "Tu permiso está por terminar",
+      "body": "Termina el {date}. Renuévalo si quieres que {company} siga contactándote sobre otros puestos.",
+      "button": "Renovar",
+      "withdraw": "Prefiero retirarlo ahora",
+      "note": "Si no haces nada, termina en esa fecha."
+    },
+    "survey": {
+      "subject": "¿Cómo fue tu candidatura en {company}?",
+      "heading": "Tres preguntas cortas",
+      "body": "A {company} le gustaría saber cómo viviste el proceso. Tus respuestas no se vinculan a tu nombre.",
+      "button": "Responder",
+      "note": "Responder es opcional. Este es el único correo sobre esto."
     }
   }
 }

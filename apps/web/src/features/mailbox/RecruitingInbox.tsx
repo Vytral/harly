@@ -1,5 +1,6 @@
 "use client";
 
+import { SidePanel } from "@/components/ui/side-panel";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import type { Route } from "next";
@@ -8,7 +9,6 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { EnvelopeIcon } from "@/components/ui/icons/settings";
 import {
   ArrowsClockwiseIcon,
@@ -48,6 +48,7 @@ import {
   suggestMailboxReplyAction,
   updateMailboxThreadAction,
 } from "@/features/mailbox/actions";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const isDesktop = () => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches;
 
@@ -116,7 +117,7 @@ function FilterTabs({
   const moreActive = MORE_INBOX_FILTERS.includes(filter);
   const [moreOpen, setMoreOpen] = useState(false);
   const t = useTranslations("features.mailbox.recruitingInbox.filterTabs");
-  const tRoot = useTranslations();
+  const tMailbox = useTranslations("labels.mailbox");
 
   // Only the active view's count is known (the server returns one view at a
   // time); unread has its own total. Showing a count on every tab would lie.
@@ -128,7 +129,6 @@ function FilterTabs({
 
   return (
     <nav
-      role="tablist"
       aria-label={t("filters")}
       className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
@@ -139,13 +139,12 @@ function FilterTabs({
           <button
             key={value}
             type="button"
-            role="tab"
-            aria-selected={active}
+            aria-pressed={active}
             aria-controls="inbox-conversations"
             onClick={() => onChange(value)}
             className={cn(pillBase, active ? pillOn : pillOff)}
           >
-            {inboxFilterLabel(value, tRoot)}
+            {inboxFilterLabel(value, tMailbox)}
             {count > 0 ? (
               <span className={cn("tabular-nums", active ? "text-pure-snow/70" : value === "unread" ? "font-semibold text-near-ink" : "text-quiet-mist")}>
                 {count}
@@ -158,7 +157,7 @@ function FilterTabs({
       <Popover open={moreOpen} onOpenChange={setMoreOpen}>
         <PopoverTrigger asChild>
           <button type="button" className={cn(pillBase, "gap-1", moreActive ? pillOn : pillOff)} aria-label={t("moreFilters")}>
-            {moreActive ? inboxFilterLabel(filter, tRoot) : t("more")}
+            {moreActive ? inboxFilterLabel(filter, tMailbox) : t("more")}
             <CaretDownIcon className="size-3" />
           </button>
         </PopoverTrigger>
@@ -170,7 +169,7 @@ function FilterTabs({
               onClick={() => { setMoreOpen(false); onChange(value); }}
               className={cn("flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-sm transition-colors", filter === value ? "bg-lime-wash text-near-ink" : "hover:bg-row-wash")}
             >
-              {inboxFilterLabel(value, tRoot)}
+              {inboxFilterLabel(value, tMailbox)}
             </button>
           ))}
         </PopoverContent>
@@ -293,6 +292,7 @@ export function RecruitingInbox({
   /** Public demo: email is intentionally unwired, so hide "not connected" setup nudges. */
   demoMode?: boolean;
 }) {
+  const viewerZone = useViewerTimeZone();
   const router = useRouter();
   const [filter, setFilter] = useState<InboxFilter>(initialFilter ?? "all");
   const [query, setQuery] = useState("");
@@ -312,7 +312,7 @@ export function RecruitingInbox({
   const searchRef = useRef<HTMLInputElement>(null);
   const autoReadRef = useRef<Set<string>>(new Set());
   const t = useTranslations("features.mailbox.recruitingInbox.main");
-  const tRoot = useTranslations();
+  const tMailbox = useTranslations("labels.mailbox");
   const locale = useLocale();
 
   // The URL (initialFilter/initialThreadId) is the source of truth; local
@@ -337,7 +337,7 @@ export function RecruitingInbox({
   // Locale/timezone formatting only after hydration, so server markup matches.
   const lastSyncedLabel = useSyncExternalStore(
     noopSubscribe,
-    () => (mailboxStatus.lastSyncedAt ? new Date(mailboxStatus.lastSyncedAt).toLocaleString(locale) : null),
+    () => (mailboxStatus.lastSyncedAt ? new Date(mailboxStatus.lastSyncedAt).toLocaleString(locale, { timeZone: viewerZone }) : null),
     () => null,
   );
   const connectionActive = mailboxStatus.enabled && mailboxStatus.configured && mailboxStatus.route !== "conflict";
@@ -467,7 +467,7 @@ export function RecruitingInbox({
     if (thread) setComposerThreadId(thread.id);
   }
 
-  const canReplyHere = Boolean(thread && mailboxStatus.canReply && thread.participantEmail);
+  const canReplyHere = Boolean(thread && (mailboxStatus.canReply || thread.portal) && thread.participantEmail);
   useShortcut("inbox.next", () => step(1));
   useShortcut("inbox.prev", () => step(-1));
   useShortcut("inbox.reply", openReply, { enabled: canReplyHere });
@@ -520,7 +520,7 @@ export function RecruitingInbox({
   }
 
   const contextPerson: InboxPerson | undefined = thread?.participantEmail
-    ? { candidateId: thread.candidateId, name: threadPersonName(thread, tRoot), email: thread.participantEmail }
+    ? { candidateId: thread.candidateId, name: threadPersonName(thread, tMailbox), email: thread.participantEmail }
     : undefined;
   const newThreadTemplates = useMemo(() => {
     const name = newThread === "person" && contextPerson ? contextPerson.name : "";
@@ -550,7 +550,7 @@ export function RecruitingInbox({
   ) : null;
 
   const fullEmpty = !threads.length && filter === "all";
-  const listLabel = inboxFilterLabel(filter, tRoot);
+  const listLabel = inboxFilterLabel(filter, tMailbox);
 
   return (
     <div className="flex h-[calc(100dvh-15rem)] min-h-[34rem] min-w-0 flex-col overflow-hidden rounded-[var(--radius-card)] bg-card shadow-[var(--shadow-card)] duration-300 animate-in fade-in-0 motion-reduce:animate-none">
@@ -681,10 +681,15 @@ export function RecruitingInbox({
                       attachments: payload.attachments.map((file) => ({ filename: file.filename, contentType: file.contentType, base64: file.base64 })),
                     }).then((result) => {
                       if (result.ok) {
-                        const message = result.sentCopySaved === false ? t("replySentCopyNotSaved") : t("replySent");
+                        const copyNotSaved = "sentCopySaved" in result && result.sentCopySaved === false;
+                        const warning = "warning" in result ? result.warning : undefined;
+                        const message = warning ?? (copyNotSaved ? t("replySentCopyNotSaved") : t("replySent"));
                         setAnnouncement(message);
-                        if (result.sentCopySaved === false) toast.warning(message);
+                        if (warning || copyNotSaved) toast.warning(message);
                         else toast.success(t("replySentToast"));
+                        router.refresh();
+                      } else if (thread.portal) {
+                        // Stored for the portal even when its email failed.
                         router.refresh();
                       }
                       return result;
@@ -704,15 +709,15 @@ export function RecruitingInbox({
         </>
       )}
 
-      <Sheet open={contextOpen} onOpenChange={setContextOpen}>
-        <SheetContent side="right" className="w-full max-w-sm overflow-hidden p-0 sm:max-w-sm xl:hidden">
-          <SheetHeader className="sr-only">
-            <SheetTitle>{t("conversationDetails")}</SheetTitle>
-            <SheetDescription>{t("conversationDetailsDescription")}</SheetDescription>
-          </SheetHeader>
-          {contextOpen ? actionsPanel : null}
-        </SheetContent>
-      </Sheet>
+      <SidePanel
+        open={contextOpen}
+        onOpenChange={setContextOpen}
+        title={t("conversationDetails")}
+        description={<span className="sr-only">{t("conversationDetailsDescription")}</span>}
+        className="max-w-sm sm:max-w-sm xl:hidden"
+      >
+        <div className="-mx-5 -my-5 h-full">{actionsPanel}</div>
+      </SidePanel>
 
       <InboxNewThreadSheet
         person={newThread === "person" ? contextPerson : undefined}

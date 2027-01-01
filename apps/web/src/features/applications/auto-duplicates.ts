@@ -7,13 +7,12 @@ import {
   activityEvents,
   db,
   member,
-  notifications,
   workspaceSettings,
 } from "@harly/db";
+import { notify } from "@/features/comms/notify";
 
 import { detectCandidateDuplicatesForWorkspace } from "@/features/candidates/duplicate-detection";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
-import { withNotificationCopy } from "@/features/notifications/copy";
 
 const log = createLogger("auto-duplicates");
 
@@ -87,20 +86,26 @@ export async function scheduleAutoDuplicateCheck(
           .slice(0, 3)
           .map((match) => match.fullName)
           .join(", ");
-        await tx.insert(notifications).values(
-          recipients.map(({ userId }) => ({
+        await notify(
+          {
             workspaceId,
-            userId,
-            actorId: null,
-            type: "candidate.duplicate_detected",
+            actorUserId: null,
+            surface: "system",
+            event: {
+              kind: "team",
+              type: "application.progress",
+              candidateId,
+              audience: { members: recipients.map(({ userId }) => userId) },
+            },
+            notificationType: "candidate.duplicate_detected",
             title: "Possible duplicate candidate",
             body: `Harly AI found a possible match with ${names}.`,
             href: `/dashboard/candidates/${candidateId}`,
-            metadata: withNotificationCopy(
-              { candidateId, matches },
-              { key: "possibleDuplicateCandidate", values: { names } },
-            ),
-          })),
+            metadata: { candidateId, matches },
+            copy: { key: "possibleDuplicateCandidate", values: { names } },
+            dedupeKey: `duplicate:${candidateId}`,
+          },
+          tx,
         );
       }
     });

@@ -20,7 +20,9 @@ loses the interview.
 Connect the providers you use in **Settings → Integrations**:
 
 - A calendar — [Google Calendar](/integrations/google-calendar) or
-  [Microsoft Outlook](/integrations/microsoft).
+  [Microsoft Outlook](/integrations/microsoft). Events are written to one of
+  them; with both connected it is Google unless
+  [Outlook is chosen](/integrations/microsoft#interview-events-in-outlook).
 - A video provider — [Zoom, Teams, Meet, or Jitsi](/integrations/video).
 
 Without a calendar connection, Harly still records the interview; it just
@@ -28,9 +30,15 @@ cannot create the external event.
 
 ## Schedule an interview
 
+The scheduling dialog has three tabs: **Pick a time** (below),
+[**Candidate chooses**](#let-the-candidate-choose-a-time) and
+[**Offer specific times**](#offer-specific-times). If you close it with
+unfinished changes, Harly asks first.
+
 <Steps>
   <Step title="Open the application">
-    From the [pipeline](/product/candidates-and-pipeline) or candidate record,
+    From the candidate record, the menu of a row in the
+    [pipeline](/product/candidates-and-pipeline) list, or a review session,
     choose **Schedule interview**.
   </Step>
   <Step title="Set the details">
@@ -57,6 +65,20 @@ cannot create the external event.
 Only applications that are still active can take an interview: Harly refuses to
 schedule on a rejected, hired, or withdrawn application.
 
+### Free times while you schedule
+
+Once you choose an interviewer, **Pick a time** lists when everyone chosen is
+free in the next four weeks, from their [interview
+availability](#interview-availability), their limits, Harly interviews, held
+times and the candidate's other interviews. Picking one fills in the date and
+time. You can still type any other time: availability never limits scheduling by
+hand, and Harly only warns if a time is held by an invitation.
+
+The picked time is shown in your time zone, each interviewer's and the
+candidate's, with the offset in force on that day. When Harly does not know the
+candidate's time zone it says so. Interviewers' own calendars are checked too,
+[where Harly can read them](#whose-calendar-harly-reads).
+
 ### Panels
 
 Add more than one interviewer and they share one interview, one candidate
@@ -66,20 +88,329 @@ owes their own feedback. Harly warns you when the candidate already has another
 interview at an overlapping time and refuses an interviewer double booking.
 
 <Note>
-  The availability check reads the one Google Calendar connected to the
-  workspace, not each person's own calendar, plus every interviewer's and the
-  candidate's interviews in Harly. A connected workspace calendar cannot tell
-  Harly what is on an individual's agenda.
+  The availability check reads the Google Calendar connected to the workspace,
+  [each interviewer's calendar where Harly can](#whose-calendar-harly-reads), and
+  every interviewer's and the candidate's interviews in Harly.
 </Note>
 
 ### Reminders
 
 About 24 hours before an interview Harly emails a reminder once to the candidate
 and to each interviewer. Moving the interview resets the reminder. Candidates can
-also confirm they will attend, or ask for a new time, from their
-[portal](/product/candidate-portal); a request reaches the interviewers and the
-job's recruiters as a notification, and the interview is not moved until someone
-edits it.
+also confirm they will attend from their [portal](/product/candidate-portal). For
+an interview you scheduled by hand or through Cal.com they can ask for a new time
+there; the request reaches the interviewers and the job's recruiters as a
+notification, and the interview is not moved until someone edits it. One they
+booked themselves they can [move or cancel](#changing-or-cancelling-a-booked-time)
+within the invitation's rules.
+
+### When an interviewer can no longer attend
+
+If somebody on an upcoming interview is removed, deactivated or suspended, the
+job's hiring team and the administrators get one notice for each interview and person,
+with a link to the candidate's interviews. Observers do not count. Nothing is
+changed or cancelled: replace the interviewer or move the interview yourself.
+
+## Let the candidate choose a time
+
+**Candidate chooses** in the scheduling dialog, or **Let the candidate choose a
+time** on a candidate's **Interviews** tab, sends a
+link where they pick one of the free times. Booking creates the interview, with
+the same emails, calendar file, video link and notifications as one you
+schedule by hand. It needs only Harly: no calendar provider and no candidate
+portal. You need the **Manage interviews** permission for the job.
+
+You choose:
+
+- **Who.** People who all attend, and optionally a second group from which
+  Harly picks one, favouring whoever has fewest interviews in the next two weeks.
+- **How long, and when.** Duration, how many days ahead, minimum notice (24
+  hours unless changed) and free time before and after.
+- **How long the link lasts** (14 days unless changed).
+- **What the candidate sees.** A name for the interview, a place or meeting
+  link, a message, and whether interviewer names are shown. With names hidden,
+  the candidate is not added as a guest of the calendar event; they get
+  the calendar file by email.
+
+**Check available times** shows how many times the candidate would be offered
+and, when there are none, what stands in the way for each person. **Create and
+copy link** makes the invitation without sending an email.
+
+Times come from [interview availability](#interview-availability), Harly
+interviews and each person's daily and weekly limits.
+
+### Whose calendar Harly reads
+
+#### Turning it on
+
+Reading interviewers' calendars is a choice of the workspace, made with **Check
+interviewers' calendars when offering times** in the Google Calendar or
+Microsoft Outlook settings (needs **Manage integrations**). One switch covers
+both connections.
+
+- **After upgrading it is off.** The settings show an invitation; until somebody
+  accepts, Harly asks neither provider about anybody, stores nothing and offers
+  the same times as before.
+- A workspace's **first** calendar connection turns it on. Signing in again, or
+  adding a second provider to a workspace that already had one, changes nothing.
+- Turning it off deletes the busy times read through Google and Microsoft.
+
+Each member can refuse: **Interview availability** in their account, **Let Harly
+check when I am busy**. Harly then does not name them to either provider, keeps
+nothing about their calendar and sends them no notice about it. A private
+calendar feed is a separate choice: whoever added one has it used when times are
+offered, whether or not they refused, and stops that by removing the feed.
+Managers see that the person does not share their calendar, not why.
+
+#### What is read
+
+Harly has one Google or Microsoft connection per workspace, not one per person.
+For each interviewer it reads what that connection is allowed to see under the
+email address of their Harly account, plus their own
+[calendar feed](/integrations/calendar-feeds) if they added one. Only start and
+end times are kept.
+
+| Source | Who can be read |
+| --- | --- |
+| [Google](/integrations/google-calendar#interviewers-busy-time) | People whose free/busy the connected account may see, normally the same Workspace domain |
+| [Microsoft work or school](/integrations/microsoft#interviewers-busy-time) | Colleagues in the organization who share free/busy (not verified against a real tenant) |
+| Microsoft personal account | Only the connected account itself |
+| Calendar feed | Whoever added one, with any provider |
+
+Recruiters see the state of each person under **Check available times** and the
+free times of the dialog. Interviewers see theirs under **Interview
+availability** in their account.
+
+| State | Meaning | What to do |
+| --- | --- | --- |
+| Checked | Busy times are not offered | Nothing |
+| Not read recently | The provider did not answer; the last good read, up to 6 hours old, is used | Nothing, or check the integration's health |
+| Not readable | Never read: only Harly hours and interviews apply, and you are warned | Share free/busy with the connected account, or add a calendar feed |
+| Could be read before | After 6 hours no times are offered with them, unless the interview type offers Harly-only times during outages; they are notified once if their own calendar stopped being shared | Restore sharing or the connection |
+| Not connected | Nothing to read | Add a calendar feed, or keep hours and time off up to date |
+
+<Warning>
+  For anyone Harly cannot read, a meeting that exists only in their calendar does
+  not block a time. Keep their availability and time off up to date.
+</Warning>
+
+### Offer specific times
+
+**Offer specific times** sends the same kind of link, offering only the times you
+tick (up to ten). With **Hold these times** (on unless you untick it) the
+interviewers are not offered to anyone else at those times. Everyone who must
+attend is held, plus one person of a "one of" group. A held time counts toward
+the daily and weekly limits, once per invitation.
+
+The times are released when the candidate books, when you change or revoke the
+invitation, when it expires, or when the application or job closes. If a chosen
+time stops being free before you send, Harly refuses the whole invitation so you
+can pick again. While a rejection email is delayed, holds stay in place.
+
+### Interview types
+
+In **Settings → Hiring process → Interview types** (needs **Edit settings** and
+**Manage interviews**), save settings you reuse: who attends, duration, notice,
+buffers, link lifetime, message, and what the candidate may change afterwards.
+While there are none, **Add three starting types** creates screening, technical
+and final types with you as the interviewer. Nothing is created unless you ask.
+
+A job can have a default type, and a stage can have its own, both in the
+pipeline stage editor (needs **Edit jobs**). A new invitation starts with the
+stage's type, else the job's, else none, and you can change it. Editing or
+archiving a type never changes invitations already sent. Archiving removes it as
+a default. If someone in a type or an open invitation leaves the workspace or is
+suspended, Harly says so; they are never offered.
+
+### Book for the candidate
+
+On an open or expired invitation, **Book for them** opens **Pick a time** filled
+in from the invitation. Scheduling creates the interview and closes the
+invitation, which then shows **Booked by the team**. If the candidate booked in
+the meantime, Harly refuses, so they never get two interviews.
+
+### What the candidate does
+
+With the candidate portal on, a signed-in candidate also finds the open
+invitation there, without the email: a **Choose your interview time** task on the
+portal home and the same days and times on the application page. The portal and
+the link apply the same rules and share the same limits. If both are used at
+once, one booking is made, one set of emails goes out and the other page says
+what happened. Interviewer names appear in the portal only when both the
+invitation and the workspace's **Show hiring team** setting allow them.
+
+The link opens a page in their language, with the times in their own time zone,
+which they can change. On a day when the clocks change, every time shows its
+offset. They pick a day and a time and confirm; opening the link books nothing,
+so mail scanners that follow links cannot take a slot. If somebody else took the
+time meanwhile, the page says so and lists the current ones. If none suits,
+they can send a note; you are notified and the invitation shows **Asked for
+other times**.
+
+The page never says why a time is missing, who else is being interviewed or
+who could have been chosen.
+
+### Changing or cancelling a booked time
+
+The same link, which is also in the confirmation, update and reminder emails,
+shows the booked interview, and so does the portal. In either place the candidate can choose another time or
+cancel, within the rules the invitation was sent with: whether each is allowed,
+how many times the interview can be moved (two by default) and how long before
+the interview changes stop (12 hours by default). Both take an optional reason
+that only your team sees.
+
+- **Another time.** The old time stays booked until the new one is confirmed,
+  and the two change in one step. It is the same interview: the calendar entry
+  is updated, a Zoom or Teams meeting is replaced, and the candidate and the
+  interviewers get the update. The people on it stay if they are free. In a
+  "one of" group another person can be chosen; if you changed the interviewers
+  by hand, only times when those people are free are offered.
+- **Cancel.** The time is freed, the meeting and calendar events are removed,
+  feedback requests are dropped and both sides get the cancellation. If a move
+  was still allowed, the link lets them book again, and that counts as one of
+  their moves. Otherwise the link says the interview is cancelled and the
+  invitation shows **Cancelled by the candidate**.
+- **Not allowed, or too late.** The page says which and offers to send the team
+  a note. In the portal that is **Can't make it**.
+
+The candidate's profile history shows who moved or cancelled, from and to when
+(in the workspace time zone) and the reason given. The interviewers and the
+person who sent the invitation are notified. If a video or calendar provider
+fails, the change is kept and the failed step is retried like any other sync.
+
+Only interviews booked through an invitation can be changed this way.
+Interviews you schedule by hand or through Cal.com keep **Confirm** and **Can't
+make it** (ask to reschedule) in the portal.
+
+### Pending invitations
+
+**Calendars → Invitations** lists them: waiting, asked for other times, booked,
+booked by the team, expired, revoked, on hold or no longer open. You can copy the link, send it
+again, change who, how long or until when (the link stays the same), or revoke
+it. An application has one open invitation per interview type. One that can
+still be booked says when the person has moved to another stage since it was
+sent, or when the job has closed; the same shows on the candidate's page.
+
+### Reminders and expiry of a link
+
+While nobody has booked, Harly emails the same link again 2 and 5 days after it
+was opened (the invitation type's reminder days; changing who, how long or until
+when starts the count again). No reminder goes to someone who sent a note, to a
+link you only copied and never emailed, or for a link that ends within two hours.
+When there is no time left to offer, the candidate is sent nothing and you are
+told to widen the window.
+
+A link nobody used expires on its date: held times are freed and the sender gets
+an in-app notice.
+
+When a candidate writes that no time suits, you get an in-app notice and, if it is
+still unread after five minutes, an email. The email does not contain their note.
+Turn it off under **Account → Notifications**, category Interviews.
+
+### If something fails after booking
+
+The booking is saved first. If the video link, calendar event or emails were not
+made (a restart at the wrong moment, for example), the scheduled jobs finish them
+from two minutes later, without sending anything twice. They try six times over
+about five hours, then stop, note it on the candidate's timeline and notify the
+interviewers and the sender. A provider that refuses is retried as described
+under [Reschedule and cancel](#reschedule-and-cancel); if Harly gives up there,
+they are notified too.
+
+If the video link is made after the confirmation has gone, the candidate receives
+one more email, **your link is ready**, with an updated calendar file. A link you
+type yourself goes out with your own change.
+
+After a scheduler outage nothing about the past is sent: reminder days missed
+together make one reminder, an ended link gets none, and nothing is created for
+an interview that has already started.
+
+A link stops working when you revoke it, when the application is rejected,
+withdrawn or hired, when the job is closed, when the candidate is deleted or
+anonymized, and when the candidate record is merged into another one (a merge
+also replaces the links that manage a booked time). In each
+case the candidate only reads that the invitation is no longer open. Rejected,
+withdrawn and hired applications also have their open invitations revoked, after
+the candidate has been told.
+
+While a rejection email is delayed, the link behaves exactly as before, so it
+does not give the decision away. The invitation shows **On hold**. If the
+candidate books meanwhile, the interview is created, you are told a rejection
+is pending, and it is canceled once they have been told. Revoke the invitation
+if you would rather it could not be booked, knowing the candidate will see that.
+
+## Self-scheduling from other tools
+
+Everything here needs `interviews:manage`, within your job scope.
+
+**REST.** With the `interviews:read` and `interviews:write` scopes:
+
+| Path | What |
+| --- | --- |
+| `/api/v1/interview-invitations` | List (by status, job, application, candidate) and invite |
+| `/api/v1/interview-invitations/{id}` | Read one |
+| `…/{id}/resend`, `…/{id}/extend`, `…/{id}/revoke` | Send the link again, give more time, withdraw |
+| `/api/v1/interview-templates` | List, create and change interview types |
+| `/api/v1/interview-slots` | The times an invitation would offer |
+
+`bookingUrl` lets whoever holds it book or cancel. It is returned only to a key
+with `interviews:write`, is not kept with idempotent responses, and is never
+written to logs, the audit log or webhooks.
+
+**Assistants (MCP).** Invite to book, list invitations, withdraw one and list
+interview types. These never return the link.
+
+**Automations.** The **Send scheduling link** step invites; the triggers
+**Booking made**, **Invitation not answered** and **No time suits** react. A
+candidate moving or cancelling a booked time starts the **Interview
+rescheduled** and **Interview cancelled** triggers. The condition **Has an open
+booking invitation** tells whether one is waiting.
+
+**Webhooks.** `interview_invitation.created`, `booked`, `expired` and
+`times_needed` carry ids and times only. A withdrawn invitation sends nothing.
+
+While a rejection is held, no invitation can be created, resent or extended.
+
+## Interview availability
+
+Availability says when Harly may offer someone's time for an interview: on the
+candidate's booking page and in the list of next bookable times. Scheduling by
+hand is not limited by it.
+
+Members with **Submit interview feedback** or **Manage interviews** edit their own
+under **Account → Interview availability**. People with **Manage interviews** can
+also edit a colleague, from that person's page under **People**.
+
+- **Weekly hours.** Several ranges per day, copied to other days if you like. A
+  range that ends before it starts runs into the next day.
+- **Time zone.** The person's own choice, else the time zone on their profile,
+  else the workspace time zone, else UTC. Hours keep the same clock time across
+  daylight saving changes.
+- **Time off and extra hours.** A date or a range of dates, all day or part of it,
+  with an optional note. Past entries are removed at the next save.
+- **Limits.** Interviews per day (4 unless changed) and per week. Interviews
+  already in Harly count, including ones scheduled by hand or through Cal.com.
+  Observers and canceled interviews do not.
+
+### Which hours apply
+
+Harly uses the first of these that exists, and the screen says which one:
+
+1. Interview hours the person saved.
+2. The weekly availability on their profile.
+3. The workspace default, set in **Settings → Hiring process** (needs
+   **Edit settings**).
+4. Monday to Friday, 09:00 to 17:00.
+
+The link is one way. Saving interview hours never changes the public profile.
+After someone saves their own interview hours, changes to their profile
+availability no longer affect interviews, until they choose **Stop using separate
+interview hours**.
+
+Changing hours, limits or time off never moves or cancels an interview that is
+already scheduled. Harly checks these hours, the interviews recorded in Harly and,
+their own calendar [where it can read it](#whose-calendar-harly-reads). Availability belongs to one workspace, so
+someone in two workspaces keeps two, and interviews in one do not block the other.
 
 ## Reschedule and cancel
 
@@ -112,7 +443,10 @@ candidate is always told.
 Interviews booked through Cal.com are created, moved, and
 canceled the same way. Canceling or moving one in Harly cancels or moves the
 booking in Cal.com; Cal.com already confirms its own bookings to the candidate,
-so Harly emails only the interviewers.
+so Harly emails only the interviewers. For the same reason the candidate is
+never a guest of the calendar event Harly writes for such an interview. If an
+earlier version added them, the next change to the interview removes them, and
+the calendar tells them so.
 
 ## Close an interview
 
@@ -128,6 +462,10 @@ simply letting its time pass, asks each interviewer for feedback.
 </Warning>
 
 ## Scorecards
+
+Before the interview, **Interview kit** shows what to cover and what to ask, and
+keeps your notes for the scorecard. See
+[interview kits](/product/tasks-and-scorecards#interview-kits).
 
 A scorecard turns interview feedback into comparable, structured input. Assign a
 scorecard to an interviewer, and they submit ratings and notes against defined
@@ -151,15 +489,19 @@ criteria instead of free-form impressions.
 ### Blind feedback
 
 By default an interviewer sees other people's scorecards on an application only
-after submitting their own, so one opinion does not sway the next. Owners,
-admins, and roles that can edit jobs (recruiters and hiring managers) always
-see everything. Turn it off in **Settings → Company**. API keys are issued by an
-admin and are not filtered.
+after submitting their own, so one opinion does not sway the next. While they owe
+feedback they also see neither the automatic score nor its verdicts, on the
+profile, boards, review sessions, chat or MCP. Owners, admins and roles that edit
+jobs (recruiters and hiring managers) see everything, unless the workspace uses
+**Strict**. Change it in **Settings → Hiring process**.
 
 See [tasks and scorecards](/product/tasks-and-scorecards) for the feedback
 workflow.
 
 ## Next steps
+
+- [Scheduling data](/product/scheduling-data): what is stored, for how long, and what
+  happens when a candidate or a team member changes.
 
 <CardGroup cols={2}>
   <Card title="Video providers" icon="video" href="/integrations/video">

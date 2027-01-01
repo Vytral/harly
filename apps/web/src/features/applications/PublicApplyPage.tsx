@@ -1,11 +1,16 @@
 import { notFound } from "next/navigation";
 
+import { isDemoMode } from "@harly/config";
+
 import { ApplyForm } from "@/features/applications/ApplyForm";
+import { canEmailDraftLinks } from "@/features/applications/drafts/mail";
 import { isSelfIdentificationEnabled, resolveNotices } from "@/features/compliance/config";
+import { getAccommodationContact } from "@/features/compliance/data";
 import { resolveSelfIdForm } from "@/features/compliance/self-id-form";
 import { JobChrome } from "@/features/career-page/job/JobChrome";
 import { normalizeJobApplicationConfig } from "@/features/jobs/config";
 import { getPublicJobDetail } from "@/features/jobs/data";
+import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { resolveCaptchaSiteKey } from "@/lib/captcha";
 import { getSinglePortalWorkspace, isPortalEnabled } from "@/lib/portal-auth";
 import { getLocale } from "@/i18n/server";
@@ -31,11 +36,14 @@ export async function PublicApplyPage({
   if (!detail) notFound();
   const { job, workspace, config, compliance } = detail;
   const applicationConfig = normalizeJobApplicationConfig(job.applicationConfig);
-  const [captcha, portalEnabled, locale, portalWorkspace] = await Promise.all([
+  const [captcha, portalEnabled, locale, portalWorkspace, aiConfig, draftEmailEnabled, accommodationContact] = await Promise.all([
     resolveCaptchaSiteKey(workspace.id),
     isPortalEnabled(),
     getLocale(),
     getSinglePortalWorkspace(),
+    isDemoMode() ? null : getWorkspaceAiConfig(workspace.id),
+    canEmailDraftLinks(workspace.id),
+    getAccommodationContact(workspace.id),
   ]);
 
   return (
@@ -48,6 +56,8 @@ export async function PublicApplyPage({
       portalEnabled={portalEnabled}
     >
       <ApplyForm
+        aiResumeReading={Boolean(aiConfig)}
+        draftEmailEnabled={draftEmailEnabled}
         jobSlug={job.slug}
         workspaceSlug={workspace.slug}
         showPortalOnSuccess={portalWorkspace?.id === workspace.id}
@@ -59,6 +69,7 @@ export async function PublicApplyPage({
             : null
         }
         notices={resolveNotices(compliance, applicationConfig.compliance, "form")}
+        accommodationContact={accommodationContact}
         variant={
           config.template === "ashby"
             ? "ashby"

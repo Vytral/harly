@@ -7,6 +7,7 @@ import {
   eq,
   inArray,
   isNull,
+  notInArray,
   or,
   sql,
   type AnyColumn,
@@ -29,6 +30,7 @@ import { getRolePolicy } from "@/features/workspaces/permissions-server";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 
 import { candidateFullName, lowerLike, tokensMatch } from "./match";
+import { profileMatchFlags, profileMatchSql, searchesProfile } from "./profile-match";
 import {
   actorHasPermission,
   candidateScopeSql,
@@ -46,6 +48,8 @@ import {
   SEARCH_GROUP_PERMISSION,
   emptyWorkspaceSearchResults,
   type SearchGroupKey,
+  type SearchHitContext,
+  type SearchMatchField,
   type WorkspaceSearchGroup,
   type WorkspaceSearchHit,
   type WorkspaceSearchResults,
@@ -132,27 +136,44 @@ async function searchJobRows(
     .limit(fetchLimit);
 }
 
+const candidateColumns = {
+  id: candidates.id,
+  firstName: candidates.firstName,
+  lastName: candidates.lastName,
+  email: candidates.email,
+  headline: candidates.headline,
+  location: candidates.location,
+  phone: candidates.phone,
+  avatarUrl: candidates.avatarUrl,
+};
+
+/** Who the actor may find at all, whatever text is being matched. */
+function findableCandidates(actor: WorkspaceSearchActor) {
+  return and(
+    eq(candidates.workspaceId, actor.workspaceId),
+    isNull(candidates.deletedAt),
+    isNull(candidates.anonymizedAt),
+    candidateScopeSql(actor, candidates.id),
+  );
+}
+
+/**
+ * Name and contact matches first. Only when they leave room (and the caller asks
+ * for it) are tags, notes, skills and employers read, so the common search costs
+ * what it did and a name never ranks below a mention of it.
+ */
 async function searchCandidateRows(
   actor: WorkspaceSearchActor,
   query: NormalizedSearchQuery,
   fetchLimit: number,
+  profile: boolean,
 ) {
-  return db
-    .select({
-      id: candidates.id,
-      firstName: candidates.firstName,
-      lastName: candidates.lastName,
-      email: candidates.email,
-      headline: candidates.headline,
-      avatarUrl: candidates.avatarUrl,
-    })
+  const direct = await db
+    .select(candidateColumns)
     .from(candidates)
     .where(
       and(
-        eq(candidates.workspaceId, actor.workspaceId),
-        isNull(candidates.deletedAt),
-        isNull(candidates.anonymizedAt),
-        candidateScopeSql(actor, candidates.id),
+        findableCandidates(actor),
         or(
           tokensMatch(candidateFullName, query),
           lowerLike(candidates.email, query.containsPattern),
@@ -168,6 +189,81 @@ async function searchCandidateRows(
       desc(candidates.id),
     )
     .limit(fetchLimit);
+
+  const rows = direct.map((row) => ({ ...row, matched: directMatches(row, query) }));
+  if (!profile || rows.length >= fetchLimit || !searchesProfile(query)) return rows;
+
+  const deeper = await db
+    .select({ ...candidateColumns, ...profileMatchFlags(actor, query) })
+    .from(candidates)
+    .where(
+      and(
+        findableCandidates(actor),
+        profileMatchSql(actor, query),
+        direct.length > 0 ? notInArray(candidates.id, direct.map((row) => row.id)) : undefined,
+      ),
+    )
+    .orderBy(desc(candidates.createdAt), desc(candidates.id))
+    .limit(fetchLimit - rows.length);
+
+  return [
+    ...rows,
+    ...deeper.map(({ tag, note, profile: skills, ...row }) => ({
+      ...row,
+      matched: [tag && "tag", note && "note", skills && "profile"].filter(Boolean) as SearchMatchField[],
+    })),
+  ];
+}
+
+/** The contact fields that explain a match the name does not. */
+function directMatches(
+  row: { firstName: string; lastName: string; email: string; phone: string | null; headline: string | null; location: string | null },
+  query: NormalizedSearchQuery,
+): SearchMatchField[] {
+  const name = `${row.firstName} ${row.lastName}`.toLowerCase();
+  if (query.tokens.every((token) => name.includes(token))) return [];
+  return (["email", "phone", "headline", "location"] as const).filter((field) =>
+    row[field]?.toLowerCase().includes(query.lower),
+  );
+}
+
+/** The latest application of each candidate among the jobs the actor may see. */
+async function latestApplications(
+  actor: WorkspaceSearchActor,
+  candidateIds: readonly string[],
+): Promise<Map<string, SearchHitContext>> {
+  if (candidateIds.length === 0) return new Map();
+  const rows = await db
+    .selectDistinctOn([applications.candidateId], {
+      candidateId: applications.candidateId,
+      status: applications.status,
+      jobTitle: jobs.title,
+      appliedAt: applications.appliedAt,
+      rejectedAt: applications.rejectedAt,
+    })
+    .from(applications)
+    .innerJoin(
+      jobs,
+      and(eq(jobs.id, applications.jobId), eq(jobs.workspaceId, actor.workspaceId), isNull(jobs.deletedAt)),
+    )
+    .where(
+      and(
+        eq(applications.workspaceId, actor.workspaceId),
+        inArray(applications.candidateId, [...candidateIds]),
+        jobScopeSql(actor),
+      ),
+    )
+    .orderBy(applications.candidateId, desc(applications.appliedAt), desc(applications.id));
+  return new Map(
+    rows.map((row) => [
+      row.candidateId,
+      {
+        status: row.status,
+        jobTitle: row.jobTitle,
+        at: ((row.status === "rejected" && row.rejectedAt) || row.appliedAt).toISOString(),
+      },
+    ]),
+  );
 }
 
 async function searchApplicationRows(
@@ -313,6 +409,8 @@ export async function searchWorkspaceForActor(
     limitPerGroup?: number;
     /** Translated task status for the palette. Defaults to the English label. */
     taskStatusLabel?: (status: string) => string;
+    /** Also match tags, notes, skills and employers, and describe each person. */
+    profile?: boolean;
   } = {},
 ): Promise<WorkspaceSearchResults> {
   const query = normalizeSearchQuery(rawQuery);
@@ -330,7 +428,7 @@ export async function searchWorkspaceForActor(
     await Promise.all([
       want("jobs") ? searchJobRows(actor, query, fetchLimit) : undefined,
       want("candidates")
-        ? searchCandidateRows(actor, query, fetchLimit)
+        ? searchCandidateRows(actor, query, fetchLimit, Boolean(options.profile))
         : undefined,
       want("applications")
         ? searchApplicationRows(actor, query, fetchLimit)
@@ -355,6 +453,9 @@ export async function searchWorkspaceForActor(
   }
 
   if (candidateRows) {
+    const context = options.profile
+      ? await latestApplications(actor, candidateRows.slice(0, limit).map((row) => row.id))
+      : null;
     const hits = candidateRows.map<WorkspaceSearchHit>((candidate) => {
       const name = `${candidate.firstName} ${candidate.lastName}`;
       return {
@@ -365,6 +466,8 @@ export async function searchWorkspaceForActor(
         href: `/dashboard/candidates/${candidate.id}`,
         avatarUrl: candidate.avatarUrl,
         highlight: highlightRanges(name, query.tokens),
+        candidateId: candidate.id,
+        ...(context ? { matched: candidate.matched, context: context.get(candidate.id) ?? null } : {}),
       };
     });
     groups.candidates = buildGroup(hits, limit, seeAllCandidates(query));
@@ -381,6 +484,7 @@ export async function searchWorkspaceForActor(
         href: `/dashboard/candidates/${row.candidateId}`,
         avatarUrl: row.avatarUrl,
         highlight: highlightRanges(name, query.tokens),
+        candidateId: row.candidateId,
       };
     });
     groups.applications = buildGroup(hits, limit, seeAllCandidates(query));

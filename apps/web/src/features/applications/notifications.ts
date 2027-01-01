@@ -1,6 +1,10 @@
 import "server-only";
 
+import { eq } from "drizzle-orm";
+
 import { resolveEmailLocale } from "@harly/config/email-locale";
+import { db, workspaceSettings } from "@harly/db";
+import { enqueueTeamEmail } from "@/features/comms/enqueue-team-email";
 import { applicationReceivedEmailDedupeKey } from "@/lib/email/dedupe-keys";
 import { enqueueEmailOutbox, processEmailOutbox } from "@/lib/email/outbox-processor";
 import { createLogger } from "@/lib/logger";
@@ -33,10 +37,22 @@ export async function sendApplicationReceivedEmails(
   }
 }
 
+/** NULL, never chosen, sends it. */
+async function sendsReceivedEmail(workspaceId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ send: workspaceSettings.applicationReceivedEmail })
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.organizationId, workspaceId))
+    .limit(1);
+  return row?.send !== false;
+}
+
 async function enqueueAndSend(
   email: ApplicationEmail & { portalEnabled?: boolean },
 ): Promise<void> {
-  const ids: string[] = [
+  // The repeated application notice does not follow this switch: it is how the
+  // owner of an address learns that nothing new was filed.
+  const ids: string[] = !(await sendsReceivedEmail(email.workspaceId)) ? [] : [
     await enqueueEmailOutbox(email.workspaceId, "application.received.candidate", {
       candidateEmail: email.candidateEmail,
       candidateFirstName: email.candidateFirstName,
@@ -48,29 +64,40 @@ async function enqueueAndSend(
     }, applicationReceivedEmailDedupeKey({ applicationId: email.applicationId, recipient: "candidate" })),
   ];
 
-  const ownerRecipients =
+  const ownerRecipients: ApplicationEmail["ownerRecipients"] =
     email.ownerRecipients ??
     email.ownerEmails.map((ownerEmail) => ({
       email: ownerEmail,
       preferredEmailLocale: null,
     }));
   for (const recipient of ownerRecipients) {
-    ids.push(
-      await enqueueEmailOutbox(email.workspaceId, "application.received.recruiter", {
-        ownerEmail: recipient.email,
-        candidateName: email.candidateName,
-        candidateEmail: email.candidateEmail,
-        candidateId: email.candidateId,
-        applicationId: email.applicationId,
-        jobTitle: email.jobTitle,
-        recipientLocale: resolveEmailLocale(recipient.preferredEmailLocale),
-      }, applicationReceivedEmailDedupeKey({
-        applicationId: email.applicationId,
-        recipient: "recruiter",
-        recipientEmail: recipient.email,
-      })),
-    );
+    const id = await enqueueTeamEmail({
+        workspaceId: email.workspaceId,
+        userId: recipient.userId ?? "",
+        mode: recipient.mode ?? "now",
+        kind: "application.received.recruiter",
+        about: {
+          type: "application.created",
+          applicationId: email.applicationId,
+          candidateId: email.candidateId,
+        },
+        payload: {
+          ownerEmail: recipient.email,
+          candidateName: email.candidateName,
+          candidateEmail: email.candidateEmail,
+          candidateId: email.candidateId,
+          applicationId: email.applicationId,
+          jobTitle: email.jobTitle,
+          recipientLocale: resolveEmailLocale(recipient.preferredEmailLocale),
+        },
+        dedupeKey: applicationReceivedEmailDedupeKey({
+          applicationId: email.applicationId,
+          recipient: "recruiter",
+          recipientEmail: recipient.email,
+        }),
+      });
+    if (id) ids.push(id);
   }
 
-  await processEmailOutbox({ ids, workspaceId: email.workspaceId });
+  if (ids.length > 0) await processEmailOutbox({ ids, workspaceId: email.workspaceId });
 }

@@ -1,0 +1,1273 @@
+{
+  "triggers": [
+    {
+      "event": "application.created",
+      "tone": "apply",
+      "label": "Candidate applies",
+      "blurb": "A new application is submitted to a job.",
+      "phrase": "a candidate applies"
+    },
+    {
+      "event": "application.stage_changed",
+      "tone": "stage",
+      "label": "Stage changes",
+      "blurb": "An application moves between pipeline stages.",
+      "phrase": "an application changes stage"
+    },
+    {
+      "event": "application.status_changed",
+      "tone": "outcome",
+      "label": "Status changes",
+      "blurb": "An application status changes, such as active or withdrawn.",
+      "phrase": "an application status changes"
+    },
+    {
+      "event": "application.hired",
+      "tone": "outcome",
+      "label": "Candidate hired",
+      "blurb": "An application is marked hired.",
+      "phrase": "a candidate is hired"
+    },
+    {
+      "event": "application.rejected",
+      "tone": "outcome",
+      "label": "Candidate rejected",
+      "blurb": "An application is rejected.",
+      "phrase": "a candidate is rejected"
+    },
+    {
+      "event": "application.withdrawn",
+      "tone": "outcome",
+      "label": "Application withdrawn",
+      "blurb": "An application is withdrawn.",
+      "phrase": "an application is withdrawn"
+    },
+    {
+      "event": "offer.accepted",
+      "tone": "outcome",
+      "label": "Offer accepted",
+      "blurb": "A candidate accepts an offer.",
+      "phrase": "an offer is accepted"
+    },
+    {
+      "event": "offer.declined",
+      "tone": "outcome",
+      "label": "Offer declined",
+      "blurb": "A candidate declines an offer.",
+      "phrase": "an offer is declined"
+    },
+    {
+      "event": "scorecard.submitted",
+      "tone": "interview",
+      "label": "Feedback submitted",
+      "blurb": "Someone submits or updates interview feedback.",
+      "phrase": "interview feedback is submitted"
+    },
+    {
+      "event": "candidate.created",
+      "tone": "candidate",
+      "label": "Candidate added",
+      "blurb": "A new candidate record is created.",
+      "phrase": "a candidate is added"
+    },
+    {
+      "event": "candidate.updated",
+      "tone": "candidate",
+      "label": "Candidate updated",
+      "blurb": "A candidate's profile fields change.",
+      "phrase": "a candidate is updated"
+    },
+    {
+      "event": "interview.scheduled",
+      "tone": "interview",
+      "label": "Interview scheduled",
+      "blurb": "An interview is booked with a candidate.",
+      "phrase": "an interview is scheduled"
+    },
+    {
+      "event": "interview.rescheduled",
+      "tone": "interview",
+      "label": "Interview rescheduled",
+      "blurb": "An interview time or meeting details change.",
+      "phrase": "an interview is rescheduled"
+    },
+    {
+      "event": "interview.completed",
+      "tone": "interview",
+      "label": "Interview completed",
+      "blurb": "An interview is marked complete.",
+      "phrase": "an interview is completed"
+    },
+    {
+      "event": "interview.canceled",
+      "tone": "interview",
+      "label": "Interview canceled",
+      "blurb": "An interview is canceled.",
+      "phrase": "an interview is canceled"
+    },
+    {
+      "event": "task.completed",
+      "tone": "outcome",
+      "label": "Task completed",
+      "blurb": "A task linked to a candidate or application is completed.",
+      "phrase": "a task is completed"
+    },
+    {
+      "event": "job.published",
+      "tone": "job",
+      "label": "Job published",
+      "blurb": "A job goes live on the career page.",
+      "phrase": "a job is published"
+    },
+    {
+      "event": "document.signature_sent",
+      "tone": "outcome",
+      "label": "Document sent for signature",
+      "blurb": "A document is sent to one or more signers.",
+      "phrase": "a document is sent for signature"
+    },
+    {
+      "event": "document.signature_changed",
+      "tone": "outcome",
+      "label": "Signature status changes",
+      "blurb": "A signer completes, declines, or otherwise updates a document request.",
+      "phrase": "a signature status changes"
+    },
+    {
+      "event": "document.signature_voided",
+      "tone": "outcome",
+      "label": "Signature request voided",
+      "blurb": "An in-progress signature request is canceled.",
+      "phrase": "a signature request is voided"
+    },
+    {
+      "event": "evaluation.completed",
+      "tone": "outcome",
+      "label": "AI evaluation completed",
+      "blurb": "Harly finishes scoring a candidate's application.",
+      "phrase": "an AI evaluation is completed"
+    },
+    {
+      "event": "webhook.received",
+      "tone": "job",
+      "label": "Webhook received",
+      "blurb": "An external system sends an authenticated event to Harly.",
+      "phrase": "a webhook is received"
+    }
+  ],
+  "unknownTrigger": {
+    "event": "nope",
+    "label": "nope",
+    "blurb": "",
+    "phrase": "nope",
+    "tone": "apply"
+  },
+  "fieldKinds": [
+    {
+      "kind": "candidate",
+      "paths": [
+        "firstName",
+        "lastName",
+        "email",
+        "location",
+        "headline"
+      ],
+      "label": "Candidate",
+      "blurb": "Profile fields on the candidate."
+    },
+    {
+      "kind": "application",
+      "paths": [
+        "status",
+        "currentStageId",
+        "jobId",
+        "source"
+      ],
+      "label": "Application",
+      "blurb": "Fields on the application record."
+    },
+    {
+      "kind": "job",
+      "paths": [
+        "title",
+        "department",
+        "location",
+        "employmentType",
+        "workplaceType"
+      ],
+      "label": "Job",
+      "blurb": "Fields on the job the application is for."
+    },
+    {
+      "kind": "ai",
+      "paths": [
+        "score",
+        "recommendation",
+        "summary"
+      ],
+      "label": "AI insight",
+      "blurb": "The latest automatic evaluation score and summary for the candidate."
+    },
+    {
+      "kind": "trigger",
+      "paths": [
+        "jobId",
+        "toStageId",
+        "toStageName",
+        "candidateId",
+        "applicationId",
+        "interview.id"
+      ],
+      "label": "Trigger payload",
+      "blurb": "A raw field from the event payload itself."
+    },
+    {
+      "kind": "literal",
+      "paths": [],
+      "label": "Literal value",
+      "blurb": "A constant to compare against (rarely needed)."
+    }
+  ],
+  "operators": [
+    {
+      "op": "eq",
+      "wantsValue": true,
+      "valueKind": "text",
+      "label": "equals"
+    },
+    {
+      "op": "ne",
+      "wantsValue": true,
+      "valueKind": "text",
+      "label": "does not equal"
+    },
+    {
+      "op": "gt",
+      "wantsValue": true,
+      "valueKind": "number",
+      "label": "is greater than"
+    },
+    {
+      "op": "gte",
+      "wantsValue": true,
+      "valueKind": "number",
+      "label": "is at least"
+    },
+    {
+      "op": "lt",
+      "wantsValue": true,
+      "valueKind": "number",
+      "label": "is less than"
+    },
+    {
+      "op": "lte",
+      "wantsValue": true,
+      "valueKind": "number",
+      "label": "is at most"
+    },
+    {
+      "op": "in",
+      "wantsValue": true,
+      "valueKind": "list",
+      "label": "is any of"
+    },
+    {
+      "op": "not_in",
+      "wantsValue": true,
+      "valueKind": "list",
+      "label": "is none of"
+    },
+    {
+      "op": "includes",
+      "wantsValue": true,
+      "valueKind": "text",
+      "label": "includes"
+    },
+    {
+      "op": "starts_with",
+      "wantsValue": true,
+      "valueKind": "text",
+      "label": "starts with"
+    },
+    {
+      "op": "ends_with",
+      "wantsValue": true,
+      "valueKind": "text",
+      "label": "ends with"
+    },
+    {
+      "op": "contains",
+      "wantsValue": true,
+      "valueKind": "text",
+      "label": "contains"
+    },
+    {
+      "op": "is_set",
+      "wantsValue": false,
+      "label": "is set"
+    },
+    {
+      "op": "is_empty",
+      "wantsValue": false,
+      "label": "is empty"
+    },
+    {
+      "op": "match_any",
+      "wantsValue": true,
+      "valueKind": "list",
+      "label": "matches any of"
+    }
+  ],
+  "actions": [
+    {
+      "type": "move_stage",
+      "label": "Move to stage",
+      "blurb": "Advance the application to a pipeline stage.",
+      "group": "Pipeline",
+      "groupLabel": "Pipeline",
+      "icon": "GearSixIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "toStageKind",
+          "label": "Target stage kind (survives renames)",
+          "kind": "select",
+          "options": [
+            {
+              "value": "applied",
+              "label": "Applied"
+            },
+            {
+              "value": "screening",
+              "label": "Screening"
+            },
+            {
+              "value": "interview",
+              "label": "Interview"
+            },
+            {
+              "value": "offer",
+              "label": "Offer"
+            },
+            {
+              "value": "hired",
+              "label": "Hired (hires the candidate)"
+            },
+            {
+              "value": "rejected",
+              "label": "Rejected (rejects the candidate)"
+            },
+            {
+              "value": "withdrawn",
+              "label": "Withdrawn"
+            },
+            {
+              "value": "custom",
+              "label": "Custom"
+            }
+          ]
+        },
+        {
+          "key": "toStageName",
+          "label": "Target stage name",
+          "kind": "stage"
+        },
+        {
+          "key": "candidateEmail",
+          "label": "Candidate email",
+          "kind": "select",
+          "options": [
+            {
+              "value": "rule",
+              "label": "Follow the stage rule"
+            },
+            {
+              "value": "send",
+              "label": "Send"
+            },
+            {
+              "value": "skip",
+              "label": "Do not send"
+            }
+          ]
+        },
+        {
+          "key": "rejectionReasonCode",
+          "label": "Rejection reason code",
+          "kind": "text",
+          "maxLength": 64,
+          "placeholder": "other"
+        },
+        {
+          "key": "rejectionNote",
+          "label": "Rejection note (internal)",
+          "kind": "textarea",
+          "maxLength": 2000,
+          "placeholder": "Why the candidate was rejected"
+        },
+        {
+          "key": "sendEmail",
+          "label": "Email the candidate the rejection",
+          "kind": "toggle"
+        },
+        {
+          "key": "withoutOfferReason",
+          "label": "Reason to hire without an accepted offer",
+          "kind": "textarea",
+          "maxLength": 500,
+          "placeholder": "Only needed when the application has no accepted offer"
+        }
+      ]
+    },
+    {
+      "type": "set_status",
+      "label": "Set status",
+      "blurb": "Set the application status (hired, rejected, …).",
+      "group": "Pipeline",
+      "groupLabel": "Pipeline",
+      "icon": "CheckCircleIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "status",
+          "label": "Status",
+          "kind": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "active",
+              "label": "Active"
+            },
+            {
+              "value": "hired",
+              "label": "Hired"
+            },
+            {
+              "value": "rejected",
+              "label": "Rejected"
+            },
+            {
+              "value": "withdrawn",
+              "label": "Withdrawn"
+            }
+          ]
+        },
+        {
+          "key": "rejectionReasonCode",
+          "label": "Rejection reason code",
+          "kind": "text",
+          "maxLength": 64,
+          "placeholder": "other"
+        },
+        {
+          "key": "rejectionNote",
+          "label": "Rejection note (internal)",
+          "kind": "textarea",
+          "maxLength": 2000,
+          "placeholder": "Why the candidate was rejected"
+        },
+        {
+          "key": "sendEmail",
+          "label": "Email the candidate",
+          "kind": "toggle"
+        },
+        {
+          "key": "withoutOfferReason",
+          "label": "Reason to hire without an accepted offer",
+          "kind": "textarea",
+          "maxLength": 500,
+          "placeholder": "Only needed when the application has no accepted offer"
+        }
+      ]
+    },
+    {
+      "type": "add_note",
+      "label": "Add note",
+      "blurb": "Leave a note on the candidate, written by the workflow.",
+      "group": "Candidate",
+      "groupLabel": "Candidate",
+      "icon": "PencilIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "body",
+          "label": "Note",
+          "kind": "textarea",
+          "required": true,
+          "maxLength": 2000,
+          "placeholder": "What should the note say?"
+        }
+      ]
+    },
+    {
+      "type": "add_tag",
+      "label": "Add tag",
+      "blurb": "Tag the candidate.",
+      "group": "Candidate",
+      "groupLabel": "Candidate",
+      "icon": "LightningIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "label",
+          "label": "Tag",
+          "kind": "tag",
+          "required": true,
+          "maxLength": 50,
+          "placeholder": "e.g. vip"
+        }
+      ]
+    },
+    {
+      "type": "remove_tag",
+      "label": "Remove tag",
+      "blurb": "Remove a tag from the candidate.",
+      "group": "Candidate",
+      "groupLabel": "Candidate",
+      "icon": "TrashIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "label",
+          "label": "Tag",
+          "kind": "tag",
+          "required": true,
+          "maxLength": 50,
+          "placeholder": "e.g. vip"
+        }
+      ]
+    },
+    {
+      "type": "request_documents",
+      "label": "Request documents",
+      "blurb": "Ask the candidate to upload documents in the portal.",
+      "group": "Documents",
+      "groupLabel": "Documents",
+      "icon": "KeyDuotoneIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "items",
+          "label": "Documents to request",
+          "kind": "document-list",
+          "required": true
+        },
+        {
+          "key": "dueAt",
+          "label": "Candidate deadline",
+          "kind": "datetime"
+        }
+      ]
+    },
+    {
+      "type": "generate_document",
+      "label": "Generate document",
+      "blurb": "Create a deterministic PDF from text and workflow variables.",
+      "group": "Documents",
+      "groupLabel": "Documents",
+      "icon": "KeyDuotoneIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "templateId",
+          "label": "Reusable document template",
+          "kind": "document-template"
+        },
+        {
+          "key": "title",
+          "label": "Document title",
+          "kind": "text",
+          "maxLength": 255,
+          "placeholder": "Confidentiality agreement"
+        },
+        {
+          "key": "body",
+          "label": "Document content",
+          "kind": "textarea",
+          "maxLength": 50000,
+          "placeholder": "Dear {{candidate_full_name}},\n\nThis document is for {{job_title}} at {{company_name}}."
+        },
+        {
+          "key": "attachments",
+          "label": "PDF attachments",
+          "kind": "document-attachments"
+        }
+      ]
+    },
+    {
+      "type": "send_document_for_signature",
+      "label": "Send for signature",
+      "blurb": "Invite the candidate to sign a PDF in the Harly portal.",
+      "group": "Documents",
+      "groupLabel": "Documents",
+      "icon": "PencilIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "documentId",
+          "label": "Existing document to sign",
+          "kind": "document"
+        },
+        {
+          "key": "documentRequestId",
+          "label": "Uploaded request from a previous step",
+          "kind": "document-request"
+        },
+        {
+          "key": "recipients",
+          "label": "Signing order",
+          "kind": "recipient-list"
+        },
+        {
+          "key": "subject",
+          "label": "Email subject",
+          "kind": "text",
+          "maxLength": 255
+        },
+        {
+          "key": "message",
+          "label": "Message",
+          "kind": "textarea",
+          "maxLength": 4000
+        }
+      ]
+    },
+    {
+      "type": "send_email",
+      "label": "Send email",
+      "blurb": "Email the candidate with a template or a custom message.",
+      "group": "Communication",
+      "groupLabel": "Communication",
+      "icon": "EnvelopeSimpleDuotoneIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "templateId",
+          "label": "Email template",
+          "kind": "email-template"
+        },
+        {
+          "key": "toEmail",
+          "label": "Recipient email",
+          "kind": "text",
+          "placeholder": "Leave blank for the candidate"
+        },
+        {
+          "key": "subject",
+          "label": "Subject",
+          "kind": "text",
+          "maxLength": 200,
+          "placeholder": "Leave blank to use the template subject"
+        },
+        {
+          "key": "body",
+          "label": "Body",
+          "kind": "textarea",
+          "maxLength": 10000,
+          "placeholder": "Leave blank to use the template body"
+        }
+      ]
+    },
+    {
+      "type": "send_booking_link",
+      "label": "Send booking link",
+      "blurb": "Let the candidate choose an available interview time.",
+      "group": "Meetings",
+      "groupLabel": "Meetings",
+      "icon": "CalendarBlankIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "toEmail",
+          "label": "Recipient email",
+          "kind": "text",
+          "placeholder": "Leave blank for the candidate"
+        },
+        {
+          "key": "subject",
+          "label": "Email subject",
+          "kind": "text",
+          "maxLength": 200,
+          "placeholder": "Choose a time to meet with {{company_name}}"
+        },
+        {
+          "key": "body",
+          "label": "Message",
+          "kind": "textarea",
+          "maxLength": 10000,
+          "placeholder": "Pick a time that works for you: {{booking_link}}"
+        }
+      ]
+    },
+    {
+      "type": "send_slack",
+      "label": "Send chat message",
+      "blurb": "Post a message to your Slack or Discord channel.",
+      "group": "Communication",
+      "groupLabel": "Communication",
+      "icon": "ChatCircleDotsIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "message",
+          "label": "Message",
+          "kind": "textarea",
+          "required": true,
+          "maxLength": 2000,
+          "placeholder": "New application received for {{job_title}}"
+        }
+      ]
+    },
+    {
+      "type": "send_telegram",
+      "label": "Send Telegram",
+      "blurb": "Post a message to the configured Telegram chat.",
+      "group": "Communication",
+      "groupLabel": "Communication",
+      "icon": "PaperPlaneDuotoneIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "message",
+          "label": "Message",
+          "kind": "textarea",
+          "required": true,
+          "maxLength": 2000,
+          "placeholder": "New candidate received: {{candidate_name}}"
+        }
+      ]
+    },
+    {
+      "type": "send_discord",
+      "label": "Send Discord",
+      "blurb": "Post a message to the configured Discord channel.",
+      "group": "Communication",
+      "groupLabel": "Communication",
+      "icon": "ChatCircleDotsIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "message",
+          "label": "Message",
+          "kind": "textarea",
+          "required": true,
+          "maxLength": 2000,
+          "placeholder": "New candidate received: {{candidate_name}}"
+        }
+      ]
+    },
+    {
+      "type": "send_in_app_alert",
+      "label": "Create in-app alert",
+      "blurb": "Notify a teammate inside Harly with a durable, deduplicated alert.",
+      "group": "Communication",
+      "groupLabel": "Communication",
+      "icon": "EnvelopeSimpleDuotoneIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "recipientUserId",
+          "label": "Recipient",
+          "kind": "owner"
+        },
+        {
+          "key": "title",
+          "label": "Alert title",
+          "kind": "text",
+          "required": true,
+          "maxLength": 160,
+          "placeholder": "Review this candidate"
+        },
+        {
+          "key": "body",
+          "label": "Message",
+          "kind": "textarea",
+          "maxLength": 2000,
+          "placeholder": "A workflow needs your attention."
+        },
+        {
+          "key": "href",
+          "label": "Harly path",
+          "kind": "text",
+          "placeholder": "/dashboard/candidates/..."
+        }
+      ]
+    },
+    {
+      "type": "schedule_interview",
+      "label": "Schedule interview",
+      "blurb": "Book an interview after checking for conflicts, then notify the candidate.",
+      "group": "Meetings",
+      "groupLabel": "Meetings",
+      "icon": "MagicWandDuotoneIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "type",
+          "label": "Interview type",
+          "kind": "select",
+          "options": [
+            {
+              "value": "screening",
+              "label": "Screening"
+            },
+            {
+              "value": "culture_fit",
+              "label": "Culture fit"
+            },
+            {
+              "value": "technical",
+              "label": "Technical"
+            },
+            {
+              "value": "onsite",
+              "label": "On-site"
+            },
+            {
+              "value": "final",
+              "label": "Final"
+            }
+          ]
+        },
+        {
+          "key": "mode",
+          "label": "Format",
+          "kind": "select",
+          "options": [
+            {
+              "value": "video",
+              "label": "Video"
+            },
+            {
+              "value": "phone",
+              "label": "Phone"
+            },
+            {
+              "value": "onsite",
+              "label": "On-site"
+            }
+          ]
+        },
+        {
+          "key": "meetingProvider",
+          "label": "Meeting provider",
+          "kind": "select",
+          "options": [
+            {
+              "value": "auto",
+              "label": "Automatically choose connected provider"
+            },
+            {
+              "value": "google_meet",
+              "label": "Google Meet (Google Calendar required)"
+            },
+            {
+              "value": "zoom",
+              "label": "Zoom (Zoom connection required)"
+            },
+            {
+              "value": "teams",
+              "label": "Microsoft Teams (Outlook connection required)"
+            },
+            {
+              "value": "jitsi",
+              "label": "Jitsi Meet (Jitsi connection required)"
+            },
+            {
+              "value": "external",
+              "label": "External meeting URL"
+            }
+          ]
+        },
+        {
+          "key": "scheduledAt",
+          "label": "Starts at",
+          "kind": "datetime",
+          "required": true
+        },
+        {
+          "key": "durationMins",
+          "label": "Duration (minutes)",
+          "kind": "text",
+          "placeholder": "45"
+        },
+        {
+          "key": "interviewerId",
+          "label": "Interviewer",
+          "kind": "owner"
+        },
+        {
+          "key": "title",
+          "label": "Interview title",
+          "kind": "text",
+          "maxLength": 120,
+          "placeholder": "e.g. Technical interview"
+        },
+        {
+          "key": "location",
+          "label": "Location or room",
+          "kind": "text",
+          "placeholder": "Optional room or meeting location"
+        },
+        {
+          "key": "notes",
+          "label": "Notes",
+          "kind": "textarea",
+          "maxLength": 4000
+        }
+      ]
+    },
+    {
+      "type": "reschedule_interview",
+      "label": "Reschedule interview",
+      "blurb": "Move an existing interview and sync its meeting providers.",
+      "group": "Meetings",
+      "groupLabel": "Meetings",
+      "icon": "MagicWandDuotoneIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "interviewId",
+          "label": "Interview",
+          "kind": "interview",
+          "required": true,
+          "placeholder": "Choose an interview or use the trigger"
+        },
+        {
+          "key": "scheduledAt",
+          "label": "New start time",
+          "kind": "datetime",
+          "required": true
+        },
+        {
+          "key": "durationMins",
+          "label": "Duration (minutes)",
+          "kind": "text",
+          "placeholder": "45"
+        },
+        {
+          "key": "location",
+          "label": "Location or room",
+          "kind": "text",
+          "placeholder": "Optional room or meeting location"
+        }
+      ]
+    },
+    {
+      "type": "cancel_interview",
+      "label": "Cancel interview",
+      "blurb": "Cancel an interview and clean up connected meeting providers.",
+      "group": "Meetings",
+      "groupLabel": "Meetings",
+      "icon": "TrashIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "interviewId",
+          "label": "Interview",
+          "kind": "interview",
+          "required": true,
+          "placeholder": "Choose an interview or use the trigger"
+        }
+      ]
+    },
+    {
+      "type": "create_offer",
+      "label": "Create offer",
+      "blurb": "Prepare a compensation offer for the candidate.",
+      "group": "Task",
+      "groupLabel": "Task",
+      "icon": "KeyDuotoneIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "title",
+          "label": "Offer title",
+          "kind": "text",
+          "required": true,
+          "maxLength": 200,
+          "placeholder": "Senior Engineer offer"
+        },
+        {
+          "key": "salaryAmount",
+          "label": "Salary amount",
+          "kind": "text",
+          "placeholder": "120000"
+        },
+        {
+          "key": "currency",
+          "label": "Currency",
+          "kind": "text",
+          "placeholder": "USD"
+        },
+        {
+          "key": "salaryPeriod",
+          "label": "Salary period",
+          "kind": "select",
+          "options": [
+            {
+              "value": "annual",
+              "label": "Annual"
+            },
+            {
+              "value": "monthly",
+              "label": "Monthly"
+            }
+          ]
+        },
+        {
+          "key": "equity",
+          "label": "Equity",
+          "kind": "text",
+          "placeholder": "e.g. 0.25% options"
+        },
+        {
+          "key": "startDate",
+          "label": "Start date",
+          "kind": "datetime"
+        },
+        {
+          "key": "expiresAt",
+          "label": "Expires at",
+          "kind": "datetime"
+        },
+        {
+          "key": "notes",
+          "label": "Notes",
+          "kind": "textarea",
+          "maxLength": 5000
+        }
+      ]
+    },
+    {
+      "type": "send_offer",
+      "label": "Send offer",
+      "blurb": "Queue the offer email or portal signature request.",
+      "group": "Communication",
+      "groupLabel": "Communication",
+      "icon": "PaperPlaneDuotoneIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "offerId",
+          "label": "Offer ID",
+          "kind": "text",
+          "required": true,
+          "placeholder": "Use the offer ID from Create offer"
+        }
+      ]
+    },
+    {
+      "type": "create_task",
+      "label": "Create task",
+      "blurb": "Assign a follow-up task to a teammate.",
+      "group": "Task",
+      "groupLabel": "Task",
+      "icon": "CheckCircleIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "title",
+          "label": "Task title",
+          "kind": "text",
+          "required": true,
+          "maxLength": 200,
+          "placeholder": "e.g. Phone screen the candidate"
+        },
+        {
+          "key": "description",
+          "label": "Task details",
+          "kind": "textarea",
+          "maxLength": 2000,
+          "placeholder": "Add context for the assignee"
+        },
+        {
+          "key": "ownerId",
+          "label": "Assignee",
+          "kind": "owner"
+        },
+        {
+          "key": "priority",
+          "label": "Priority",
+          "kind": "select",
+          "options": [
+            {
+              "value": "low",
+              "label": "Low"
+            },
+            {
+              "value": "medium",
+              "label": "Medium"
+            },
+            {
+              "value": "high",
+              "label": "High"
+            },
+            {
+              "value": "urgent",
+              "label": "Urgent"
+            }
+          ]
+        },
+        {
+          "key": "dueOffsetDays",
+          "label": "Due date",
+          "kind": "due-offset"
+        }
+      ]
+    },
+    {
+      "type": "erase_candidate_data",
+      "label": "Erase candidate data",
+      "blurb": "Remove the candidate from normal views and queue durable erasure of related data. Requires candidate deletion permission.",
+      "group": "Candidate",
+      "groupLabel": "Candidate",
+      "icon": "TrashIcon",
+      "available": true,
+      "config": []
+    },
+    {
+      "type": "http_request",
+      "label": "HTTP request",
+      "blurb": "Call an external URL. Reference secrets as {{secrets.NAME}}.",
+      "group": "External",
+      "groupLabel": "External",
+      "icon": "WebhooksDuotoneIcon",
+      "available": true,
+      "config": [
+        {
+          "key": "url",
+          "label": "URL",
+          "kind": "text",
+          "required": true,
+          "placeholder": "https://api.example.com/hook"
+        },
+        {
+          "key": "method",
+          "label": "Method",
+          "kind": "select",
+          "options": [
+            {
+              "value": "GET",
+              "label": "GET"
+            },
+            {
+              "value": "POST",
+              "label": "POST"
+            },
+            {
+              "value": "PUT",
+              "label": "PUT"
+            },
+            {
+              "value": "PATCH",
+              "label": "PATCH"
+            },
+            {
+              "value": "DELETE",
+              "label": "DELETE"
+            }
+          ]
+        },
+        {
+          "key": "headers",
+          "label": "Headers (one per line, Key: Value)",
+          "kind": "keyval",
+          "placeholder": "Authorization: Bearer {{secrets.TOKEN}}"
+        },
+        {
+          "key": "body",
+          "label": "Body",
+          "kind": "textarea",
+          "placeholder": "{ \"event\": \"{{trigger.event}}\" }"
+        },
+        {
+          "key": "secretRefs",
+          "label": "Secret names referenced",
+          "kind": "secret-refs",
+          "placeholder": "TOKEN, API_KEY"
+        }
+      ]
+    },
+    {
+      "type": "ai_score",
+      "label": "AI evaluation",
+      "blurb": "Generate a candidate match score and fit evaluation with AI.",
+      "group": "Candidate",
+      "groupLabel": "Candidate",
+      "icon": "MagicWandDuotoneIcon",
+      "available": true,
+      "config": []
+    },
+    {
+      "type": "ai_summarize",
+      "label": "AI: summarize",
+      "blurb": "Not available in automations until its output retention and privacy contract is complete.",
+      "group": "External",
+      "groupLabel": "External",
+      "icon": "MagicWandDuotoneIcon",
+      "available": false,
+      "config": []
+    },
+    {
+      "type": "ai_decide",
+      "label": "AI: decide",
+      "blurb": "Not available. Hiring decisions require an explicit human decision.",
+      "group": "External",
+      "groupLabel": "External",
+      "icon": "MagicWandDuotoneIcon",
+      "available": false,
+      "config": []
+    }
+  ],
+  "pickableAll": [
+    "move_stage@1",
+    "set_status@1",
+    "add_note@1",
+    "add_tag@1",
+    "remove_tag@1",
+    "create_task@1",
+    "send_slack@1",
+    "send_email@1",
+    "send_booking_link@1",
+    "request_documents@1",
+    "generate_document@1",
+    "send_document_for_signature@1",
+    "schedule_interview@1",
+    "reschedule_interview@1",
+    "cancel_interview@1",
+    "http_request@1",
+    "send_telegram@1",
+    "send_discord@1",
+    "send_in_app_alert@1",
+    "create_offer@1",
+    "send_offer@1",
+    "ai_score@1",
+    "erase_candidate_data@1"
+  ],
+  "pickableFromManifests": [
+    "move_stage@1",
+    "set_status@1",
+    "add_note@1",
+    "add_tag@1",
+    "remove_tag@1",
+    "create_task@1",
+    "send_slack@1",
+    "send_email@1",
+    "send_booking_link@1",
+    "request_documents@1",
+    "generate_document@1",
+    "send_document_for_signature@1",
+    "schedule_interview@1",
+    "reschedule_interview@1",
+    "cancel_interview@1",
+    "http_request@1",
+    "send_telegram@1",
+    "send_discord@1",
+    "send_in_app_alert@1",
+    "create_offer@1",
+    "send_offer@1",
+    "ai_score@1",
+    "erase_candidate_data@1"
+  ]
+}

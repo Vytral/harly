@@ -16,8 +16,8 @@ const MAX_AGE_MS = 7 * 24 * 60 * 60_000;
 /** Younger ones may still be being read by the request that stored them. */
 const MIN_AGE_MS = 10 * 60_000;
 const PER_RUN = 5;
-/** No file is started after this long; the scheduler waits 30 s. */
-const BUDGET_MS = 10_000;
+/** No file is started after this long; the scheduler waits 120 s. */
+const BUDGET_MS = 45_000;
 
 /** Reads resumes that were stored and not yet read, newest first, twice at most. */
 export async function retryUnreadResumes(now = Date.now()): Promise<number> {

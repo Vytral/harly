@@ -95,7 +95,9 @@
     "thanks": "Bedankt dat je de tijd hebt genomen om te solliciteren.",
     "application": "Je sollicitatie bekijken",
     "profile": "Je profiel aanvullen",
-    "jobs": "Andere vacatures bekijken"
+    "jobs": "Andere vacatures bekijken",
+    "withdraw": "Deze sollicitatie intrekken",
+    "replyWithin": "{company} reageert meestal binnen {days, plural, one {# dag} other {# dagen}}."
   },
   "applicationRecruiter": {
     "subject": "{candidate} heeft gesolliciteerd naar {job}",
@@ -162,7 +164,9 @@
     "duration": "Duur",
     "join": "Deelnemen aan het gesprek",
     "details": "Gespreksgegevens",
-    "message": "Bericht van {company}"
+    "message": "Bericht van {company}",
+    "manage": "Dit gesprek wijzigen of annuleren",
+    "rebook": "Een nieuwe tijd kiezen"
   },
   "signatureInvitation": {
     "subject": "{company} vraagt je {document} te ondertekenen",
@@ -235,6 +239,252 @@
       "preview": "Je feedback over {candidate} is verschuldigd.",
       "heading": "Je feedback is verschuldigd",
       "body": "Hallo {name}, laat weten hoe het <strong>{type}</strong> met <strong>{candidate}</strong> voor <strong>{job}</strong> is gegaan. Het team wacht erop."
+    }
+  },
+  "interviewInvitation": {
+    "subject": "Kies een tijd voor je gesprek: {job} bij {company}",
+    "preview": "Kies het gesprekstijdstip voor {job} dat jou past.",
+    "heading": "Kies je gesprekstijd",
+    "body": "Hoi {name}, we willen je graag spreken voor de functie <strong>{job}</strong> bij {company}. Kies de tijd die jou het beste past.",
+    "interview": "Gesprek",
+    "action": "Tijd kiezen",
+    "until": "Deze link werkt tot en met {date}. Staat er geen passende tijd bij, dan kun je dat op dezelfde pagina laten weten."
+  },
+  "emailChange": {
+    "confirm": {
+      "subject": "Bevestig je nieuwe e-mailadres voor {company}",
+      "heading": "Bevestig je nieuwe e-mailadres",
+      "body": "Iemand wil dit adres gebruiken voor een kandidaataccount bij {company}. Open de link en bevestig. Hij werkt één keer, een uur lang.",
+      "button": "Dit adres bevestigen",
+      "notice": "Heb je dit niet gevraagd, negeer dan deze e-mail. Er verandert niets."
+    },
+    "unavailable": {
+      "subject": "Over je verzoek bij {company}",
+      "heading": "Dit adres kan niet worden gebruikt",
+      "body": "Iemand wilde dit adres gebruiken voor een kandidaataccount bij {company}. Dat kan niet voor dat account en er is niets veranderd.",
+      "notice": "Heb je dit niet gevraagd, dan kun je deze e-mail negeren."
+    },
+    "requested": {
+      "subject": "Wijziging van e-mailadres aangevraagd bij {company}",
+      "heading": "Wijziging van e-mailadres aangevraagd",
+      "body": "Er is gevraagd het e-mailadres van je kandidaataccount bij {company} te wijzigen in {email}. Er verandert niets tot dat adres is bevestigd.",
+      "notice": "Was jij dit niet, log dan in op het portaal, annuleer het verzoek in je profiel en wijzig je wachtwoord."
+    },
+    "changed": {
+      "subject": "Je e-mailadres bij {company} is gewijzigd",
+      "heading": "Je e-mailadres is gewijzigd",
+      "body": "Je kandidaataccount bij {company} gebruikt nu {email}. Je bent overal uitgelogd.",
+      "notice": "Was jij dit niet, neem dan direct contact op met {company}."
+    }
+  },
+  "candidateNotice": {
+    "button": "Je sollicitatie bekijken",
+    "signsIn": "Met deze knop log je eenmalig in. Hij werkt 7 dagen. Stuur deze e-mail niet door.",
+    "alreadyReceived": {
+      "subject": "We hebben je sollicitatie voor {job} al",
+      "heading": "We hebben je sollicitatie al",
+      "body": "Iemand, waarschijnlijk jij, heeft opnieuw gesolliciteerd op {job} bij {company}. Je eerste sollicitatie staat er en er is geen tweede aangemaakt. Was jij het niet, dan kun je deze e-mail negeren."
+    },
+    "newLink": {
+      "subject": "Je nieuwe inloglink voor {company}",
+      "heading": "Hier is je nieuwe link",
+      "body": "Je hebt om een nieuwe link gevraagd om je sollicitatie bij {company} te bekijken. Heb je dat niet gedaan, dan kun je deze e-mail negeren."
+    },
+    "resumeDraft": {
+      "subject": "Ga verder met je sollicitatie voor {job}",
+      "heading": "Maak je sollicitatie af",
+      "body": "Iemand, waarschijnlijk jij, heeft een conceptsollicitatie voor {job} bij {company} opgeslagen. De link werkt één keer. We bewaren het concept tot {date} en verwijderen het dan. Er is niets naar het bedrijf gestuurd. Was jij dit niet, negeer dan deze e-mail.",
+      "button": "Verder met solliciteren"
+    },
+    "offerReply": {
+      "subject": "Antwoord over je aanbod voor {job}",
+      "heading": "Het team heeft gereageerd",
+      "body": "{company} heeft je vraag over je aanbod voor {job} beantwoord."
+    },
+    "offerDeclined": {
+      "subject": "Antwoord over je aanbod voor {job}",
+      "heading": "Het team heeft op je verzoek gereageerd",
+      "body": "{company} kon niet doen wat je vroeg over je aanbod voor {job}."
+    },
+    "offerConfirmed": {
+      "subject": "Je aanbod voor {job} is bevestigd",
+      "heading": "Je acceptatie is bevestigd",
+      "body": "{company} heeft bevestigd dat je het aanbod voor {job} accepteert. Het team neemt contact met je op over de volgende stappen."
+    }
+  },
+  "teamDigest": {
+    "heading": "Nieuws uit je werving",
+    "intro": "Dit is er gebeurd bij {workspace}.",
+    "aCandidate": "Een kandidaat",
+    "mentioned": "Je bent genoemd",
+    "mentionedBy": "{actor} heeft je genoemd",
+    "times": "{count, plural, one {# keer} other {# keer}}",
+    "more": "{count, plural, one {En nog #.} other {En nog #.}}",
+    "open": "Harly openen",
+    "preferences": "Wijzig wat je ontvangt",
+    "subject": {
+      "mention": "{actor} heeft je genoemd bij {candidate}",
+      "applications": "{count, plural, one {Nieuwe sollicitatie voor {job}} other {# nieuwe sollicitaties voor {job}}}",
+      "updates": "{count, plural, one {# nieuwtje bij {workspace}} other {# nieuwtjes bij {workspace}}}"
+    },
+    "sections": {
+      "needsYou": "Actie van jou nodig",
+      "jobs": "Jouw vacatures",
+      "following": "Wat je volgt",
+      "other": "Verder"
+    },
+    "types": {
+      "application_created": "Nieuwe sollicitatie",
+      "application_assigned": "Aan jou toegewezen",
+      "application_stage_changed": "Naar een andere fase verplaatst",
+      "application_status_changed": "Status gewijzigd",
+      "application_hired": "Aangenomen",
+      "application_rejected": "Afgewezen",
+      "application_withdrawn": "Ingetrokken",
+      "candidate_created": "Nieuwe kandidaat",
+      "candidate_duplicate_detected": "Mogelijk dubbel profiel",
+      "candidate_message": "Bericht uit het kandidatenportaal",
+      "candidate_response_overdue": "Reactiedatum verstreken",
+      "email_received": "Kandidaat heeft gereageerd",
+      "evaluation_completed": "AI-beoordeling klaar",
+      "feedback_requested": "Feedback gevraagd",
+      "feedback_requested_many": "Feedback gevraagd over meerdere sollicitaties",
+      "feedback_reminder": "Herinnering: je feedback is nodig",
+      "interview_feedback_due": "Feedback te laat",
+      "interview_scheduled": "Gesprek gepland",
+      "interview_rescheduled": "Gesprek verzet",
+      "interview_canceled": "Gesprek geannuleerd",
+      "interview_completed": "Gesprek afgerond",
+      "interview_no_show": "Niet op het gesprek verschenen",
+      "interview_reschedule_requested": "Vraagt om een ander moment",
+      "job_published": "Vacature gepubliceerd",
+      "job_closed": "Vacature gesloten",
+      "job_team_added": "Je zit nu in het wervingsteam",
+      "job_approval_requested": "Vacature wacht op je goedkeuring",
+      "job_approval_answered": "Goedkeuring van vacature beantwoord",
+      "offer_approval_requested": "Aanbod wacht op je goedkeuring",
+      "offer_approval_answered": "Goedkeuring van aanbod beantwoord",
+      "offer_accepted": "Aanbod geaccepteerd",
+      "offer_declined": "Aanbod afgewezen",
+      "offer_update": "Nieuws over een aanbod",
+      "document_update": "Nieuws over een document",
+      "email_problem": "E-mail niet afgeleverd",
+      "privacy_request": "Verzoek om gegevens te wissen",
+      "report_schedule_failing": "Gepland rapport mislukt steeds",
+      "webhook_paused": "Webhook gepauzeerd na herhaalde fouten",
+      "scorecard_submitted": "Scorekaart ingediend",
+      "task_assigned": "Nieuwe taak voor je",
+      "task_due": "Taak moet af",
+      "task_completed": "Taak afgerond",
+      "workflow_alert": "Melding van een automatisering",
+      "candidate_resume_updated": "Cv bijgewerkt",
+      "candidate_withdrew": "Sollicitatie door de kandidaat ingetrokken",
+      "evaluation_run_completed": "Herbeoordeling afgerond",
+      "application_owner_changed": "Eigenaar van de sollicitatie gewijzigd",
+      "candidate_tag_added": "Label toegevoegd",
+      "candidate_tag_removed": "Label verwijderd",
+      "candidate_updated": "Kandidaatgegevens bijgewerkt",
+      "candidate_referred": "Kandidaat aanbevolen",
+      "candidate_referral_deleted": "Aanbeveling verwijderd",
+      "task_created": "Taak aangemaakt",
+      "task_updated": "Taak bijgewerkt",
+      "task_deleted": "Taak verwijderd",
+      "job_updated": "Vacature bijgewerkt",
+      "evaluation_reviewed": "AI-beoordeling gecontroleerd",
+      "webhook_received": "Webhook ontvangen",
+      "criteria_published": "Beoordelingscriteria gepubliceerd",
+      "interview_booked": "Gesprek geboekt door de kandidaat",
+      "interview_candidate_moved": "Gesprek verplaatst door de kandidaat",
+      "interview_candidate_canceled": "Gesprek geannuleerd door de kandidaat",
+      "ai_budget_threshold": "Limiet voor AI-tokens bijna of helemaal bereikt",
+      "bulk_stopped": "Bulkactie gestopt door een beheerder",
+      "bulk_completed": "Bulkactie afgerond",
+      "import_finished": "Import afgerond",
+      "interview_times_needed": "Tijden voor het gesprek nodig",
+      "interview_invitation_expired": "Boekingslink ongebruikt verlopen",
+      "interview_effects_failed": "Voorbereiding van het gesprek mislukt",
+      "interview_calendar_unreadable": "Agendafeed kan niet worden gelezen",
+      "interview_interviewer_unavailable": "Een gesprekspartner is niet meer beschikbaar",
+      "update": "Nieuws",
+      "automation_team_notice": "Bericht van een automatisering",
+      "automation_failing": "Een automatisering blijft mislukken",
+      "automation_needs_reconciliation": "Een run van een automatisering moet worden gecontroleerd",
+      "automation_approval_requested": "Een automatisering wacht op je goedkeuring",
+      "automation_approval_expiring": "Een goedkeuring van een automatisering verloopt bijna",
+      "integration_needs_reconnect": "Een integratie vraagt aandacht",
+      "candidate_request": "Heeft iets gevraagd over het aanbod",
+      "import_ready_to_review": "Import klaar om te controleren",
+      "evaluation_run_finished": "Beoordeling klaar",
+      "feedback_all_submitted": "Alle feedback is binnen"
+    }
+  },
+  "interviewInvitationReminder": {
+    "subject": "Herinnering: kies een tijd voor je gesprek bij {company}",
+    "preview": "Kies een tijd voor je gesprek voor {job}.",
+    "heading": "Kies een tijd",
+    "body": "Hallo {name}, je hebt nog geen tijd gekozen voor je gesprek voor de functie <strong>{job}</strong> bij {company}."
+  },
+  "interviewLinkReady": {
+    "subject": "Je link voor je gesprek bij {company}",
+    "preview": "De link voor je {type} op {when}.",
+    "heading": "Je link staat klaar",
+    "body": "Hallo {name}, hier is de link voor je {type} voor de functie <strong>{job}</strong> bij {company}.",
+    "outro": "Bewaar deze e-mail om aan het gesprek deel te nemen. Het bijgevoegde bestand werkt je agenda bij."
+  },
+  "interviewTimesNeeded": {
+    "subject": "{name} heeft andere gesprekstijden nodig",
+    "preview": "{name} wacht op nieuwe tijden voor {job}.",
+    "heading": "Nieuwe tijden nodig",
+    "greeting": "Hallo {name},",
+    "note": "{name} heeft laten weten dat geen van de aangeboden tijden voor {job} past. De notitie staat bij de uitnodiging.",
+    "noSlots": "Er zijn geen tijden meer om {name} aan te bieden voor {job}. Verruim de periode of voeg interviewers toe.",
+    "action": "Openen in Harly"
+  },
+  "jobAlert": {
+    "confirm": {
+      "subject": "Bevestig je vacaturemeldingen van {company}",
+      "heading": "Bevestig je vacaturemeldingen",
+      "body": "Iemand wil dat dit adres een e-mail krijgt als {company} nieuwe vacatures heeft. Bevestig binnen 48 uur.",
+      "button": "Bevestigen",
+      "note": "Was jij het niet, negeer dan deze e-mail. Er wordt verder niets verstuurd."
+    },
+    "manage": {
+      "subject": "Je vacaturemeldingen van {company}",
+      "heading": "Je ontvangt al vacaturemeldingen",
+      "body": "Dit adres is al aangemeld voor nieuwe vacatures bij {company}. Je kunt je keuzes wijzigen of je afmelden.",
+      "button": "Voorkeuren wijzigen",
+      "note": "Heb je niet om deze e-mail gevraagd, dan verandert er niets."
+    },
+    "digest": {
+      "subject": "{count, plural, one {# nieuwe vacature} other {# nieuwe vacatures}} bij {company}",
+      "heading": "Nieuwe vacatures",
+      "body": "Deze zijn sinds je vorige melding bij {company} geopend.",
+      "manage": "Voorkeuren wijzigen of afmelden",
+      "more": "{count, plural, one {En nog # nieuwe vacature} other {En nog # nieuwe vacatures}}"
+    }
+  },
+  "candidateCare": {
+    "consentConfirmed": {
+      "subject": "{company} houdt je in beeld",
+      "heading": "We houden je in beeld",
+      "body": "Je hebt ermee ingestemd dat {company} je profiel tot {date} bewaart en je benadert over andere functies.",
+      "button": "Mijn toestemming intrekken",
+      "note": "Je hoeft verder niets te doen. De knop staat er als je van gedachten verandert."
+    },
+    "consentReminder": {
+      "subject": "Mag {company} je profiel bewaren?",
+      "heading": "Je toestemming loopt bijna af",
+      "body": "Ze eindigt op {date}. Verleng als {company} je mag blijven benaderen over andere functies.",
+      "button": "Verlengen",
+      "withdraw": "Liever nu intrekken",
+      "note": "Doe je niets, dan eindigt ze op die datum."
+    },
+    "survey": {
+      "subject": "Hoe verliep je sollicitatie bij {company}?",
+      "heading": "Drie korte vragen",
+      "body": "{company} wil graag weten hoe je het proces hebt ervaren. Je antwoorden worden niet aan je naam gekoppeld.",
+      "button": "Beantwoorden",
+      "note": "Antwoorden is optioneel. Dit is de enige e-mail hierover."
     }
   }
 }

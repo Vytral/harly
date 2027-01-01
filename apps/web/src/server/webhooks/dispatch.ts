@@ -2,9 +2,15 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 
-import { EVENT_HEADER, SIGNATURE_HEADER, signWebhookPayload } from "@harly/api";
+import {
+  EVENT_HEADER,
+  NEW_SIGNATURE_HEADER,
+  REPLAY_HEADER,
+  SIGNATURE_HEADER,
+  signWebhookPayload,
+} from "@harly/api";
 import {
   db,
   webhookDeliveries,
@@ -21,6 +27,15 @@ import { createLogger } from "@/lib/logger";
 import { inTurns } from "@/server/queue-turns";
 
 import { MAX_WEBHOOK_ATTEMPTS, RETRY_BACKOFF_MS } from "./events";
+import { namesAnErasedPerson } from "./subjects";
+
+/** What is left of an envelope once its body is no longer kept. */
+export const purgedPayload = sql`jsonb_build_object(
+  'event', "webhook_deliveries"."payload"->'event',
+  'eventId', "webhook_deliveries"."payload"->'eventId',
+  'aggregate', "webhook_deliveries"."payload"->'aggregate',
+  'purged', true
+)`;
 
 const demoLog = createLogger("webhooks");
 
@@ -51,6 +66,45 @@ function envelopeRecord(payload: unknown): Record<string, unknown> {
     : {};
 }
 
+/**
+ * The signature headers. While a rotation overlaps, the outgoing secret keeps
+ * signing the usual header and the incoming one signs a second header, so a
+ * receiver changes over when it likes. From the switch on, only the new one.
+ */
+export function signatureHeaders(
+  endpoint: WebhookEndpoint,
+  body: string,
+  timestamp: number,
+  now = new Date(),
+): Record<string, string> {
+  const sign = (ciphertext: string, iv: string, tag: string) =>
+    signWebhookPayload({ secret: decryptSecret({ ciphertext, iv, tag }), body, timestamp });
+  const current = sign(endpoint.secretCiphertext, endpoint.secretIv, endpoint.secretTag);
+  const { previousSecretCiphertext: ciphertext, previousSecretIv: iv, previousSecretTag: tag } = endpoint;
+  if (!ciphertext || !iv || !tag || !endpoint.secretSwitchAt || endpoint.secretSwitchAt <= now) {
+    return { [SIGNATURE_HEADER]: current };
+  }
+  return { [SIGNATURE_HEADER]: sign(ciphertext, iv, tag), [NEW_SIGNATURE_HEADER]: current };
+}
+
+/** A replay is withheld when what it repeats is gone, or its subject was erased. */
+async function withheld(delivery: WebhookDelivery): Promise<boolean> {
+  if (!delivery.replayOfId) return false;
+  const [original] = await db
+    .select({ id: webhookDeliveries.id })
+    .from(webhookDeliveries)
+    .where(
+      and(
+        eq(webhookDeliveries.workspaceId, delivery.workspaceId),
+        eq(webhookDeliveries.id, delivery.replayOfId),
+      ),
+    )
+    .limit(1);
+  return !original || namesAnErasedPerson(db, delivery.workspaceId, delivery.payload);
+}
+
+export const WITHHELD_ERROR = "Not sent: the record it repeats has been erased.";
+
 function nextRetryAt(attempts: number): Date | null {
   // `attempts` already includes the failed attempt. The first failure must
   // therefore use the first configured delay (one minute), not the second.
@@ -78,6 +132,23 @@ export async function deliverWebhook(
     return "success";
   }
 
+  if (await withheld(delivery)) {
+    await db
+      .update(webhookDeliveries)
+      .set({
+        // Not counted against the endpoint: nothing was asked of it.
+        status: "dead_letter",
+        payload: purgedPayload,
+        lastError: WITHHELD_ERROR,
+        nextRetryAt: null,
+        lockedAt: null,
+        lockedBy: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(webhookDeliveries.id, delivery.id));
+    return "exhausted";
+  }
+
   const attemptNumber = delivery.attempts + 1;
   const startedAt = new Date();
   const body = JSON.stringify(delivery.payload);
@@ -88,12 +159,7 @@ export async function deliverWebhook(
   let ok = false;
 
   try {
-    const secret = decryptSecret({
-      ciphertext: endpoint.secretCiphertext,
-      iv: endpoint.secretIv,
-      tag: endpoint.secretTag,
-    });
-
+    const signatures = signatureHeaders(endpoint, body, timestamp);
     const signal = AbortSignal.timeout(options?.timeoutMs ?? REQUEST_TIMEOUT_MS);
     const response = await rejectOnAbort(safeFetchWebhook(endpoint.url, {
       method: "POST",
@@ -105,8 +171,9 @@ export async function deliverWebhook(
         "X-Harly-Event-Version": String(envelopeRecord(delivery.payload).eventVersion ?? 1),
         "X-Harly-Schema-Version": String(envelopeRecord(delivery.payload).schemaVersion ?? 1),
         "X-Harly-Workspace": delivery.workspaceId,
-        [SIGNATURE_HEADER]: signWebhookPayload({ secret, body, timestamp }),
+        ...signatures,
         "X-Harly-Delivery": delivery.id,
+        ...(delivery.replayOfId ? { [REPLAY_HEADER]: delivery.replayOfId } : {}),
       },
       body,
       signal,
@@ -182,6 +249,26 @@ export async function deliverWebhook(
   return status;
 }
 
+/**
+ * The endpoint is read again just before sending, so a pause or a rotation made
+ * while this run was busy applies to what it has not sent yet.
+ */
+async function deliverAsItIsNow(
+  delivery: WebhookDelivery,
+  options: { workerId: string; timeoutMs: number; includePaused: boolean },
+) {
+  const [endpoint] = await db
+    .select()
+    .from(webhookEndpoints)
+    .where(eq(webhookEndpoints.id, delivery.endpointId))
+    .limit(1);
+  if (!endpoint || !endpoint.enabled || (endpoint.pausedAt && !options.includePaused)) {
+    await releaseClaims([delivery.id], options.workerId);
+    return "held" as const;
+  }
+  return deliverWebhook(delivery, endpoint, options);
+}
+
 /** Hand claims that were never attempted back to the queue. */
 async function releaseClaims(ids: string[], workerId: string) {
   if (ids.length === 0) return;
@@ -219,12 +306,15 @@ export async function dispatchDueWebhooks(
     budgetMs?: number;
     requestTimeoutMs?: number;
     concurrency?: number;
+    /** A test ping reaches a paused endpoint; nothing else does. */
+    includePaused?: boolean;
   } = {},
 ): Promise<{ processed: number; success: number; failed: number }> {
   const {
     budgetMs = RUN_BUDGET_MS,
     requestTimeoutMs = REQUEST_TIMEOUT_MS,
     concurrency = RUN_CONCURRENCY,
+    includePaused = false,
   } = timings;
   const deadline = Date.now() + budgetMs;
   const workerId = randomUUID();
@@ -245,6 +335,7 @@ export async function dispatchDueWebhooks(
       inner join "webhook_endpoints" as endpoint
         on endpoint."id" = delivery."endpoint_id"
         and endpoint."enabled" = true
+        ${includePaused ? sql`` : sql`and endpoint."paused_at" is null`}
       where ${isDue}
       ${idsFilter}
     ),
@@ -278,6 +369,7 @@ export async function dispatchDueWebhooks(
         inArray(webhookDeliveries.id, claimed.map((row) => row.id)),
         eq(webhookDeliveries.lockedBy, workerId),
         eq(webhookEndpoints.enabled, true),
+        includePaused ? undefined : isNull(webhookEndpoints.pausedAt),
       ),
     )
     .orderBy(asc(webhookDeliveries.createdAt))
@@ -308,13 +400,15 @@ export async function dispatchDueWebhooks(
       if (!row) break;
       busy.add(row.endpoint.id);
       processed += 1;
-      const task: Promise<void> = deliverWebhook(row.delivery, row.endpoint, {
+      const task: Promise<void> = deliverAsItIsNow(row.delivery, {
         workerId,
         timeoutMs: requestTimeoutMs,
+        includePaused,
       })
         .then(
           (result) => {
             if (result === "success") success += 1;
+            else if (result === "held") processed -= 1;
             else failed += 1;
           },
           // The outcome could not be recorded: the lock expires and it is sent

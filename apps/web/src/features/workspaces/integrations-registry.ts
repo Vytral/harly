@@ -11,6 +11,9 @@ import {
   withSlackDeliveryHealth,
 } from "@/features/integrations/health/registry-mapping";
 import { getIntegrationHealth } from "@/features/integrations/health/repository";
+import { INTEGRATION_PROVIDERS } from "@/features/integrations/providers";
+import { INTEGRATION_KEYS } from "@/features/integrations/catalog";
+import { getMailboxStatus } from "@/lib/mailbox/config";
 import { getWorkspaceAiStatus } from "@/lib/ai/config";
 import { getWorkspaceCalStatus } from "@/lib/cal/config";
 import { getWorkspaceEsignStatus } from "@/lib/esign/config";
@@ -51,6 +54,7 @@ export type IntegrationSlug =
   | "slack"
   | "outlook"
   | "discord"
+  | "teams-notifications"
   | "telegram"
   | "gmail"
   | "linkedin"
@@ -193,6 +197,14 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
     tileSurface: "dark",
   },
   {
+    slug: "teams-notifications",
+    name: "Teams channel",
+    category: "communication",
+    description: "Post hiring updates to a Teams channel.",
+    detail:
+      "Send new applications, stage moves, hires and more to a Microsoft Teams channel through a Workflows webhook you create in Teams. No app registration needed.",
+  },
+  {
     slug: "telegram",
     name: "Telegram",
     category: "communication",
@@ -312,6 +324,8 @@ export type IntegrationStatuses = {
   jitsi: Awaited<ReturnType<typeof getWorkspaceJitsiStatus>>;
   docuseal: Awaited<ReturnType<typeof getWorkspaceEsignStatus>>;
   captcha: Awaited<ReturnType<typeof getWorkspaceCaptchaStatus>>;
+  ai: Awaited<ReturnType<typeof getWorkspaceAiStatus>>;
+  mailbox: Awaited<ReturnType<typeof getMailboxStatus>>;
   /** Unified health per provider integration (connected / degraded / reconnect). */
   health: Record<IntegrationHealthKey, IntegrationHealthView>;
 };
@@ -320,7 +334,7 @@ export type IntegrationStatuses = {
 export async function getIntegrationStatuses(
   workspaceId: string,
 ): Promise<IntegrationStatuses> {
-  const [email, cal, gcal, slack, outlook, zoom, chat, telegram, jitsi, docuseal, captcha, storedHealth, ai] =
+  const [email, cal, gcal, slack, outlook, zoom, chat, telegram, jitsi, docuseal, captcha, storedHealth, ai, mailbox] =
     await Promise.all([
       getWorkspaceEmailStatus(workspaceId),
       getWorkspaceCalStatus(workspaceId),
@@ -335,19 +349,18 @@ export async function getIntegrationStatuses(
       getWorkspaceCaptchaStatus(workspaceId),
       getIntegrationHealth(workspaceId),
       getWorkspaceAiStatus(workspaceId),
+      getMailboxStatus(workspaceId),
     ]);
 
+  const statuses = { email, cal, gcal, slack, outlook, zoom, chat, telegram, jitsi, docuseal, captcha, ai, mailbox };
+  const configured = Object.fromEntries(
+    INTEGRATION_KEYS.map((key) => [
+      key,
+      INTEGRATION_PROVIDERS[key].describe(statuses as IntegrationStatuses).configured,
+    ]),
+  ) as Record<IntegrationHealthKey, boolean>;
   const health = buildHealthByKey(
-    {
-      zoom: zoom.installationState === "installed",
-      gcal: gcal.enabled && gcal.hasRefreshToken,
-      outlook: outlook.enabled,
-      slack: slack.enabled,
-      telegram: telegram.hasToken,
-      jitsi: jitsi.enabled && Boolean(jitsi.baseUrl),
-      docuseal: docuseal.enabled && docuseal.hasToken,
-      ai: ai.enabled && ai.hasApiKey && ai.encryptionReady,
-    },
+    configured,
     withSlackDeliveryHealth(
       storedHealth,
       slack.lastDelivery
@@ -360,7 +373,7 @@ export async function getIntegrationStatuses(
     ),
   );
 
-  return { email, cal, gcal, slack, outlook, zoom, chat, telegram, jitsi, docuseal, captcha, health };
+  return { ...statuses, health };
 }
 
 /** Resolve whether a given integration slug is currently connected. */
@@ -384,6 +397,8 @@ function isConfiguredWithoutHealth(
       return (
         statuses.chat.provider === "discord" && statuses.chat.hasWebhook
       );
+    case "teams-notifications":
+      return statuses.chat.provider === "teams" && statuses.chat.hasWebhook;
     case "harly-sign":
       // Built-in, no external connection required — always on.
       return true;

@@ -85,7 +85,7 @@ describe("the reader process", () => {
       expect(text).toContain(FIXTURE_RESUME_LINES[0]!);
     }
     await expect(readInReader("pdf-photo", await buildResumePdf())).resolves.toEqual([]);
-    await expect(readInReader("pdf-check", await buildResumePdf())).resolves.toBeNull();
+    await expect(readInReader("pdf-check", await buildResumePdf())).resolves.toBe(1);
     expect(marks.size).toBe(0);
   });
 
@@ -93,9 +93,9 @@ describe("the reader process", () => {
     READER_LIMITS.script = built;
     const file = widePdf(1024);
     await expect(readInReader("pdf-text", file)).rejects.toThrow("memory and time");
-    const started = performance.now();
+    // A reader that would answer, if one were started.
+    READER_LIMITS.script = script(answer('"read"'));
     await expect(readInReader("pdf-text", file)).rejects.toThrow("memory and time");
-    expect(performance.now() - started).toBeLessThan(100);
   });
 
   it("gives a reading that ran out of time one more try", { timeout: 30_000 }, async () => {

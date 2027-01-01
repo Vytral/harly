@@ -23,6 +23,7 @@ import {
   isAiProviderId,
   type AiProviderId,
 } from "@/lib/ai/providers";
+import { workersAiRefusal } from "@/lib/ai/official-endpoints";
 import {
   buildModelOptions,
   describeModelSource,
@@ -64,6 +65,9 @@ import {
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyValues, useSafeRequest, useSafeToggle, useSafeTransition } from "@/components/ui/use-safe-transition";
+import { isAiUsable } from "@/lib/ai/availability-shared";
 
 function providerLabel(id: string | null) {
   return id ? (getProvider(id)?.label ?? id) : null;
@@ -78,7 +82,7 @@ export function AiSettingsCard({
 }) {
   const t = useTranslations("features.workspaces.aiSettingsCard");
   const router = useRouter();
-  const [togglePending, startToggle] = useTransition();
+  const [togglePending, startToggle] = useSafeToggle();
 
   function toggleEnabled(next: boolean) {
     if (!status.hasApiKey && next) {
@@ -107,7 +111,7 @@ export function AiSettingsCard({
       {!status.encryptionReady ? <EncryptionWarning /> : null}
 
       {/* Provider config card */}
-      <Card className="gap-0 overflow-hidden p-0">
+      <Card id="ai-model-provider" className="gap-0 overflow-hidden p-0">
         <div className="p-6">
           <SectionHeader
             icon={BotIcon}
@@ -178,7 +182,7 @@ export function AiSettingsCard({
       </Card>
 
       {/* AI features: one card of rows, icon + one line each. */}
-      <Card className="gap-0 py-0">
+      <Card id="ai-features" className="gap-0 py-0">
         <div className="px-5 pt-5 pb-1">
           <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-near-ink">
             {t("aiFeatures")}
@@ -203,8 +207,25 @@ export function AiSettingsCard({
         </SettingRows>
       </Card>
 
+      <Card id="ai-usage" className="gap-0 overflow-hidden p-0">
+        <div className="p-6">
+          <SectionHeader
+            icon={GaugeIcon}
+            title={t("usageTitle")}
+            description={t("usageDescription")}
+            action={
+              canEdit ? (
+                <Button asChild variant="outline">
+                  <Link href={"/settings/ai/usage" as Route}>{t("usageOpen")}</Link>
+                </Button>
+              ) : null
+            }
+          />
+        </div>
+      </Card>
+
       {/* Supported providers */}
-      <Card className="gap-4">
+      <Card id="ai-providers" className="gap-4">
         <div className="px-6">
           <h3 className="text-sm font-semibold tracking-tight">
             {t("worksWithProvider")}
@@ -321,10 +342,11 @@ function AutoScoreFeatureCard({
 }) {
   const t = useTranslations("features.workspaces.aiSettingsCard");
   const router = useRouter();
-  const [pending, startToggle] = useTransition();
+  const [pending, startToggle] = useSafeToggle();
   const [optimistic, setOptimistic] = useState(status.autoScore);
 
-  const disabled = !status.enabled || !status.hasApiKey || !canEdit;
+  // The rules evaluate without a provider, so this needs edit rights only.
+  const disabled = !canEdit;
 
   function toggle(next: boolean) {
     setOptimistic(next);
@@ -337,25 +359,23 @@ function AutoScoreFeatureCard({
       }
       toast.success(next ? t("autoScoreEnabled") : t("autoScoreDisabled"));
       router.refresh();
-    });
+    }, () => setOptimistic(!next));
   }
 
   return (
       <SettingRow
         icon={<GaugeIcon />}
         title={t("autoScore")}
-        description={t("autoScoreDescription")}
+        description={isAiUsable(status) ? t("autoScoreDescription") : t("autoScoreRulesDescription")}
         control={
-          <Switch
+          <Switch id="ai-auto-score"
           checked={optimistic}
               onCheckedChange={toggle}
               disabled={disabled || pending}
               aria-label={t("autoScore")}
           />
         }
-      >
-        <LockedHint status={status} />
-      </SettingRow>
+      />
   );
 }
 
@@ -368,7 +388,7 @@ function DuplicateCheckFeatureCard({
 }) {
   const t = useTranslations("features.workspaces.aiSettingsCard");
   const router = useRouter();
-  const [pending, startToggle] = useTransition();
+  const [pending, startToggle] = useSafeToggle();
   const [optimistic, setOptimistic] = useState(status.duplicateCheck);
 
   const disabled = !status.enabled || !status.hasApiKey || !canEdit;
@@ -386,7 +406,7 @@ function DuplicateCheckFeatureCard({
         next ? t("duplicateDetectionEnabled") : t("duplicateDetectionDisabled"),
       );
       router.refresh();
-    });
+    }, () => setOptimistic(!next));
   }
 
   return (
@@ -395,7 +415,7 @@ function DuplicateCheckFeatureCard({
         title={t("duplicateDetection")}
         description={t("duplicateDetectionDescription")}
         control={
-          <Switch
+          <Switch id="ai-duplicates"
           checked={optimistic}
               onCheckedChange={toggle}
               disabled={disabled || pending}
@@ -417,7 +437,7 @@ function ResumeAnonymizationFeatureCard({
 }) {
   const t = useTranslations("features.workspaces.aiSettingsCard");
   const router = useRouter();
-  const [pending, startToggle] = useTransition();
+  const [pending, startToggle] = useSafeToggle();
   const [optimistic, setOptimistic] = useState(status.resumeAnonymization);
 
   // Redaction is deterministic (no model call), so it only needs edit rights ,
@@ -437,7 +457,7 @@ function ResumeAnonymizationFeatureCard({
         next ? t("resumeAnonymizationEnabled") : t("resumeAnonymizationDisabled"),
       );
       router.refresh();
-    });
+    }, () => setOptimistic(!next));
   }
 
   return (
@@ -446,7 +466,7 @@ function ResumeAnonymizationFeatureCard({
         title={t("resumeAnonymization")}
         description={t("resumeAnonymizationDescription")}
         control={
-          <Switch
+          <Switch id="ai-resume-anonymization"
           checked={optimistic}
               onCheckedChange={toggle}
               disabled={disabled || pending}
@@ -460,10 +480,13 @@ function ResumeAnonymizationFeatureCard({
 export function AiSettingsForm({
   status,
   allowLocalLlm = false,
+  onWorkers = false,
 }: {
   status: WorkspaceAiStatus;
   /** Server has HARLY_ALLOW_LOCAL_LLM=1 (local / LAN model servers allowed). */
   allowLocalLlm?: boolean;
+  /** Only the official endpoints of the listed providers can be reached. */
+  onWorkers?: boolean;
 }) {
   const t = useTranslations("features.workspaces.aiSettingsCard");
   const tProviders = useTranslations("labels.ai.providers");
@@ -489,8 +512,8 @@ export function AiSettingsForm({
 
   const [catalog, setCatalog] = useState<ProviderModelsResult | null>(null);
   const [loadingModels, startLoadModels] = useTransition();
-  const [testing, startTest] = useTransition();
-  const [saving, startSave] = useTransition();
+  const [testing, startTest] = useSafeRequest();
+  const [saving, startSave, saveFailure] = useSafeTransition();
   const [testResult, setTestResult] = useState<
     | { state: "ok"; model: string }
     | { state: "error"; message: string }
@@ -575,11 +598,14 @@ export function AiSettingsForm({
         setSaveError(result.error ?? t("saveFailed"));
         return;
       }
+      markSaved();
       toast.success(t("aiSettingsSaved"));
       router.push("/settings/ai" as Route);
       router.refresh();
     });
   }
+
+  const markSaved = useDirtyValues([provider, modelId, apiKey, customEndpoint, enabled]);
 
   const showEndpointField = Boolean(info?.requiresBaseUrl || showCustomEndpoint);
 
@@ -587,7 +613,6 @@ export function AiSettingsForm({
     <DrawerLayout
       title={t("configureTitle")}
       description={t("configureDescription")}
-      surface="page"
     >
       {/* autoComplete="off" + masked text inputs (no password field) keep
           browsers and password managers from filling a saved login in here. */}
@@ -610,11 +635,15 @@ export function AiSettingsForm({
             </SelectTrigger>
             <SelectContent>
               {AI_PROVIDERS.map((option) => {
+                const unavailable = onWorkers && workersAiRefusal(option.id, undefined) !== null;
                 return (
-                  <SelectItem key={option.id} value={option.id}>
+                  <SelectItem key={option.id} value={option.id} disabled={unavailable}>
                     <span className="flex items-center gap-2">
                       <ProviderLogo id={option.id} className="size-4 shrink-0" />
                       {option.label}
+                      {unavailable ? (
+                        <span className="text-muted-foreground">{t("notOnWorkers")}</span>
+                      ) : null}
                     </span>
                   </SelectItem>
                 );
@@ -622,6 +651,7 @@ export function AiSettingsForm({
             </SelectContent>
           </Select>
           {info ? <p className="text-xs text-muted-foreground">{tProviders(`${info.id}.tagline`)}</p> : null}
+          {onWorkers ? <p className="text-xs text-muted-foreground">{t("workersNotice")}</p> : null}
         </div>
 
         <div className="space-y-2">
@@ -710,7 +740,7 @@ export function AiSettingsForm({
         </div>
 
         <div className="space-y-3">
-          {!info?.requiresBaseUrl ? (
+          {!info?.requiresBaseUrl && !onWorkers ? (
             <button
               type="button"
               onClick={() => {
@@ -818,6 +848,7 @@ export function AiSettingsForm({
             </p>
           )}
           {saveError ? <ErrorBanner title={t("couldntSave")}>{saveError}</ErrorBanner> : null}
+          <SaveError failure={saveFailure} />
         </div>
 
         <div className="flex items-center justify-end gap-2 border-t border-hairline pt-5">

@@ -16,6 +16,7 @@ import {
 
 import type { AiModelConfig } from "@/lib/ai/providers";
 import { buildCandidateAiContext, type AnonymizationSettings } from "@/lib/ai/candidate-context";
+import { isAiLimitError } from "@/lib/ai/limit-error";
 import { cosineSimilarity, embedText, EMBEDDING_MODEL_ID } from "@/lib/ai/embeddings";
 import { loadResumeText } from "@/lib/resume/load-resume-text";
 import { enforceRateLimit } from "@/server/api/ratelimit";
@@ -312,6 +313,8 @@ export async function indexCandidateBatch(
       await ensureCandidateEmbedding(config, workspaceId, candidateId);
       succeeded++;
     } catch (error) {
+      // The rest would be refused too.
+      if (isAiLimitError(error)) throw error;
       log.error({ err: error, candidateId }, "Could not embed candidate");
       failed++;
     }

@@ -1,30 +1,35 @@
 "use server";
 
+import { hiddenScoreApplicationIds } from "@/features/evaluations/blind";
+import { loadScoreFacts } from "@/features/evaluations/score-facts";
+import { describeCoverage } from "@/lib/evaluation/score-facts";
 import { randomUUID } from "node:crypto";
 
 import { revalidatePath } from "next/cache";
 import { and, desc, eq, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { recordReading } from "@/lib/resume/reading-status";
 import { MAX_HIRE_WITHOUT_OFFER_REASON_LENGTH } from "@/features/applications/next-steps";
 import { getTranslations } from "@/i18n/server";
 
 import { db } from "@harly/db";
+import { recordSkippedBulkEmail } from "@/features/comms/log-skipped";
+import { notify } from "@/features/comms/notify";
+import type { PersistedDomainEvent } from "@/server/events/emit";
+import { persistNoteAddedEvent, persistTagEvent, publishRecordEvents } from "@/server/events/record-events";
 import {
   activityEvents,
   applications,
   candidates,
-  candidateFiles,
   candidateNotes,
   candidateTags,
   jobStages,
   jobs,
   member as authMembers,
-  notifications,
   mailMessages,
   mailThreads,
   type CandidateExperienceEntry,
 } from "@harly/db";
+import { isAiLimitError } from "@/lib/ai/limit-error";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { verifyResumeUpload } from "@/features/applications/resume-upload";
 import { isAiAnonymizationBlockedError } from "@/lib/ai/candidate-context";
@@ -32,6 +37,7 @@ import {
   composerAttachmentsSchema,
   decodeComposerAttachments,
 } from "@/features/mailbox/compose-shared";
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { candidateMentionRecipients } from "@/features/candidates/mention-visibility";
 import { logAuditEvent } from "@/lib/audit-log";
@@ -64,6 +70,10 @@ import { prepareBulkEmail } from "./bulk-email";
 import { serializeCandidate } from "./service";
 import { EMAIL_DRAFT_TYPES, type EmailDraftType } from "./email-draft-types";
 import { createScorecardForApi } from "@/features/scorecards/service";
+import {
+  MAX_SCORECARD_NOTE_LENGTH,
+  type ScorecardEntry,
+} from "@/features/evaluations/scorecard-entries";
 import { ApiError } from "@harly/api";
 import {
   candidateExperienceEntrySchema,
@@ -82,13 +92,17 @@ import {
   type RejectApplicationsInput,
   type RejectionDecision,
 } from "@/features/rejection-reasons/shared";
+import { releaseHoldsOfRestored } from "@/features/scheduling/closed";
 import { resolveSearchActor } from "@/features/search/workspace-search";
+import { rewriteSearchText } from "@/features/search/search-text";
 import {
   permanentlyDeleteCandidate,
   restoreCandidate,
   trashCandidate,
   trashCandidates,
 } from "./data";
+import { parseCandidateFilter } from "@/features/filters/candidate-filter";
+import { confirmRemovedByHand } from "./external-events";
 import {
   listCandidateDirectory,
   type CandidateDirectoryFilters,
@@ -98,17 +112,15 @@ import {
   allowedResumeContentTypes,
   maxResumeFileSize,
 } from "@/lib/storage-validation";
-import {
-  hasParsedResumeDetails,
-  parseCandidateFileDetails,
-} from "./resume-details";
+import { findCandidateFileByHash, recordCandidateFile } from "./record-file";
+import { parseCandidateFileDetails } from "./resume-details";
 import { resumeKeyFromUrl } from "@/lib/resume/storage-key";
 import { isCandidateEmailConflict } from "./create-candidate-errors";
 import { createApplicationInTx } from "@/features/applications/create-application";
 import { isWorkspaceStorageKey } from "@/lib/storage-validation";
-import { withNotificationCopy } from "@/features/notifications/copy";
 import { createLogger } from "@/lib/logger";
 import {
+  MAX_ATTEMPTS,
   enqueueCandidateDeletionJob,
   markCandidateDeletionBlocked,
   markCandidateDeletionCompleted,
@@ -159,28 +171,25 @@ const directoryExportSchema = z.object({
   mine: z.boolean().optional(),
   overSla: z.boolean().optional(),
   sort: z.enum(["recent", "oldest", "modified", "name"]).optional(),
+  /** The directory's query string, for multi-value filters. */
+  search: z.string().max(4000).optional(),
 });
 
-export async function exportCandidateDirectoryAction(input: CandidateDirectoryFilters) {
+export async function exportCandidateDirectoryAction(input: CandidateDirectoryFilters & { search?: string }) {
   const t = await getTranslations("server.candidates.actions");
   const parsed = directoryExportSchema.safeParse(input);
   if (!parsed.success) return { success: false as const, error: t("invalidExportFilters") };
 
   const context = await requirePermission("candidates:export");
-  const pageSize = 100;
-  const first = await listCandidateDirectory({ ...parsed.data, page: 1, pageSize });
+  const { search, ...fields } = parsed.data;
   const maxRows = 10_000;
-  if (first.total > maxRows) {
-    return {
-      success: false as const,
-      error: t("exportTooLarge", { total: first.total, max: maxRows }),
-    };
-  }
-
-  const rows = [...first.rows];
-  for (let page = 2; page <= Math.ceil(first.total / pageSize); page++) {
-    const next = await listCandidateDirectory({ ...parsed.data, page, pageSize });
-    rows.push(...next.rows);
+  const { rows, total } = await listCandidateDirectory({
+    ...fields,
+    filter: search === undefined ? undefined : parseCandidateFilter(new URLSearchParams(search)),
+    exportAll: maxRows,
+  });
+  if (total > maxRows) {
+    return { success: false as const, error: t("exportTooLarge", { total, max: maxRows }) };
   }
 
   const csv = toSafeCsv([
@@ -274,7 +283,9 @@ export async function bulkUpdateCandidateStatusAction(input: {
  */
 export async function rejectApplicationsAction(
   input: RejectApplicationsInput,
-): Promise<{ success: boolean; error?: string; emailWarning?: string }> {
+  /** Set by the MCP server, which answers application by application. */
+  surface?: "mcp",
+): Promise<Awaited<ReturnType<typeof updateApplicationStatus>>> {
   if (Array.isArray(input?.applicationIds) && input.applicationIds.length > MAX_BULK_APPLICATIONS) {
     const t = await getTranslations("server.pipeline.actions");
     return { success: false, error: t("tooManyApplications", { max: MAX_BULK_APPLICATIONS }) };
@@ -296,6 +307,7 @@ export async function rejectApplicationsAction(
     applicationIds,
     status: "rejected",
     rejection,
+    ...(surface === "mcp" ? { surface } : {}),
   });
 
   if (result.success) {
@@ -421,6 +433,7 @@ export async function createCandidateNote(input: {
       return true;
     });
 
+    const events: PersistedDomainEvent[] = [];
     const result = await db.transaction(async (tx) => {
       const [candidate] = await tx
         .select({
@@ -460,6 +473,15 @@ export async function createCandidateNote(input: {
       if (!note) {
         throw new Error("Note could not be created.");
       }
+      events.push(
+        await persistNoteAddedEvent(tx, {
+          workspaceId: input.workspaceId,
+          actorId: user.id,
+          candidateId: input.candidateId,
+          noteId: note.id,
+          mentionedUserIds: mentions.map((m) => m.userId),
+        }),
+      );
 
       await tx.insert(activityEvents).values({
         workspaceId: input.workspaceId,
@@ -500,26 +522,32 @@ export async function createCandidateNote(input: {
         );
 
         // Inbox delivery , one notification per mentioned teammate.
-        await tx.insert(notifications).values(
-          notifiable.map((m) => ({
+        await notify(
+          {
             workspaceId: input.workspaceId,
-            userId: m.userId,
-            actorId: user.id,
-            type: "note.mentioned",
+            actorUserId: user.id,
+            surface: "dashboard",
+            event: {
+              kind: "team",
+              type: "mention",
+              candidateId: input.candidateId,
+              recipients: notifiable.map((m) => m.userId),
+            },
+            notificationType: "note.mentioned",
             title: `${user.name} mentioned you on ${candidate.firstName} ${candidate.lastName}`,
             body: parsed.data.body.slice(0, 200),
             href: `/dashboard/candidates/${input.candidateId}`,
-            metadata: withNotificationCopy(
-              { noteId: note.id },
-              {
-                key: "noteMentioned",
-                values: {
-                  actor: user.name,
-                  candidate: `${candidate.firstName} ${candidate.lastName}`,
-                },
+            metadata: { noteId: note.id },
+            copy: {
+              key: "noteMentioned",
+              values: {
+                actor: user.name,
+                candidate: `${candidate.firstName} ${candidate.lastName}`,
               },
-            ),
-          })),
+            },
+            dedupeKey: `mention:${note.id}`,
+          },
+          tx,
         );
       }
 
@@ -539,6 +567,7 @@ export async function createCandidateNote(input: {
       };
     });
 
+    await publishRecordEvents(events);
     if (result.success) {
       revalidatePath(`/dashboard/candidates/${input.candidateId}`);
     }
@@ -658,20 +687,26 @@ export async function updateCandidateNote(input: {
           .where(eq(candidates.id, input.candidateId))
           .limit(1);
         const candidateName = candidate ? `${candidate.firstName} ${candidate.lastName}` : "";
-        await tx.insert(notifications).values(
-          newlyMentioned.map((mention) => ({
+        await notify(
+          {
             workspaceId: workspace.id,
-            userId: mention.userId,
-            actorId: user.id,
-            type: "note.mentioned",
+            actorUserId: user.id,
+            surface: "dashboard",
+            event: {
+              kind: "team",
+              type: "mention",
+              candidateId: input.candidateId,
+              recipients: newlyMentioned.map((mention) => mention.userId),
+            },
+            notificationType: "note.mentioned",
             title: `${user.name} mentioned you on ${candidateName}`,
             body: parsed.data.body.slice(0, 200),
             href: `/dashboard/candidates/${input.candidateId}`,
-            metadata: withNotificationCopy(
-              { noteId: existing.id },
-              { key: "noteMentioned", values: { actor: user.name, candidate: candidateName } },
-            ),
-          })),
+            metadata: { noteId: existing.id },
+            copy: { key: "noteMentioned", values: { actor: user.name, candidate: candidateName } },
+            dedupeKey: `mention:${existing.id}:${row.updatedAt.getTime()}`,
+          },
+          tx,
         );
       }
       return row;
@@ -916,6 +951,8 @@ export async function createCandidate(input: {
             })
             .returning();
       if (!created) throw new Error("Candidate could not be created.");
+      // Brought back from the trash, like a restore.
+      if (existing) await releaseHoldsOfRestored(workspace.id, existing.id, tx);
 
       const candidateEvent = await persistDomainEvent(tx, {
         name: existing ? "candidate.updated" : "candidate.created",
@@ -1134,6 +1171,7 @@ export async function updateCandidateProfile(input: {
       if (!row) {
         return { error: t("candidateNotFound") } as const;
       }
+      await rewriteSearchText(tx, input.workspaceId, [input.candidateId]);
 
       await tx.insert(activityEvents).values({
         workspaceId: input.workspaceId,
@@ -1201,43 +1239,6 @@ export async function updateCandidateAvatarAction(input: {
     log.error({ err: error }, "Failed to update candidate avatar");
     return { success: false, error: t("unableToUpdateAvatar") };
   }
-}
-
-const candidateFileHashColumns = {
-  id: candidateFiles.id,
-  fileName: candidateFiles.fileName,
-  fileUrl: candidateFiles.fileUrl,
-  fileType: candidateFiles.fileType,
-  fileSize: candidateFiles.fileSize,
-  contentHash: candidateFiles.contentHash,
-  parsedSummary: candidateFiles.parsedSummary,
-  parsedSkills: candidateFiles.parsedSkills,
-  parsedEducation: candidateFiles.parsedEducation,
-  parsedExperienceYears: candidateFiles.parsedExperienceYears,
-  parsedAt: candidateFiles.parsedAt,
-  createdAt: candidateFiles.createdAt,
-};
-
-/** Newest file of this candidate with the same content hash, if any. */
-async function findCandidateFileByHash(
-  executor: Pick<typeof db, "select">,
-  workspaceId: string,
-  candidateId: string,
-  contentHash: string,
-) {
-  const [existing] = await executor
-    .select(candidateFileHashColumns)
-    .from(candidateFiles)
-    .where(
-      and(
-        eq(candidateFiles.workspaceId, workspaceId),
-        eq(candidateFiles.candidateId, candidateId),
-        eq(candidateFiles.contentHash, contentHash.toLowerCase()),
-      ),
-    )
-    .orderBy(desc(candidateFiles.createdAt))
-    .limit(1);
-  return existing ?? null;
 }
 
 function toAttachedFile(
@@ -1368,105 +1369,16 @@ export async function attachCandidateFile(input: {
         lastName: candidateName?.lastName ?? null,
       },
     });
-    const parsedAt = hasParsedResumeDetails(parsedDetails) ? new Date() : null;
-    let storedId: string | null = null;
-
-    const result = await db.transaction(async (tx) => {
-      const [candidate] = await tx
-        .select({ id: candidates.id })
-        .from(candidates)
-        .where(
-          and(
-            eq(candidates.id, input.candidateId),
-            eq(candidates.workspaceId, input.workspaceId),
-          ),
-        )
-        .limit(1);
-
-      if (!candidate) {
-        return { success: false, error: t("candidateNotFound") };
-      }
-
-      if (parsed.data.contentHash) {
-        const existing = await findCandidateFileByHash(
-          tx,
-          input.workspaceId,
-          input.candidateId,
-          parsed.data.contentHash,
-        );
-        if (existing) {
-          return { success: true, file: toAttachedFile(existing, user.name) };
-        }
-      }
-
-      const [file] = await tx
-        .insert(candidateFiles)
-        .values({
-          workspaceId: input.workspaceId,
-          candidateId: input.candidateId,
-          fileName: parsed.data.fileName,
-          fileUrl: parsed.data.fileUrl,
-          fileType: parsed.data.fileType,
-          fileSize: parsed.data.fileSize,
-          contentHash: parsed.data.contentHash?.toLowerCase() ?? null,
-          parsedSummary: parsedDetails.summary,
-          parsedSkills: parsedDetails.skills,
-          parsedEducation: parsedDetails.education,
-          parsedExperienceYears: parsedDetails.experienceYears,
-          parsedExperience: parsedDetails.experience,
-          parsedEducationItems: parsedDetails.educationItems,
-          parsedAt,
-          uploadedById: user.id,
-        })
-        .returning({
-          id: candidateFiles.id,
-          fileName: candidateFiles.fileName,
-          fileUrl: candidateFiles.fileUrl,
-          fileType: candidateFiles.fileType,
-          fileSize: candidateFiles.fileSize,
-          contentHash: candidateFiles.contentHash,
-          parsedSummary: candidateFiles.parsedSummary,
-          parsedSkills: candidateFiles.parsedSkills,
-          parsedEducation: candidateFiles.parsedEducation,
-          parsedExperienceYears: candidateFiles.parsedExperienceYears,
-          parsedAt: candidateFiles.parsedAt,
-          createdAt: candidateFiles.createdAt,
-        });
-
-      if (!file) {
-        throw new Error("File could not be saved.");
-      }
-      storedId = file.id;
-
-      await tx.insert(activityEvents).values({
-        workspaceId: input.workspaceId,
-        actorId: user.id,
-        entityType: "candidate",
-        entityId: input.candidateId,
-        type: "file.uploaded",
-        metadata: {
-          fileName: parsed.data.fileName,
-          fileUrl: parsed.data.fileUrl,
-        },
-      });
-
-      return {
-        success: true,
-        file: {
-          ...file,
-          parsedSkills: Array.isArray(file.parsedSkills)
-            ? file.parsedSkills
-            : [],
-          parsedAt: file.parsedAt?.toISOString() ?? null,
-          createdAt: file.createdAt.toISOString(),
-          uploadedByName: user.name,
-        },
-      };
+    const recorded = await recordCandidateFile({
+      workspaceId: input.workspaceId,
+      candidateId: input.candidateId,
+      actorId: user.id,
+      file: parsed.data,
+      details: parsedDetails,
     });
-    // Not read now: no count, and the scheduled retry takes it.
-    if (storedId && parsedDetails.unread !== "busy") {
-      await recordReading(storedId, parsedDetails.unread).catch((error) => log.error({ err: error }, "could not record a resume reading"));
-    }
+    const result = recorded
+      ? { success: true, file: toAttachedFile(recorded.file, user.name) }
+      : { success: false, error: t("candidateNotFound") };
 
     if (result.success) {
       revalidatePath(`/dashboard/candidates/${input.candidateId}`);
@@ -1505,7 +1417,18 @@ const scorecardSchema = z.object({
   interviewId: z.string().uuid().nullable().optional(),
   rating: z.enum(["strong", "mixed", "weak"]),
   comment: z.string().max(5000).optional(),
-  criteria: scorecardCreateSchema.shape.criteria,
+  // Wider than the REST body: the form also answers the job's criteria.
+  criteria: z
+    .array(
+      scorecardCreateSchema.shape.criteria.unwrap().element.extend({
+        key: z.string().max(120).optional(),
+        rating: z.number().int().min(1).max(4).optional(),
+        note: z.string().max(MAX_SCORECARD_NOTE_LENGTH).optional(),
+      }),
+    )
+    .max(50)
+    .optional(),
+  rubricId: z.uuid().nullish(),
 });
 
 export async function createScorecard(input: {
@@ -1517,8 +1440,12 @@ export async function createScorecard(input: {
   interviewId?: string | null;
   rating: "strong" | "mixed" | "weak";
   comment?: string;
-  criteria?: { label: string; score?: number }[];
-}): Promise<{ success: boolean; error?: string }> {
+  criteria?: ScorecardEntry[];
+  /** The criteria version the entries answer. */
+  rubricId?: string | null;
+  /** See `createScorecardForApi`. */
+  expectedUpdatedAt?: string | null;
+}): Promise<{ success: boolean; error?: string; conflict?: boolean }> {
   const t = await getTranslations("server.candidates.actions");
   const parsed = scorecardSchema.safeParse(input);
   if (!parsed.success) {
@@ -1555,7 +1482,9 @@ export async function createScorecard(input: {
         rating: parsed.data.rating,
         comment: parsed.data.comment,
         criteria: parsed.data.criteria,
+        rubricId: parsed.data.rubricId,
       },
+      expectedUpdatedAt: input.expectedUpdatedAt,
     });
     revalidatePath(`/dashboard/candidates/${input.candidateId}`);
     return { success: true };
@@ -1567,6 +1496,9 @@ export async function createScorecard(input: {
       }
       if (code === "interview_not_held") {
         return { success: false, error: t("interviewFeedbackNotHeld") };
+      }
+      if (code === "scorecard_changed") {
+        return { success: false, conflict: true, error: error.message };
       }
       return { success: false, error: error.message };
     }
@@ -1607,15 +1539,28 @@ export async function addCandidateTag(input: {
     if (!(await assertCandidate(input.candidateId, input.workspaceId))) {
       return { success: false, error: t("candidateNotFound") };
     }
-    await db
-      .insert(candidateTags)
-      .values({
-        workspaceId: input.workspaceId,
-        candidateId: input.candidateId,
-        label: parsed.data.label,
-        createdById: user.id,
-      })
-      .onConflictDoNothing();
+    const events = await db.transaction(async (tx) => {
+      const [added] = await tx
+        .insert(candidateTags)
+        .values({
+          workspaceId: input.workspaceId,
+          candidateId: input.candidateId,
+          label: parsed.data.label,
+          createdById: user.id,
+        })
+        .onConflictDoNothing()
+        .returning({ id: candidateTags.id });
+      if (!added) return [];
+      return [
+        await persistTagEvent(tx, "candidate.tag_added", {
+          workspaceId: input.workspaceId,
+          actorId: user.id,
+          candidateId: input.candidateId,
+          tagId: added.id,
+        }),
+      ];
+    });
+    await publishRecordEvents(events);
     revalidatePath(`/dashboard/candidates/${input.candidateId}`);
     return { success: true };
   } catch {
@@ -1633,7 +1578,7 @@ export async function removeCandidateTag(input: {
 }): Promise<{ success: boolean; error?: string }> {
   const t = await getTranslations("server.candidates.actions");
   try {
-    const { organization: workspace } = await getWorkspaceContext();
+    const { organization: workspace, user } = await getWorkspaceContext();
     if (workspace.id !== input.workspaceId) {
       return { success: false, error: t("workspaceAccessDenied") };
     }
@@ -1641,15 +1586,29 @@ export async function removeCandidateTag(input: {
     // Match the tag to the candidate the caller was checked against. Without
     // the candidate predicate, a caller scoped to one candidate could delete a
     // tag on a candidate outside their scope.
-    await db
-      .delete(candidateTags)
-      .where(
-        and(
-          eq(candidateTags.id, input.tagId),
-          eq(candidateTags.workspaceId, input.workspaceId),
-          eq(candidateTags.candidateId, input.candidateId),
+    const events = await db.transaction(async (tx) => {
+      const removed = await tx
+        .delete(candidateTags)
+        .where(
+          and(
+            eq(candidateTags.id, input.tagId),
+            eq(candidateTags.workspaceId, input.workspaceId),
+            eq(candidateTags.candidateId, input.candidateId),
+          ),
+        )
+        .returning({ id: candidateTags.id });
+      return Promise.all(
+        removed.map((tag) =>
+          persistTagEvent(tx, "candidate.tag_removed", {
+            workspaceId: input.workspaceId,
+            actorId: user.id,
+            candidateId: input.candidateId,
+            tagId: tag.id,
+          }),
         ),
       );
+    });
+    await publishRecordEvents(events);
     revalidatePath(`/dashboard/candidates/${input.candidateId}`);
     return { success: true };
   } catch {
@@ -1684,7 +1643,7 @@ const bulkEmailSchema = z.object({
   previewCandidateId: z.uuid().optional(),
 });
 
-export type BulkEmailSkipped = { sample: number; suppressed: number; missingValue: number };
+export type BulkEmailSkipped = { sample: number; suppressed: number; consentEnded: number; missingValue: number };
 
 type BulkEmailContext = {
   workspace: { id: string; name: string };
@@ -1804,7 +1763,7 @@ export async function sendBulkCandidateEmail(input: {
   skipped: BulkEmailSkipped;
 }> {
   const t = await getTranslations("server.candidates.actions");
-  const none: BulkEmailSkipped = { sample: 0, suppressed: 0, missingValue: 0 };
+  const none: BulkEmailSkipped = { sample: 0, suppressed: 0, consentEnded: 0, missingValue: 0 };
   const parsed = bulkEmailSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -1821,6 +1780,14 @@ export async function sendBulkCandidateEmail(input: {
     return { success: false, error: loaded.error, queued: 0, sent: 0, failed: 0, skipped: none };
   }
   const { workspace, prepared } = loaded.context;
+  const { user } = await getWorkspaceContext();
+  const batchId = parsed.data.batchId ?? randomUUID();
+  await recordSkippedBulkEmail({
+    workspaceId: workspace.id,
+    actorId: user.id,
+    batchId,
+    skipped: prepared.skippedIds,
+  }).catch((error) => emailLog.error({ err: error, workspaceId: workspace.id }, "skipped bulk email not recorded"));
   if (prepared.recipients.length === 0) {
     return {
       success: false,
@@ -1838,8 +1805,6 @@ export async function sendBulkCandidateEmail(input: {
     return { success: false, error: t("emailNotConfigured"), queued: 0, sent: 0, failed: 0, skipped: prepared.skipped };
   }
 
-  const { user } = await getWorkspaceContext();
-  const batchId = parsed.data.batchId ?? randomUUID();
   const ids: string[] = [];
   let unqueued = 0;
   for (const recipient of prepared.recipients) {
@@ -1990,11 +1955,20 @@ export async function generateEmailDraftAction(input: {
     return { ok: false, error: t("candidateNotFound") };
   }
 
-  // Also grab latest AI evaluation for context.
+  // Also grab latest AI evaluation for context, unless blind feedback keeps it
+  // from this author.
   const { aiEvaluations } = await import("@harly/db");
-  const [evalRow] = row.applicationId
+  const evaluationHidden = row.applicationId
+    ? (await hiddenScoreApplicationIds(await resolveSearchActor(), [row.applicationId])).has(row.applicationId)
+    : false;
+  const evalFacts =
+    row.applicationId && !evaluationHidden
+      ? (await loadScoreFacts(workspace.id, [row.applicationId])).get(row.applicationId)
+      : undefined;
+  const [storedEvaluation] = row.applicationId && !evaluationHidden
     ? await db
         .select({
+          rubricId: aiEvaluations.rubricId,
           score: aiEvaluations.score,
           recommendation: aiEvaluations.recommendation,
           summary: aiEvaluations.summary,
@@ -2008,6 +1982,10 @@ export async function generateEmailDraftAction(input: {
         )
         .orderBy(desc(aiEvaluations.updatedAt))
         .limit(1)
+    : [];
+  // The draft is for the candidate: no text that may repeat a private criterion.
+  const [evalRow] = storedEvaluation
+    ? await shareableEvaluationText([storedEvaluation], "outside")
     : [];
 
   let threadSubject: string | null = null;
@@ -2081,8 +2059,9 @@ export async function generateEmailDraftAction(input: {
       companyName: workspace.name,
       senderName: user.name,
       aiScore: evalRow?.score ?? null,
+      aiEvidenceCoverage: evalFacts ? describeCoverage(evalFacts) : null,
       aiRecommendation: evalRow?.recommendation ?? null,
-      aiEvaluationSummary: evalRow?.summary ?? null,
+      aiEvaluationSummary: evalRow?.summary || null,
       additionalInstructions: parsed.data.additionalInstructions ?? null,
       threadSubject,
       messages: threadContext,
@@ -2097,6 +2076,7 @@ export async function generateEmailDraftAction(input: {
     if (isAiAnonymizationBlockedError(error)) {
       return { ok: false, error: error.message };
     }
+    if (isAiLimitError(error)) return { ok: false, error: (await getTranslations("server.aiUsage"))("limitReached") };
     log.error({ err: error }, "Email draft AI failed");
     return {
       ok: false,
@@ -2368,19 +2348,23 @@ export async function permanentlyDeleteCandidateAction(
   const result = await permanentlyDeleteCandidate(candidateId, user.email);
 
   if (!result.ok) {
-    if ("legalHold" in result && result.legalHold)
+    if ("legalHold" in result && result.legalHold) {
       await markCandidateDeletionBlocked(
         job.id,
         result.error,
         `trash:${user.id}`,
       );
-    else
-      await markCandidateDeletionFailed(
-        job.id,
-        result.error,
-        `trash:${user.id}`,
-      );
-    return { success: false, error: result.error };
+      return { success: false, error: result.error };
+    }
+    await markCandidateDeletionFailed(
+      job.id,
+      result.error,
+      `trash:${user.id}`,
+    );
+    revalidatePath("/dashboard/candidates");
+    // What the worker will do next, said to whoever asked.
+    const next = job.attempts + 1 >= MAX_ATTEMPTS ? t("deletionStopped") : t("deletionKeepsTrying");
+    return { success: false, error: `${result.error} ${next}` };
   }
   await markCandidateDeletionCompleted(
     job.id,
@@ -2482,6 +2466,7 @@ export async function refineScorecardTextAction(input: {
     if (isAiAnonymizationBlockedError(error)) {
       return { ok: false, error: error.message };
     }
+    if (isAiLimitError(error)) return { ok: false, error: (await getTranslations("server.aiUsage"))("limitReached") };
     log.error({ err: error }, "Scorecard refine AI failed");
     return { ok: false, error: t("refinementFailed") };
   }
@@ -2544,6 +2529,7 @@ export async function suggestScorecardAttributesAction(input: {
     });
     return { ok: true, attributes };
   } catch (error) {
+    if (isAiLimitError(error)) return { ok: false, error: (await getTranslations("server.aiUsage"))("limitReached") };
     log.error({ err: error }, "Scorecard attribute AI failed");
     return { ok: false, error: t("suggestionFailed") };
   }
@@ -2592,4 +2578,43 @@ async function getLatestAuthorizedJobForCandidate(
     }
   }
   return null;
+}
+
+const confirmedItemsSchema = z
+  .array(
+    z.object({
+      interviewId: z.string().uuid(),
+      provider: z.enum(["google_calendar", "outlook_calendar", "teams", "zoom", "cal"]),
+    }),
+  )
+  .min(1)
+  .max(100);
+
+/**
+ * "I removed these by hand": for what a disconnected provider keeps Harly from
+ * removing, by someone who may delete this candidate.
+ */
+export async function confirmRemovedByHandAction(
+  candidateId: string,
+  items: unknown,
+): Promise<CandidateActionState> {
+  const t = await getTranslations("server.candidates.actions");
+  await requireCandidatePermission("candidates:delete", candidateId);
+  const { organization, user } = await getWorkspaceContext();
+  const parsed = confirmedItemsSchema.safeParse(items);
+  if (!parsed.success) return { success: false, error: t("removalNotFound") };
+  const outcome = await confirmRemovedByHand({
+    workspaceId: organization.id,
+    candidateId,
+    actor: { id: user.id, email: user.email },
+    items: parsed.data,
+  });
+  revalidatePath("/dashboard/candidates");
+  if (outcome === "confirmed") return { success: true };
+  return {
+    success: false,
+    error: t(
+      outcome === "connected" ? "removalConnected" : outcome === "audit_failed" ? "removalNotRecorded" : "removalNotFound",
+    ),
+  };
 }

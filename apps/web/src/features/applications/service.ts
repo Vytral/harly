@@ -1,24 +1,28 @@
 import "server-only";
 
-import { and, desc, eq, exists, getTableColumns, isNull, lt, or, sql } from "drizzle-orm";
+import { effectiveStageKindSql, type StageKind } from "@harly/db/stage-kind";
+import { and, asc, desc, eq, exists, getTableColumns, isNull, lt, ne, or, sql, gt, inArray } from "drizzle-orm";
 
 import { ApiError, type Cursor } from "@harly/api";
 import {
   db,
+  applicationAnswers,
+  applicationQuestions,
   applications,
   candidates,
   jobs,
   type Application,
+  jobStages,
 } from "@harly/db";
 import {
   DEFAULT_REJECTION_REASON_CODE,
   TransitionError,
   transitionApplications,
+  type AppliedTransition,
   type ApplicationTransition,
   type RejectionInput,
   type TransitionActor,
 } from "@/features/applications/transitions";
-import { automaticMoveNotification } from "@/features/pipeline/offer-stage-email";
 import { ConcurrencyConflictError } from "@/lib/concurrent";
 import {
   createApplication,
@@ -31,6 +35,12 @@ import {
   type ActorAccess,
 } from "@/features/workspaces/actor-access";
 import { serializeApplication } from "./application-events";
+import {
+  updatedKey,
+  updatedSinceOrder,
+  updatedSinceWhere,
+  type UpdatedSince,
+} from "@/server/api/updated-since";
 import { createLogger } from "@/lib/logger";
 
 const log = createLogger("applications");
@@ -53,11 +63,24 @@ export async function listApplicationsForApi(input: {
   viewer: ActorAccess;
   jobId?: string;
   status?: Application["status"];
+  stageId?: string;
+  candidateId?: string;
+  /** Of the current stage, whatever it is called. */
+  stageKind?: StageKind[];
+  /** Any of these owners; `none` is an application without one. */
+  ownerId?: string[];
+  appliedAfter?: Date;
+  /** Switches to (updated_at, id) ascending; `cursor` is then ignored. */
+  updatedSince?: UpdatedSince;
   cursor: Cursor | null;
   limit: number;
-}): Promise<Application[]> {
+}): Promise<Array<Application & { updatedKey?: string }>> {
+  const sync = input.updatedSince;
   return db
-    .select()
+    .select({
+      ...getTableColumns(applications),
+      ...(sync ? { updatedKey: updatedKey(applications.updatedAt) } : {}),
+    })
     .from(applications)
     .where(
       and(
@@ -89,10 +112,41 @@ export async function listApplicationsForApi(input: {
         ),
         input.jobId ? eq(applications.jobId, input.jobId) : undefined,
         input.status ? eq(applications.status, input.status) : undefined,
-        cursorWhere(input.cursor),
+        input.stageId ? eq(applications.currentStageId, input.stageId) : undefined,
+        input.candidateId
+          ? eq(applications.candidateId, input.candidateId)
+          : undefined,
+        input.stageKind?.length
+          ? exists(
+              db
+                .select({ id: jobStages.id })
+                .from(jobStages)
+                .where(
+                  and(
+                    eq(jobStages.id, applications.currentStageId),
+                    eq(jobStages.workspaceId, input.workspaceId),
+                    inArray(effectiveStageKindSql(jobStages), input.stageKind),
+                  ),
+                ),
+            )
+          : undefined,
+        input.ownerId?.length
+          ? or(
+              input.ownerId.includes("none") ? isNull(applications.ownerId) : undefined,
+              inArray(applications.ownerId, input.ownerId.filter((id) => id !== "none")),
+            )
+          : undefined,
+        input.appliedAfter ? gt(applications.appliedAt, input.appliedAfter) : undefined,
+        sync
+          ? updatedSinceWhere(sync, applications.updatedAt, applications.id)
+          : cursorWhere(input.cursor),
       ),
     )
-    .orderBy(desc(applications.createdAt), desc(applications.id))
+    .orderBy(
+      ...(sync
+        ? updatedSinceOrder(applications.updatedAt, applications.id)
+        : [desc(applications.createdAt), desc(applications.id)]),
+    )
     .limit(input.limit + 1);
 }
 
@@ -141,6 +195,44 @@ export async function getApplicationForApi(input: {
     .limit(1);
   if (!application) throw ApiError.notFound("Application not found.");
   return application;
+}
+
+/**
+ * What the candidate wrote on the application form. Self-identification is kept
+ * in its own table and consent in the consent records; neither is read here, and
+ * the answers to consent questions are left out.
+ */
+export async function getApplicationAnswersForApi(input: {
+  workspaceId: string;
+  applicationId: string;
+}) {
+  const application = await getApplicationForApi(input);
+  const type = sql<string>`coalesce(${applicationAnswers.questionType}, ${applicationQuestions.type})`;
+  const answers = await db
+    .select({
+      questionId: applicationAnswers.questionId,
+      label: sql<string>`coalesce(${applicationAnswers.questionLabel}, ${applicationQuestions.label})`,
+      type,
+      answer: applicationAnswers.answer,
+    })
+    .from(applicationAnswers)
+    .innerJoin(
+      applicationQuestions,
+      eq(applicationQuestions.id, applicationAnswers.questionId),
+    )
+    .where(
+      and(
+        eq(applicationAnswers.workspaceId, input.workspaceId),
+        eq(applicationAnswers.applicationId, input.applicationId),
+        ne(type, "consent"),
+      ),
+    )
+    .orderBy(asc(applicationQuestions.order), asc(applicationAnswers.questionId));
+  return {
+    applicationId: application.id,
+    coverLetter: application.coverLetter,
+    answers,
+  };
 }
 
 /** A refused application, as the API error clients already know. */
@@ -296,6 +388,10 @@ function mapTransitionError(error: unknown): never {
         throw ApiError.forbidden(error.message);
       case "offerSigningRevocationFailed":
         throw ApiError.conflict(error.message);
+      case "stage_emails_disabled":
+        throw ApiError.unprocessable(error.message, { code: "stage_emails_disabled" });
+      case "candidate_email_not_applicable":
+        throw ApiError.unprocessable(error.message, { code: "candidate_email_not_applicable" });
       case "offerRequired":
         throw ApiError.unprocessable(error.message, { code: "offer_required" });
       default:
@@ -334,11 +430,16 @@ type ApiTransitionInput = {
   automationRunId?: string;
   retryOnConflict?: boolean;
   database?: typeof db;
+  /** Who is calling; decides what a move without an email choice does. */
+  surface?: "api" | "automation";
+  /** What the committed change was, for an answer that describes it. */
+  onApplied?: (applied: AppliedTransition) => void;
 };
 
 async function runApiTransition(
   input: ApiTransitionInput,
   transition: ApplicationTransition,
+  options: { refuseUnsendable?: boolean; rejectionEmailAsked?: boolean } = {},
 ): Promise<Application> {
   try {
     const result = await transitionApplications({
@@ -349,43 +450,86 @@ async function runApiTransition(
       automationRunId: input.automationRunId,
       retryOnConflict: input.retryOnConflict,
       database: input.database,
+      source: { surface: input.surface ?? "api" },
+      ...options,
     });
+    input.onApplied?.(result.applications[0]!);
     return result.applications[0]!.application;
   } catch (error) {
     return mapTransitionError(error);
   }
 }
 
+export const CONFLICTING_EMAIL_CHOICE_MESSAGE =
+  "`notifyCandidate` and `sendEmail` say different things, so nothing was changed. Send one of them.";
+
+/** `notifyCandidate` and a rejection's `sendEmail` are one choice. */
+function rejectionWithChoice(
+  rejection: ApiRejectionInput | undefined,
+  notifyCandidate: boolean | undefined,
+): ApiRejectionInput | undefined {
+  if (notifyCandidate === undefined) return rejection;
+  if (rejection?.sendEmail !== undefined && rejection.sendEmail !== notifyCandidate) {
+    throw ApiError.unprocessable(CONFLICTING_EMAIL_CHOICE_MESSAGE, {
+      code: "candidate_email_conflict",
+    });
+  }
+  return { ...rejection, sendEmail: notifyCandidate };
+}
+
+/**
+ * Whether a request asked for the rejection email in so many words. A workflow
+ * step never counts: its setting was saved before, maybe under another rule, and
+ * the rejection must not fail for it.
+ */
+const asksForRejectionEmail = (input: {
+  surface?: "api" | "automation";
+  rejection?: ApiRejectionInput;
+  notifyCandidate?: boolean;
+}): boolean =>
+  input.surface !== "automation" &&
+  (input.notifyCandidate === true || input.rejection?.sendEmail === true);
+
 /**
  * REST / automation stage move. A destination of kind rejected or hired is
  * routed through the reject / hire transition, so it needs that permission and
  * carries the same side effects. `rejection` applies to a rejected stage; the
  * default is reason "other" with no candidate email (a move never emailed a
- * rejection before; pass `sendEmail: true` to opt in). The stage setting decides
- * the stage-update email, except into an offer stage before an offer is sent.
+ * rejection before; pass `sendEmail: true` to opt in). Without
+ * `notifyCandidate` the workspace's stage-email rule decides the stage update.
  */
-export async function moveApplicationStageForApi(
+export function moveApplicationStageForApi(
   input: ApiTransitionInput & {
     toStageId: string;
     rejection?: ApiRejectionInput;
     /** For a hired destination without an accepted offer: why hire anyway. */
     withoutOfferReason?: string;
+    /**
+     * `true` is refused where stage emails are `never`, and for a destination
+     * that hires or withdraws. For a rejected destination it is the rejection's
+     * `sendEmail`.
+     */
+    notifyCandidate?: boolean;
   },
 ): Promise<Application> {
-  const notifyCandidate = await automaticMoveNotification({
-    workspaceId: input.workspaceId,
-    toStageId: input.toStageId,
-    applicationIds: [input.applicationId],
-    database: input.database,
-  });
-  return runApiTransition(input, {
-    kind: "move",
-    toStageId: input.toStageId,
-    ...(notifyCandidate === undefined ? {} : { notifyCandidate }),
-    terminalDestination: "route",
-    rejection: rejectionDecision(input.rejection, false),
-    ...(input.withoutOfferReason ? { withoutOfferReason: input.withoutOfferReason } : {}),
-  });
+  return runApiTransition(
+    input,
+    {
+      kind: "move",
+      toStageId: input.toStageId,
+      ...(input.notifyCandidate === undefined ? {} : { notifyCandidate: input.notifyCandidate }),
+      terminalDestination: "route",
+      rejection: rejectionDecision(
+        rejectionWithChoice(input.rejection, input.notifyCandidate),
+        false,
+      ),
+      ...(input.withoutOfferReason ? { withoutOfferReason: input.withoutOfferReason } : {}),
+    },
+    {
+      refuseUnsendable: input.notifyCandidate === true,
+      rejectionEmailAsked: asksForRejectionEmail(input),
+    },
+  );
 }
 
 /**
@@ -404,15 +548,23 @@ export function hireApplicationForApi(
 
 /**
  * REST / automation reject. Without `rejection` it records reason "other" and
- * emails the candidate, the behavior before a body existed.
+ * emails the candidate, the behavior before a body existed. Where the rule in
+ * force is `never` it emails nobody, and asking for the email is refused.
  */
 export function rejectApplicationForApi(
-  input: ApiTransitionInput & { rejection?: ApiRejectionInput },
+  input: ApiTransitionInput & { rejection?: ApiRejectionInput; notifyCandidate?: boolean },
 ): Promise<Application> {
-  return runApiTransition(input, {
-    kind: "reject",
-    rejection: rejectionDecision(input.rejection, true),
-  });
+  return runApiTransition(
+    input,
+    {
+      kind: "reject",
+      rejection: rejectionDecision(
+        rejectionWithChoice(input.rejection, input.notifyCandidate),
+        true,
+      ),
+    },
+    { rejectionEmailAsked: asksForRejectionEmail(input) },
+  );
 }
 
 /**
@@ -426,9 +578,9 @@ export function setApplicationStatusForWorkflow(
   },
 ): Promise<Application> {
   return runApiTransition(
-    input,
+    { ...input, surface: "automation" },
     input.status === "withdrawn"
       ? { kind: "withdraw" }
-      : { kind: "reactivate", sendEmail: input.sendEmail ?? false },
+      : { kind: "reactivate", sendEmail: input.sendEmail },
   );
 }

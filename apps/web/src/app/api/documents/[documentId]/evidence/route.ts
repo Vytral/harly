@@ -73,6 +73,8 @@ export async function GET(
           releasedById: documentLegalHolds.releasedById,
           releasedAt: documentLegalHolds.releasedAt,
           releaseReason: documentLegalHolds.releaseReason,
+          retentionResumedById: documentLegalHolds.retentionResumedById,
+          retentionResumedAt: documentLegalHolds.retentionResumedAt,
         })
         .from(documentLegalHolds)
         .where(
@@ -212,6 +214,8 @@ export async function GET(
         releasedById: hold.releasedById,
         releasedAt: iso(hold.releasedAt),
         releaseReason: hold.releaseReason,
+        retentionResumedById: hold.retentionResumedById,
+        retentionResumedAt: iso(hold.retentionResumedAt),
       })),
       signature: envelope
         ? {

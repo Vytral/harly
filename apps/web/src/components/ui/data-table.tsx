@@ -1,9 +1,15 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import Link from "next/link";
+import type { Route } from "next";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, Search, SlidersHorizontal } from "lucide-react";
 
+import { isOverlayOpen } from "@/components/dashboard/shortcuts/useShortcut";
+import { useListShortcuts } from "@/components/dashboard/shortcuts/useListShortcuts";
+import { isTypingTarget } from "@/components/dashboard/shortcuts/matcher";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
@@ -12,6 +18,9 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@/components/ui/select";
+import { EMPTY_SELECTION, selectionReducer, type SelectionAction } from "@/components/ui/selection";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useFocusAfterDialogs } from "@/components/ui/use-focus-after-dialogs";
 import { cn } from "@/lib/utils";
 
 /**
@@ -135,7 +144,7 @@ export function SearchPill({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === "Enter") onSubmit?.();
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) onSubmit?.();
         }}
         placeholder={placeholder}
         aria-label={label}
@@ -185,6 +194,8 @@ export function FilterChip({
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger
         size="sm"
+        // A combobox takes no name from its content.
+        aria-label={`${label}: ${display}`}
         data-active={active || undefined}
         className={cn(chipBase, "w-auto", active && "border-near-ink", className)}
       >
@@ -221,7 +232,7 @@ export function ToggleChip({
       aria-pressed={pressed}
       onClick={() => onPressedChange(!pressed)}
       className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border bg-card px-3 text-small font-medium outline-none transition-colors",
+        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border bg-card px-3 text-[13px] leading-[18px] font-medium outline-none transition-colors",
         "hover:bg-card-inset focus-visible:ring-2 focus-visible:ring-near-ink/30",
         pressed ? "border-near-ink text-near-ink" : "border-mist-border text-soft-ink",
       )}
@@ -297,6 +308,13 @@ export const columnPriority = {
 
 const ROW_CONTROL_SELECTOR = "a, button, input, select, textarea, label, [role='menuitem']";
 
+/** Not for controls in the row, nor for what they render through a portal. */
+function activateRow(event: React.MouseEvent<HTMLElement>, activate: () => void) {
+  const target = event.target as Element;
+  if (!event.currentTarget.contains(target) || target.closest(ROW_CONTROL_SELECTOR)) return;
+  activate();
+}
+
 /**
  * A row whose whole surface opens the record (mouse only: give the row a real
  * link for keyboard and screen-reader users). Clicks on controls inside the
@@ -316,16 +334,7 @@ export function DataTableRow({
   return (
     <tr
       data-state={selected ? "selected" : undefined}
-      onClick={
-        onActivate
-          ? (event) => {
-              const target = event.target as Element;
-              if (!event.currentTarget.contains(target)) return;
-              if (target.closest(ROW_CONTROL_SELECTOR)) return;
-              onActivate();
-            }
-          : undefined
-      }
+      onClick={onActivate ? (event) => activateRow(event, onActivate) : undefined}
       className={cn(dataTr, onActivate && "cursor-pointer", className)}
     >
       {children}
@@ -339,16 +348,31 @@ export function DataTableRow({
  * Sticky bottom toolbar, an ink pill that floats over the page while rows are
  * selected. Children are its actions; use `BulkAction` for consistent styling.
  */
+export type SelectAllMatching = {
+  /** Records matching the filter, loaded or not. */
+  total: number;
+  /** The count stopped at `total`: shown as "1,000+". */
+  capped?: boolean;
+  active: boolean;
+  onSelect: () => void;
+};
+
 export function BulkActionBar({
   count,
   onClear,
+  selectAll,
   children,
 }: {
   count: number;
   onClear: () => void;
+  selectAll?: SelectAllMatching;
   children: ReactNode;
 }) {
   const t = useTranslations("ui.dataTable");
+  const locale = useLocale();
+  const totalLabel = selectAll
+    ? `${new Intl.NumberFormat(locale).format(selectAll.total)}${selectAll.capped ? "+" : ""}`
+    : "";
   // Keep the bar mounted for the 140ms exit, showing the last real count.
   const [mounted, setMounted] = useState(count > 0);
   const [shownCount, setShownCount] = useState(count);
@@ -359,30 +383,61 @@ export function BulkActionBar({
     const timer = setTimeout(() => setMounted(false), 140);
     return () => clearTimeout(timer);
   }, [count, mounted]);
+  // Where focus was before it entered the bar, which goes away with the selection.
+  const cameFrom = useRef<HTMLElement | null>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (count > 0 || !mounted) return;
+    const active = document.activeElement;
+    if (active === document.body || bar.current?.contains(active)) {
+      if (cameFrom.current?.isConnected) cameFrom.current.focus();
+    }
+  }, [count, mounted]);
   if (!mounted) return null;
   const open = count > 0;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
+    <>
+    {/* On a phone the bar is tall: leave room to scroll the last row above it. */}
+    <div aria-hidden data-shell-chrome className="h-48 sm:hidden" />
+    <div
+      data-shell-chrome
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--tabbar-offset,0px)+0.75rem)] z-40 flex justify-center px-4 sm:bottom-[calc(var(--tabbar-offset,0px)+1.5rem)]"
+    >
       <div
+        ref={bar}
         role="toolbar"
         aria-label={t("bulkActions")}
         data-state={open ? "open" : "closed"}
+        onFocus={(event) => {
+          const from = event.relatedTarget;
+          if (from instanceof HTMLElement && !event.currentTarget.contains(from) && !from.closest("[role='dialog'], [role='alertdialog'], [role='menu']")) {
+            cameFrom.current = from;
+          }
+        }}
         className={cn(
-          "pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-full bg-near-ink py-1.5 pr-2 pl-4 text-pure-snow shadow-[var(--shadow-float)] ease-out motion-reduce:animate-none",
+          "pointer-events-auto flex max-h-[40dvh] max-w-full flex-wrap items-center gap-1 overflow-y-auto rounded-[22px] bg-near-ink py-1.5 pr-2 pl-4 text-pure-snow shadow-[var(--shadow-float)] ease-out motion-reduce:animate-none",
           open
             ? "animate-in fade-in slide-in-from-bottom-2 duration-200"
             : "pointer-events-none animate-out fade-out slide-out-to-bottom-2 fill-mode-forwards duration-[140ms] motion-reduce:invisible",
         )}
       >
         <span className="mr-1 text-small font-medium tabular-nums" aria-live="polite">
-          {t("selectedCount", { count: shownCount })}
+          {selectAll?.active
+            ? t("allMatchingSelected", { total: totalLabel })
+            : t("selectedCount", { count: shownCount })}
         </span>
+        {selectAll && !selectAll.active && selectAll.total > shownCount ? (
+          <BulkAction onClick={selectAll.onSelect} className="underline underline-offset-4">
+            {t("selectAllMatching", { total: totalLabel })}
+          </BulkAction>
+        ) : null}
         {children}
         <BulkAction onClick={onClear} aria-label={t("clearSelection")}>
           {t("clear")}
         </BulkAction>
       </div>
     </div>
+    </>
   );
 }
 
@@ -402,5 +457,454 @@ export function BulkAction({
       )}
       {...props}
     />
+  );
+}
+
+/* ── Selection ───────────────────────────────────────────────────────────── */
+
+export type Selection = {
+  selected: ReadonlySet<string>;
+  /** Loaded rows selected, or `total` once "select all matching" is on. */
+  count: number;
+  isSelected(id: string): boolean;
+  /** `range` extends from the last toggled row (shift-click). */
+  toggle(id: string, opts?: { range?: boolean }): void;
+  /** Visible rows only. */
+  toggleAll(): void;
+  clear(): void;
+  /** Send the filter instead of ids to the server while this is true. */
+  allMatching: boolean;
+  selectAllMatching(): void;
+  /** Exactly these rows, which may have been loaded since the last render. */
+  select(ids: readonly string[]): void;
+  /** Ready for `BulkActionBar`; undefined unless `total` was given. */
+  selectAll: SelectAllMatching | undefined;
+};
+
+/**
+ * Selection over the loaded rows. Appending rows ("load more") keeps it, rows
+ * that leave are forgotten, and a new `resetKey` (the serialized filter)
+ * empties it.
+ */
+export function useSelection(
+  ids: readonly string[],
+  { total, totalCapped, resetKey = "" }: { total?: number; totalCapped?: boolean; resetKey?: string } = {},
+): Selection {
+  const [state, setState] = useState(EMPTY_SELECTION);
+  const signature = JSON.stringify(ids);
+  const [seen, setSeen] = useState({ signature, resetKey });
+  if (seen.signature !== signature || seen.resetKey !== resetKey) {
+    setSeen({ signature, resetKey });
+    setState(seen.resetKey !== resetKey ? EMPTY_SELECTION : selectionReducer(state, { type: "sync" }, ids));
+  }
+
+  const dispatch = (action: SelectionAction) => setState((current) => selectionReducer(current, action, ids));
+  const selected: ReadonlySet<string> = state.allMatching ? new Set(ids) : state.selected;
+  const selectAllMatching = () => dispatch({ type: "allMatching" });
+
+  return {
+    selected,
+    count: state.allMatching ? (total ?? selected.size) : selected.size,
+    isSelected: (id) => selected.has(id),
+    toggle: (id, opts) => dispatch({ type: "toggle", id, range: opts?.range }),
+    toggleAll: () => dispatch({ type: "toggleAll" }),
+    clear: () => dispatch({ type: "clear" }),
+    allMatching: state.allMatching,
+    selectAllMatching,
+    select: (next) => dispatch({ type: "select", ids: next }),
+    selectAll:
+      total === undefined
+        ? undefined
+        : { total, capped: totalCapped, active: state.allMatching, onSelect: selectAllMatching },
+  };
+}
+
+/* ── One layout at a time ────────────────────────────────────────────────── */
+
+/** Tailwind's `max-sm`, the width under which `renderMobileRow` replaces the table. */
+const PHONE = "(width < 40rem)";
+
+function watchWidth(onChange: () => void) {
+  const query = window.matchMedia(PHONE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+/**
+ * Whether this is a phone; unknown while rendering on the server, where both
+ * layouts are sent and CSS shows one. The other is then dropped, so a long list
+ * is not in the document twice.
+ */
+const useIsPhone = () =>
+  useSyncExternalStore<boolean | null>(
+    watchWidth,
+    () => window.matchMedia(PHONE).matches,
+    () => null,
+  );
+
+/* ── Declarative table ───────────────────────────────────────────────────── */
+
+export type Column<Row> = {
+  id: string;
+  header: ReactNode;
+  cell(row: Row): ReactNode;
+  /** Hidden below that breakpoint. */
+  priority?: keyof typeof columnPriority;
+  sortKey?: string;
+  align?: "start" | "end";
+};
+
+export type Sort = { key: string; dir: "asc" | "desc" };
+
+export type DataTableProps<Row> = {
+  /** Accessible table name. */
+  label: string;
+  rows: readonly Row[];
+  rowId(row: Row): string;
+  /** Names the row in its checkbox: "Select Amara Okafor". */
+  rowLabel(row: Row): string;
+  /** A real link around the first column. */
+  rowHref?(row: Row): Route;
+  /** A click anywhere on the row that is not on a control (mouse only). */
+  onRowClick?(row: Row): void;
+  columns: Column<Row>[];
+  selection?: Selection;
+  sort?: Sort;
+  onSortChange?(next: Sort): void;
+  /** An `EmptyState`. */
+  empty: ReactNode;
+  loading?: boolean;
+  pagination?: ReactNode;
+  /** Keyset paging: appends rows, with "Back to top". */
+  loadMore?: { hasMore: boolean; loading?: boolean; onLoadMore(): void };
+  /** List layout under 640 px instead of a sideways-scrolling table. */
+  renderMobileRow?(row: Row): ReactNode;
+  /** j, k, o, x and Escape. Turn off for a second table on the same page. */
+  keyboard?: boolean;
+};
+
+export function DataTable<Row>({
+  label,
+  rows,
+  rowId,
+  rowLabel,
+  rowHref,
+  onRowClick,
+  columns,
+  selection,
+  sort,
+  onSortChange,
+  empty,
+  loading = false,
+  pagination,
+  loadMore,
+  renderMobileRow,
+  keyboard = true,
+}: DataTableProps<Row>) {
+  const t = useTranslations("ui.dataTable");
+  const root = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(-1);
+  useFocusAfterDialogs(root);
+  const phone = useIsPhone();
+  const showTable = !renderMobileRow || phone !== true;
+  const showList = renderMobileRow !== undefined && phone !== false;
+
+  // "Load more" leaves with the last page; the keyboard stays at the end of the list.
+  const backToTop = useRef<HTMLButtonElement>(null);
+  const askedForMore = useRef(false);
+  const hasMore = loadMore?.hasMore ?? false;
+  useEffect(() => {
+    if (hasMore || !askedForMore.current) return;
+    askedForMore.current = false;
+    if (document.activeElement === document.body) backToTop.current?.focus({ preventScroll: true });
+  }, [hasMore]);
+
+  /** The row as laid out at this width: the table or the mobile list. */
+  const rowElement = useCallback((position: number) => {
+    const candidates = root.current?.querySelectorAll<HTMLElement>(`[data-row-index="${position}"]`);
+    return Array.from(candidates ?? []).find((element) => element.getClientRects().length > 0);
+  }, []);
+
+  useListShortcuts({
+    enabled: keyboard && !loading,
+    count: rows.length,
+    index: Math.min(index, rows.length - 1),
+    setIndex: (position) => {
+      setIndex(position);
+      const row = rowElement(position);
+      (row?.querySelector<HTMLElement>("a[href]") ?? row?.querySelector<HTMLElement>("input, button") ?? row)?.focus();
+    },
+    onOpen: (position) => rowElement(position)?.querySelector<HTMLElement>("a[href]")?.click(),
+    onToggle: selection
+      ? (position) => {
+          const row = rows[position];
+          if (row) selection.toggle(rowId(row));
+        }
+      : undefined,
+  });
+
+  const hasSelection = keyboard && (selection?.selected.size ?? 0) > 0;
+  const clear = useRef(selection?.clear);
+  useEffect(() => {
+    clear.current = selection?.clear;
+  });
+  useEffect(() => {
+    if (!hasSelection) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+      if (isOverlayOpen() || isTypingTarget(event.target)) return;
+      clear.current?.();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [hasSelection]);
+
+  if (!loading && rows.length === 0) return <>{empty}</>;
+
+  const allSelected = selection ? rows.every((row) => selection.isSelected(rowId(row))) : false;
+  const someSelected = selection ? rows.some((row) => selection.isSelected(rowId(row))) : false;
+
+  return (
+    <div
+      ref={root}
+      aria-busy={loading || undefined}
+      // x and o act on the row you are on, never on one you left.
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setIndex(-1);
+      }}
+    >
+      {loading && rows.length === 0 ? (
+        <div role="status" className="space-y-2 px-4 py-3">
+          <span className="sr-only">{t("loading", { label })}</span>
+          {Array.from({ length: 5 }, (_, position) => (
+            <Skeleton key={position} className="h-12 w-full" />
+          ))}
+        </div>
+      ) : (
+        <>
+          {/* `relative` keeps screen-reader-only header text inside the scroll box. */}
+          {showTable ? (
+          <div className={cn("relative overflow-x-auto", renderMobileRow && "max-sm:hidden")}>
+            {/* With a phone layout the table never shows under 640 px, so it needs no minimum: the card is narrower than that just above it. */}
+            <table aria-label={label} className={cn(dataTable, renderMobileRow && "min-w-0")}>
+              <thead>
+                <tr>
+                  {selection ? (
+                    <th scope="col" className={cn(dataTh, "w-12")}>
+                      <SelectionCheckbox
+                        label={t("selectAllRows")}
+                        checked={allSelected}
+                        indeterminate={someSelected && !allSelected}
+                        onToggle={() => selection.toggleAll()}
+                      />
+                    </th>
+                  ) : null}
+                  {columns.map((column) => {
+                    const key = column.sortKey;
+                    const active = key !== undefined && sort?.key === key;
+                    const Arrow = !active ? ArrowUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
+                    return (
+                      <th
+                        key={column.id}
+                        scope="col"
+                        aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
+                        className={cn(
+                          dataTh,
+                          column.align === "end" && "text-end",
+                          column.priority && columnPriority[column.priority],
+                        )}
+                      >
+                        {key !== undefined && onSortChange ? (
+                          <button
+                            type="button"
+                            onClick={() => onSortChange({ key, dir: active && sort.dir === "asc" ? "desc" : "asc" })}
+                            className="-mx-1 inline-flex min-h-6 items-center gap-1 rounded px-1 outline-none hover:text-near-ink focus-visible:ring-2 focus-visible:ring-near-ink"
+                          >
+                            {column.header}
+                            <Arrow aria-hidden className="size-3.5" />
+                          </button>
+                        ) : (
+                          column.header
+                        )}
+                      </th>
+                    );
+                  })}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row, position) => {
+                  const id = rowId(row);
+                  const href = rowHref?.(row);
+                  const selected = selection?.isSelected(id) ?? false;
+                  return (
+                    <tr
+                      key={id}
+                      data-row-index={position}
+                      data-state={selected ? "selected" : undefined}
+                      tabIndex={-1}
+                      onFocus={() => setIndex(position)}
+                      onClick={onRowClick ? (event) => activateRow(event, () => onRowClick(row)) : undefined}
+                      className={cn(dataTr, "outline-none focus-visible:bg-row-wash", onRowClick && "cursor-pointer")}
+                    >
+                      {selection ? (
+                        <td className={cn(dataTd, "w-12")}>
+                          <SelectionCheckbox
+                            label={t("selectRow", { name: rowLabel(row) })}
+                            checked={selected}
+                            onToggle={(range) => selection.toggle(id, { range })}
+                          />
+                        </td>
+                      ) : null}
+                      {columns.map((column, columnIndex) => (
+                        <td
+                          key={column.id}
+                          className={cn(
+                            dataTd,
+                            column.align === "end" && "text-end",
+                            column.priority && columnPriority[column.priority],
+                          )}
+                        >
+                          {columnIndex === 0 && href ? (
+                            <Link
+                              href={href}
+                              className="inline-flex min-h-6 items-center rounded outline-none hover:underline focus-visible:ring-2 focus-visible:ring-near-ink"
+                            >
+                              {column.cell(row)}
+                            </Link>
+                          ) : (
+                            column.cell(row)
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          ) : null}
+          {showList && selection ? (
+            <label className="flex min-h-10 items-center gap-3 border-b border-hairline px-4 text-small text-soft-ink sm:hidden">
+              <SelectionCheckbox
+                label={t("selectAllRows")}
+                checked={allSelected}
+                indeterminate={someSelected && !allSelected}
+                onToggle={() => selection.toggleAll()}
+                bare
+              />
+              {t("selectAllRows")}
+            </label>
+          ) : null}
+          {showList ? (
+            <ul aria-label={label} className="divide-y divide-hairline sm:hidden">
+              {rows.map((row, position) => {
+                const id = rowId(row);
+                const href = rowHref?.(row);
+                return (
+                  <li
+                    key={id}
+                    data-row-index={position}
+                    tabIndex={-1}
+                    onFocus={() => setIndex(position)}
+                    onClick={onRowClick ? (event) => activateRow(event, () => onRowClick(row)) : undefined}
+                    className={cn(
+                      "flex items-start gap-3 px-4 py-3",
+                      onRowClick && "cursor-pointer",
+                      selection?.isSelected(id) && "bg-lime-wash",
+                    )}
+                  >
+                    {selection ? (
+                      <SelectionCheckbox
+                        label={t("selectRow", { name: rowLabel(row) })}
+                        checked={selection.isSelected(id)}
+                        onToggle={(range) => selection.toggle(id, { range })}
+                      />
+                    ) : null}
+                    <div className="min-w-0 flex-1 break-words">
+                      {href ? (
+                        <Link href={href} className="block rounded outline-none focus-visible:ring-2 focus-visible:ring-near-ink">
+                          {renderMobileRow(row)}
+                        </Link>
+                      ) : (
+                        renderMobileRow(row)
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+        </>
+      )}
+      {loadMore && rows.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-center gap-2 border-t border-hairline px-4 py-3">
+          <p role="status" className="sr-only">
+            {t("rowsShown", { count: rows.length })}
+          </p>
+          {loadMore.hasMore ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              // Stays focusable while loading so keyboard users keep their place.
+              aria-disabled={loadMore.loading || undefined}
+              onClick={() => {
+                if (loadMore.loading) return;
+                askedForMore.current = true;
+                loadMore.onLoadMore();
+              }}
+            >
+              {loadMore.loading ? t("loadingMore") : t("loadMore")}
+            </Button>
+          ) : null}
+          <Button
+            ref={backToTop}
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => root.current?.scrollIntoView({ block: "start" })}
+          >
+            {t("backToTop")}
+          </Button>
+        </div>
+      ) : null}
+      {pagination}
+    </div>
+  );
+}
+
+/** 16 px box inside a 24 px hit area. */
+function SelectionCheckbox({
+  label,
+  checked,
+  indeterminate = false,
+  onToggle,
+  bare = false,
+}: {
+  label: string;
+  checked: boolean;
+  indeterminate?: boolean;
+  onToggle: (range: boolean) => void;
+  /** Inside a caller's own <label>. */
+  bare?: boolean;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = indeterminate;
+  }, [indeterminate]);
+  const Target = bare ? "span" : "label";
+  return (
+    <Target className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center">
+      <input
+        ref={ref}
+        type="checkbox"
+        aria-label={label}
+        checked={checked}
+        // The click carries the shift key; change events do not.
+        onClick={(event) => onToggle(event.shiftKey)}
+        onChange={() => {}}
+        className="size-4 cursor-pointer accent-[var(--near-ink)]"
+      />
+    </Target>
   );
 }

@@ -6,8 +6,14 @@ import {
   listWorkspaceRoles,
   requirePagePermission,
 } from "@/features/workspaces/permissions-server";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.settingsNav.members");
+}
 
 export default async function MembersSettingsPage() {
   await requirePagePermission("members:read");

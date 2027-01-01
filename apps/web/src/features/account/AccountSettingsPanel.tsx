@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { Route } from "next";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -59,6 +59,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { revokeMySessionAction, revokeOtherMySessionsAction, type SessionDevice } from "@/features/security/session-actions";
+import { SaveError } from "@/components/ui/save-error";
+import { useRegisterDirty } from "@/components/ui/form-section";
+import { useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 
 const WEEKDAYS: (keyof WeeklyAvailability)[] = [
   "monday",
@@ -132,9 +136,11 @@ function formatDate(
   date: Date | undefined,
   t: Translator,
   locale: string,
+  timeZone: string | undefined,
 ) {
   if (!date) return t("notSet");
   return new Intl.DateTimeFormat(locale, {
+    timeZone,
     month: "long",
     year: "numeric",
   }).format(new Date(date));
@@ -321,6 +327,8 @@ export function AccountSettingsPanel({
   user,
   securitySlot,
   preferencesSlot,
+  interviewSlot,
+  notificationsSlot,
   sessions,
   demoLocked = false,
   defaultTab = "profile",
@@ -329,11 +337,31 @@ export function AccountSettingsPanel({
   securitySlot?: React.ReactNode;
   /** Interface and email language, shown in the Preferences tab. */
   preferencesSlot?: React.ReactNode;
+  /** Interview hours, under the public profile. */
+  interviewSlot?: React.ReactNode;
+  /** The Notifications tab; emails link to `/account#notifications`. */
+  notificationsSlot?: React.ReactNode;
   sessions: SessionDevice[];
   demoLocked?: boolean;
   defaultTab?: "profile" | "security";
 }) {
+  const viewerZone = useViewerTimeZone();
   const router = useRouter();
+  const [tab, setTab] = useState<string>(defaultTab);
+  useEffect(() => {
+    const followHash = () => {
+      if (window.location.hash === "#notifications") setTab("notifications");
+    };
+    followHash();
+    window.addEventListener("hashchange", followHash);
+    return () => window.removeEventListener("hashchange", followHash);
+  }, []);
+  function openTab(next: string) {
+    setTab(next);
+    const { pathname, search } = window.location;
+    const hash = next === "notifications" ? "#notifications" : "";
+    window.history.replaceState(window.history.state, "", `${pathname}${search}${hash}`);
+  }
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const t = useTranslations("features.account.accountSettingsPanel");
   const tStorage = useTranslations("labels.storageValidation");
@@ -368,7 +396,7 @@ export function AccountSettingsPanel({
       WEEKDAYS.map((day) => [day, formatDayRanges(week[day] ?? [])]),
     ) as Record<keyof WeeklyAvailability, string>;
   });
-  const [savingProfile, startProfile] = useTransition();
+  const [savingProfile, startProfile, profileFailure] = useSafeTransition();
   const [profileDirty, setProfileDirty] = useState(false);
 
   const [username, setUsername] = useState(user.username ?? "");
@@ -376,18 +404,18 @@ export function AccountSettingsPanel({
     "idle" | "checking" | "available" | "taken" | "invalid"
   >("idle");
   const [usernameError, setUsernameError] = useState<string | null>(null);
-  const [savingUsername, startUsername] = useTransition();
+  const [savingUsername, startUsername, usernameFailure] = useSafeTransition();
 
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [cropOpen, setCropOpen] = useState(false);
 
   const [newEmail, setNewEmail] = useState("");
-  const [savingEmail, startEmail] = useTransition();
+  const [savingEmail, startEmail, emailFailure] = useSafeTransition();
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [savingPassword, startPassword] = useTransition();
+  const [savingPassword, startPassword, passwordFailure] = useSafeTransition();
 
   const passwordsMismatch =
     confirmPassword.length > 0 && newPassword !== confirmPassword;
@@ -396,12 +424,20 @@ export function AccountSettingsPanel({
     newPassword.length >= 8 &&
     newPassword === confirmPassword;
 
-  const [signingOut, startSignOut] = useTransition();
+  const [signingOut, startSignOut] = useSafeRequest();
 
   const fullName = [firstName.trim(), lastName.trim()]
     .filter(Boolean)
     .join(" ");
   const displayName = fullName || user.name;
+
+  useRegisterDirty(
+    profileDirty ||
+      username.trim() !== (user.username ?? "") ||
+      newEmail !== "" ||
+      currentPassword !== "" ||
+      newPassword !== "",
+  );
 
   function markDirty() {
     if (!profileDirty) setProfileDirty(true);
@@ -674,6 +710,9 @@ export function AccountSettingsPanel({
           <input
             ref={avatarInputRef}
             type="file"
+            // The button beside it is the control.
+            tabIndex={-1}
+            aria-hidden
             accept="image/png,image/jpeg,image/svg+xml,image/webp"
             className="sr-only"
             onChange={(e) => {
@@ -696,21 +735,35 @@ export function AccountSettingsPanel({
           </div>
           <p className="mt-0.5 text-sm text-muted-foreground">{user.email}</p>
           <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground sm:justify-start">
-            <span>{t("memberSince", { date: formatDate(user.createdAt, t, locale) })}</span>
+            <span>{t("memberSince", { date: formatDate(user.createdAt, t, locale, viewerZone) })}</span>
           </div>
         </div>
       </div>
 
-      <Tabs defaultValue={defaultTab}>
-        <TabsList>
+      <Tabs value={tab} onValueChange={openTab}>
+        <TabsList className="h-auto! max-w-full flex-wrap justify-start [&>button]:h-7">
           <TabsTrigger value="profile">{t("tabProfile")}</TabsTrigger>
           {preferencesSlot ? <TabsTrigger value="preferences">{t("tabPreferences")}</TabsTrigger> : null}
           <TabsTrigger value="security">{t("tabSecurity")}</TabsTrigger>
           <TabsTrigger value="session">{t("tabSession")}</TabsTrigger>
+          {notificationsSlot ? <TabsTrigger value="notifications">{t("tabNotifications")}</TabsTrigger> : null}
         </TabsList>
 
+        {/* Kept mounted so unsaved choices survive a tab switch. */}
+        {notificationsSlot ? (
+          <TabsContent
+            id="notifications"
+            value="notifications"
+            forceMount
+            className="mt-6 scroll-mt-24 data-[state=inactive]:hidden"
+          >
+            {notificationsSlot}
+          </TabsContent>
+        ) : null}
+
         {/* ─── PROFILE TAB ─── */}
-        <TabsContent value="profile" className="mt-6 space-y-6">
+        {/* Kept mounted so unsaved interview hours survive a tab switch. */}
+        <TabsContent value="profile" forceMount className="mt-6 space-y-6 data-[state=inactive]:hidden">
           <SectionCard
             icon={UserRound}
             title={t("personalInfoTitle")}
@@ -914,6 +967,7 @@ export function AccountSettingsPanel({
                 </Link>
               )}
             </div>
+            <SaveError failure={usernameFailure} className="pt-3" />
           </SectionCard>
 
           <SectionCard
@@ -1025,7 +1079,7 @@ export function AccountSettingsPanel({
           </SectionCard>
 
           {profileDirty ? (
-            <div className="sticky bottom-4 z-10 flex items-center justify-between rounded-xl border border-near-ink/30 bg-card px-5 py-3.5 shadow-[0_8px_24px_-12px_rgba(31,41,38,0.25)]">
+            <div className="sticky bottom-[calc(1rem+var(--tabbar-offset,0px))] z-10 flex items-center justify-between rounded-xl border border-near-ink/30 bg-card px-5 py-3.5 shadow-[0_8px_24px_-12px_rgba(31,41,38,0.25)]">
               <p className="text-sm text-muted-foreground">
                 {t("unsavedChanges")}
               </p>
@@ -1077,8 +1131,10 @@ export function AccountSettingsPanel({
                   {savingProfile ? t("saving") : t("saveProfile")}
                 </Button>
               </div>
+              <SaveError failure={profileFailure} className="w-full pt-2" />
             </div>
           ) : null}
+          {interviewSlot}
         </TabsContent>
 
         {/* ─── SECURITY TAB ─── */}
@@ -1123,6 +1179,7 @@ export function AccountSettingsPanel({
                 />
               </div>
             </div>
+            <SaveError failure={emailFailure} className="pt-3" />
           </SectionCard>
 
           <SectionCard
@@ -1179,6 +1236,7 @@ export function AccountSettingsPanel({
                   : t("passwordHint")}
               </p>
             </div>
+            <SaveError failure={passwordFailure} className="pt-3" />
           </SectionCard>
 
           {securitySlot}
@@ -1191,7 +1249,7 @@ export function AccountSettingsPanel({
               {sessions.map((item) => (
                 <div key={item.id} className="flex items-center gap-3 rounded-lg border bg-muted/20 px-4 py-3">
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Globe className="size-4" /></span>
-                  <div className="min-w-0 flex-1"><p className="text-sm font-medium">{item.current ? t("currentBrowser") : t("otherDevice")}</p><p className="truncate text-xs text-muted-foreground">{item.userAgent ?? t("unknownBrowser")}{item.ipAddress ? ` · ${item.ipAddress}` : ""}</p><p className="text-[11px] text-muted-foreground">{t("lastActive", { date: item.updatedAt.toLocaleString(locale) })}</p></div>
+                  <div className="min-w-0 flex-1"><p className="text-sm font-medium">{item.current ? t("currentBrowser") : t("otherDevice")}</p><p className="truncate text-xs text-muted-foreground">{item.userAgent ?? t("unknownBrowser")}{item.ipAddress ? ` · ${item.ipAddress}` : ""}</p><p className="text-[11px] text-muted-foreground">{t("lastActive", { date: item.updatedAt.toLocaleString(locale, { timeZone: viewerZone }) })}</p></div>
                   {item.current ? <Badge variant="secondary" className="shrink-0">{t("thisDevice")}</Badge> : <Button type="button" size="sm" variant="outline" onClick={() => revokeSession(item.id)}>{t("revoke")}</Button>}
                 </div>
               ))}

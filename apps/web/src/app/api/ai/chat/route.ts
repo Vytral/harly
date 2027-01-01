@@ -17,8 +17,9 @@ import {
   getRolePolicy,
   requirePermission,
 } from "@/features/workspaces/permissions-server";
-import { getWorkspaceAiConfig } from "@/lib/ai/config";
-import { getModel } from "@/lib/ai/registry";
+import { getWorkspaceAiConfig, getWorkspaceAiStatus } from "@/lib/ai/config";
+import { runsOnWorkers } from "@/lib/ai/official-endpoints";
+import { getProvider } from "@/lib/ai/providers";
 import { toolsForProvider } from "@/lib/ai/provider-tools";
 import { buildHarlyTools } from "@/lib/ai/agent";
 import {
@@ -59,7 +60,10 @@ import {
   type HarlyToolGroup,
 } from "@/lib/ai/agent/tool-routing";
 import { persistConversation } from "@/features/ai-chat/data";
-import { recordAiUsage } from "@/lib/ai/usage";
+import { getTranslations } from "@/i18n/server";
+import { aiLimitReached } from "@/lib/ai/budget";
+import { isAiLimitError } from "@/lib/ai/limit-error";
+import { meteredModel } from "@/lib/ai/metered";
 import {
   DEMO_CHAT_MAX_OUTPUT_TOKENS,
   DEMO_CHAT_STEP_BUDGET,
@@ -70,6 +74,7 @@ import { consumeDemoAiDailyBudget, enforceDemoChatIpLimits } from "@/lib/ai/demo
 import { clientIp, enforceRateLimit } from "@/server/api/ratelimit";
 import { isDemoMode } from "@harly/config";
 import { withoutReplayedReasoning } from "@/lib/ai/replay-history";
+import { keepAlive } from "@harly/db/background";
 
 const log = createLogger("ai-chat");
 
@@ -439,6 +444,19 @@ export async function POST(req: Request) {
     );
   }
   if (!config) {
+    // A configuration saved where it worked, on a deployment where it cannot.
+    const status = runsOnWorkers() ? await getWorkspaceAiStatus(context.organization.id) : null;
+    if (status?.unavailableHere && status.provider) {
+      const t = await getTranslations("server.workspaces.aiSettingsActions");
+      const label = getProvider(status.provider)?.label ?? status.provider;
+      return Response.json(
+        {
+          error: t(status.unavailableHere === "provider" ? "workersProviderUnavailable" : "workersEndpointUnavailable", { label }),
+          reason: "unavailable_on_workers",
+        },
+        { status: 400 },
+      );
+    }
     return Response.json(
       {
         error: "AI is not configured for this workspace.",
@@ -579,6 +597,11 @@ export async function POST(req: Request) {
     );
   }
 
+  const limitMessage = (await getTranslations("server.aiUsage"))("limitReached");
+  if (await aiLimitReached(workspaceId)) {
+    return Response.json({ error: limitMessage, reason: "ai_limit" }, { status: 429 });
+  }
+
   // Public demo: one slot of the instance-wide daily budget per chat turn,
   // spent only now that the request has passed every other check.
   if (demo && !(await consumeDemoAiDailyBudget())) {
@@ -629,7 +652,8 @@ export async function POST(req: Request) {
   let toolDefinitionsSize: Promise<ToolDefinitionsSize> | null = null;
 
   const result = streamText({
-    model: getModel(config),
+    // Each step is counted; the limit is met once, before the first.
+    model: meteredModel(config, { surface: "chat", workspaceId, userId, grant: { admitted: false } }),
     // Stable core first (cache breakpoint: Anthropic renders tools → system,
     // so this caches the tool definitions and the core together), per-turn
     // context (date, user, surface, mentions, routing hint) last.
@@ -735,17 +759,8 @@ export async function POST(req: Request) {
 
   // Aggregate all tool-loop steps, not merely the final model call. Attach
   // without blocking streaming and tolerate cancellation/errors.
-  void Promise.resolve(result.usage)
+  keepAlive(Promise.resolve(result.usage)
     .then((usage) => {
-      recordAiUsage({
-        surface: "chat",
-        provider: config.provider,
-        modelId: config.modelId,
-        workspaceId,
-        userId,
-        promptTokens: usage.inputTokens ?? 0,
-        completionTokens: usage.outputTokens ?? 0,
-      });
       tokenLogger?.info(
         {
           workspaceId,
@@ -757,15 +772,17 @@ export async function POST(req: Request) {
         "ai prompt usage",
       );
     })
-    .catch(() => {});
+    .catch(() => {}), "result.usage");
 
   const uiStream = toUIMessageStream({
     stream: result.stream,
     originalMessages: messages,
     // Friendly, non-leaky message sent to the client if the stream fails
     // mid-flight (IA-05 / IA-11).
-    onError: () =>
-      "Harly AI is temporarily unavailable. Please try again in a moment.",
+    onError: (error) =>
+      isAiLimitError(error)
+        ? limitMessage
+        : "Harly AI is temporarily unavailable. Please try again in a moment.",
     onEnd: async ({ messages: finalMessages }) => {
       recordHarlyAgentTrace({
         conversationId,
@@ -799,9 +816,9 @@ export async function POST(req: Request) {
   return createUIMessageStreamResponse({
     stream: uiStream,
     consumeSseStream: ({ stream }) => {
-      void consumeSseStream(stream).catch((error) => {
+      keepAlive(consumeSseStream(stream).catch((error) => {
         log.error({ err: error }, "Failed to consume Harly AI SSE stream");
-      });
+      }), "consumeSseStream");
     },
   });
 }

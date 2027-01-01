@@ -1,0 +1,2037 @@
+[
+  {
+    "type": "move_stage",
+    "version": 1,
+    "label": "Move to stage",
+    "permission": "candidates:move",
+    "effect": "internal_write",
+    "category": "candidate",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId"
+    ],
+    "outputFields": [
+      "applicationId",
+      "toStageId"
+    ],
+    "integrations": [],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "applicationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "toStageId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "toStageKind": {
+          "type": "string",
+          "enum": [
+            "applied",
+            "screening",
+            "interview",
+            "offer",
+            "hired",
+            "rejected",
+            "withdrawn",
+            "custom"
+          ]
+        },
+        "toStageName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rejectionReasonCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "rejectionNote": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "sendEmail": {
+          "type": "boolean"
+        },
+        "withoutOfferReason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "candidateEmail": {
+          "type": "string",
+          "enum": [
+            "rule",
+            "send",
+            "skip"
+          ]
+        }
+      }
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "applicationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "toStageId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "applicationId",
+        "toStageId"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [
+      ":Provide toStageId, toStageKind or toStageName."
+    ],
+    "exampleResult": {
+      "data": {
+        "toStageId": "stage-tech-interview-uuid"
+      },
+      "summary": "Move to stage-tech-interview-uuid"
+    }
+  },
+  {
+    "type": "set_status",
+    "version": 1,
+    "label": "Set status",
+    "permission": "candidates:edit",
+    "effect": "internal_write",
+    "category": "candidate",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId"
+    ],
+    "outputFields": [
+      "applicationId",
+      "status"
+    ],
+    "integrations": [],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "applicationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "hired",
+            "rejected",
+            "withdrawn"
+          ]
+        },
+        "rejectionReasonCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "rejectionNote": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "sendEmail": {
+          "type": "boolean"
+        },
+        "withoutOfferReason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "status"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "applicationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "applicationId",
+        "status"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [
+      "status:Invalid option: expected one of \"active\"|\"hired\"|\"rejected\"|\"withdrawn\""
+    ],
+    "exampleResult": {
+      "data": {
+        "status": "hired"
+      },
+      "summary": "Set status: hired"
+    }
+  },
+  {
+    "type": "add_note",
+    "version": 1,
+    "label": "Add candidate note",
+    "permission": "collab:write",
+    "effect": "internal_write",
+    "category": "candidate",
+    "simulation": "stateful",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "candidateId"
+    ],
+    "outputFields": [
+      "noteId",
+      "candidateId"
+    ],
+    "integrations": [],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "candidateId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "body"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "noteId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "candidateId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "candidateId"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [
+      "body:Invalid input: expected string, received undefined"
+    ],
+    "exampleResult": [
+      "body:Invalid input: expected string, received undefined"
+    ]
+  },
+  {
+    "type": "add_tag",
+    "version": 1,
+    "label": "Add candidate tag",
+    "permission": "candidates:edit",
+    "effect": "internal_write",
+    "category": "candidate",
+    "simulation": "stateful",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "candidateId"
+    ],
+    "outputFields": [
+      "candidateId",
+      "label"
+    ],
+    "integrations": [],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "candidateId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "label"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "candidateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "candidateId",
+        "label"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [
+      "label:Invalid input: expected string, received undefined"
+    ],
+    "exampleResult": {
+      "data": {
+        "label": "vip"
+      },
+      "summary": "Add tag: vip"
+    }
+  },
+  {
+    "type": "remove_tag",
+    "version": 1,
+    "label": "Remove candidate tag",
+    "permission": "candidates:edit",
+    "effect": "internal_write",
+    "category": "candidate",
+    "simulation": "stateful",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "candidateId"
+    ],
+    "outputFields": [
+      "candidateId",
+      "label"
+    ],
+    "integrations": [],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "candidateId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "label"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "candidateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "candidateId",
+        "label"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [
+      "label:Invalid input: expected string, received undefined"
+    ],
+    "exampleResult": {
+      "data": {
+        "label": "pending-review"
+      },
+      "summary": "Remove tag: pending-review"
+    }
+  },
+  {
+    "type": "request_documents",
+    "version": 1,
+    "label": "Request documents",
+    "permission": "documents:manage",
+    "effect": "internal_write",
+    "category": "documents",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId"
+    ],
+    "outputFields": [
+      "applicationId",
+      "candidateId",
+      "packageId",
+      "primaryRequestId",
+      "requestIds",
+      "reused"
+    ],
+    "integrations": [],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "applicationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "items": {
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "instructions": {
+                "type": "string",
+                "maxLength": 2000
+              }
+            },
+            "required": [
+              "title"
+            ]
+          }
+        },
+        "dueAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "applicationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "candidateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "packageId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "primaryRequestId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requestIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "reused": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "applicationId",
+        "candidateId",
+        "packageId",
+        "primaryRequestId",
+        "requestIds",
+        "reused"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [
+      "items:Invalid input: expected array, received undefined"
+    ],
+    "exampleResult": {
+      "data": {
+        "items": [
+          {
+            "title": "Identity Document"
+          }
+        ]
+      },
+      "summary": "Request 1 document"
+    }
+  },
+  {
+    "type": "generate_document",
+    "version": 1,
+    "label": "Generate document",
+    "permission": "documents:manage",
+    "effect": "internal_write",
+    "category": "documents",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId"
+    ],
+    "outputFields": [
+      "documentId",
+      "documentVersionId",
+      "applicationId",
+      "candidateId",
+      "reused"
+    ],
+    "integrations": [],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "applicationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "templateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "templateSnapshot": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "body": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50000
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "plain_text",
+                "rich_text"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "title",
+            "body",
+            "format"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50000
+        },
+        "attachments": {
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "documentId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "checksum": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "documentId",
+              "name",
+              "checksum"
+            ]
+          }
+        }
+      }
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "documentVersionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "applicationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "candidateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reused": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "documentId",
+        "documentVersionId",
+        "applicationId",
+        "candidateId",
+        "reused"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [
+      ":Choose a reusable document template or provide a title and content."
+    ],
+    "exampleResult": {
+      "data": {
+        "templateId": "nda-template-uuid"
+      },
+      "summary": "Generate document: document"
+    }
+  },
+  {
+    "type": "send_document_for_signature",
+    "version": 1,
+    "label": "Send document for signature",
+    "permission": "documents:manage",
+    "effect": "external_write",
+    "category": "documents",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId",
+      "candidateId"
+    ],
+    "outputFields": [
+      "documentId",
+      "documentRequestId",
+      "envelopeId",
+      "recipientId"
+    ],
+    "integrations": [],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "documentRequestId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recipientEmail": {
+          "type": "string",
+          "format": "email",
+          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+        },
+        "recipientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "recipients": {
+          "minItems": 1,
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string",
+                "format": "email",
+                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "email",
+              "name"
+            ]
+          }
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      }
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "documentRequestId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "envelopeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recipientId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "documentId",
+        "envelopeId",
+        "recipientId"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [
+      ":Choose a document or bind an uploaded document request, but not both."
+    ],
+    "exampleResult": [
+      "documentId:Invalid input: expected string, received object"
+    ]
+  },
+  {
+    "type": "send_email",
+    "version": 1,
+    "label": "Send email",
+    "permission": "collab:write",
+    "effect": "external_write",
+    "category": "messaging",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "candidateId"
+    ],
+    "outputFields": [
+      "outboxId",
+      "queued"
+    ],
+    "integrations": [
+      "email"
+    ],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "templateId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "toEmail": {
+          "type": "string",
+          "format": "email",
+          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "candidateId": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "outboxId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "queued": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": [
+        "outboxId",
+        "queued"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [
+      ":Choose an email template or write a subject and body."
+    ],
+    "exampleResult": [
+      "templateId:Invalid UUID"
+    ]
+  },
+  {
+    "type": "send_booking_link",
+    "version": 1,
+    "label": "Send booking link",
+    "permission": "collab:write",
+    "effect": "external_write",
+    "category": "messaging",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "candidateId",
+      "applicationId"
+    ],
+    "outputFields": [
+      "outboxId",
+      "bookingUrl",
+      "queued"
+    ],
+    "integrations": [
+      "cal"
+    ],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "toEmail": {
+          "type": "string",
+          "format": "email",
+          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "candidateId": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "outboxId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "bookingUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "queued": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": [
+        "outboxId",
+        "bookingUrl",
+        "queued"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [],
+    "exampleResult": {
+      "data": {},
+      "summary": "Send a self-scheduling link"
+    }
+  },
+  {
+    "type": "send_slack",
+    "version": 1,
+    "label": "Send Slack/Discord message",
+    "permission": "integrations:manage",
+    "effect": "external_write",
+    "category": "messaging",
+    "simulation": "fixture",
+    "targetPolicy": "trigger",
+    "targetFields": [],
+    "outputFields": [
+      "provider",
+      "queued"
+    ],
+    "integrations": [
+      "slack"
+    ],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "message"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "queued": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "provider",
+        "queued"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [
+      "message:Invalid input: expected string, received undefined"
+    ],
+    "exampleResult": {
+      "data": {
+        "message": "Candidate {{candidate.firstName}} moved to Final Interview."
+      },
+      "summary": "Send chat: Candidate {{candidate.firstName}} moved to Final Interview."
+    }
+  },
+  {
+    "type": "send_telegram",
+    "version": 1,
+    "label": "Send Telegram message",
+    "permission": "integrations:manage",
+    "effect": "external_write",
+    "category": "messaging",
+    "simulation": "fixture",
+    "targetPolicy": "trigger",
+    "targetFields": [],
+    "outputFields": [
+      "provider"
+    ],
+    "integrations": [
+      "telegram"
+    ],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "message"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "provider"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [
+      "message:Invalid input: expected string, received undefined"
+    ],
+    "exampleResult": {
+      "data": {
+        "message": "New applicant for {{job.title}}!"
+      },
+      "summary": "Send Telegram: New applicant for {{job.title}}!"
+    }
+  },
+  {
+    "type": "send_discord",
+    "version": 1,
+    "label": "Send Discord message",
+    "permission": "integrations:manage",
+    "effect": "external_write",
+    "category": "messaging",
+    "simulation": "fixture",
+    "targetPolicy": "trigger",
+    "targetFields": [],
+    "outputFields": [
+      "provider"
+    ],
+    "integrations": [
+      "discord"
+    ],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "message"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "provider"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [
+      "message:Invalid input: expected string, received undefined"
+    ],
+    "exampleResult": {
+      "data": {
+        "message": "Offer accepted by candidate!"
+      },
+      "summary": "Send Discord: Offer accepted by candidate!"
+    }
+  },
+  {
+    "type": "send_in_app_alert",
+    "version": 1,
+    "label": "Create in-app alert",
+    "permission": "collab:write",
+    "effect": "internal_write",
+    "category": "messaging",
+    "simulation": "fixture",
+    "targetPolicy": "trigger",
+    "targetFields": [],
+    "outputFields": [
+      "recipientUserId",
+      "notified"
+    ],
+    "integrations": [],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "recipientUserId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "href": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "recipientUserId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "notified": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": [
+        "recipientUserId",
+        "notified"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [
+      "title:Invalid input: expected string, received undefined"
+    ],
+    "exampleResult": {
+      "data": {
+        "recipientUserId": "user-uuid",
+        "title": "Candidate Ready for Decision",
+        "body": "All interview scorecards are submitted for {{candidate.name}}."
+      },
+      "summary": "Alert: Candidate Ready for Decision"
+    }
+  },
+  {
+    "type": "schedule_interview",
+    "version": 1,
+    "label": "Schedule interview",
+    "permission": "interviews:manage",
+    "effect": "external_write",
+    "category": "interviews",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId",
+      "candidateId",
+      "jobId"
+    ],
+    "outputFields": [
+      "interviewId",
+      "applicationId",
+      "candidateId",
+      "scheduledAt",
+      "meetLink"
+    ],
+    "integrations": [
+      "meeting_provider"
+    ],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "applicationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "candidateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "interviewerId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "type": {
+          "default": "screening",
+          "type": "string",
+          "enum": [
+            "screening",
+            "culture_fit",
+            "technical",
+            "onsite",
+            "final"
+          ]
+        },
+        "mode": {
+          "default": "video",
+          "type": "string",
+          "enum": [
+            "video",
+            "phone",
+            "onsite"
+          ]
+        },
+        "meetingProvider": {
+          "default": "auto",
+          "type": "string",
+          "enum": [
+            "auto",
+            "google_meet",
+            "zoom",
+            "teams",
+            "jitsi",
+            "external"
+          ]
+        },
+        "scheduledAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "durationMins": {
+          "default": 45,
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 480
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "scheduledAt"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "interviewId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "applicationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "candidateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scheduledAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "meetLink": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uri"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "interviewId",
+        "applicationId",
+        "candidateId",
+        "scheduledAt",
+        "meetLink"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [
+      "scheduledAt:Invalid input: expected string, received undefined"
+    ],
+    "exampleResult": {
+      "data": {
+        "type": "screening",
+        "mode": "video",
+        "meetingProvider": "auto",
+        "scheduledAt": "2026-10-05T14:00:00Z",
+        "durationMins": 30,
+        "title": "Initial Screening"
+      },
+      "summary": "Schedule screening interview"
+    }
+  },
+  {
+    "type": "reschedule_interview",
+    "version": 1,
+    "label": "Reschedule interview",
+    "permission": "interviews:manage",
+    "effect": "external_write",
+    "category": "interviews",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "interviewId"
+    ],
+    "outputFields": [
+      "interviewId",
+      "applicationId",
+      "candidateId",
+      "scheduledAt",
+      "meetingUrl"
+    ],
+    "integrations": [
+      "meeting_provider"
+    ],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "interviewId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scheduledAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "durationMins": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 480
+        },
+        "location": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 500
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "scheduledAt"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "interviewId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "applicationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "candidateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scheduledAt": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "meetingUrl": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uri"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "interviewId",
+        "applicationId",
+        "candidateId",
+        "scheduledAt",
+        "meetingUrl"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [
+      "scheduledAt:Invalid input: expected string, received undefined"
+    ],
+    "exampleResult": [
+      "interviewId:Invalid input: expected string, received object"
+    ]
+  },
+  {
+    "type": "cancel_interview",
+    "version": 1,
+    "label": "Cancel interview",
+    "permission": "interviews:manage",
+    "effect": "external_write",
+    "category": "interviews",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "interviewId"
+    ],
+    "outputFields": [
+      "interviewId",
+      "applicationId",
+      "candidateId",
+      "status"
+    ],
+    "integrations": [],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "interviewId": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "interviewId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "applicationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "candidateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "interviewId",
+        "applicationId",
+        "candidateId",
+        "status"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [],
+    "exampleResult": [
+      "interviewId:Invalid input: expected string, received object"
+    ]
+  },
+  {
+    "type": "create_offer",
+    "version": 1,
+    "label": "Create offer",
+    "permission": "offers:manage",
+    "effect": "internal_write",
+    "category": "offers",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId"
+    ],
+    "outputFields": [
+      "offerId",
+      "applicationId",
+      "status"
+    ],
+    "integrations": [],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "applicationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "salaryAmount": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 100000000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 8
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "salaryPeriod": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "annual",
+                "monthly"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "equity": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 120
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "startDate": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expiresAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 5000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "title"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "offerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "applicationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "offerId",
+        "applicationId",
+        "status"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [
+      "title:Invalid input: expected string, received undefined"
+    ],
+    "exampleResult": [
+      "title:Invalid input: expected string, received undefined",
+      "startDate:Invalid ISO datetime"
+    ]
+  },
+  {
+    "type": "send_offer",
+    "version": 1,
+    "label": "Send offer",
+    "permission": "offers:manage",
+    "effect": "external_write",
+    "category": "offers",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "offerId"
+    ],
+    "outputFields": [
+      "offerId",
+      "status"
+    ],
+    "integrations": [],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "offerId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "offerId"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "offerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "offerId",
+        "status"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [
+      "offerId:Invalid input: expected string, received undefined"
+    ],
+    "exampleResult": [
+      "offerId:Invalid input: expected string, received object"
+    ]
+  },
+  {
+    "type": "create_task",
+    "version": 1,
+    "label": "Create task",
+    "permission": "tasks:write",
+    "effect": "internal_write",
+    "category": "tasks",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId",
+      "candidateId",
+      "jobId"
+    ],
+    "outputFields": [
+      "taskId"
+    ],
+    "integrations": [],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "priority": {
+          "default": "medium",
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "urgent"
+          ]
+        },
+        "dueDate": {
+          "type": "string"
+        },
+        "dueOffsetDays": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 365
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "candidateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "applicationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "jobId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "title"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "taskId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "taskId"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [
+      "title:Invalid input: expected string, received undefined"
+    ],
+    "exampleResult": {
+      "data": {
+        "title": "Review candidate references",
+        "priority": "high"
+      },
+      "summary": "Create task: Review candidate references"
+    }
+  },
+  {
+    "type": "erase_candidate_data",
+    "version": 1,
+    "label": "Queue candidate data erasure",
+    "permission": "candidates:delete",
+    "effect": "internal_write",
+    "category": "candidate",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "candidateId"
+    ],
+    "outputFields": [
+      "candidateId",
+      "deletionJobId",
+      "queued",
+      "status"
+    ],
+    "integrations": [],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "candidateId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "executionMode": {
+          "type": "string",
+          "enum": [
+            "require_approval",
+            "automatic"
+          ]
+        }
+      },
+      "additionalProperties": {}
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "candidateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "deletionJobId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "queued": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "candidateId",
+        "deletionJobId",
+        "queued",
+        "status"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [],
+    "exampleResult": {
+      "data": {},
+      "summary": "Queue complete candidate data erasure"
+    }
+  },
+  {
+    "type": "http_request",
+    "version": 1,
+    "label": "HTTP request",
+    "permission": "integrations:manage",
+    "effect": "external_write",
+    "category": "integrations",
+    "simulation": "fixture",
+    "targetPolicy": "trigger",
+    "targetFields": [],
+    "outputFields": [
+      "status",
+      "body"
+    ],
+    "integrations": [],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "method": {
+          "default": "POST",
+          "type": "string",
+          "enum": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ]
+        },
+        "headers": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "body": {
+          "type": "string"
+        },
+        "secretRefs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,127}$"
+          }
+        }
+      },
+      "required": [
+        "url"
+      ]
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        },
+        "body": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "body"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [
+      "url:Invalid input: expected string, received undefined"
+    ],
+    "exampleResult": {
+      "data": {
+        "url": "https://api.example.com/webhooks/candidate",
+        "method": "POST",
+        "body": "{\"candidateId\": \"{{candidate.id}}\"}"
+      },
+      "summary": "POST https://api.example.com/webhooks/candidate"
+    }
+  },
+  {
+    "type": "ai_score",
+    "version": 1,
+    "label": "Score candidate with AI",
+    "permission": "candidates:edit",
+    "effect": "internal_write",
+    "category": "candidate",
+    "simulation": "fixture",
+    "targetPolicy": "trigger_or_override",
+    "targetFields": [
+      "applicationId"
+    ],
+    "outputFields": [
+      "applicationId",
+      "score",
+      "evidenceCoverage",
+      "evidenceCoverageBasis",
+      "recommendation",
+      "evaluationId"
+    ],
+    "integrations": [],
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "applicationId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        }
+      },
+      "additionalProperties": {}
+    },
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "applicationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "score": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "evidenceCoverage": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "evidenceCoverageBasis": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "recommendation": {
+          "type": "string"
+        },
+        "evaluationId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "applicationId",
+        "score",
+        "recommendation"
+      ],
+      "additionalProperties": {}
+    },
+    "emptyInputIssues": [],
+    "exampleResult": {
+      "data": {},
+      "summary": "Score candidate with AI"
+    }
+  },
+  {
+    "type": "ai_summarize",
+    "registered": false
+  },
+  {
+    "type": "ai_decide",
+    "registered": false
+  }
+]

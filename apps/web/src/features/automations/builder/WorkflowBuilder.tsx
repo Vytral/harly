@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
+import type { Route } from "next";
+
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useTransition } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
 import { cn, randomId } from "@/lib/utils";
@@ -16,6 +19,7 @@ import {
   FlaskConical,
   X,
   Zap,
+  History,
 } from "lucide-react";
 import { HarlyAIPanel, type AutomationContext } from "@/components/dashboard/HarlyAIPanel";
 import { semanticGraphHash } from "../definition/hash";
@@ -33,33 +37,37 @@ import {
 
 import {
   createWorkflowAction,
-  dryRunWorkflowAction,
   getWorkflowAction,
   getWorkflowMetricsAction,
-  listWorkflowVersionsAction,
   pauseWorkflowAction,
   publishWorkflowAction,
   approveWorkflowAction,
   requestWorkflowApprovalAction,
   resumeWorkflowAction,
-  rollbackWorkflowAction,
   previewWorkflowPayloadAction,
   updateWorkflowAction,
 } from "../actions";
 import type { SerializedWorkflow } from "./types";
 import type { WorkflowDefinitionInput, WorkflowEvent } from "../schema";
 
+import { VersionHistory } from "../portability/ui/VersionHistory";
 import { DryRunPanel } from "./DryRunPanel";
 import { RunsTimeline } from "./RunsTimeline";
 import { triggerMeta } from "./catalog";
 import type { WorkflowValidationIssue } from "../publish-validation";
 import { EditorWorkspace } from "./canvas/EditorWorkspace";
 import { editorReducer, initialEditorState } from "./state/editor-reducer";
+import { AdvancedLimits } from "./AdvancedLimits";
 import { ConflictDialog } from "./ConflictDialog";
 import { SaveStatus } from "./SaveStatus";
 import { graphToLegacy } from "../definition/legacy-adapter";
 import { translateIssueMessage } from "../definition/issues";
-import { deadLeaves, fieldId } from "../condition-fields";
+import {
+  conditionLeaves,
+  deadLeaves,
+  fieldId,
+  unsuppliedReason,
+} from "../condition-fields";
 import {
   diffGraphSummaries,
   summarizeGraph,
@@ -114,10 +122,24 @@ export type BuilderDataProps = {
     payloadSchema: Record<string, unknown>;
   }[];
   defaultTimeZone: string;
+  interviewTypes?: { id: string; name: string }[];
   candidates: { id: string; name: string; email: string }[];
   /** The authenticated user's real display name, used by Harly AI greeting. */
   userName: string;
 };
+
+/** Conditions on something the trigger can never give a value. */
+function unsuppliedConditions(graph: WorkflowGraphV2) {
+  const trigger = graph.nodes.find((node) => node.type === "trigger")?.event;
+  if (!trigger) return [];
+  return graph.nodes.flatMap((node) =>
+    node.type === "condition"
+      ? conditionLeaves(node.tree)
+          .filter((leaf) => unsuppliedReason(leaf.field, trigger))
+          .map((leaf) => ({ nodeId: node.id, leaf }))
+      : [],
+  );
+}
 
 function DeadConditionsBanner({
   graph,
@@ -132,22 +154,29 @@ function DeadConditionsBanner({
       ? deadLeaves(node.tree).map((leaf) => ({ nodeId: node.id, leaf }))
       : [],
   );
-  const first = affected[0];
-  if (!first) return null;
-  return (
-    <div
-      role="status"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-danger-rust/25 bg-danger-rust/5 px-4 py-3 text-sm text-foreground"
-    >
-      <p>
-        {t("deadField.banner", {
-          fields: [...new Set(affected.map(({ leaf }) => fieldId(leaf.field)))].join(", "),
-        })}
-      </p>
-      <button type="button" onClick={() => onReview(first.nodeId)} className="font-medium underline">
-        {t("deadField.review")}
-      </button>
-    </div>
+  const unsupplied = unsuppliedConditions(graph);
+  const banners = [
+    {
+      first: affected[0],
+      text: t("deadField.banner", {
+        fields: [...new Set(affected.map(({ leaf }) => fieldId(leaf.field)))].join(", "),
+      }),
+    },
+    { first: unsupplied[0], text: t("unsupplied.banner", { count: unsupplied.length }) },
+  ];
+  return banners.map(({ first, text }) =>
+    first ? (
+      <div
+        key={text}
+        role="status"
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-danger-rust/25 bg-danger-rust/5 px-4 py-3 text-sm text-foreground"
+      >
+        <p>{text}</p>
+        <button type="button" onClick={() => onReview(first.nodeId)} className="font-medium underline">
+          {t("deadField.review")}
+        </button>
+      </div>
+    ) : null,
   );
 }
 
@@ -186,6 +215,7 @@ export function WorkflowBuilder({
 }) {
   const t = useTranslations("features.automations.workflowBuilder");
   const tl = useTranslations("labels.automations");
+  const tConditions = useTranslations("features.automations.ConditionPanel");
   const [draft, setDraft] = useState<WorkflowDraft>(() =>
     initial
       ? toDraft(initial)
@@ -214,7 +244,7 @@ export function WorkflowBuilder({
     Boolean(initial?.hasUnpublishedChanges),
   );
   const [saving, startSave] = useTransition();
-  const [tab, setTab] = useState<"build" | "test" | "runs">("build");
+  const [tab, setTab] = useState<"build" | "test" | "runs" | "versions">("build");
   const [sampleScenario, setSampleScenario] = useState("success");
   const [publishIssues, setPublishIssues] = useState<WorkflowValidationIssue[]>(
     [],
@@ -619,6 +649,11 @@ export function WorkflowBuilder({
       }
       setPublishIssues([]);
       toast.success(success);
+      // Not an error: the workflow is valid, but part of it can never match.
+      const unmatched = unsuppliedConditions(canvasRef.current.graph).length;
+      if (unmatched > 0 && (nextApprovalRequested || markPublished)) {
+        toast.warning(tConditions("unsupplied.banner", { count: unmatched }));
+      }
       setStatus(nextStatus);
       setApproved(nextApproved);
       setApprovalRequested(nextApprovalRequested);
@@ -632,6 +667,7 @@ export function WorkflowBuilder({
   return (
     <>
       <FocusModeShell
+        title={draft.name || t("aiSurfaceFallback")}
         topBar={
           <FocusModeTopBar
             className="h-auto min-h-12 flex-wrap py-2 [&>div:first-child]:flex-none [&>div:nth-child(2)]:min-w-0 [&>div:nth-child(2)]:flex-1 [&>div:last-child]:basis-full [&>div:last-child]:flex-wrap xl:[&>div:last-child]:basis-auto"
@@ -878,6 +914,13 @@ export function WorkflowBuilder({
                         {t("turnBackOn")}
                       </DropdownMenuItem>
                     ) : null}
+                    {draft.id ? (
+                      <DropdownMenuItem asChild>
+                        <Link href={`/dashboard/automations/why?workflow=${draft.id}` as Route}>
+                          {t("whyNot")}
+                        </Link>
+                      </DropdownMenuItem>
+                    ) : null}
                     {!draft.id && !hasUnpublishedChanges ? (
                       <DropdownMenuItem disabled>
                         {t("saveToPublish")}
@@ -885,7 +928,7 @@ export function WorkflowBuilder({
                     ) : null}
                   </DropdownMenuContent>
                 </DropdownMenu>
-                <div className="flex items-center gap-1 rounded-lg border border-border bg-soft-kraft/40 p-0.5">
+                <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border bg-soft-kraft/40 p-0.5">
                   <TabButton
                     active={tab === "build"}
                     onClick={() => setTab("build")}
@@ -904,6 +947,11 @@ export function WorkflowBuilder({
                       onClick={() => setTab("runs")}
                     >
                       <Clock className="size-3.5" /> {t("tabs.runs")}
+                    </TabButton>
+                  ) : null}
+                  {draft.id ? (
+                    <TabButton active={tab === "versions"} onClick={() => setTab("versions")}>
+                      <History className="size-3.5" /> {t("tabs.versions")}
                     </TabButton>
                   ) : null}
                 </div>
@@ -963,6 +1011,15 @@ export function WorkflowBuilder({
               </ul>
             </div>
           ) : null}
+          <AdvancedLimits
+            draft={draft}
+            published={status !== "draft"}
+            onChange={(key, value) =>
+              update((next) => {
+                next[key] = value;
+              })
+            }
+          />
           <DeadConditionsBanner
             graph={editorState.graph}
             onReview={(nodeId) =>
@@ -989,6 +1046,7 @@ export function WorkflowBuilder({
               graph={editorState.graph}
               candidates={builderData.candidates}
               webhookEndpoints={builderData.webhookEndpoints}
+              hasPublished={status !== "draft"}
               onScenarioChange={setSampleScenario}
             />
           </BuilderCanvas>
@@ -998,14 +1056,12 @@ export function WorkflowBuilder({
             <RunsView workflowId={draft.id} members={builderData.members} />
           </BuilderCanvas>
         )}
+        {tab === "versions" && draft.id && (
+          <BuilderCanvas>
+            <VersionHistory workflowId={draft.id} />
+          </BuilderCanvas>
+        )}
       </FocusModeShell>
-      {draft.id && (
-        <VersionHistory
-          workflowId={draft.id}
-          currentVersion={initial?.definitionVersion ?? 1}
-          draft={draft}
-        />
-      )}
       <ConflictDialog
         open={conflictOpen}
         localGraph={canvas.graph}
@@ -1083,7 +1139,7 @@ export function WorkflowBuilder({
             unsaved: isDirty(save),
             serverContentHash: draft.contentHash,
             validationIssues: publishIssues,
-            activeTab: tab,
+            activeTab: tab === "versions" ? "build" : tab,
             sampleScenario,
           })}
           surfaceContext={{
@@ -1232,150 +1288,6 @@ function WorkflowMetrics({ workflowId }: { workflowId: string }) {
   );
 }
 
-type WorkflowVersionRow = {
-  id: string;
-  version: number;
-  name: string;
-  triggerEvent: string;
-  trigger: unknown;
-  conditions: unknown;
-  actions: unknown;
-  createdAt: string;
-  publishedAt: string | null;
-};
-
-function VersionHistory({
-  workflowId,
-  currentVersion,
-  draft,
-}: {
-  workflowId: string;
-  currentVersion: number;
-  draft: WorkflowDraft;
-}) {
-  const [versions, setVersions] = useState<WorkflowVersionRow[]>([]);
-  const [selected, setSelected] = useState<number | null>(null);
-  const t = useTranslations("features.automations.workflowBuilder.versionHistory");
-  const locale = useLocale();
-  const [pending, startTransition] = useTransition();
-
-  useEffect(() => {
-    let active = true;
-    void listWorkflowVersionsAction(workflowId).then((result) => {
-      if (active && result.ok)
-        setVersions((result.versions ?? []) as WorkflowVersionRow[]);
-    });
-    return () => {
-      active = false;
-    };
-  }, [workflowId]);
-
-  const selectedVersion = versions.find(
-    (version) => version.version === selected,
-  );
-  const differs = selectedVersion
-    ? JSON.stringify({
-        trigger: draft.trigger,
-        conditions: draft.conditions,
-        actions: draft.actions,
-      }) !==
-      JSON.stringify({
-        trigger: selectedVersion.trigger,
-        conditions: selectedVersion.conditions,
-        actions: selectedVersion.actions,
-      })
-    : false;
-
-  if (versions.length < 2) return null;
-
-  return (
-    <section className="mx-auto w-full max-w-3xl border-t border-hairline-c px-5 py-8 sm:px-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="font-display text-sm font-semibold text-foreground">
-            {t("title")}
-          </h2>
-          <p className="mt-1 text-xs text-soft-ink">
-            {t("description")}
-          </p>
-        </div>
-        <span className="text-xs text-soft-ink">{t("currentVersion", { version: currentVersion })}</span>
-      </div>
-      <div className="mt-4 space-y-2">
-        {versions.map((version) => (
-          <div
-            key={version.id}
-            className="rounded-lg border border-border bg-warm-paper p-3"
-          >
-            <button
-              type="button"
-              onClick={() =>
-                setSelected(
-                  selected === version.version ? null : version.version,
-                )
-              }
-              className="flex w-full items-center justify-between text-left"
-            >
-              <span className="text-sm font-medium text-foreground">
-                {t("versionLabel", { version: version.version, event: version.triggerEvent })}
-              </span>
-              <span className="text-xs text-soft-ink">
-                {version.publishedAt ? t("published") : t("draft")}
-              </span>
-            </button>
-            {selected === version.version && (
-              <div className="mt-3 border-t border-hairline-c pt-3 text-xs text-soft-ink">
-                <p>
-                  {t("summary", {
-                    actions: Array.isArray(version.actions) ? version.actions.length : 0,
-                    conditions: Array.isArray(version.conditions) ? version.conditions.length : 0,
-                    created: new Date(version.createdAt).toLocaleString(locale),
-                  })}
-                </p>
-                <p
-                  className={cn(
-                    "mt-1 font-medium",
-                    differs ? "text-danger-rust" : "text-foreground",
-                  )}
-                >
-                  {differs
-                    ? t("differs")
-                    : t("matches")}
-                </p>
-                {version.version !== currentVersion && (
-                  <button
-                    type="button"
-                    disabled={pending}
-                    onClick={() => {
-                      startTransition(async () => {
-                        const result = await rollbackWorkflowAction(
-                          workflowId,
-                          version.version,
-                        );
-                        if (result.ok) {
-                          toast.success(t("restored", { version: version.version }));
-                          // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- Rollback must replace all local buffers with the restored server version.
-                          window.location.assign(
-                            `/dashboard/automations/${workflowId}`,
-                          );
-                        } else
-                          toast.error(result.error ?? t("couldNotRollBack"));
-                      });
-                    }}
-                    className="mt-2 rounded-md border border-border px-2.5 py-1.5 font-medium text-foreground hover:bg-soft-kraft disabled:opacity-50"
-                  >
-                    {t("rollBack", { version: version.version })}
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 function TabButton({
   active,
   onClick,
@@ -1443,7 +1355,9 @@ function TestView({
   candidates,
   webhookEndpoints,
   onScenarioChange,
+  hasPublished,
 }: {
+  hasPublished: boolean;
   draft: WorkflowDraft;
   graph: WorkflowGraphV2;
   candidates: Array<{ id: string; name: string; email: string }>;
@@ -1474,7 +1388,7 @@ function TestView({
         workflowId={draft.id}
         webhookEndpoints={webhookEndpoints}
         preview={previewWorkflowPayloadAction}
-        run={dryRunWorkflowAction}
+        hasPublished={hasPublished}
         onScenarioChange={onScenarioChange}
       />
     </div>

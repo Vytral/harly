@@ -26,6 +26,7 @@ const build = spawnSync(
 assert.equal(build.status, 0, build.stderr);
 const {
   compareSemver,
+  crossesDowngradeBoundary,
   describeImage,
   envVersion,
   isReleaseVersion,
@@ -194,4 +195,13 @@ test("shortDigest leaves a reference without a digest untouched", () => {
     shortDigest("ghcr.io/vytral/harly:edge"),
     "ghcr.io/vytral/harly:edge",
   );
+});
+
+test("going from 0.7 to 0.6 needs prepare; nothing else does", () => {
+  assert.equal(crossesDowngradeBoundary("0.7.0", "0.6.6"), true);
+  assert.equal(crossesDowngradeBoundary("0.7.0-beta.1", "0.6.6"), true);
+  assert.equal(crossesDowngradeBoundary("0.8.0", "0.6.6"), true);
+  assert.equal(crossesDowngradeBoundary("0.7.1", "0.7.0"), false);
+  assert.equal(crossesDowngradeBoundary("0.6.6", "0.6.5"), false);
+  assert.equal(crossesDowngradeBoundary("0.6.6", "0.7.0"), false);
 });

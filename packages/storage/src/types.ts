@@ -51,4 +51,6 @@ export type StorageConfig =
       secretAccessKey: string;
       endpoint?: string;
       publicUrl?: string;
+      /** How long a delete may take, retries included. */
+      deleteTimeoutMs?: number;
     };

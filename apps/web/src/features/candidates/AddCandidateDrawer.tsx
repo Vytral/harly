@@ -1,5 +1,6 @@
 "use client";
 
+import { SidePanel, SidePanelClose } from "@/components/ui/side-panel";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -11,11 +12,10 @@ import { attachCandidateFile, createCandidate } from "@/features/candidates/acti
 import { uploadCandidateResume } from "@/features/candidates/resume-upload-client";
 import { getResumeFileValidationError } from "@/lib/storage-validation";
 import { Callout } from "@/components/ui/callout";
-import type { ImportJobOption } from "@/features/candidates/import/ImportCandidatesDrawer";
+import type { ImportJobOption } from "@/features/imports/ui/SourceSetup";
 import type { WorkspaceMemberOption } from "@/features/jobs/hiring-team-data";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -25,7 +25,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Sheet, SheetClose, SheetTrigger } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 
 const NO_JOB = "__none__";
@@ -58,7 +57,11 @@ export function AddCandidateDrawer({
   const [trashedMatch, setTrashedMatch] = useState<string | null>(null);
   const openJobs = jobs.filter((job) => !("status" in job) || job.status === "open");
 
+  const [touched, setTouched] = useState(false);
+  const dirty = touched || referring || resume !== null || applyJobId !== NO_JOB;
+
   function reset() {
+    setTouched(false);
     setReferring(false);
     setJobId(NO_JOB);
     setReferredById(currentUserId);
@@ -134,41 +137,43 @@ export function AddCandidateDrawer({
   }
 
   return (
-    <Sheet
+    <SidePanel
       open={open}
-      mobilePresentation="bottom-on-mobile"
       onOpenChange={(next) => {
         setOpen(next);
         if (!next) reset();
       }}
-    >
-      <SheetTrigger asChild>
+      trigger={
         <Button>
           <UserPlus className="size-4" />
           {t("title")}
         </Button>
-      </SheetTrigger>
-      <DrawerLayout
+      }
+      dirty={dirty}
+      busy={isPending}
         title={t("title")}
         description={t("description")}
         footer={
           <>
-            <SheetClose asChild>
+            <SidePanelClose>
               <Button variant="outline" disabled={isPending}>
                 {t("cancel")}
               </Button>
-            </SheetClose>
+            </SidePanelClose>
             <Button type="submit" form="add-candidate-form" disabled={isPending}>
               {isPending ? t("adding") : t("title")}
             </Button>
           </>
         }
-      >
+    >
         <form
           id="add-candidate-form"
           className="space-y-4"
           action={(formData) => submit(formData)}
-          onChange={() => setTrashedMatch(null)}
+          onChange={() => {
+            setTouched(true);
+            setTrashedMatch(null);
+          }}
         >
           {trashedMatch ? (
             <Callout tone="warning">
@@ -302,8 +307,7 @@ export function AddCandidateDrawer({
             ) : null}
           </div>
         </form>
-      </DrawerLayout>
-    </Sheet>
+      </SidePanel>
   );
 }
 

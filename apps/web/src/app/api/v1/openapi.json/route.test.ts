@@ -81,11 +81,12 @@ describe("GET /api/v1/openapi.json", () => {
     expect(dereferenced).toBeTruthy();
   });
 
-  it("does not advertise the withdrawn Automations API", async () => {
+  it("offers no way to create, edit or delete an automation", async () => {
     const spec = await (
       await GET(new Request("https://harly.example/api/v1/openapi.json"))
     ).json();
-    expect(Object.keys(spec.paths).filter((p) => p.includes("/automations"))).toEqual([]);
+    expect(Object.keys(spec.paths["/api/v1/automations"])).toEqual(["get"]);
+    expect(Object.keys(spec.paths["/api/v1/automations/{id}"])).toEqual(["get"]);
   });
 
   it("keeps both shipped API snapshots aligned with the live contracts", async () => {
@@ -114,8 +115,8 @@ describe("GET /api/v1/openapi.json", () => {
         }
         if (entry.isFile() && entry.name === "route.ts") {
           const route = normalizeRoute(`/${segments.join("/")}`);
-          // The Automations HTTP API is withdrawn (410) and deliberately not in the spec.
-          if (route !== "/openapi.json" && !route.startsWith("/automations")) {
+          // `/file-downloads` is only the signed target of a redirect.
+          if (route !== "/openapi.json" && route !== "/file-downloads") {
             implementedRoutes.push(route);
           }
         }

@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useStickyBar } from "@/components/dashboard/StickyBarContext";
 import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/ui/UserAvatar";
+import { Redact, RedactLink } from "@/features/candidates/IdentityShield";
 import { stageLabel } from "@/features/pipeline/stage-label";
 
 type CandidateStickyHeaderProps = {
@@ -79,6 +80,7 @@ export function CandidateStickyHeader({
   return (
     <div ref={wrapperRef}>
       <div
+        data-shell-chrome
         className="fixed top-0 z-40 h-12 transition-all duration-150"
         style={rect ? { left: rect.left, width: rect.width } : { left: 0, width: 0 }}
         aria-hidden={!pinned}
@@ -92,10 +94,12 @@ export function CandidateStickyHeader({
             pointerEvents: pinned ? "auto" : "none",
           }}
         >
-            <UserAvatar name={name} src={avatarUrl} fallbackSrcs={fallbackSrcs} size="sm" />
+            <Redact className="shrink-0">
+              <UserAvatar name={name} src={avatarUrl} fallbackSrcs={fallbackSrcs} size="sm" />
+            </Redact>
 
             <div className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-sm font-semibold text-near-ink">{name}</span>
+              <Redact className="truncate text-sm font-semibold text-near-ink">{name}</Redact>
               {jobTitle ? (
                 <span className="hidden min-w-0 max-w-40 truncate text-xs text-soft-ink sm:inline">
                   {jobTitle}
@@ -107,13 +111,13 @@ export function CandidateStickyHeader({
                 </Badge>
               ) : null}
               {phone ? (
-                <a
+                <RedactLink
                   href={`tel:${phone}`}
                   className="hidden shrink-0 items-center gap-1 text-xs text-soft-ink hover:text-near-ink lg:inline-flex"
                 >
                   <Phone className="size-3.5" strokeWidth={1.6} />
                   {phone}
-                </a>
+                </RedactLink>
               ) : null}
             </div>
 

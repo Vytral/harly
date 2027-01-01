@@ -6,6 +6,8 @@ const pruneName = "prune-cron-runs";
 const pruneInterval = 4 * 60 * 60_000;
 const enabledJobs = (env) => activeJobs(env.DEMO_MODE === "true");
 
+// Dates go in as text: drizzle, on the same client, removes the driver's date
+// serializers, so a `Date` parameter throws.
 async function recordFallback(env, job, started, status, error) {
   await withDatabaseScope(env.DATABASE_URL, async () => {
     await sql`
@@ -14,7 +16,7 @@ async function recordFallback(env, job, started, status, error) {
         ${Date.now() - started}::int, '{}'::jsonb, ${error}::text
       where not exists (
         select 1 from cron_runs
-        where job = ${job.name} and created_at >= ${new Date(started)}
+        where job = ${job.name} and created_at >= ${new Date(started).toISOString()}::timestamptz
       )
     `;
   });

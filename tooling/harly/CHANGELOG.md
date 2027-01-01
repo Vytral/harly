@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.0 — 2027-01-01
+
+### Added
+
+- `harly downgrade status`, `check`, `prepare`, `restore` and `discard` prepare a 0.7 installation to go back to 0.6, and put everything back when you upgrade again.
+- New installations list `WEBHOOK_DELIVERY_RETENTION_DAYS` and `HARLY_ALLOW_PRIVATE_CALENDAR_FEEDS` in their environment file.
+
+### Changed
+
+- `harly init` requires an `https://` address that is not `localhost` or a loopback one in every proxy mode, `local` included. It used to write installations the production image refuses to start. `local` is now for internal-only installations where you terminate TLS yourself.
+- `harly update --to 0.6.x` on a 0.7 installation refuses until the data has been prepared with `harly downgrade prepare`.
+
 ## 0.8.1 — 2026-12-26
 
 ### Fixed

@@ -25,9 +25,10 @@ export async function reserveLegacyMailDelivery(input: {
   candidateId?: string | null;
   applicationId?: string | null;
   threadId?: string | null;
+  messageId?: string;
 }): Promise<MailDeliveryReservation> {
   const payloadHash = createHash("sha256").update(JSON.stringify(input.payload)).digest("hex");
-  const messageId = generateMessageId();
+  const messageId = input.messageId ?? generateMessageId();
   const [created] = await db.insert(mailIdempotencyKeys).values({
     workspaceId: input.workspaceId,
     idempotencyKey: input.idempotencyKey,

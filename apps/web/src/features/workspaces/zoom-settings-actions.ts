@@ -6,11 +6,10 @@ import { eq } from "drizzle-orm";
 import { db, workspaceSettings } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { auditIntegration } from "@/features/integrations/audit";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import { clearIntegrationHealth } from "@/features/integrations/health/repository";
-import { sanitizeIntegrationError } from "@/features/integrations/health/model";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
-import { zoomFetch } from "@/lib/zoom/client";
 import { getTranslations } from "@/i18n/server";
 import { abandonProviderSyncs } from "@/lib/interviews/sync-ledger";
 
@@ -22,7 +21,8 @@ export async function saveZoomCredentialsAction(input: {
   clientSecret: string;
 }): Promise<ZoomActionResult> {
   assertNotDemo();
-  const { organization } = await requirePermission("integrations:manage");
+  const context = await requirePermission("integrations:manage");
+  const { organization } = context;
   const t = await getTranslations("server.workspaces.zoomSettingsActions");
 
   if (!isEncryptionConfigured()) {
@@ -52,12 +52,14 @@ export async function saveZoomCredentialsAction(input: {
     .onConflictDoUpdate({ target: workspaceSettings.organizationId, set });
 
   revalidatePath("/settings/integrations");
+  await auditIntegration(context, "zoom", "saved");
   return { success: true };
 }
 
 export async function uninstallZoom() {
   assertNotDemo();
-  const { organization } = await requirePermission("integrations:manage");
+  const context = await requirePermission("integrations:manage");
+  const { organization } = context;
   const t = await getTranslations("server.workspaces.zoomSettingsActions");
   const [settings] = await db
     .select()
@@ -92,23 +94,6 @@ export async function uninstallZoom() {
     reason: "Zoom was disconnected.",
   });
   revalidatePath("/settings/integrations");
+  await auditIntegration(context, "zoom", "disconnected");
   return { success: true };
-}
-
-/**
- * Explicit connection check: one real Zoom API call as the workspace. A dead
- * token is refreshed first, and the outcome is recorded in the health model.
- */
-export async function testZoomConnectionAction(): Promise<ZoomActionResult> {
-  assertNotDemo();
-  const { organization } = await requirePermission("integrations:manage");
-
-  try {
-    await zoomFetch<{ id: string }>(organization.id, "/v2/users/me");
-    revalidatePath("/settings/integrations");
-    return { success: true };
-  } catch (error) {
-    revalidatePath("/settings/integrations");
-    return { success: false, error: sanitizeIntegrationError(error) };
-  }
 }

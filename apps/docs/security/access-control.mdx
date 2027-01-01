@@ -89,6 +89,15 @@ remains locked.
   Recruiter.
 </Warning>
 
+## Remove a member
+
+**Remove** on a member ends their access and signs them out of this workspace.
+The shared invite link keeps working, so anyone who has it can join again: when
+the link is on and you may manage it, Harly offers to create a new one. Also
+review pending invitations, API keys and webhooks they created. **Suspended**
+and **Inactive** members are signed out as well. Someone without access who
+signs in is told they need an invitation.
+
 ## Permissions
 
 Permissions follow the pattern `resource:action`. The available permissions are:
@@ -118,6 +127,7 @@ Permissions follow the pattern `resource:action`. The available permissions are:
 | `documents:read` `documents:manage` `documents:share` | Candidate documents |
 | `automations:manage` | Workflow automation rules |
 | `dsar:manage` | Review data subject requests, export consent records and the audit log |
+| `dsar:export` | Build the [complete export of one candidate](/security/privacy#access-request-export). Owners and admins only, until you grant it |
 
 ### Existing custom roles
 

@@ -16,6 +16,32 @@ data. It is optional and disabled until you enable it.
 
 ## Enable the portal
 
+The owner who sets a workspace up is asked during onboarding. The step lists
+what candidates get, what it asks of your team, which sign-in methods will work,
+the portal address and what does not work without email. **Yes** turns the
+portal on and changes no other setting. **No** leaves it off. **Decide later**,
+the default, changes nothing: Home keeps a notice for owners and administrators
+until one of them turns the portal on or selects **No, thanks**. Invited members
+are not asked, and nothing turns the portal on for you: not the installer,
+`harly init`, an environment variable or an upgrade. The demo does not ask.
+
+Workspaces that existed before 0.7.0 see the same notice on Home while their
+portal is off.
+
+<Note>
+  Only one workspace per installation can have the portal on, because the
+  sign-in pages serve one company. Turning it on in a second workspace is
+  refused, in Settings, in onboarding and over MCP. Installations that already
+  had two keep both switches, and Settings warns that candidates who are not
+  signed in cannot reach either sign-in page until one is turned off.
+</Note>
+
+Without email sending, candidates get no confirmation or sign-in email and
+cannot change their address. Keep **Access code** on and share a one-time link
+from the candidate's record.
+
+To turn it on later:
+
 <Steps>
   <Step title="Open portal settings">
     Go to **Settings → Candidate portal** and toggle **Enable portal** on.
@@ -27,7 +53,7 @@ data. It is optional and disabled until you enable it.
     | --- | --- |
     | **Password** | Set up after signing in through another method or receiving a setup link from a recruiter. No email provider required. |
     | **Access code** | A recruiter issues a one-time link from the candidate's record. Works without email or an external provider. |
-    | **Magic link** | One-time email link, no password. Requires outbound email configured. |
+    | **Magic link** | One-time email link, no password. Opening the link shows a **Confirm sign-in** page, and the candidate signs in by selecting **Sign in**, so email scanners that open links cannot use it up. Requires outbound email configured. |
     | **Google OAuth** | Candidates sign in with their Google account. |
     | **GitHub OAuth** | For technical roles where GitHub accounts are common. |
     | **LinkedIn OAuth** | For roles where candidates are likely to have LinkedIn. |
@@ -55,21 +81,354 @@ data. It is optional and disabled until you enable it.
   notes, scorecards, and other candidates are never exposed.
 </Note>
 
+### The question during setup
+
+Setting up a new workspace asks **Should candidates have a portal?** and shows
+what candidates get, what your team has to do and what it needs, such as email
+sending. **Yes** turns it on, **No** leaves it off, and **Decide later** changes
+nothing and reminds owners and admins on Home. An existing workspace with the
+portal off sees an invitation you can dismiss. Nothing is turned on without a yes,
+and only one workspace per installation can have the portal.
+
+## First entry from the confirmation email
+
+A new applicant has no password yet. When the portal is on, their confirmation
+email carries **See your application**, a link that signs them in without one.
+It opens a page with a **Continue** button, then the application. With password
+sign-in enabled they can also set a password there.
+
+The link is added only when all of this is true. Otherwise the email links to
+the portal as before:
+
+- **Password** or **Magic link** is enabled. Workspaces that allow only access
+  codes or single sign-on do not send it.
+- The candidate has no password, no passkey and no earlier portal session.
+
+If someone applies again to a job they have already applied to, the form shows
+the same confirmation as before and the owner of the address receives **We
+already have your application**, at most once a day for each job. No second
+application is created.
+
+A candidate who opens a used or expired link can ask for a new one. It is only
+ever sent to the address the first one went to, at most three times an hour.
+
+### How these links are protected
+
+- 256 random bits, stored only as a SHA-256 hash. The link is created when the
+  email is sent, so it is not in the email queue, and it is removed from the
+  copy kept in the Inbox and from replies that quote it.
+- Works once, for 7 days. Opening it changes nothing, so mail scanners and link
+  previews cannot use it up; only the button does.
+- Stops working when the candidate signs in another way, sets a password,
+  changes email address, or is merged, anonymized or erased, and when you turn
+  the portal or the methods above off.
+- Anyone who has the email can use an unused link. The page shows a shortened
+  form of the address before signing in, and says so if the browser is signed in
+  as someone else.
+- Pages under `/c/` are not indexed, not cached and send no referrer. The address
+  still appears in the access log of a reverse proxy or host that records
+  request paths, so limit who reads those logs.
+- Turn off click tracking in your email provider: a tracking service that
+  rewrites links sees them.
+
+Links are deleted 30 days after they expire by the `candidate-care` scheduled
+job.
+
 ## What candidates can do
 
 | Action | Where in the portal |
 | --- | --- |
+| Apply to an open role with their profile and resume | **Roles** |
 | View application status | Applications list |
 | See which stage an application is in | Application detail |
+| Ask the team a question and read the answers | Application detail, **Messages** (when enabled) |
+| [Ask about an offer, ask for more time, or say they want to accept](#requests-about-an-offer) | The offer on the application detail (when messages are enabled) |
+| Withdraw an application | Application detail (when enabled) |
+| Choose an interview time they were invited to | Portal home (**Choose your interview time**) and application detail |
+| Move or cancel an interview they booked themselves | Application detail and portal home, within the [invitation's rules](/product/interviews-and-scheduling#changing-or-cancelling-a-booked-time) |
+| Replace their resume while an application is open | Profile, **Your resume** |
+| Change the email they sign in with | Profile, **Email address** (needs outbound email) |
+| State an earliest start date, notice period and interview times | Profile, **Availability** |
 | Upload requested documents | Document requests section |
 | Download their uploaded documents | Documents section |
+| Choose the language of emails about their applications, interviews and offers | Profile, **Email language** |
 | Request data export | Privacy controls |
 | Request account deletion | Privacy controls |
+
+## Language
+
+Candidates choose their language in the portal's header, under the sign-in form
+and on the pages opened from a personal link: booking, signing, job alerts and
+the links in Harly's emails. The choice is remembered in that browser. When the
+page says who the person is, because they are signed in or the link is theirs,
+it is also saved on their record, and emails to them are written in it.
+
+It is separate from the dashboard's language: choosing one never changes what
+your team sees, also in the same browser. Career pages stay in the language you
+set for the career site.
+
+## Preparing for an interview
+
+**Prepare** on an upcoming interview opens a page for that interview alone: the
+date and time in the candidate's own time zone (which it names), duration,
+format, the meeting link or the address with directions, **What to expect**,
+add to calendar, confirm, and moving or cancelling within the invitation's
+rules. Interview notices in the portal open the same page.
+
+**What to expect** is the message the candidate is meant to read: the
+interview type's **Message to the candidate**, or the message you write when you
+schedule or edit the interview. Internal notes, briefs, interview kits and
+scorecards are never on the page, in the calendar file or in candidate email.
+The interviewer is named only when **Show hiring team** is on.
+
+A moved interview says that its date changed. A cancelled, past or completed
+one says so and offers no link or action. Only the candidate the interview
+belongs to can open the page.
+
+## Accommodation contact
+
+Under **Settings → Hiring process → Accommodation contact** (permission to edit
+settings), give candidates a short text and, at most, one email address, phone
+number or `https://` web page. It appears as **Need an adjustment?** on the
+interview page and under the accommodation notice of the application form. It
+is empty by default, and then nothing is shown.
+
+Harly only displays the contact. It takes no accommodation requests and stores
+nothing about who asked, because such requests often contain health
+information. Choose an address or phone line outside Harly that only the people
+who arrange adjustments read: mail sent to a mailbox connected to Harly appears
+in its inbox.
+
+## Applying from the portal
+
+The portal uses the same application form as your public job page, so the same
+sections and questions are required, and voluntary self-identification and hiring
+notices appear where the job shows them. There is no CAPTCHA: the candidate is
+signed in.
+
+The form starts with what the candidate already gave, and says which parts:
+
+- Name, phone, address, headline, links, photo, education and experience come
+  from their profile. The email address is the one they signed in with and cannot
+  be changed there.
+- Their own latest resume is selected, with its name and date. They can upload
+  another one, which also becomes the current resume on their profile, or, when
+  the job does not require a resume, apply without one. Files your team added are
+  never offered.
+- Answers to questions, consents and voluntary self-identification are never
+  filled in from an earlier application. Each application asks for its own
+  consent.
+
+What the candidate changes is stored with the new application. Details their
+profile lacks are added to it. Details it already has stay as they are, unless
+they turn on **Also update my profile with my changes**. The candidate pages in
+the dashboard show the profile, not the values stored with the application.
+
+Unfinished forms are kept in the candidate's browser only, separately for each
+person, and are removed when they send or sign out. The **Email me a link**
+option of the public form is not offered in the portal.
+
+## Last update
+
+The **Last update** date on an application counts only what the candidate can
+see: the application itself, a step or status shown to them, a portal message,
+an interview, an offer and a document request. Work on the team's side, such as
+assigning an owner, reordering a board or adding a note, does not move it, and
+a delayed rejection does not show in it. The `updatedAt` field in the API and
+webhooks is unchanged and still moves for any change.
+
+## What happens next, and by when
+
+The application page, and the dashboard when nothing is waiting on the
+candidate, can say two things under the progress bar. Both are off until you
+write or set something, so upgrading changes neither.
+
+- **What happens next**: the text in **What the candidate reads** for the
+  stage, set in **Edit stages** on the job.
+- **When you'll hear**: "usually replies within N days. Expect news by
+  Tue, Jan 14". N is the stage's **Reply within**, or else **Default response
+  time (days)** in **Settings → Candidate portal**. The date counts calendar
+  days from when the candidate's current step began, in their time zone. The
+  stage time limit (SLA) is internal and never shown.
+
+The same promise is written in the confirmation email and under the success
+message of the application form, with or without the portal: "usually replies
+within N days", for the job's first stage.
+
+The stage editor previews what a candidate entering the stage today would read.
+
+When the date passes, the candidate sees that the application is still open,
+with no date. They are not told it is late. The application owner, or the
+hiring team when there is no owner, gets one in-app notice instead. It needs the
+`candidate-care` scheduled job.
+
+No date or next step is shown when:
+
+- **Show application status** is off;
+- the application was hired, rejected or withdrawn;
+- an offer is waiting for the candidate's answer;
+- the job no longer takes applications. The portal then says so, and that the
+  candidate's own application is still open;
+- history does not record when the step began, as can happen with imported
+  applications past the first stage.
+
+While a rejection email is held back, the candidate sees exactly what they would
+see with the application still in progress.
+
+## How your application is reviewed
+
+When the job shows the [AI hiring notice](/security/privacy#telling-applicants-about-ai),
+the application page in the portal has **How your application is reviewed**: the
+notice, what it said when the person applied if it has changed, and the job's
+criteria if you chose to publish them. Without a notice the section does not
+appear.
+
+**Ask for a person to review my application** creates a task, due in seven days,
+for the application's owner (otherwise someone on the job's hiring team) and
+notifies them. A candidate can ask once per application. They see the date they
+asked, not the state of your task. The section looks the same whatever has been
+decided, including while a rejection email is waiting to be sent.
+
+## Messages
+
+Candidates can ask a question from their application and read your answers
+there. Turn it on in **Settings → Candidate portal → Questions to the team**.
+It is on in workspaces created from 0.7.0 and off in existing ones, and it
+needs the portal itself to be enabled.
+
+- Each application has one conversation. A question arrives in the
+  [Inbox](/product/inbox-and-email) and on the candidate's profile, marked
+  **Portal**. The application's owner is notified, or the job's hiring team when
+  there is no owner who can see the candidate.
+- Your reply is shown in the portal and, when email sending or a connected
+  mailbox is set up, emailed to the candidate as the same message. Their answer
+  by email returns to the same conversation.
+- Without email, replies are portal only. The candidate sees them on their next
+  visit, and the reply box says so.
+- Candidates read only what they wrote and what was sent to them in that
+  conversation. Other email, internal notes and mail between colleagues are
+  never shown. Your team appears as "{Company} team".
+- Plain text, up to 2000 characters, without attachments. Ask for files with
+  [document requests](/product/documents).
+- Candidates can write while the application is open and for 30 days after it
+  ends. A rejection whose email is still held back changes nothing they see.
+- Each candidate can send 10 messages an hour and 40 a day.
+
+## Requests about an offer
+
+When **Questions to the team** is on, the offer on an application also lets the
+candidate:
+
+- **Ask a question** about a live offer, the terms included.
+- **Ask for more time**, with a proposed date and an optional reason. The date
+  is after the current deadline, at most 30 days later and never after the start
+  date. A candidate can also ask for up to 30 days after an offer expired. The
+  deadline does not change until the team agrees.
+- **I want to accept**, only for an offer without electronic signature. They type
+  their name; the portal says that this is neither a signature nor a contract,
+  and that the offer counts as accepted once the team confirms it.
+
+There is one open request of each kind per offer. The candidate sees whether it
+is waiting, the answer and the team's message, in the portal and by email. A
+candidate can send 5 requests a day. A rejection whose email is still held back
+changes nothing they see. How the team answers is described in
+[offers](/product/offers-and-signatures#candidate-requests).
+
+## Withdrawing an application
+
+Turn it on in **Settings → Candidate portal → Withdraw an application**. It is
+on in workspaces created from 0.7.0 and off in existing ones.
+
+The candidate can give a reason and a note, both optional. When they confirm:
+
+- the application becomes **Withdrawn**, and their reason and note appear on the
+  candidate's timeline;
+- upcoming interviews are cancelled, with the usual cancellation email;
+- a draft or sent offer is withdrawn and its signature request revoked;
+- queued stage, rejection and automation emails for the application are
+  cancelled;
+- automation runs started before the withdrawal skip any step that would reach
+  the candidate or move the application. Runs started by the withdrawal itself,
+  and anything that happens afterwards, run as usual;
+- document requests still waiting on the candidate are closed: one they had not
+  answered is cancelled, with the usual portal notice, and one you had sent back
+  is waived. A file they already sent stays for your team to review;
+- the application owner and interviewers, or the job's hiring team, are told.
+
+The candidate cannot undo it. Your team can reopen the application, and the
+candidate can apply to the job again.
+
+The confirmation email also carries a **Withdraw this application** link, with
+or without the portal. Opening it only shows what will happen; the button
+withdraws. The link works once, for 60 days, and stops working if the
+candidate's address changes, their record is merged or anonymized, or they set a
+portal password. A reason or a note can only be given in the portal. No link is
+sent if you turned the confirmation email off.
+
+Document requests close the same way when your team marks an application as
+withdrawn. Reopening the application does not reopen them.
+
+It is not offered once an application is hired, rejected or withdrawn, or after
+an offer was accepted. It is refused while the candidate's signature on an offer
+is being confirmed. While a rejection email is held back, the candidate can
+withdraw like anyone else: the rejection email is never sent, and the timeline
+and your notification say a rejection was pending.
+
+## Resume and availability
+
+A new resume is added to the candidate's files, where it becomes the one shown
+on their record. Earlier files are kept, the resume attached to each
+application stays as submitted, and no evaluation is run again. The owner of
+each open application, or the hiring team, gets an in-app notice. Uploads follow
+the same checks as the application form, up to 5 a day.
+
+Availability appears on the candidate's page for your team. It is never used for
+scoring.
+
+## Changing the email address
+
+The option appears when the workspace can send email. The candidate enters the
+new address and their password. Without a password, they must have signed in
+within the last 30 minutes. Nothing changes until they open the link sent to the
+new address and confirm; the link works once, for one hour. The old address is
+told when the change is requested and again when it is done.
+
+The page answers the same whether or not the new address already belongs to
+another candidate. In that case the address receives a notice without a link.
+
+After confirming:
+
+- the candidate is signed out everywhere, and sign-in links, access codes and
+  other links already sent stop working. Their password and passkeys stay;
+- queued email and the team's replies go to the new address, and an
+  unsubscribe follows it;
+- earlier portal messages stay visible;
+- calendar invitations already sent, past applications and connected systems
+  keep the old address. A later import of the old address creates a new record.
+
+The change is refused while a document is waiting for the candidate's
+signature. It allows three requests an hour.
+
+## When an application ends
+
+On an application that was rejected, withdrawn or hired, or whose job no longer
+takes applications, the candidate sees what comes after. A rejection shows only
+once they can be told of it: while its email is held, the page looks like any
+application in progress.
+
+- Up to three other open roles, the same department first, and the job alerts
+  form when alerts are on.
+- **Keep me in mind**, when a [consent duration](/security/privacy#talent-pool-consent)
+  is set.
+- A way to the privacy controls to delete their data.
+
+A hired candidate sees a welcome message. Harly can also send an optional
+[survey](/security/privacy#candidate-survey).
 
 ## Privacy controls for candidates
 
 The portal exposes the privacy controls you have configured in
-**Settings → Legal**. Candidates can download a copy of their data at once, or
+**Settings → Privacy & legal**. Candidates can download a copy of their data at once, or
 request deletion, which your team receives and must process according to your
 privacy policy. The download leaves out what your team wrote for itself, such as
 notes, tags and internal mail, so it is not a complete answer to a formal access
@@ -133,6 +492,7 @@ workspace member auth. Register the portal-specific callbacks in each provider.
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | Portal shows blank page | Portal not enabled | Toggle on in Settings → Candidate portal |
+| Confirmation email has no sign-in link | The candidate already has a way in, or neither Password nor Magic link is enabled | Expected. They sign in with an enabled method |
 | Magic link email not received | Outbound email not configured | Configure sender in [email settings](/integrations/email) |
 | Google sign-in fails with `redirect_uri_mismatch` | Portal callback URI not registered | Register `${HARLY_URL}/api/portal/auth/callback/google` in Google Cloud Console |
 | GitHub sign-in fails | Callback URI wrong | Register `${HARLY_URL}/api/portal/auth/callback/github` |

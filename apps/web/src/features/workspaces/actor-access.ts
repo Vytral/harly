@@ -4,8 +4,12 @@ import { and, eq, isNull, sql, type AnyColumn, type SQL } from "drizzle-orm";
 
 import {
   applications,
+  candidateRequests,
   candidates,
   db,
+  interviewFeedbackRequests,
+  importRuns,
+  interviewInvitations,
   interviews,
   jobs,
   offers,
@@ -44,8 +48,12 @@ export type ScopedResource =
   | "application"
   | "interview"
   | "offer"
+  | "candidateRequest"
   | "task"
-  | "poolEntry";
+  | "poolEntry"
+  | "interviewInvitation"
+  | "feedbackRequest"
+  | "importRun";
 
 /**
  * The actor's current access, or null when they are no longer an active member.
@@ -214,6 +222,22 @@ export async function actorCanAccess(
           )
           .limit(1),
       );
+    case "candidateRequest":
+      return exists(
+        database,
+        database
+          .select({ id: candidateRequests.id })
+          .from(candidateRequests)
+          .innerJoin(offers, eq(offers.id, candidateRequests.offerId))
+          .where(
+            and(
+              eq(candidateRequests.id, id),
+              eq(candidateRequests.workspaceId, workspaceId),
+              jobInScopeSql(actor, offers.jobId),
+            ),
+          )
+          .limit(1),
+      );
     case "task":
       return exists(
         database,
@@ -226,6 +250,56 @@ export async function actorCanAccess(
               eq(tasks.workspaceId, workspaceId),
               isNull(tasks.deletedAt),
               taskScopeSql(actor),
+            ),
+          )
+          .limit(1),
+      );
+    case "interviewInvitation":
+      return exists(
+        database,
+        database
+          .select({ id: interviewInvitations.id })
+          .from(interviewInvitations)
+          .where(
+            and(
+              eq(interviewInvitations.id, id),
+              eq(interviewInvitations.workspaceId, workspaceId),
+              jobInScopeSql(actor, interviewInvitations.jobId),
+            ),
+          )
+          .limit(1),
+      );
+    case "feedbackRequest":
+      return exists(
+        database,
+        database
+          .select({ id: interviewFeedbackRequests.id })
+          .from(interviewFeedbackRequests)
+          .leftJoin(interviews, eq(interviews.id, interviewFeedbackRequests.interviewId))
+          .innerJoin(
+            applications,
+            eq(applications.id, sql`coalesce(${interviewFeedbackRequests.applicationId}, ${interviews.applicationId})`),
+          )
+          .where(
+            and(
+              eq(interviewFeedbackRequests.id, id),
+              eq(interviewFeedbackRequests.workspaceId, workspaceId),
+              jobInScopeSql(actor, applications.jobId),
+            ),
+          )
+          .limit(1),
+      );
+    case "importRun":
+      return exists(
+        database,
+        database
+          .select({ id: importRuns.id })
+          .from(importRuns)
+          .where(
+            and(
+              eq(importRuns.id, id),
+              eq(importRuns.workspaceId, workspaceId),
+              sql`exists (select 1 from ${jobs} where ${jobs.id}::text = ${importRuns.mapping}->>'jobId' and ${jobInScopeSql(actor, jobs.id)})`,
             ),
           )
           .limit(1),

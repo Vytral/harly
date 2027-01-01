@@ -1,14 +1,16 @@
 "use client";
 
-import { IntegrationHealthNotice } from "@/features/integrations/health/ui/IntegrationHealthNotice";
+import { useBrowserOrigin } from "@/lib/date-hydration";
+import { StatusRowSlot } from "@/features/integrations/ui/StatusRowSlot";
 import {
   sanitizeIntegrationError,
   type IntegrationHealthView,
 } from "@/features/integrations/health/model";
 import { providerStatusLabel, providerStatusTone } from "@/features/integrations/health/connection-label";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useConfirmDisconnect } from "@/features/workspaces/useConfirmDisconnect";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -44,6 +46,8 @@ import { Label } from "@/components/ui/label";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyValues, useSafeRequest, useSafeToggle, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 type EventOption = { value: string; label: string };
 
@@ -68,8 +72,9 @@ export function SlackConnectPanel({
   const router = useRouter();
   const isConnected = status.hasToken;
   const [open, setOpen] = useState(isConnected || !status.hasCredentials);
-  const [togglePending, startToggle] = useTransition();
-  const [disconnecting, startDisconnect] = useTransition();
+  const [togglePending, startToggle] = useSafeToggle();
+  const [disconnecting, startDisconnect] = useSafeRequest();
+  const confirmDisconnect = useConfirmDisconnect();
 
   const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "success" : "neutral") : "neutral");
   const statusLabel = providerStatusLabel(health, isConnected
@@ -102,7 +107,8 @@ export function SlackConnectPanel({
     });
   }
 
-  function disconnect() {
+  async function disconnect() {
+    if (!(await confirmDisconnect("slack"))) return;
     startDisconnect(async () => {
       const result = await disconnectSlackAction();
       if (!result.ok) {
@@ -163,7 +169,7 @@ export function SlackConnectPanel({
           ) : null
         }
       />
-      {health ? <IntegrationHealthNotice health={health} reconnectHref={installUrl} /> : null}
+      <StatusRowSlot />
 
       {!status.encryptionReady && !isConnected ? (
         <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
@@ -238,10 +244,13 @@ export function SlackConnectPanel({
 }
 
 function SlackCredentialsForm({ onSaved }: { onSaved: () => void }) {
+  const origin = useBrowserOrigin();
   const t = useTranslations("features.workspaces.slackConnectPanel");
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
-  const [saving, startSave] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
+
+  const markSaved = useDirtyValues([clientId, clientSecret]);
 
   function save() {
     startSave(async () => {
@@ -250,15 +259,13 @@ function SlackCredentialsForm({ onSaved }: { onSaved: () => void }) {
         toast.error(result.error ?? t("couldNotSave"));
         return;
       }
+      markSaved();
       toast.success(t("credentialsSaved"));
       onSaved();
     });
   }
 
-  const redirectUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/api/integrations/slack/callback`
-      : "";
+  const redirectUrl = origin ? `${origin}/api/integrations/slack/callback` : "";
 
   return (
     <Card className="p-6">
@@ -342,6 +349,8 @@ function SlackCredentialsForm({ onSaved }: { onSaved: () => void }) {
         </div>
       </div>
 
+      <SaveError failure={saveFailure} className="mt-4" />
+
       <div className="mt-6 flex justify-end">
         <Button
           onClick={save}
@@ -370,19 +379,21 @@ function SlackConfigForm({
 }) {
   const t = useTranslations("features.workspaces.slackConnectPanel");
   const [channels, setChannels] = useState<SlackChannel[]>([]);
-  const [loadingChannels, startLoadChannels] = useTransition();
+  const [loadingChannels, startLoadChannels] = useSafeRequest();
   const [channelId, setChannelId] = useState(status.channelId ?? "");
   const [channelName, setChannelName] = useState(status.channelName ?? "");
   const [selected, setSelected] = useState<string[]>(
     status.events.length > 0 ? status.events : events.map((e) => e.value),
   );
   const [enabled, setEnabled] = useState(status.enabled);
-  const [testing, startTest] = useTransition();
-  const [saving, startSave] = useTransition();
+  const [testing, startTest] = useSafeRequest();
+  const [saving, startSave, saveFailure] = useSafeTransition();
   const [loaded, setLoaded] = useState(false);
   const [deliveries, setDeliveries] = useState<SlackDeliveryView[]>([]);
-  const [loadingDeliveries, startLoadDeliveries] = useTransition();
+  const [loadingDeliveries, startLoadDeliveries] = useSafeRequest();
   const [replaying, setReplaying] = useState<string | null>(null);
+
+  const markSaved = useDirtyValues([channelId, selected, enabled]);
 
   function loadChannels() {
     startLoadChannels(async () => {
@@ -455,6 +466,7 @@ function SlackConfigForm({
         toast.error(result.error ?? t("couldNotSave"));
         return;
       }
+      markSaved();
       toast.success(t("settingsSaved"));
       onSaved();
     });
@@ -549,6 +561,8 @@ function SlackConfigForm({
           control={<Switch id="slackconnectpanel-switch-1" checked={enabled} onCheckedChange={setEnabled} />}
         />
       </div>
+
+      <SaveError failure={saveFailure} className="mt-4" />
 
       <div className="mt-6 flex items-center justify-between gap-3 border-t pt-4">
         <Button

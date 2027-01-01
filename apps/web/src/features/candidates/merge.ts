@@ -8,26 +8,22 @@ import {
   isNull,
   ne,
   not,
+  or,
   sql,
 } from "drizzle-orm";
 
 import { ApiError } from "@harly/api";
 import {
   activityEvents,
-  aiConversationCandidates,
-  aiConversations,
-  aiEvaluations,
   applications,
+  bulkOperationItems,
+  bulkOperations,
   candidateDeletionJobs,
-  candidateDemographics,
-  candidateEmbeddings,
   candidateFiles,
+  candidateLinks,
   candidateMessages,
   candidateNotes,
-  candidatePortalChallenges,
-  candidatePortalCodes,
   candidatePortalCredentials,
-  candidatePortalMagicLinks,
   candidatePortalNotifications,
   candidatePortalPasskeys,
   candidatePortalSessions,
@@ -37,31 +33,36 @@ import {
   consentRecords,
   db,
   documentAssociations,
-  documentRequestPackages,
-  documentRequests,
+  documentLegalHolds,
   dsarRequests,
-  evaluationJobs,
+  interviewInvitations,
   interviews,
   jobs,
   jobStages,
-  mailIdempotencyKeys,
-  mailMessages,
   mailThreads,
   offers,
   poolEntries,
-  savedSignatures,
-  signatureRecipients,
   scorecards,
+  signatureEnvelopes,
+  signatureEvidenceEvents,
   tasks,
 } from "@harly/db";
+import { OFFER_DOCUMENT_TARGET_TYPES } from "@harly/db/document-targets";
 
 import { getActiveMemberPolicy } from "@/features/jobs/member-access";
+import { pendingRejectionNotices } from "@/features/portal/rejection-visibility";
+import { evaluationMaterial, retireScores } from "@/features/evaluations/merge-material";
+import { rewriteSearchText } from "@/features/search/search-text";
 import {
   candidateScopeSql,
   jobScopeSql,
   type WorkspaceSearchActor,
 } from "@/features/search/scope";
 import { logAuditEvent } from "@/lib/audit-log";
+import { isTransactionAbort, withConcurrencyRetry } from "@/lib/concurrent";
+import type { PersistedDomainEvent } from "@/server/events/emit";
+import { publishRecordEvents } from "@/server/events/record-events";
+import { persistDomainEvent, publishPersistedDomainEvents } from "@/server/events/emit";
 
 import {
   conflictingFields,
@@ -70,6 +71,9 @@ import {
   type MergeFieldKey,
   type MergeProfile,
 } from "./merge-fields";
+import { applicationIdsOf, candidateDocumentIds } from "./lifecycle/context";
+import type { MergeContext } from "./lifecycle/contract";
+import { mergeDomains } from "./lifecycle/registry";
 
 /**
  * Merge a duplicate candidate into the one that survives.
@@ -88,6 +92,10 @@ import {
  * miss. The survivor's consent records include the duplicate's, so proof of
  * consent is never lost.
  *
+ * Refused while either record has an open privacy request or deletion, a legal
+ * hold, a background action still to reach them, a rejection email still to be
+ * sent, or two applications in progress for one job.
+ *
  * Needs `candidates:edit` and `candidates:delete` and both candidates inside
  * the actor's role scope; a role limited to some jobs cannot merge candidates
  * that also have applications outside them.
@@ -97,7 +105,12 @@ export type MergeBlocker =
   | { code: "sameCandidate" }
   | { code: "anonymized" }
   | { code: "openPrivacyRequest" }
+  | { code: "legalHold" }
+  | { code: "bulkRunning" }
+  | { code: "rejectionPending" }
+  | { code: "alreadyMerged" }
   | { code: "sameJob"; jobId: string; jobTitle: string }
+  | { code: "interviewOverlap" }
   | { code: "outOfScope" };
 
 export type MergeCandidateSummary = {
@@ -126,6 +139,22 @@ export type MergeMoveCounts = {
   documents: number;
 };
 
+/** What of the duplicate does not survive the merge. */
+export type MergeLosses = {
+  /** Portal sessions: they are signed out. */
+  sessions: number;
+  /** Its portal password, when the kept record has its own. */
+  password: number;
+  /** Emailed links that stop working, of either record. */
+  links: number;
+  /** Open interview booking invitations, which are withdrawn. */
+  invitations: number;
+  /** Tags the kept record already has. */
+  tags: number;
+  /** Its talent pool entry, when the kept record is already in the pool. */
+  poolEntry: number;
+};
+
 export type MergeFieldConflict = {
   key: MergeFieldKey;
   keep: string;
@@ -136,6 +165,7 @@ export type MergePreview = {
   survivor: MergeCandidateSummary;
   duplicate: MergeCandidateSummary;
   moves: MergeMoveCounts;
+  losses: MergeLosses;
   conflicts: MergeFieldConflict[];
   blockers: MergeBlocker[];
 };
@@ -186,9 +216,18 @@ const PROFILE_COLUMNS = {
   educationEntries: candidates.educationEntries,
   experienceEntries: candidates.experienceEntries,
   anonymizedAt: candidates.anonymizedAt,
+  earliestStartDate: candidates.earliestStartDate,
+  noticePeriod: candidates.noticePeriod,
+  interviewAvailability: candidates.interviewAvailability,
 };
 
-type LoadedCandidate = MergeProfile & { id: string; anonymizedAt: Date | null };
+type LoadedCandidate = MergeProfile & {
+  id: string;
+  anonymizedAt: Date | null;
+  earliestStartDate: string | null;
+  noticePeriod: string | null;
+  interviewAvailability: string | null;
+};
 
 /** Both candidates, live and inside the actor's scope, or a single "not found". */
 async function loadPair(
@@ -292,6 +331,41 @@ async function findBlockers(
     blockers.push({ code: "openPrivacyRequest" });
   }
 
+  const ref = (candidateId: string) => ({ workspaceId: actor.workspaceId, candidateId });
+  const applicationIds: string[] = [];
+  const documentIds: string[] = [];
+  for (const id of ids) {
+    const theirs = await applicationIdsOf(executor, ref(id));
+    applicationIds.push(...theirs);
+    documentIds.push(...(await candidateDocumentIds(executor, ref(id), theirs)));
+  }
+  if (await underLegalHold(executor, actor.workspaceId, ids, documentIds)) {
+    blockers.push({ code: "legalHold" });
+  }
+
+  const [running] = await executor
+    .select({ id: bulkOperationItems.id })
+    .from(bulkOperationItems)
+    .innerJoin(bulkOperations, eq(bulkOperations.id, bulkOperationItems.operationId))
+    .where(
+      and(
+        eq(bulkOperationItems.workspaceId, actor.workspaceId),
+        inArray(bulkOperationItems.candidateId, ids),
+        eq(bulkOperationItems.status, "pending"),
+        inArray(bulkOperations.status, ["queued", "running"]),
+      ),
+    )
+    .limit(1);
+  if (running) blockers.push({ code: "bulkRunning" });
+
+  // The queued email is addressed to the record as it is now, and nothing about
+  // the application may change before the candidate has heard.
+  if (
+    (await pendingRejectionNotices(actor.workspaceId, applicationIds, new Date(), executor)).size > 0
+  ) {
+    blockers.push({ code: "rejectionPending" });
+  }
+
   // Both applied to the same job and both are still in the running (or hired):
   // merging would leave one person twice on the same pipeline.
   const live = await executor
@@ -336,7 +410,124 @@ async function findBlockers(
       );
     if (Number(hidden?.total ?? 0) > 0) blockers.push({ code: "outOfScope" });
   }
+  // One person cannot be in two interviews: merged, one of them would be double booked.
+  const [overlap] = (await executor.execute(sql`
+    select 1 as "found" from interviews a join interviews b
+      on b.workspace_id = a.workspace_id and b.candidate_id = ${pair.duplicate.id} and b.status = 'scheduled'
+      and a.scheduled_at < b.scheduled_at + b.duration_mins * interval '1 minute'
+      and b.scheduled_at < a.scheduled_at + a.duration_mins * interval '1 minute'
+    where a.workspace_id = ${actor.workspaceId} and a.candidate_id = ${pair.survivor.id} and a.status = 'scheduled'
+      and greatest(a.scheduled_at + a.duration_mins * interval '1 minute', b.scheduled_at + b.duration_mins * interval '1 minute') > now()
+    limit 1
+  `)) as unknown as unknown[];
+  if (overlap) blockers.push({ code: "interviewOverlap" });
   return blockers;
+}
+
+/** An unreleased hold on a document or on signature evidence of either record. */
+async function underLegalHold(
+  executor: Executor,
+  workspaceId: string,
+  candidateIds: string[],
+  documentIds: string[],
+): Promise<boolean> {
+  const offerIds = (
+    await executor
+      .select({ id: offers.id })
+      .from(offers)
+      .where(and(eq(offers.workspaceId, workspaceId), inArray(offers.candidateId, candidateIds)))
+  ).map((row) => row.id);
+  const offerDocuments =
+    offerIds.length === 0
+      ? []
+      : await executor
+          .select({ id: documentAssociations.documentId })
+          .from(documentAssociations)
+          .where(
+            and(
+              eq(documentAssociations.workspaceId, workspaceId),
+              inArray(documentAssociations.targetType, [...OFFER_DOCUMENT_TARGET_TYPES]),
+              inArray(documentAssociations.targetId, offerIds),
+            ),
+          );
+  const documents = [...documentIds, ...offerDocuments.map((row) => row.id)];
+  if (documents.length > 0) {
+    const [held] = await executor
+      .select({ id: documentLegalHolds.id })
+      .from(documentLegalHolds)
+      .where(
+        and(
+          eq(documentLegalHolds.workspaceId, workspaceId),
+          inArray(documentLegalHolds.documentId, documents),
+          isNull(documentLegalHolds.releasedAt),
+        ),
+      )
+      .limit(1);
+    if (held) return true;
+  }
+  if (offerIds.length === 0) return false;
+  const [evidence] = await executor
+    .select({ id: signatureEvidenceEvents.id })
+    .from(signatureEvidenceEvents)
+    .innerJoin(signatureEnvelopes, eq(signatureEnvelopes.id, signatureEvidenceEvents.envelopeId))
+    .where(
+      and(
+        eq(signatureEvidenceEvents.workspaceId, workspaceId),
+        inArray(signatureEnvelopes.offerId, offerIds),
+        eq(signatureEvidenceEvents.legalHold, true),
+      ),
+    )
+    .limit(1);
+  return Boolean(evidence);
+}
+
+async function countLosses(
+  executor: Executor,
+  workspaceId: string,
+  survivorId: string,
+  duplicateId: string,
+): Promise<MergeLosses> {
+  const applicationIds = [
+    ...(await applicationIdsOf(executor, { workspaceId, candidateId: survivorId })),
+    ...(await applicationIdsOf(executor, { workspaceId, candidateId: duplicateId })),
+  ];
+  const [row] = (await executor.execute(sql`
+    select
+      (select count(*)::int from ${candidatePortalSessions} where ${candidatePortalSessions.workspaceId} = ${workspaceId} and ${candidatePortalSessions.candidateId} = ${duplicateId}) as "sessions",
+      (select count(*)::int from ${candidatePortalCredentials} d where d.candidate_id = ${duplicateId}
+        and exists (select 1 from ${candidatePortalCredentials} k where k.candidate_id = ${survivorId})) as "password",
+      (select count(*)::int from ${candidateTags} d where d.candidate_id = ${duplicateId}
+        and exists (select 1 from ${candidateTags} k where k.candidate_id = ${survivorId} and lower(k.label) = lower(d.label))) as "tags",
+      (select count(*)::int from ${poolEntries} d where d.candidate_id = ${duplicateId} and d.removed_at is null
+        and exists (select 1 from ${poolEntries} k where k.candidate_id = ${survivorId} and k.removed_at is null)) as "poolEntry"
+  `)) as unknown as Array<Pick<MergeLosses, "sessions" | "password" | "tags" | "poolEntry">>;
+  const [links] = await executor
+    .select({ total: count() })
+    .from(candidateLinks)
+    .where(
+      and(
+        eq(candidateLinks.workspaceId, workspaceId),
+        isNull(candidateLinks.usedAt),
+        isNull(candidateLinks.revokedAt),
+        sql`${candidateLinks.expiresAt} > now()`,
+        or(
+          inArray(candidateLinks.candidateId, [survivorId, duplicateId]),
+          applicationIds.length > 0 ? inArray(candidateLinks.applicationId, applicationIds) : undefined,
+        ),
+      ),
+    );
+  const [invitations] = await executor
+    .select({ total: count() })
+    .from(interviewInvitations)
+    .innerJoin(applications, eq(applications.id, interviewInvitations.applicationId))
+    .where(
+      and(
+        eq(interviewInvitations.workspaceId, workspaceId),
+        eq(applications.candidateId, duplicateId),
+        eq(interviewInvitations.status, "open"),
+      ),
+    );
+  return { ...row!, links: Number(links?.total ?? 0), invitations: Number(invitations?.total ?? 0) };
 }
 
 async function countMoves(
@@ -443,10 +634,11 @@ export async function previewCandidateMerge(input: {
     throw ApiError.unprocessable("Choose two different candidates.");
   }
   const pair = await loadPair(db, actor, input.survivorId, input.duplicateId, false);
-  const [survivor, duplicate, moves, blockers] = await Promise.all([
+  const [survivor, duplicate, moves, losses, blockers] = await Promise.all([
     summarise(db, actor, pair.survivor),
     summarise(db, actor, pair.duplicate),
     countMoves(db, input.workspaceId, pair.duplicate.id),
+    countLosses(db, input.workspaceId, pair.survivor.id, pair.duplicate.id),
     findBlockers(db, actor, pair),
   ]);
   const conflicts = conflictingFields(pair.survivor, pair.duplicate).map((key) => ({
@@ -454,7 +646,7 @@ export async function previewCandidateMerge(input: {
     keep: display(pair.survivor[key]),
     merge: display(pair.duplicate[key]),
   }));
-  return { survivor, duplicate, moves, conflicts, blockers };
+  return { survivor, duplicate, moves, losses, conflicts, blockers };
 }
 
 /**
@@ -476,180 +668,73 @@ export async function mergeCandidates(input: {
   const survivorId = input.survivorId;
   const duplicateId = input.duplicateId;
 
-  const result = await db.transaction(async (tx) => {
-    const pair = await loadPair(tx, actor, survivorId, duplicateId, true);
-    // Keep applications still while the checks run, so a new application for
-    // either candidate waits for the merge instead of slipping past it.
-    await tx
-      .select({ id: applications.id })
-      .from(applications)
+  const tagEvents: PersistedDomainEvent[] = [];
+  const result = await withConcurrencyRetry(() => db.transaction(async (tx) => {
+    tagEvents.length = 0;
+    const lockApplications = () =>
+      tx
+        .select({ id: applications.id })
+        .from(applications)
+        .where(
+          and(
+            eq(applications.workspaceId, workspaceId),
+            inArray(applications.candidateId, [survivorId, duplicateId]),
+          ),
+        )
+        .orderBy(applications.id)
+        .for("update");
+    // Applications before their candidates, the order in which a booking or a
+    // stage change takes them. The other way round, each waits for the other and
+    // PostgreSQL ends one of the two.
+    await lockApplications();
+    // Two people merging the same records queue here; the second finds it done.
+    const locked = await tx
+      .select({ id: candidates.id, mergedIntoId: candidates.mergedIntoId })
+      .from(candidates)
       .where(
         and(
-          eq(applications.workspaceId, workspaceId),
-          inArray(applications.candidateId, [survivorId, duplicateId]),
+          eq(candidates.workspaceId, workspaceId),
+          inArray(candidates.id, [survivorId, duplicateId]),
+          candidateScopeSql(actor, candidates.id),
         ),
       )
+      .orderBy(candidates.id)
       .for("update");
+    if (locked.some((row) => row.mergedIntoId)) throw new MergeRefused({ code: "alreadyMerged" });
+    const pair = await loadPair(tx, actor, survivorId, duplicateId, true);
+    // Again, for an application added before the candidates were locked. From here
+    // on a new one for either candidate waits for the merge.
+    await lockApplications();
 
     const blockers = await findBlockers(tx, actor, pair);
     if (blockers.length > 0) {
-      throw ApiError.conflict(blockerMessage(blockers[0]!));
+      throw new MergeRefused(blockers[0]!);
     }
     const moved = await countMoves(tx, workspaceId, duplicateId);
     const now = new Date();
 
-    // Applications and the records that reference them by (application,
-    // candidate, job) change candidate in one statement: their composite
-    // foreign keys are checked at the end of it, never in between.
-    await tx.execute(sql`
-      with moved_applications as (
-        update applications set candidate_id = ${survivorId}, updated_at = ${now.toISOString()}
-        where workspace_id = ${workspaceId} and candidate_id = ${duplicateId}
-        returning id
-      ), moved_offers as (
-        update offers set candidate_id = ${survivorId}
-        where workspace_id = ${workspaceId} and candidate_id = ${duplicateId}
-        returning id
-      ), moved_interviews as (
-        update interviews set candidate_id = ${survivorId}
-        where workspace_id = ${workspaceId} and candidate_id = ${duplicateId}
-        returning id
-      )
-      select
-        (select count(*) from moved_applications) as applications,
-        (select count(*) from moved_offers) as offers,
-        (select count(*) from moved_interviews) as interviews
-    `);
-
-    // Rows that simply change owner.
-    await tx.update(scorecards).set({ candidateId: survivorId }).where(and(eq(scorecards.workspaceId, workspaceId), eq(scorecards.candidateId, duplicateId)));
-    await tx.update(aiEvaluations).set({ candidateId: survivorId }).where(and(eq(aiEvaluations.workspaceId, workspaceId), eq(aiEvaluations.candidateId, duplicateId)));
-    await tx.update(evaluationJobs).set({ candidateId: survivorId }).where(and(eq(evaluationJobs.workspaceId, workspaceId), eq(evaluationJobs.candidateId, duplicateId)));
-    await tx.update(candidateNotes).set({ candidateId: survivorId }).where(and(eq(candidateNotes.workspaceId, workspaceId), eq(candidateNotes.candidateId, duplicateId)));
-    await tx.update(candidateFiles).set({ candidateId: survivorId }).where(and(eq(candidateFiles.workspaceId, workspaceId), eq(candidateFiles.candidateId, duplicateId)));
-    await tx.update(candidateMessages).set({ candidateId: survivorId }).where(and(eq(candidateMessages.workspaceId, workspaceId), eq(candidateMessages.candidateId, duplicateId)));
-    await tx.update(mailThreads).set({ candidateId: survivorId }).where(and(eq(mailThreads.workspaceId, workspaceId), eq(mailThreads.candidateId, duplicateId)));
-    await tx.update(mailMessages).set({ candidateId: survivorId }).where(and(eq(mailMessages.workspaceId, workspaceId), eq(mailMessages.candidateId, duplicateId)));
-    await tx.update(mailIdempotencyKeys).set({ candidateId: survivorId }).where(and(eq(mailIdempotencyKeys.workspaceId, workspaceId), eq(mailIdempotencyKeys.candidateId, duplicateId)));
-    await tx.update(tasks).set({ candidateId: survivorId }).where(and(eq(tasks.workspaceId, workspaceId), eq(tasks.candidateId, duplicateId)));
-    await tx.update(documentRequests).set({ candidateId: survivorId }).where(and(eq(documentRequests.workspaceId, workspaceId), eq(documentRequests.candidateId, duplicateId)));
-    await tx.update(documentRequestPackages).set({ candidateId: survivorId }).where(and(eq(documentRequestPackages.workspaceId, workspaceId), eq(documentRequestPackages.candidateId, duplicateId)));
-    // Consent and privacy history is evidence: it moves, never disappears.
-    await tx.update(consentRecords).set({ candidateId: survivorId }).where(and(eq(consentRecords.workspaceId, workspaceId), eq(consentRecords.candidateId, duplicateId)));
-    await tx.update(dsarRequests).set({ candidateId: survivorId }).where(and(eq(dsarRequests.workspaceId, workspaceId), eq(dsarRequests.candidateId, duplicateId)));
-    await tx.update(aiConversations).set({ candidateId: survivorId }).where(and(eq(aiConversations.workspaceId, workspaceId), eq(aiConversations.candidateId, duplicateId)));
-    await tx
-      .update(documentAssociations)
-      .set({ targetId: survivorId })
-      .where(
-        and(
-          eq(documentAssociations.workspaceId, workspaceId),
-          eq(documentAssociations.targetType, "candidate"),
-          eq(documentAssociations.targetId, duplicateId),
-          // The survivor already holds the document: keep one association.
-          sql`not exists (select 1 from document_associations kept where kept.document_id = ${documentAssociations.documentId} and kept.target_type = 'candidate' and kept.target_id = ${survivorId})`,
-        ),
-      );
-    await tx
-      .delete(documentAssociations)
-      .where(
-        and(
-          eq(documentAssociations.workspaceId, workspaceId),
-          eq(documentAssociations.targetType, "candidate"),
-          eq(documentAssociations.targetId, duplicateId),
-        ),
-      );
-    await tx
-      .update(savedSignatures)
-      .set({ ownerId: survivorId })
-      .where(
-        and(
-          eq(savedSignatures.workspaceId, workspaceId),
-          eq(savedSignatures.ownerType, "candidate"),
-          eq(savedSignatures.ownerId, duplicateId),
-        ),
-      );
-    // Signature recipients record which candidate they were created for. The
-    // survivor now owns the offer, so the portal must see its signer as theirs.
-    // The provider's own copy (DocuSeal external_id) cannot change; the portal
-    // follows the merge pointer for that (see resolveMergedCandidateId).
-    await tx
-      .update(signatureRecipients)
-      .set({ clientUserId: survivorId })
-      .where(
-        and(
-          eq(signatureRecipients.workspaceId, workspaceId),
-          eq(signatureRecipients.clientUserId, duplicateId),
-        ),
-      );
-    // The duplicate's own timeline becomes part of the survivor's.
-    await tx
-      .update(activityEvents)
-      .set({ entityId: survivorId })
-      .where(
-        and(
-          eq(activityEvents.workspaceId, workspaceId),
-          eq(activityEvents.entityType, "candidate"),
-          eq(activityEvents.entityId, duplicateId),
-        ),
-      );
-
-    // Rows with one-per-candidate or one-per-label rules: keep the survivor's
-    // and move only what it does not already have.
-    await tx.execute(sql`
-      delete from candidate_tags dup using candidate_tags kept
-      where dup.candidate_id = ${duplicateId} and kept.candidate_id = ${survivorId}
-        and lower(dup.label) = lower(kept.label)
-    `);
-    await tx.update(candidateTags).set({ candidateId: survivorId }).where(and(eq(candidateTags.workspaceId, workspaceId), eq(candidateTags.candidateId, duplicateId)));
-
-    await tx.execute(sql`
-      delete from candidate_referrals dup using candidate_referrals kept
-      where dup.candidate_id = ${duplicateId} and kept.candidate_id = ${survivorId}
-        and dup.referred_by_id = kept.referred_by_id
-        and coalesce(dup.job_id, '00000000-0000-0000-0000-000000000000'::uuid) = coalesce(kept.job_id, '00000000-0000-0000-0000-000000000000'::uuid)
-    `);
-    await tx.update(candidateReferrals).set({ candidateId: survivorId }).where(and(eq(candidateReferrals.workspaceId, workspaceId), eq(candidateReferrals.candidateId, duplicateId)));
-
-    // A candidate sits in the talent pool once: the duplicate's open entry is
-    // closed when the survivor already has one.
-    await tx.execute(sql`
-      update pool_entries set removed_at = ${now.toISOString()}
-      where workspace_id = ${workspaceId} and candidate_id = ${duplicateId} and removed_at is null
-        and exists (select 1 from pool_entries kept where kept.workspace_id = ${workspaceId} and kept.candidate_id = ${survivorId} and kept.removed_at is null)
-    `);
-    await tx.update(poolEntries).set({ candidateId: survivorId }).where(and(eq(poolEntries.workspaceId, workspaceId), eq(poolEntries.candidateId, duplicateId)));
-
-    await tx.execute(sql`
-      delete from ai_conversation_candidates dup using ai_conversation_candidates kept
-      where dup.candidate_id = ${duplicateId} and kept.candidate_id = ${survivorId}
-        and dup.conversation_id = kept.conversation_id
-    `);
-    await tx.update(aiConversationCandidates).set({ candidateId: survivorId }).where(eq(aiConversationCandidates.candidateId, duplicateId));
-
-    // Self-reported demographics and the embedding follow the profile that
-    // survives; the duplicate's copy is dropped when the survivor has its own.
-    await tx.execute(sql`
-      delete from candidate_demographics dup using candidate_demographics kept
-      where dup.candidate_id = ${duplicateId} and kept.candidate_id = ${survivorId}
-    `);
-    await tx.update(candidateDemographics).set({ candidateId: survivorId }).where(and(eq(candidateDemographics.workspaceId, workspaceId), eq(candidateDemographics.candidateId, duplicateId)));
-    await tx.delete(candidateEmbeddings).where(and(eq(candidateEmbeddings.workspaceId, workspaceId), eq(candidateEmbeddings.candidateId, duplicateId)));
-
-    // Portal account: passkeys and notifications move; a password stays the
-    // survivor's when it has one. Sign-in sessions, codes and pending
-    // challenges are short-lived secrets for the duplicate's identity: dropped.
-    await tx.update(candidatePortalPasskeys).set({ candidateId: survivorId }).where(and(eq(candidatePortalPasskeys.workspaceId, workspaceId), eq(candidatePortalPasskeys.candidateId, duplicateId)));
-    await tx.update(candidatePortalNotifications).set({ candidateId: survivorId }).where(and(eq(candidatePortalNotifications.workspaceId, workspaceId), eq(candidatePortalNotifications.candidateId, duplicateId)));
-    await tx.execute(sql`
-      delete from candidate_portal_credentials dup using candidate_portal_credentials kept
-      where dup.candidate_id = ${duplicateId} and kept.candidate_id = ${survivorId}
-    `);
-    await tx.update(candidatePortalCredentials).set({ candidateId: survivorId }).where(and(eq(candidatePortalCredentials.workspaceId, workspaceId), eq(candidatePortalCredentials.candidateId, duplicateId)));
-    await tx.delete(candidatePortalSessions).where(and(eq(candidatePortalSessions.workspaceId, workspaceId), eq(candidatePortalSessions.candidateId, duplicateId)));
-    await tx.delete(candidatePortalCodes).where(and(eq(candidatePortalCodes.workspaceId, workspaceId), eq(candidatePortalCodes.candidateId, duplicateId)));
-    await tx.delete(candidatePortalChallenges).where(eq(candidatePortalChallenges.candidateId, duplicateId));
-    await tx.delete(candidatePortalMagicLinks).where(and(eq(candidatePortalMagicLinks.workspaceId, workspaceId), sql`lower(${candidatePortalMagicLinks.email}) = lower(${pair.duplicate.email})`));
+    const applicationIds = async (candidateId: string) =>
+      applicationIdsOf(tx, { workspaceId, candidateId });
+    const context: MergeContext = {
+      tx,
+      workspaceId,
+      survivorId,
+      duplicateId,
+      duplicateEmail: pair.duplicate.email,
+      survivorApplicationIds: await applicationIds(survivorId),
+      duplicateApplicationIds: await applicationIds(duplicateId),
+      now,
+      audit: {},
+      actorId: input.actorUserId,
+      events: tagEvents,
+    };
+    // Everything the duplicate owns: each domain moves its own tables.
+    // Read before files and profile move, to tell whose scores no longer match.
+    const materialBefore = [
+      { applicationIds: context.survivorApplicationIds, was: await evaluationMaterial(tx, workspaceId, survivorId) },
+      { applicationIds: context.duplicateApplicationIds, was: await evaluationMaterial(tx, workspaceId, duplicateId) },
+    ];
+    await mergeDomains(context);
 
     // Profile. The duplicate's identity is wiped first: its email must be free
     // before the survivor can take it.
@@ -675,6 +760,10 @@ export async function mergeCandidates(input: {
         skills: [],
         educationEntries: [],
         experienceEntries: [],
+        searchText: null,
+        earliestStartDate: null,
+        noticePeriod: null,
+        interviewAvailability: null,
         deletedAt: now,
         mergedIntoId: survivorId,
         mergedAt: now,
@@ -703,9 +792,22 @@ export async function mergeCandidates(input: {
         skills: profile.skills,
         educationEntries: profile.educationEntries as typeof candidates.$inferInsert.educationEntries,
         experienceEntries: profile.experienceEntries as typeof candidates.$inferInsert.experienceEntries,
+        // What only one of the two said about their availability is kept.
+        earliestStartDate: pair.survivor.earliestStartDate ?? pair.duplicate.earliestStartDate,
+        noticePeriod: pair.survivor.noticePeriod ?? pair.duplicate.noticePeriod,
+        interviewAvailability: pair.survivor.interviewAvailability ?? pair.duplicate.interviewAvailability,
         updatedAt: now,
       })
       .where(eq(candidates.id, survivorId));
+    await rewriteSearchText(tx, workspaceId, [survivorId]);
+
+    const material = await evaluationMaterial(tx, workspaceId, survivorId);
+    const retired = await retireScores(
+      tx,
+      workspaceId,
+      materialBefore.filter((side) => side.was !== material).flatMap((side) => side.applicationIds),
+    );
+    if (retired > 0) context.audit.scoresRetired = retired;
 
     // Anything that merged into the duplicate earlier now points at the survivor.
     await tx
@@ -728,9 +830,20 @@ export async function mergeCandidates(input: {
       },
     });
 
-    return { moved };
-  });
+    const event = await persistDomainEvent(tx, {
+      name: "candidate.merged",
+      workspaceId,
+      actorId: input.actorUserId,
+      aggregateType: "candidate",
+      aggregateId: survivorId,
+      payload: { candidate: { id: survivorId }, mergedCandidateId: duplicateId },
+    });
 
+    return { moved, audit: context.audit, event };
+  }), { isConflict: isTransactionAbort });
+
+  await publishPersistedDomainEvents([result.event]);
+  await publishRecordEvents(tagEvents);
   const audit = {
     workspaceId,
     actorId: input.actorUserId,
@@ -741,7 +854,7 @@ export async function mergeCandidates(input: {
       ...audit,
       action: "candidate.merged",
       resourceId: survivorId,
-      metadata: { mergedCandidateId: duplicateId, moved: { ...result.moved } },
+      metadata: { mergedCandidateId: duplicateId, moved: { ...result.moved }, ...result.audit },
     }),
     logAuditEvent({
       ...audit,
@@ -754,6 +867,12 @@ export async function mergeCandidates(input: {
   return { survivorId, moved: result.moved };
 }
 
+export class MergeRefused extends ApiError {
+  constructor(readonly blocker: MergeBlocker) {
+    super("conflict", blockerMessage(blocker));
+  }
+}
+
 /** Why a merge was refused, in words for the person merging. */
 export function blockerMessage(blocker: MergeBlocker): string {
   switch (blocker.code) {
@@ -763,8 +882,18 @@ export function blockerMessage(blocker: MergeBlocker): string {
       return "A candidate whose data was already anonymized cannot be merged.";
     case "openPrivacyRequest":
       return "One of these candidates has an open privacy request. Finish it before merging.";
+    case "legalHold":
+      return "Documents of one of these candidates are under a legal hold. Release it before merging.";
+    case "bulkRunning":
+      return "A background action is still working on one of these candidates. Wait for it to finish, or stop it.";
+    case "rejectionPending":
+      return "A rejection email for one of these candidates has not been sent yet. Merge after it is sent.";
+    case "alreadyMerged":
+      return "These records were already merged.";
     case "sameJob":
       return `Both candidates have an application in progress for ${blocker.jobTitle}. Reject or withdraw one of them first.`;
+    case "interviewOverlap":
+      return "Both candidates have an interview scheduled at the same time. Move or cancel one of them first.";
     case "outOfScope":
       return "One of these candidates has applications on jobs you cannot access, so you cannot merge them.";
   }

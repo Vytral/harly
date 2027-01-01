@@ -12,10 +12,13 @@ import { db, organization, workspaceSettings } from "@harly/db";
 
 import { clearIntegrationHealth } from "@/features/integrations/health/repository";
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { auditIntegration } from "@/features/integrations/audit";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
 import { getWorkspaceAiConfig, getWorkspaceAiStatus } from "@/lib/ai/config";
-import { fetchOpenRouterModels, getModel, resolveBaseUrl } from "@/lib/ai/registry";
+import { meteredModel } from "@/lib/ai/metered";
+import { fetchOpenRouterModels, resolveBaseUrl } from "@/lib/ai/registry";
 import { assertSafeAiBaseUrl } from "@/lib/ai/base-url";
+import { endpointRefusal, runsOnWorkers, workersAiRefusal } from "@/lib/ai/official-endpoints";
 import {
   createAssistantBrandingSchema,
   writeAssistantBranding,
@@ -50,6 +53,18 @@ function buildSaveSchema(t: Translate) {
   });
 }
 
+const WORKERS_REFUSALS = {
+  provider: "workersProviderUnavailable",
+  endpoint: "workersEndpointUnavailable",
+} as const;
+
+/** The client's own refusals, in the reader's language; anything else redacted. */
+function testReason(error: unknown, apiKey: string, t: Translate): string {
+  const refusal = endpointRefusal(error);
+  if (refusal) return t(refusal === "redirect" ? "refusedRedirect" : "refusedAddress");
+  return redactTestError(error, apiKey, t("connectionFailed"));
+}
+
 export async function saveAiSettingsAction(input: {
   provider: string;
   modelId: string;
@@ -80,6 +95,10 @@ export async function saveAiSettingsAction(input: {
   const { provider, modelId, apiKey, baseUrl, enabled, autoScore } = parsed.data;
   if (!isAiProviderId(provider)) {
     return { ok: false, error: t("unknownProvider") };
+  }
+  const refusal = runsOnWorkers() ? workersAiRefusal(provider, baseUrl) : null;
+  if (refusal) {
+    return { ok: false, error: t(WORKERS_REFUSALS[refusal], { label: getProvider(provider)!.label }) };
   }
 
   try {
@@ -141,9 +160,10 @@ export async function saveAiSettingsAction(input: {
       },
     });
   // Failures recorded against the previous model or key no longer apply.
-  await clearIntegrationHealth(context.organization.id, "ai");
+  await clearIntegrationHealth(context.organization.id, "ai", { keepNotice: true });
 
   revalidatePath("/settings");
+  await auditIntegration(context, "ai", "saved");
   return { ok: true };
 }
 
@@ -157,6 +177,8 @@ export async function disableAiAction(): Promise<AiSettingsActionResult> {
     .where(eq(workspaceSettings.organizationId, context.organization.id));
 
   revalidatePath("/settings");
+  await clearIntegrationHealth(context.organization.id, "ai");
+  await auditIntegration(context, "ai", "disconnected");
   return { ok: true };
 }
 
@@ -168,6 +190,7 @@ export async function testAiConnectionAction(input: {
 }): Promise<AiSettingsActionResult> {
   assertNotDemo();
   const context = await requirePermission("settings:edit");
+  await auditIntegration(context, "ai", "tested");
   const t = await getTranslations("server.workspaces.aiSettingsActions");
 
   if (!isEncryptionConfigured()) {
@@ -178,6 +201,10 @@ export async function testAiConnectionAction(input: {
   }
   if (!input.modelId.trim()) {
     return { ok: false, error: t("chooseModelFirst") };
+  }
+  const refusal = runsOnWorkers() ? workersAiRefusal(input.provider, input.baseUrl?.trim()) : null;
+  if (refusal) {
+    return { ok: false, error: t(WORKERS_REFUSALS[refusal], { label: getProvider(input.provider)!.label }) };
   }
   try {
     assertSafeAiBaseUrl(input.provider, input.baseUrl?.trim() || undefined);
@@ -203,12 +230,11 @@ export async function testAiConnectionAction(input: {
   }
 
   try {
-    const model = getModel({
-      provider: input.provider,
-      modelId: input.modelId.trim(),
-      apiKey,
-      baseUrl: input.baseUrl?.trim() || undefined,
-    });
+    // Admitted: an administrator must be able to test with the month spent.
+    const model = meteredModel(
+      { provider: input.provider, modelId: input.modelId.trim(), apiKey, baseUrl: input.baseUrl?.trim() || undefined },
+      { surface: "connection_test", workspaceId: context.organization.id, userId: context.user.id, grant: { admitted: true } },
+    );
     const { text } = await generateText({
       model,
       prompt: "Reply with the single word: OK",
@@ -218,7 +244,7 @@ export async function testAiConnectionAction(input: {
   } catch (error) {
     return {
       ok: false,
-      error: t("connectionFailedWithReason", { reason: redactTestError(error, apiKey, t("connectionFailed")) }),
+      error: t("connectionFailedWithReason", { reason: testReason(error, apiKey, t) }),
     };
   }
 
@@ -227,12 +253,10 @@ export async function testAiConnectionAction(input: {
   // Check it here so a model that cannot serve them fails the test instead of
   // the features silently falling back later.
   try {
-    const model = getModel({
-      provider: input.provider,
-      modelId: input.modelId.trim(),
-      apiKey,
-      baseUrl: input.baseUrl?.trim() || undefined,
-    });
+    const model = meteredModel(
+      { provider: input.provider, modelId: input.modelId.trim(), apiKey, baseUrl: input.baseUrl?.trim() || undefined },
+      { surface: "connection_test", workspaceId: context.organization.id, userId: context.user.id, grant: { admitted: true } },
+    );
     const { output } = await generateText({
       model,
       prompt: 'Return the word "OK" in the `reply` field.',
@@ -247,7 +271,7 @@ export async function testAiConnectionAction(input: {
   } catch (error) {
     return {
       ok: false,
-      error: t("structuredOutputFailed", { reason: redactTestError(error, apiKey, t("connectionFailed")) }),
+      error: t("structuredOutputFailed", { reason: testReason(error, apiKey, t) }),
     };
   }
 }

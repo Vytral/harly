@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { SHORTCUTS } from "./catalog";
+import de from "../../../../messages/de.json";
+import en from "../../../../messages/en.json";
+import es from "../../../../messages/es.json";
+import fr from "../../../../messages/fr.json";
+import nlNL from "../../../../messages/nl-NL.json";
+import ptBR from "../../../../messages/pt-BR.json";
+import { SHORTCUTS, ariaKeys, displayKey } from "./catalog";
+import { nextListIndex } from "./useListShortcuts";
 import {
   SEQUENCE_TIMEOUT_MS,
   createMatcher,
+  eventKey,
   isTypingTarget,
   parseBinding,
   shouldHandleKeyEvent,
@@ -139,11 +147,60 @@ describe("shouldHandleKeyEvent", () => {
   });
 });
 
+describe("mod+ chords", () => {
+  const chords = new Set(["mod+s", "mod+k"]);
+  const save = { key: "s", metaKey: true, target: el("INPUT") };
+
+  it("names ⌘ and Ctrl the same and matches them case-insensitively", () => {
+    expect(eventKey(save)).toBe("mod+s");
+    expect(eventKey({ key: "S", ctrlKey: true })).toBe("mod+s");
+    expect(eventKey({ key: "Enter", ctrlKey: true })).toBe("mod+Enter");
+    expect(createMatcher(["mod+s"]).feed("mod+S", 0)).toEqual({ kind: "match", binding: "mod+s" });
+  });
+
+  it("takes only bound chords, also while typing", () => {
+    expect(shouldHandleKeyEvent(save, false, chords)).toBe(true);
+    expect(shouldHandleKeyEvent({ ...save, key: "p" }, false, chords)).toBe(false);
+    expect(shouldHandleKeyEvent(save, false)).toBe(false);
+  });
+
+  it("stays out during IME, with an overlay, with extra modifiers and on reserved chords", () => {
+    expect(shouldHandleKeyEvent({ ...save, isComposing: true }, false, chords)).toBe(false);
+    expect(shouldHandleKeyEvent({ ...save, keyCode: 229 }, false, chords)).toBe(false);
+    expect(shouldHandleKeyEvent(save, true, chords)).toBe(false);
+    expect(shouldHandleKeyEvent({ ...save, shiftKey: true }, false, chords)).toBe(false);
+    expect(shouldHandleKeyEvent({ ...save, altKey: true }, false, chords)).toBe(false);
+    expect(shouldHandleKeyEvent({ ...save, key: "k" }, false, chords)).toBe(false);
+  });
+
+  it("describes chords for people and for aria-keyshortcuts", () => {
+    expect(displayKey("mod+s")).toBe("⌘S");
+    expect(ariaKeys("form.save")).toBe("Meta+S Control+S");
+  });
+});
+
+describe("list shortcuts", () => {
+  it("starts at the first row and stops at both ends", () => {
+    expect(nextListIndex(-1, 1, 3)).toBe(0);
+    expect(nextListIndex(-1, -1, 3)).toBe(0);
+    expect(nextListIndex(2, 1, 3)).toBe(2);
+    expect(nextListIndex(0, -1, 3)).toBe(0);
+    expect(nextListIndex(1, 1, 0)).toBe(-1);
+  });
+});
+
 describe("catalog", () => {
+  it("has a label for every entry in all six languages", () => {
+    for (const messages of [en, es, de, fr, nlNL, ptBR]) {
+      const items = messages.shell.shortcuts.items as Record<string, string>;
+      for (const id of Object.keys(SHORTCUTS)) expect(items[id.replaceAll(".", "_")], id).toBeTruthy();
+    }
+  });
+
   it("has no duplicate bindings and no binding that is a prefix of another", () => {
     // Page-scoped groups are never mounted together, so they may reuse a key
     // (j/k move through a list on both the candidate page and the inbox).
-    const pageGroups = new Set<string>(["Candidate page", "Inbox"]);
+    const pageGroups = new Set<string>(["Candidate page", "Inbox", "List", "Review", "Tasks", "Settings"]);
     const defs = Object.values(SHORTCUTS);
     const scopes = ["global", ...pageGroups];
     for (const scope of scopes) {

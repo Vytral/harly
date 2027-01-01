@@ -31,7 +31,10 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("@harly/db", () => {
+// Which names may be shown is read from the database; see team-mask.integration.test.ts.
+vi.mock("@/features/comms/team-mask", () => ({ teamEmailMask: async () => null }));
+
+vi.mock("@harly/db", async (importOriginal) => {
   const makeQuery = () => {
     const q: Record<string, unknown> = {};
     q.from = () => q;
@@ -43,6 +46,8 @@ vi.mock("@harly/db", () => {
     return q;
   };
   return {
+    // The real tables: what this file loads builds conditions from their columns.
+    ...(await importOriginal<typeof import("@harly/db")>()),
     db: {
       // Every run issues the stale-lock sweep (nothing abandoned) and then the claim.
       execute: vi.fn(async () => (mocks.executeCalls.n++ % 2 === 0 ? [] : [{ id: "outbox-1" }])),
@@ -63,19 +68,14 @@ vi.mock("@harly/db", () => {
       })),
       transaction: (fn: (tx: unknown) => Promise<unknown>) => mocks.transactionImpl(fn),
     },
-    offers: {},
-    emailOutbox: {},
-    candidates: {},
-    organization: {},
-    activityEvents: {},
-    documentAssociations: {},
-    documents: {},
-    applications: {},
-    interviews: {},
   };
 });
 
 vi.mock("@/lib/email", () => ({ sendWorkspaceEmail: mocks.sendWorkspaceEmail }));
+// Delivery asks for the stage email rule; these cases have none.
+vi.mock("@/features/comms/settings", () => ({
+  readCommsSettings: async () => ({ stageEmailPolicy: null, stageModes: new Map() }),
+}));
 vi.mock("@/features/offers/events", () => ({
   persistOfferEvent: vi.fn(),
   publishOfferEvents: vi.fn(),
@@ -91,6 +91,11 @@ vi.mock("@/lib/email/application-email", async (importOriginal) => ({
   loadApplicationEmailState: mocks.loadApplicationEmailState,
   loadActorName: async () => "Rae Recruiter",
   loadTeamMemberEmailLocale: mocks.loadTeamMemberEmailLocale,
+}));
+// Who may still receive a team email is covered against the database in comms.
+vi.mock("@/features/comms/team-email-access", () => ({
+  TEAM_EMAIL_KINDS: new Set<string>(),
+  mayStillEmailMember: vi.fn(async () => true),
 }));
 vi.mock("@/server/notify/inbox", () => ({ notifyEmailDeliveryProblem: mocks.notifyEmailDeliveryProblem }));
 vi.mock("@/lib/mail/canonical", () => ({ insertCanonicalMessage: mocks.insertCanonicalMessage }));
@@ -117,7 +122,8 @@ import {
 import { interviewTypeTitle } from "@/features/interviews/shared";
 import { translatorFor } from "@/i18n/translator";
 
-import { processEmailOutbox, staleInterviewEmailReason } from "./outbox-processor";
+import { staleInterviewEmailReason } from "./kinds/shared-interview";
+import { processEmailOutbox } from "./outbox-processor";
 
 const PENDING = {
   id: "outbox-1",

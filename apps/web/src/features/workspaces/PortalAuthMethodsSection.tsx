@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 import { savePortalAuthMethodsAction } from "@/features/workspaces/portal-settings-actions";
 import { Card } from "@/components/ui/card";
@@ -17,6 +19,7 @@ import {
   type PortalAuthRequirements,
   type PortalMethodKey,
 } from "@/lib/portal-auth-methods-core";
+import { useSafeToggle } from "@/components/ui/use-safe-transition";
 
 type UnmetKey = "magicLink" | "google" | "github" | "linkedin";
 const UNMET_KEYS: readonly UnmetKey[] = ["magicLink", "google", "github", "linkedin"];
@@ -49,10 +52,11 @@ export function PortalAuthMethodsSection({
   const t = useTranslations("features.workspaces.portalAuthMethodsSection");
   const tAuth = useTranslations("labels.portal.authMethods");
   const router = useRouter();
+  const confirm = useConfirm();
   const [state, setState] = useState(config);
-  const [pending, start] = useTransition();
+  const [pending, start] = useSafeToggle();
 
-  function toggle(key: PortalMethodKey, value: boolean) {
+  async function toggle(key: PortalMethodKey, value: boolean) {
     const next = { ...state, [key]: value };
     const verdict = validatePortalAuthConfig(next, requirements);
     if (!verdict.ok) {
@@ -61,12 +65,17 @@ export function PortalAuthMethodsSection({
     }
     const methodTitle = t(`methods.${key}.title`);
     if (!value && hasDisableWarning(key)) {
-      const ok = window.confirm(
-        t("confirmDisable", {
-          method: methodTitle,
-          warning: t(`disableWarning.${key}`),
-        }),
-      );
+      // One message holds the question and what turning it off means.
+      const [title, ...warning] = t("confirmDisable", {
+        method: methodTitle,
+        warning: t(`disableWarning.${key}`),
+      }).split("\n\n");
+      const ok = await confirm({
+        tone: "warning",
+        title,
+        description: warning.join(" "),
+        confirmLabel: t("disableAction", { method: methodTitle }),
+      });
       if (!ok) return;
     }
     const previous = state;
@@ -84,7 +93,7 @@ export function PortalAuthMethodsSection({
           : t("methodDisabled", { method: methodTitle }),
       );
       router.refresh();
-    });
+    }, () => setState(previous));
   }
 
   return (
@@ -95,7 +104,7 @@ export function PortalAuthMethodsSection({
       <p className="mb-3 text-xs text-muted-foreground">
         {t("description")}
       </p>
-      <Card className="gap-0 p-0">
+      <Card id="portal-sign-in" className="gap-0 p-0">
         <SettingRows>
           {PORTAL_METHOD_KEYS.map((key) => {
             const missing = unmetRequirement(key, requirements);

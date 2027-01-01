@@ -5,22 +5,18 @@ import {
   applyOperation,
   buildColumns,
   settleWrite as settleWriteWith,
-  CARD_PAGE_SIZE,
   cancelledMessage,
   deriveColumns,
   enqueue,
   failureMessage,
   hasUnfinished,
-  limitToReveal,
   markRunning,
-  nextPageSize,
   nextQueued,
   pendingApplicationIds,
   planDropOperation,
   pruneSaved,
   settle,
   successAnnouncement,
-  visibleApplications,
   warningMessage,
   type BoardColumns,
   type BoardOperation,
@@ -72,6 +68,7 @@ function application(
     workspaceId: WORKSPACE,
     jobId: "job-1",
     jobTitle: "Engineer",
+    evidenceCoverage: null,
     candidateId: `cand-${id}`,
     currentStageId,
     pipelineOrder: 0,
@@ -129,9 +126,8 @@ function moveOp(
     fromStageId: "s-applied",
     toStageId: "s-screen",
     toStageName: "Screening",
-    index: 0,
+    placement: null,
     outcome: "active",
-    orderedApplicationIds: [],
     keyboard: false,
     ...overrides,
   };
@@ -151,42 +147,86 @@ describe("buildColumns", () => {
   });
 });
 
+function plan(
+  columns: BoardColumns,
+  applicationId: string,
+  overId: string,
+  partial?: ReadonlySet<string>,
+) {
+  return planDropOperation({
+    id: "op",
+    columns,
+    stages,
+    partial,
+    applicationId,
+    overId,
+    issuedAt: ISSUED,
+    keyboard: false,
+  });
+}
+
 describe("planDropOperation", () => {
-  it("returns null when a card is dropped on its own position", () => {
-    const columns = sampleColumns([application("a", "s-screen"), application("b", "s-screen")]);
+  it("lands after the card it is dragged down onto, as the preview shows", () => {
+    const columns = sampleColumns(["a", "b", "c"].map((id) => application(id, "s-screen")));
 
-    const operation = planDropOperation({
-      id: "op-1",
-      columns,
-      stages,
-      applicationId: "a",
-      overId: "b",
-      issuedAt: ISSUED,
-      keyboard: false,
-    });
+    const operation = plan(columns, "a", "c")!;
 
-    expect(operation).toBeNull();
+    expect(operation.placement).toEqual({ after: "c" });
+    expect(ids(applyOperation(columns, operation), "s-screen")).toEqual(["b", "c", "a"]);
   });
 
-  it("moves a card to a later position in its own column, compensating for removal", () => {
+  it("moves one step down or up, which is one arrow key", () => {
+    const columns = sampleColumns(["a", "b", "c"].map((id) => application(id, "s-screen")));
+
+    expect(ids(applyOperation(columns, plan(columns, "a", "b")!), "s-screen")).toEqual(["b", "a", "c"]);
+    expect(ids(applyOperation(columns, plan(columns, "c", "b")!), "s-screen")).toEqual(["a", "c", "b"]);
+  });
+
+  it("lands before a card of another column", () => {
     const columns = sampleColumns([
-      application("a", "s-screen"),
+      application("a", "s-applied"),
       application("b", "s-screen"),
       application("c", "s-screen"),
     ]);
 
-    const operation = planDropOperation({
-      id: "op-1",
-      columns,
-      stages,
-      applicationId: "a",
-      overId: "c",
-      issuedAt: ISSUED,
-      keyboard: false,
-    });
+    const operation = plan(columns, "a", "c")!;
 
-    expect(operation?.index).toBe(1);
-    expect(operation?.orderedApplicationIds).toEqual(["b", "a", "c"]);
+    expect(operation.placement).toEqual({ before: "c" });
+    expect(ids(applyOperation(columns, operation), "s-screen")).toEqual(["b", "a", "c"]);
+  });
+
+  it("goes to the end of a fully loaded column, and after the last shown of a partial one", () => {
+    const columns = sampleColumns([
+      application("a", "s-applied"),
+      application("b", "s-screen"),
+      application("c", "s-screen"),
+    ]);
+
+    expect(plan(columns, "a", "s-screen")?.placement).toBeNull();
+    expect(plan(columns, "a", "s-screen", new Set(["s-screen"]))?.placement).toEqual({ after: "c" });
+  });
+
+  it("goes to the end of a column with nothing shown", () => {
+    const columns = sampleColumns([application("a", "s-applied")]);
+
+    expect(plan(columns, "a", "s-screen")?.placement).toBeNull();
+  });
+
+  it("changes nothing when a card is dropped where it already is", () => {
+    const columns = sampleColumns(["a", "b"].map((id) => application(id, "s-screen")));
+
+    expect(plan(columns, "b", "s-screen")).toBeNull();
+    expect(plan(columns, "b", "s-screen", new Set(["s-screen"]))).toBeNull();
+    expect(plan(columns, "a", "a")).toBeNull();
+  });
+
+  it("applies the same result again on data that already holds it", () => {
+    const columns = sampleColumns(["a", "b", "c"].map((id) => application(id, "s-screen")));
+    const operation = plan(columns, "c", "a")!;
+
+    const once = applyOperation(columns, operation);
+
+    expect(ids(applyOperation(once, operation), "s-screen")).toEqual(["c", "a", "b"]);
   });
 
   it("appends to a stage when the drop target is the column itself", () => {
@@ -205,9 +245,8 @@ describe("planDropOperation", () => {
     expect(operation).toMatchObject({
       fromStageId: "s-applied",
       toStageId: "s-screen",
-      index: 1,
+      placement: null,
       keyboard: true,
-      orderedApplicationIds: ["b", "a"],
     });
   });
 
@@ -281,7 +320,7 @@ describe("planDropOperation", () => {
 describe("applyOperation", () => {
   it("moves a card, updates its stage and status, and stamps the stage move", () => {
     const base = sampleColumns([application("a", "s-screen"), application("b", "s-applied")]);
-    const next = applyOperation(base, moveOp({ id: "op", applicationId: "a", fromStageId: "s-screen", toStageId: "s-hired", toStageName: "Hired", outcome: "hired", index: 0 }));
+    const next = applyOperation(base, moveOp({ id: "op", applicationId: "a", fromStageId: "s-screen", toStageId: "s-hired", toStageName: "Hired", outcome: "hired" }));
 
     expect(ids(next, "s-screen")).toEqual([]);
     expect(ids(next, "s-hired")).toEqual(["a"]);
@@ -348,7 +387,7 @@ describe("write queue", () => {
   }
 
   it("shows queued writes on top of the server state without touching it", () => {
-    const first = moveOp({ id: "op-1", applicationId: "a", toStageId: "s-screen" });
+    const first = moveOp({ id: "op-1", applicationId: "a", toStageId: "s-screen", placement: { before: "c" } });
     let entries: QueueEntry[] = [];
     entries = enqueue(entries, first);
 
@@ -462,25 +501,6 @@ describe("messages", () => {
   });
 });
 
-describe("column caps", () => {
-  it("renders one page per column initially", () => {
-    expect(CARD_PAGE_SIZE).toBe(50);
-    const many = Array.from({ length: 5000 }, (_, index) => application(`p${index}`, "s-screen"));
-
-    expect(visibleApplications(many, CARD_PAGE_SIZE)).toHaveLength(50);
-    expect(nextPageSize(5000, CARD_PAGE_SIZE)).toBe(50);
-    expect(nextPageSize(120, 100)).toBe(20);
-    expect(nextPageSize(10, 50)).toBe(0);
-  });
-
-  it("reveals a whole page when a drop lands beyond the cap", () => {
-    expect(limitToReveal(0)).toBe(50);
-    expect(limitToReveal(49)).toBe(50);
-    expect(limitToReveal(50)).toBe(100);
-    expect(limitToReveal(124)).toBe(150);
-  });
-});
-
 describe("settleWrite", () => {
   const base = sampleColumns([
     application("a", "s-applied"),
@@ -494,8 +514,8 @@ describe("settleWrite", () => {
     return markRunning(entries, operations[0].id);
   }
 
-  const first = moveOp({ id: "op-1", applicationId: "a", toStageId: "s-screen", index: 1 });
-  const second = moveOp({ id: "op-2", applicationId: "b", toStageId: "s-custom", toStageName: "Panel review", index: 0 });
+  const first = moveOp({ id: "op-1", applicationId: "a", toStageId: "s-screen" });
+  const second = moveOp({ id: "op-2", applicationId: "b", toStageId: "s-custom", toStageName: "Panel review" });
 
   it("keeps a successful write, announces it, and refreshes once nothing is left", () => {
     const result = settleWrite(running([first]), first, { ok: true });
@@ -732,5 +752,49 @@ describe("quiet board moves", () => {
       keyboard: false,
     })!;
     expect(settleWrite(running([operation]), operation, { ok: true }).toasts).toEqual([]);
+  });
+});
+
+describe("the settled toast of a move follows the rule", () => {
+  const report = (over: object) => ({
+    mode: "legacy" as const,
+    waiting: [],
+    minutes: 0,
+    sending: 0,
+    skipped: [],
+    ruleHref: null,
+    ...over,
+  });
+  const move = {
+    kind: "move",
+    id: "op",
+    workspaceId: "ws",
+    subject: "Ada Lovelace",
+    issuedAt: "2026-01-01T00:00:00.000Z",
+    applicationId: "a",
+    fromStageId: "s1",
+    toStageId: "s2",
+    toStageName: "Interview",
+    placement: null,
+    outcome: "active",
+    keyboard: false,
+    offersEmail: true,
+  } as const;
+  const tones = (candidateEmail: ReturnType<typeof report>) =>
+    settleWrite(enqueue([], move), move, { ok: true, candidateEmail }).toasts.map(
+      (toast) => toast.tone,
+    );
+
+  it.each(["legacy", "ask"] as const)("keeps offering the email under %s", (mode) => {
+    expect(tones(report({ mode, skipped: [{ reason: "needs_choice", count: 1 }] }))).toEqual([
+      "moved",
+    ]);
+  });
+
+  it("offers to stop it under automatic, and nothing to send under never", () => {
+    expect(tones(report({ mode: "automatic", waiting: ["e"], minutes: 2 }))).toEqual(["notice"]);
+    expect(
+      tones(report({ mode: "never", skipped: [{ reason: "policy_never", count: 1 }] })),
+    ).toEqual(["notice"]);
   });
 });

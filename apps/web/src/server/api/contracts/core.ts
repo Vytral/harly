@@ -21,7 +21,8 @@ import {
 
 export type ContractResponse<T extends z.ZodTypeAny = z.ZodTypeAny> = {
   description?: string;
-  schema: T;
+  /** Omitted for a response without a body (a redirect). */
+  schema?: T;
   examples?: Record<string, { summary?: string; value: unknown }>;
 };
 
@@ -29,6 +30,8 @@ export type ContractRequestBody<T extends z.ZodTypeAny = z.ZodTypeAny> = {
   description?: string;
   /** Default true. When false, an empty body is read as `{}`. */
   required?: boolean;
+  /** Refuse a larger body before anything buffers it. */
+  maxBytes?: number;
   schema: T;
   examples?: Record<string, { summary?: string; value: unknown }>;
 };
@@ -62,8 +65,12 @@ const RESOURCE_LABEL: Record<ScopedResource, string> = {
   application: "Application",
   interview: "Interview",
   offer: "Offer",
+  candidateRequest: "Request",
   task: "Task",
   poolEntry: "Pool entry",
+  interviewInvitation: "Invitation",
+  feedbackRequest: "Feedback request",
+  importRun: "Import",
 };
 
 export type ContractDefinition = {
@@ -91,6 +98,8 @@ export type ContractDefinition = {
   /** Role-scope behavior; see {@link ContractAccess}. */
   access: ContractAccess;
   idempotent?: boolean;
+  /** What is kept for an idempotent replay, when the response holds a secret. */
+  storedResponse?: (body: unknown) => unknown;
   parameters?: {
     path?: z.ZodObject<z.ZodRawShape>;
     query?: z.ZodObject<z.ZodRawShape>;
@@ -116,6 +125,27 @@ export type RouteHandler<TParams, TQuery, TBody> = (
   input: RouteHandlerInput<TParams, TQuery, TBody>,
 ) => Promise<Response>;
 
+/**
+ * Stop reading once the body passes `maxBytes`, whatever `Content-Length`
+ * claims. Reads a clone, so the request stays readable afterwards.
+ */
+async function assertBodyWithin(request: Request, maxBytes: number) {
+  const reader = request.clone().body?.getReader();
+  if (!reader) return;
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    size += value.byteLength;
+    if (size > maxBytes) {
+      // Not awaited: cancelling one branch of a cloned body only settles when
+      // the other branch is cancelled too.
+      void reader.cancel().catch(() => undefined);
+      throw ApiError.badRequest("Request body is too large.");
+    }
+  }
+}
+
 function unwrapSchema<T extends z.ZodTypeAny>(
   value: T | ContractRequestBody<T>,
 ): T {
@@ -128,15 +158,26 @@ export function defineContract<const T extends ContractDefinition>(
   return contract;
 }
 
+/** A list parameter takes every value of its key; any other takes the last. */
+function takesList(field: unknown): boolean {
+  const inner = field instanceof z.ZodOptional ? field.unwrap() : field;
+  return inner instanceof z.ZodArray;
+}
+
 function parseObject<T extends z.ZodObject<z.ZodRawShape> | undefined>(
   schema: T,
   raw: Record<string, string>,
+  all?: URLSearchParams,
 ): z.infer<NonNullable<T>> {
   if (!schema) return {} as z.infer<NonNullable<T>>;
   const parsed = {} as Record<string, unknown>;
   for (const [key, field] of Object.entries(schema.shape)) {
     const value = raw[key];
     if (value === undefined) continue;
+    if (all && takesList(field)) {
+      parsed[key] = all.getAll(key);
+      continue;
+    }
     if (field instanceof z.ZodNumber) {
       parsed[key] = Number(value);
       continue;
@@ -248,6 +289,11 @@ export function buildRouteHandler<
 
       if (contract.operation) requireOperation(auth, contract.operation);
 
+      const requestBody = contract.requestBody;
+      if (requestBody && "maxBytes" in requestBody && requestBody.maxBytes) {
+        await assertBodyWithin(request, requestBody.maxBytes);
+      }
+
       const idempotency =
         (contract.method === "POST" || contract.method === "PUT" || contract.method === "PATCH") && contract.idempotent
           ? await reserveIdempotencyKey(request, auth, { path: contract.path })
@@ -262,9 +308,11 @@ export function buildRouteHandler<
       const params = parseObject(contract.parameters?.path, {
         ...(await Promise.resolve(context.params ?? {})),
       } as Record<string, string>);
+      const searchParams = new URL(request.url).searchParams;
       const query = parseObject(
         contract.parameters?.query,
-        Object.fromEntries(new URL(request.url).searchParams.entries()),
+        Object.fromEntries(searchParams.entries()),
+        searchParams,
       );
       const body = (await parseBody(request, contract.requestBody)) as TBody;
       await enforceContractAccess(contract.access, auth, { params, query, body });
@@ -280,7 +328,7 @@ export function buildRouteHandler<
       if (idempotency?.kind === "reserved") {
         await idempotency.complete({
           status: response.status,
-          body: await response.clone().json(),
+          body: (contract.storedResponse ?? ((body: unknown) => body))(await response.clone().json()),
         });
       }
       return response;

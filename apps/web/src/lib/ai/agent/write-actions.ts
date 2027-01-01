@@ -1,5 +1,9 @@
 "use server";
 
+import { HIDDEN_EVALUATION_NOTE, hiddenScoreApplicationIds } from "@/features/evaluations/blind";
+import { loadScoreFacts } from "@/features/evaluations/score-facts";
+import { resolveSearchActor } from "@/features/search/workspace-search";
+import { coverageFields } from "@/lib/evaluation/score-facts";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { and, desc, eq, isNull } from "drizzle-orm";
@@ -14,6 +18,8 @@ import {
   tasks,
 } from "@harly/db";
 
+import { PRIVATE_TEXT_REFUSAL, toolRepeatsPrivateText } from "@/features/evaluations/private-text";
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import { getWorkspaceContextOrNull } from "@/features/workspaces/context";
 import { isDemoBlockedAgentTool } from "@/lib/ai/demo";
 import {
@@ -56,6 +62,7 @@ import { createJobForApi } from "@/features/jobs/service";
 import { getApplicationForApi } from "@/features/applications/service";
 import { isUnrestrictedScope, taskScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
 import {
+  getCurrentPermissions,
   getActorPermissions,
   getRolePolicy,
   requireApplicationPermission,
@@ -81,7 +88,8 @@ import {
 } from "@/features/automations/ai-proposals";
 import { semanticGraphHash } from "@/features/automations/definition/hash";
 import { proposalLifecycleStage } from "@/features/automations/lifecycle-status";
-import { retryRun, replayRunFromStep } from "@/features/automations/data";
+import { replayRunFromStep } from "@/features/automations/data";
+import { retryRun } from "@/features/automations/activity/retry";
 import { resolveWorkflowUncertain } from "@/features/automations/runtime/worker";
 import { jsonValueSchema } from "@/features/automations/definition/schema-v2";
 import { getAutomationToolManifestV2 } from "@/features/automations/registry";
@@ -1158,6 +1166,7 @@ const HANDLERS = {
         workspaceId: ctx.workspaceId,
         // A move the assistant makes is quiet, like a manual one.
         notifyCandidate: false,
+        surface: "ai_chat",
       });
       return {
         success: res.success,
@@ -1188,6 +1197,7 @@ const HANDLERS = {
         applicationIds: [input.applicationId],
         workspaceId: ctx.workspaceId,
         status: "rejected",
+        surface: "ai_chat",
         rejection: {
           reasonCode: input.reasonCode ?? LEGACY_REJECTION_REASON_CODE,
           note: input.note,
@@ -1648,9 +1658,22 @@ const HANDLERS = {
       }
 
       const context = await requirePermission("collab:write");
-      const [evaluation] = await db
+      const viewer = await resolveSearchActor();
+      if ((await hiddenScoreApplicationIds(viewer, [input.applicationId])).has(input.applicationId)) {
+        return {
+          success: true,
+          message: `AI evaluation generated for ${input.candidateName}. ${HIDDEN_EVALUATION_NOTE}`,
+          targets: recordTargets({ applicationId: input.applicationId }),
+        };
+      }
+      const facts = (await loadScoreFacts(context.organization.id, [input.applicationId])).get(
+        input.applicationId,
+      );
+      const stored = await db
         .select({
+          rubricId: aiEvaluations.rubricId,
           score: aiEvaluations.score,
+          evidenceCoverage: aiEvaluations.evidenceCoverage,
           recommendation: aiEvaluations.recommendation,
           summary: aiEvaluations.summary,
           strengths: aiEvaluations.strengths,
@@ -1666,6 +1689,9 @@ const HANDLERS = {
         )
         .orderBy(desc(aiEvaluations.updatedAt))
         .limit(1);
+      const [evaluation] = await shareableEvaluationText(stored, {
+        permissions: await getCurrentPermissions(),
+      });
 
       if (!evaluation) {
         return { success: false, error: "Evaluation was not saved." };
@@ -1679,6 +1705,7 @@ const HANDLERS = {
           candidateName: input.candidateName,
           jobTitle: input.jobTitle,
           score: evaluation.score,
+          ...coverageFields(facts),
           recommendation: evaluation.recommendation,
           summary: evaluation.summary,
           strengths: evaluation.strengths,
@@ -1705,11 +1732,11 @@ const HANDLERS = {
       }
       return {
         success: true,
-        message: `Scored ${result.succeeded} applicants for ${input.jobTitle}.`,
+        message: result.queued
+          ? `Started rating ${result.queued} applicants for ${input.jobTitle}. They are scored in the background; the job page shows the progress.`
+          : `Every active applicant for ${input.jobTitle} already has a current score.`,
         targets: recordTargets({ jobId: input.jobId }),
-        succeeded: result.succeeded,
-        failed: result.failed,
-        remaining: result.remaining,
+        queued: result.queued,
       };
     },
   },
@@ -1763,9 +1790,8 @@ const HANDLERS = {
     schema: retryAutomationRunSchema,
     run: async (
       input: z.infer<typeof retryAutomationRunSchema>,
-      ctx: { workspaceId: string },
     ): Promise<WriteResult> => {
-      const run = await retryRun({ workspaceId: ctx.workspaceId, id: input.runId });
+      const run = await retryRun(await resolveSearchActor(), { runId: input.runId });
       return {
         success: true,
         message: "The failed automation run was queued for a retryable step.",
@@ -1815,10 +1841,9 @@ const HANDLERS = {
     schema: replayAutomationRunSchema,
     run: async (
       input: z.infer<typeof replayAutomationRunSchema>,
-      ctx: { workspaceId: string },
     ): Promise<WriteResult> => {
       const run = await replayRunFromStep({
-        workspaceId: ctx.workspaceId,
+        actor: await resolveSearchActor(),
         id: input.runId,
         stepIndex: input.stepIndex,
       });
@@ -1892,6 +1917,9 @@ export async function confirmAgentWriteAction(
   });
   if (refusal) {
     return { success: false, error: refusal };
+  }
+  if (await toolRepeatsPrivateText(context.organization.id, tool, parsed.data)) {
+    return { success: false, error: PRIVATE_TEXT_REFUSAL };
   }
 
   const receipt = actionId
@@ -2058,6 +2086,7 @@ export async function undoAgentWriteAction(
             toStageId: undo.previousStageId,
             workspaceId: context.organization.id,
             notifyCandidate: false,
+            surface: "ai_chat",
           })
         : undo.kind === "deleteTask"
           ? await deleteTask(undo.taskId, undo.expectedUpdatedAt)

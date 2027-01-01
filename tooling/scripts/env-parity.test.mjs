@@ -42,13 +42,13 @@ const ALLOWLIST = new Map([
     .map((name) => [name, "Cloudflare runtime binding rather than a dotenv setting"]),
   // Build-time, test-only or developer-tooling variables.
   ["HARLY_DISABLE_WEBPACK_BUILD_WORKER", "build-only"],
+  ["HARLY_BUILD_HEAP_REPORT", "set by check-build-memory.mjs for the build it starts"],
   ["HARLY_WORKERS_BASELINE", "Worker size check only"],
   ["HARLY_WORKERS_MIN_HEADROOM_KIB", "Worker size check only, set by CI"],
   ["NEXT_PUBLIC_HARLY_VERSION", "build-time fallback; HARLY_VERSION is the runtime setting"],
   ["HARLY_E2E", "test-only"],
   ["HARLY_TEST_APP", "test-only"],
   ["HARLY_SSE_CONNECTIONS", "smoke-test script only"],
-  ["HARLY_OPENAPI_URL", "OpenAPI generation script only"],
   ["HARLY_AI_TOKEN_DEBUG", "developer debugging switch, never for production"],
   // Appears only as an example name inside user-facing text.
   ["HARLY_WEBHOOK_SECRET", "example name shown next to a new webhook secret"],

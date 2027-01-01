@@ -3,6 +3,7 @@ import "server-only";
 import type { OAuth2Client } from "google-auth-library";
 
 import { providerHttpError } from "@/features/integrations/health/model";
+import { retryAfterSeconds } from "@/lib/outlook/calendar";
 
 const CALENDAR_API = "https://www.googleapis.com/calendar/v3";
 
@@ -45,15 +46,35 @@ export class GoogleCalendarFreeBusyError extends Error {
   }
 }
 
+/** A provider that never answers must not hold whoever waits. */
+const REQUEST_TIMEOUT_MS = 10_000;
+
+/** The token exchange has no way to be aborted: it is only waited for so long. */
+async function accessToken(client: OAuth2Client): Promise<string> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const { token } = await Promise.race([
+      client.getAccessToken(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Google token request timed out")), REQUEST_TIMEOUT_MS);
+      }),
+    ]);
+    if (!token) throw new Error("Failed to obtain Google access token");
+    return token;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function gcalFetch<T>(
   client: OAuth2Client,
   path: string,
   init?: RequestInit,
 ): Promise<T> {
-  const { token } = await client.getAccessToken();
-  if (!token) throw new Error("Failed to obtain Google access token");
+  const token = await accessToken(client);
 
   const res = await fetch(`${CALENDAR_API}${path}`, {
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     ...init,
     headers: {
       Authorization: `Bearer ${token}`,
@@ -63,7 +84,9 @@ async function gcalFetch<T>(
   });
 
   if (!res.ok) {
-    throw providerHttpError("Google Calendar API", res.status, await res.text());
+    throw Object.assign(providerHttpError("Google Calendar API", res.status, await res.text()), {
+      retryAfterSec: retryAfterSeconds(res.headers?.get("retry-after") ?? null),
+    });
   }
 
   return res.json() as Promise<T>;
@@ -208,14 +231,14 @@ export async function deleteEvent(
   calendarId: string,
   eventId: string,
 ): Promise<void> {
-  const { token } = await client.getAccessToken();
-  if (!token) throw new Error("Failed to obtain Google access token");
+  const token = await accessToken(client);
 
   const res = await fetch(
     `${CALENDAR_API}/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}?sendUpdates=all`,
     {
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     },
   );
 
@@ -260,4 +283,43 @@ export async function getFreeBusy(
   const firstError = calendar.errors?.[0];
   if (firstError) throw new GoogleCalendarFreeBusyError(firstError.reason ?? "unknown");
   return calendar.busy ?? [];
+}
+
+/** At most this many calendars go in one free/busy request. */
+export const FREE_BUSY_BATCH = 50;
+
+/**
+ * Busy intervals of several calendars in one request. A calendar Google reports
+ * an error for, or leaves out, is `unreadable`, never free.
+ */
+export async function getFreeBusyOfMany(
+  client: OAuth2Client,
+  calendarIds: string[],
+  timeMin: Date,
+  timeMax: Date,
+  signal?: AbortSignal,
+): Promise<Map<string, { busy: Array<{ start: string; end: string }> } | { unreadable: true }>> {
+  const data = await gcalFetch<{
+    calendars?: Record<string, { busy?: Array<{ start: string; end: string }>; errors?: unknown[] }>;
+  }>(client, "/freeBusy", {
+    method: "POST",
+    ...(signal ? { signal } : {}),
+    body: JSON.stringify({
+      timeMin: timeMin.toISOString(),
+      timeMax: timeMax.toISOString(),
+      calendarExpansionMax: FREE_BUSY_BATCH,
+      items: calendarIds.map((id) => ({ id })),
+    }),
+  });
+  return new Map(
+    calendarIds.map((id) => {
+      const calendar = data.calendars?.[id];
+      return [
+        id,
+        !calendar || calendar.errors?.length
+          ? { unreadable: true as const }
+          : { busy: calendar.busy ?? [] },
+      ];
+    }),
+  );
 }

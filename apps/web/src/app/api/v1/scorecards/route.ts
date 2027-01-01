@@ -6,6 +6,7 @@ import {
   listScorecardsForApi,
   serializeScorecard,
 } from "@/features/scorecards/service";
+import { actorHoldsPermission } from "@/features/workspaces/actor-access";
 import { buildRouteHandler } from "@/server/api/contracts";
 import {
   createScorecardContract,
@@ -13,6 +14,7 @@ import {
 } from "@/server/api/contracts/scorecards";
 import { reserveIdempotencyKey } from "@/server/api/idempotency";
 import { apiOk, withApi } from "@/server/api/respond";
+import { actorForKeyRead } from "@/features/workspaces/connection-view";
 
 export const runtime = "nodejs";
 
@@ -46,7 +48,11 @@ export const GET = withApi(
       createdAt: scorecard.createdAt.toISOString(),
       id: scorecard.id,
     }));
-    return apiOk(items.map(serializeScorecard), { pagination: meta });
+    const seesPrivate = actorHoldsPermission(actorForKeyRead(auth.access, auth.scopes), "jobs:view");
+    return apiOk(
+      items.map((row) => serializeScorecard(row, seesPrivate)),
+      { pagination: meta },
+    );
   }),
 );
 
@@ -66,7 +72,7 @@ export const POST = withApi(
         actorUserId: actorUserId(auth.createdById),
         values: body as never,
       });
-      const bodyJson = serializeScorecard(scorecard);
+      const bodyJson = serializeScorecard(scorecard, actorHoldsPermission(auth.access, "jobs:view"));
       const response = apiOk(bodyJson, { status: 201 });
       if (reservation.kind === "reserved") {
         await reservation.complete({ status: response.status, body: bodyJson });

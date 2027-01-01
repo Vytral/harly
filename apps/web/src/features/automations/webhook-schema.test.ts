@@ -1,11 +1,26 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   assertWorkflowWebhookPayloadSchema,
   validateWorkflowWebhookPayload,
 } from "./webhook-schema";
 
-describe("workflow webhook JSON Schema", () => {
+const realFunction = globalThis.Function;
+
+/** Node runs ajv; Workers, which forbids generating code, must decide the same. */
+describe.each(["node", "workers"])("workflow webhook JSON Schema on %s", (runtime) => {
+  beforeEach(() => {
+    if (runtime !== "workers") return;
+    vi.stubEnv("HARLY_WORKERS_RUNTIME", "1");
+    globalThis.Function = function forbidden() {
+      throw new EvalError("Code generation from strings disallowed for this context");
+    } as unknown as FunctionConstructor;
+  });
+  afterEach(() => {
+    globalThis.Function = realFunction;
+    vi.unstubAllEnvs();
+  });
+
   const schema = {
     type: "object",
     required: ["event", "candidate"],
@@ -67,5 +82,25 @@ describe("workflow webhook JSON Schema", () => {
 
   it("keeps the default empty schema compatible with arbitrary object payloads", () => {
     expect(validateWorkflowWebhookPayload({}, { any: [1, "two", null] })).toEqual({ valid: true });
+  });
+
+  it.each([
+    ["an unknown keyword", { type: "object", requiredd: ["a"] }],
+    ["an unknown format", { type: "object", properties: { a: { type: "string", format: "no-such-format" } } }],
+    ["a keyword of the wrong type", { type: "object", required: "a" }],
+    ["rules without the type they apply to", { properties: { a: { type: "string" } } }],
+    ["another draft", { $schema: "https://json-schema.org/draft/2020-12/schema", type: "object" }],
+  ])("refuses %s", (_, schema) => {
+    expect(() => assertWorkflowWebhookPayloadSchema(schema)).toThrow(/Invalid payload schema/);
+  });
+
+  it("follows references inside the schema", () => {
+    const schema = {
+      type: "object",
+      definitions: { id: { type: "integer", minimum: 1 } },
+      properties: { id: { $ref: "#/definitions/id" } },
+    };
+    expect(validateWorkflowWebhookPayload(schema, { id: 2 })).toEqual({ valid: true });
+    expect(validateWorkflowWebhookPayload(schema, { id: 0 })).toMatchObject({ valid: false, kind: "payload" });
   });
 });

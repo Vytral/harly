@@ -1,12 +1,9 @@
+import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { isDemoMode } from "@harly/config";
-import { CalendarClock, ClipboardCheck, FileCheck, ListChecks } from "lucide-react";
 
 import { CandidatesNeedingReview } from "@/components/dashboard/widgets/CandidatesNeedingReview";
-import {
-  ForYouTodayCard,
-  type ForYouItem,
-} from "@/components/dashboard/widgets/ForYouTodayCard";
+import { MyWork, MyWorkSkeleton } from "@/components/dashboard/widgets/MyWork";
 import { FirstRunWelcome } from "@/components/dashboard/widgets/FirstRunWelcome";
 import { HiringPerformance } from "@/components/dashboard/widgets/HiringPerformance";
 import { HomeGreeting } from "@/components/dashboard/widgets/HomeGreeting";
@@ -26,14 +23,21 @@ import {
   getPipelineOverview,
   getTodayInterviews,
 } from "@/features/dashboard/widgets";
+import { PortalInvitation } from "@/features/portal-setup/PortalInvitation";
+import { portalInvitationDue } from "@/features/portal-setup/invitation";
 import { getSetupChecklist } from "@/features/dashboard/setup-checklist";
 import { setupReadsFor, showFirstRunWelcome } from "@/features/onboarding/checklist-model";
-import { REVIEW_QUEUE_HREF } from "@/features/review/rules";
 import { SampleDataBanner } from "@/features/sample-data/SampleDataBanner";
 import { getSampleDataStatus } from "@/features/sample-data/service";
 import { getWorkspaceContext } from "@/features/workspaces/context";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.nav.home");
+}
 
 /**
  * Home: the recruiter's cockpit, answering "what needs me today".
@@ -65,7 +69,7 @@ export default async function DashboardPage({
   // function also gates itself and returns nothing for a caller without access;
   // hiring performance is not requested at all, since it has no empty form.
   const access = await getDashboardWidgetAccess();
-  const [inbox, interviews, scheduling, pipeline, review, myTasks, performance, setup, sampleStatus] =
+  const [inbox, interviews, scheduling, pipeline, review, myTasks, performance, setup, sampleStatus, invitePortal] =
     await Promise.all([
       getInbox(),
       getTodayInterviews(),
@@ -76,6 +80,7 @@ export default async function DashboardPage({
       access.performance ? getHiringPerformance() : null,
       setupReads.checklist ? getSetupChecklist() : null,
       setupReads.sampleStatus ? getSampleDataStatus(organization.id) : null,
+      canManageSetup && !demo ? portalInvitationDue(organization.id) : false,
     ]);
   const sampleDataActive = setup?.sampleDataActive ?? sampleStatus?.active ?? false;
   const firstRun = !!setup && showFirstRunWelcome({
@@ -87,28 +92,16 @@ export default async function DashboardPage({
   });
   const aiConfigured = !!setup?.items.find((item) => item.key === "connect_ai")?.done;
 
-  const forYou: ForYouItem[] = [];
-  if (access.reviewCandidates) {
-    forYou.push({ label: t("candidatesToReview"), count: review.total, href: REVIEW_QUEUE_HREF, icon: ClipboardCheck, action: t("review") });
-  }
-  if (access.approvals) {
-    forYou.push({ label: t("jobsToApprove"), count: inbox.total, href: "/dashboard/jobs", icon: FileCheck, action: t("open") });
-  }
-  if (access.tasks) {
-    forYou.push({ label: t("tasksDue"), count: myTasks.dueNow, href: "/dashboard/tasks?owner=me&due=overdue,today", icon: ListChecks, action: t("view") });
-  }
-  if (access.todayInterviews && interviews.date) {
-    forYou.push({ label: t("interviewsToday"), count: interviews.total, href: `/dashboard/calendars?date=${interviews.date}`, icon: CalendarClock, action: t("view") });
-  }
-
   const summary = [
     review.total > 0 ? t("reviewCount", { count: review.total }) : null,
     review.waitingOverWeek > 0 ? t("waitingCount", { count: review.waitingOverWeek }) : null,
     interviews.total > 0 ? t("interviewCount", { count: interviews.total }) : null,
   ].filter(Boolean).join(" · ");
 
-  const hasLeftColumn = forYou.length > 0 || access.reviewCandidates || access.pipeline || access.tasks;
+  const hasWork =
+    access.reviewCandidates || access.todayInterviews || access.approvals || access.tasks;
   const showApprovals = access.approvals && inbox.total > 0;
+  const hasLeftColumn = hasWork || access.pipeline;
   const hasRightColumn = access.todayInterviews || showApprovals || performance;
 
   return (
@@ -141,12 +134,23 @@ export default async function DashboardPage({
         </div>
       ) : null}
 
+      {invitePortal ? (
+        <div className="mt-5">
+          <PortalInvitation />
+        </div>
+      ) : null}
+
       <IntegrationAttentionCard />
 
       <div className="mt-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
         {hasLeftColumn ? (
           <div className="stagger-in flex min-w-0 flex-col gap-4">
-            {forYou.length > 0 ? <ForYouTodayCard items={forYou} /> : null}
+            {/* Streamed: a slow count never holds the rest of the page. */}
+            {hasWork ? (
+              <Suspense fallback={<MyWorkSkeleton />}>
+                <MyWork />
+              </Suspense>
+            ) : null}
             {access.reviewCandidates ? <CandidatesNeedingReview review={review} /> : null}
             {access.pipeline ? <PipelineOverviewCard data={pipeline} /> : null}
             {access.tasks ? <MyTasksCard tasks={myTasks} /> : null}

@@ -1,13 +1,18 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { applications, candidates, db, workflowRuns } from "@harly/db";
 
-import { rejectionNotices } from "@/features/portal/rejection-visibility";
+import { rejectionNotices, rejectionTold } from "@/features/portal/rejection-visibility";
 
-import { resolveAutomationTarget, targetFromTrigger, type AutomationTarget } from "./registry";
-import { ACTION_CANDIDATE_VISIBILITY, REJECTION_HOLD_CODES } from "./rejection-hold-policy";
+import {
+  getAutomationTool,
+  resolveAutomationTarget,
+  targetFromTrigger,
+  type AutomationTarget,
+} from "./registry";
+import { REJECTION_HOLD_CODES } from "./rejection-hold-policy";
 import type { ActionType } from "./schema";
 
 /** Database side of `rejection-hold-policy.ts`. */
@@ -29,6 +34,10 @@ type Run = {
   parentRunId: string | null;
   triggerEvent: string;
   triggerPayload: unknown;
+  sourceEventId?: string | null;
+  startedAt?: Date;
+  /** Set on a retry or replay: the run it repeats. */
+  replayOfRunId?: string | null;
 };
 
 /**
@@ -67,25 +76,79 @@ async function rejectionsBehind(
   return found;
 }
 
-async function writesToCandidate(
+async function candidateEmailOf(
   database: typeof db,
   workspaceId: string,
   candidateId: string | null,
-  input: Record<string, unknown>,
-): Promise<boolean> {
-  const requested = typeof input.toEmail === "string" ? input.toEmail.trim().toLowerCase() : "";
-  if (!requested) return true;
-  if (!candidateId) return false;
+): Promise<string | null> {
+  if (!candidateId) return null;
   const [candidate] = await database
     .select({ email: candidates.email })
     .from(candidates)
     .where(and(eq(candidates.workspaceId, workspaceId), eq(candidates.id, candidateId)))
     .limit(1);
-  return candidate?.email.toLowerCase() === requested;
+  return candidate?.email ?? null;
+}
+
+async function originalRun(database: typeof db, workspaceId: string, run: Run): Promise<Run> {
+  let current = run;
+  for (let depth = 0; current.replayOfRunId && depth < MAX_ANCESTORS; depth += 1) {
+    const [previous] = await database
+      .select({
+        parentRunId: workflowRuns.parentRunId,
+        triggerEvent: workflowRuns.triggerEvent,
+        triggerPayload: workflowRuns.triggerPayload,
+        sourceEventId: workflowRuns.sourceEventId,
+        startedAt: workflowRuns.startedAt,
+        replayOfRunId: workflowRuns.replayOfRunId,
+      })
+      .from(workflowRuns)
+      .where(and(eq(workflowRuns.workspaceId, workspaceId), eq(workflowRuns.id, current.replayOfRunId)))
+      .limit(1);
+    if (!previous) break;
+    current = previous;
+  }
+  return current;
 }
 
 /**
- * Whether a step must wait for, or give up because of, a delayed rejection.
+ * Whether the candidate withdrew this application after what started the run.
+ * Work queued before that must not write to them or move their application
+ * again; what happens afterwards, the withdrawal included, runs as usual.
+ */
+async function candidateWithdrewSince(
+  database: typeof db,
+  workspaceId: string,
+  applicationId: string,
+  run: Run,
+): Promise<boolean> {
+  // A retry is as old as what first caused it: retrying must not get around a
+  // withdrawal made since.
+  const origin = await originalRun(database, workspaceId, run);
+  // Compared in the database, to its own precision: the events of the
+  // withdrawal carry the same `now()` as its activity entry.
+  const startedAt = origin.startedAt?.toISOString() ?? null;
+  const rows = (await database.execute(sql`
+    select 1 from "activity_events" a
+    where a."workspace_id" = ${workspaceId}
+      and a."entity_type" = 'application'
+      and a."entity_id" = ${applicationId}
+      and a."type" = 'application.withdrawn'
+      and a."metadata"->>'via' = 'candidate'
+      and a."created_at" > coalesce(
+        (select e."created_at" from "domain_event_outbox" e
+          where e."workspace_id" = ${workspaceId} and e."event_id"::text = ${origin.sourceEventId ?? null}
+          limit 1),
+        ${startedAt}::timestamptz
+      )
+    limit 1
+  `)) as unknown as unknown[];
+  return rows.length > 0;
+}
+
+/**
+ * Whether a step must wait for, or give up because of, a delayed rejection or
+ * a withdrawal by the candidate.
  * Ask right before running the step.
  *
  * A rejection committed after this answer is not a leak: the step was due while
@@ -104,8 +167,9 @@ export async function rejectionHold(request: {
 }): Promise<RejectionHold | null> {
   const { workspaceId, actionType, input } = request;
   const database = request.database ?? db;
-  const visibility = ACTION_CANDIDATE_VISIBILITY[actionType];
-  if (visibility === "internal") return null;
+  // A type without a handler cannot do anything to hold.
+  const visible = getAutomationTool(actionType, 1)?.candidateVisible ?? false;
+  if (visible === false) return null;
 
   const payload = (request.run.triggerPayload ?? {}) as Record<string, unknown>;
   const resolved = await resolveAutomationTarget({
@@ -118,10 +182,19 @@ export async function rejectionHold(request: {
   // An invalid target fails in the step itself.
   const target = resolved.ok ? resolved.target : targetFromTrigger(payload);
   if (
-    visibility === "email" &&
-    !(await writesToCandidate(database, workspaceId, target.candidateId, input))
+    typeof visible === "function" &&
+    !visible(input, {
+      candidateEmail: await candidateEmailOf(database, workspaceId, target.candidateId),
+    })
   ) {
     return null;
+  }
+
+  if (
+    target.applicationId &&
+    (await candidateWithdrewSince(database, workspaceId, target.applicationId, request.run))
+  ) {
+    return { kind: "drop", code: REJECTION_HOLD_CODES.candidateWithdrew };
   }
 
   const behind = await rejectionsBehind(database, workspaceId, request.run);
@@ -150,7 +223,7 @@ export async function rejectionHold(request: {
     if (notice.application_status !== "rejected") {
       if (behind.has(applicationId)) return { kind: "drop", code: REJECTION_HOLD_CODES.withdrawn };
     } else if (notice.email_status === "cancelled") {
-      if (notice.held) return { kind: "drop", code: REJECTION_HOLD_CODES.cancelled };
+      if (rejectionTold(notice) === "never") return { kind: "drop", code: REJECTION_HOLD_CODES.cancelled };
     } else {
       const due = new Date(notice.notice_at).getTime();
       const release = due + EMAIL_GRACE_MS;

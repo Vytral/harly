@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useViewerTimeZone } from "@/lib/date-hydration";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { removeEmailSuppressionAction } from "@/features/email-outbox/actions";
 import type { SuppressionListItem } from "@/features/email-outbox/service";
+import { useSafeRequest } from "@/components/ui/use-safe-transition";
 
 /**
  * Addresses the workspace stopped emailing because they bounced, marked a
@@ -16,9 +18,10 @@ import type { SuppressionListItem } from "@/features/email-outbox/service";
 export function SuppressionList({ initial }: { initial: SuppressionListItem[] }) {
   const t = useTranslations("features.emailOutbox.suppressions");
   const locale = useLocale();
+  const timeZone = useViewerTimeZone();
   const [items, setItems] = useState(initial);
   const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useSafeRequest();
 
   function remove(email: string) {
     startTransition(async () => {
@@ -30,7 +33,7 @@ export function SuppressionList({ initial }: { initial: SuppressionListItem[] })
   }
 
   return (
-    <Card className="flex flex-col gap-4 p-5">
+    <Card id="email-suppressions" className="flex flex-col gap-4 p-5">
       <div className="flex flex-col gap-1">
         <h2 className="text-base font-medium">{t("title")}</h2>
         <p className="text-sm text-muted-foreground">{t("description")}</p>
@@ -47,7 +50,7 @@ export function SuppressionList({ initial }: { initial: SuppressionListItem[] })
                 <div className="text-xs text-muted-foreground">
                   {t(`reasons.${item.reason}`)}
                   {" · "}
-                  {new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(item.createdAt))}
+                  {new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone }).format(new Date(item.createdAt))}
                   {item.detail ? ` · ${item.detail}` : ""}
                 </div>
               </div>

@@ -1,0 +1,1026 @@
+{
+  "templates": [
+    {
+      "id": "notify-slack-on-apply",
+      "summary": "When a candidate applies, then send a chat message \"New application received for {{job_title}} — {{candidate_ful…\".",
+      "compiled": {
+        "contentHash": "53924bba9e34a74bdcb4ff1cb14f21ef33fbb1a8f90fc737389fa937827f1ecc",
+        "topoOrder": [
+          "trigger",
+          "action_0",
+          "end_completed"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "review-low-match-juniors",
+      "summary": "When a candidate applies, if Experience level contains \"junior\" and AI match score is less than 40, then create a task \"Review low-match applicant\" and add the \"needs review\" tag.",
+      "compiled": {
+        "contentHash": "7318dbf8e5285849fba8dc9efb5c1b88637d1a3c01d73b6d85b6eff556c16aba",
+        "topoOrder": [
+          "trigger",
+          "condition",
+          "action_0",
+          "end_stopped",
+          "action_1",
+          "end_completed"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "screening-task-on-stage",
+      "summary": "When an application changes stage where toStageKind is \"screening\", then create a task \"Phone screen candidate\".",
+      "compiled": {
+        "contentHash": "b3171f69a0deb46e90bd9728fa98270810143b34318411af076599eb7dc1b388",
+        "topoOrder": [
+          "trigger",
+          "action_0",
+          "end_completed"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "tag-vip-candidates",
+      "summary": "When a candidate applies, if AI match score is at least 80, then add the \"vip\" tag and send a chat message \"High-fit candidate applied: {{candidate_full_name}} for {{jo…\".",
+      "compiled": {
+        "contentHash": "a441a2095f7e6e7fb30e6be3ef53e9c5ae1e8b105d9df965b142ef830d062e8e",
+        "topoOrder": [
+          "trigger",
+          "condition",
+          "action_0",
+          "end_stopped",
+          "action_1",
+          "end_completed"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "note-on-reject",
+      "summary": "When a candidate is rejected, then add a note \"Application rejected. Review the stage history for context.\".",
+      "compiled": {
+        "contentHash": "8e9487547887e4841dd7f24cf5aaaff7a9fe2a973c2bc27e8f59778c73e27de7",
+        "topoOrder": [
+          "trigger",
+          "action_0",
+          "end_completed"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "interview-prep-task",
+      "summary": "When an interview is scheduled, then create a task \"Prepare for upcoming interview\".",
+      "compiled": {
+        "contentHash": "09aa057b69c76b5b6ef297141909c7a41edbb00384b3221b4923d3464726ce2b",
+        "topoOrder": [
+          "trigger",
+          "action_0",
+          "end_completed"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "notify-hire",
+      "summary": "When a candidate is hired, then send a chat message \"{{candidate_full_name}} accepted — welcome aboard!\".",
+      "compiled": {
+        "contentHash": "c9665d60c82432bdba52baa79f4b9c8e5bfbd6b9d24b701d181928e1f1adea77",
+        "topoOrder": [
+          "trigger",
+          "action_0",
+          "end_completed"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "tag-new-candidate",
+      "summary": "When a candidate is added, then add the \"new\" tag.",
+      "compiled": {
+        "contentHash": "d0c6c19912ac4c83dec4c303237ce6b9ae940f243a4ec65b22744843d4ec1921",
+        "topoOrder": [
+          "trigger",
+          "action_0",
+          "end_completed"
+        ],
+        "issues": []
+      }
+    }
+  ],
+  "everyNode": [
+    {
+      "id": "a_move_stage",
+      "compiled": {
+        "contentHash": "0fb29ccb26b336e64163fd79c2a783dc844e516622402398ef35ee8782ed2eb4",
+        "topoOrder": [
+          "trigger",
+          "a_move_stage",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "2b18c3f71a2c3001abd4550d1fe5c74f5014eedb5c532fd15634029a88ea19ef",
+        "topoOrder": [
+          "trigger",
+          "a_move_stage",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_set_status",
+      "compiled": {
+        "contentHash": "5d4eecb2a5b44d1989bcd1a7853e325cb20a01856a17a85688b193baded0f96e",
+        "topoOrder": [
+          "trigger",
+          "a_set_status",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "f82a602956f3e5a470f12b88a9a691eb06679fa98dcc0d84e6dbea5cf225289c",
+        "topoOrder": [
+          "trigger",
+          "a_set_status",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_add_note",
+      "compiled": {
+        "contentHash": "eac7be71fb528b95ab5c81271a6e978f28be6afaec38674c7008378563f401d3",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "53361fbbcf6f342df5db2df0481fa8877e72017bb9feebfb24639ca596255a36",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_add_tag",
+      "compiled": {
+        "contentHash": "1ad08ea66d0df6ac27fb21d5c0f6389429057ecf103613181c0e34a99e4dc706",
+        "topoOrder": [
+          "trigger",
+          "a_add_tag",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "33e640a132dda7589c0bcf9092a21dd3ba45e3fe75452ead771e6afa5f66b02e",
+        "topoOrder": [
+          "trigger",
+          "a_add_tag",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_remove_tag",
+      "compiled": {
+        "contentHash": "aa13ea9d73b17f3971a2b02ad76b33643859dfced978efdfdd4ccd8f8aae55ce",
+        "topoOrder": [
+          "trigger",
+          "a_remove_tag",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "b1a302002a0c488803ee85d87e8c2048697382e33d69cf56da49161b7c2f7199",
+        "topoOrder": [
+          "trigger",
+          "a_remove_tag",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_request_documents",
+      "compiled": {
+        "contentHash": "9c020a696084c2aef436995fe3eeccffdaf45abcf7444b2b55e65242d0ea4392",
+        "topoOrder": [
+          "trigger",
+          "a_request_documents",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "1e7c2e099a38039ec15e95ab492904c9b2b9d84c3c754f81e10b696631b26baa",
+        "topoOrder": [
+          "trigger",
+          "a_request_documents",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_generate_document",
+      "compiled": {
+        "contentHash": "caebdd18489a19b79e1016a8bf44b4a70cf4733017572a3c2d5c10918b4fb6be",
+        "topoOrder": [
+          "trigger",
+          "a_generate_document",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "d4fe10ae0130673413da8d4430fc71389591a9389ef608c8d3cd14d51bafd922",
+        "topoOrder": [
+          "trigger",
+          "a_generate_document",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_send_document_for_signature",
+      "compiled": {
+        "parseError": [
+          "Invalid discriminator value. Expected 'literal' | 'trigger' | 'output'"
+        ]
+      },
+      "emptyInput": {
+        "contentHash": "3574382375ab456650ce3925db996a00c7140b9803cbd24508f70b7bd2516da7",
+        "topoOrder": [
+          "trigger",
+          "a_send_document_for_signature",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_send_email",
+      "compiled": {
+        "contentHash": "f5114ec80bfe99333c0e48e5ac6ad7c0f0617130058d761785567629688157e3",
+        "topoOrder": [
+          "trigger",
+          "a_send_email",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "f7b0592689860e88406488b048a34a55f82e4877c3121ac095f99766187d46fa",
+        "topoOrder": [
+          "trigger",
+          "a_send_email",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_send_booking_link",
+      "compiled": {
+        "contentHash": "46338115dbec598ffddc1d4e2a507f0b00a07d7493917b0131220339901efe13",
+        "topoOrder": [
+          "trigger",
+          "a_send_booking_link",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "73a83193156f4564e7faf50475d7493de80d90d704b6bb62dd733942bcdbc0f0",
+        "topoOrder": [
+          "trigger",
+          "a_send_booking_link",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_send_slack",
+      "compiled": {
+        "contentHash": "b59d3ec4f9fa6792712c0fec7581adbfb704dd07909ae38eea1746f2b123c555",
+        "topoOrder": [
+          "trigger",
+          "a_send_slack",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "2a8e8f84231db8eddc1f7214e97fa0200308b1b252718aa648839facb6db0891",
+        "topoOrder": [
+          "trigger",
+          "a_send_slack",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_send_telegram",
+      "compiled": {
+        "contentHash": "132876f5cd9f3dd2d6780b3881c8d4aee0b256427eabc7c7c2f83ba9f2b697ba",
+        "topoOrder": [
+          "trigger",
+          "a_send_telegram",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "6353709016c3b9f2500d3a0bfc966f3e046fa9960268928f2b31f9eebfc0a2dd",
+        "topoOrder": [
+          "trigger",
+          "a_send_telegram",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_send_discord",
+      "compiled": {
+        "contentHash": "3ce4d6217413d63a9b4aedda9909916afe47bda5124b349c82909894f29b822b",
+        "topoOrder": [
+          "trigger",
+          "a_send_discord",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "55371243d8cde0996346b611cfa3fddda298f1f2faf2ce2b2eba47394ad05f4b",
+        "topoOrder": [
+          "trigger",
+          "a_send_discord",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_send_in_app_alert",
+      "compiled": {
+        "contentHash": "fd15fe405c374d4a1381751f069932e5cacef4d1bcdd933fed7971b421f7c6d7",
+        "topoOrder": [
+          "trigger",
+          "a_send_in_app_alert",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "372c5e09eb04b56b43b73580e83f2b582b510e30838705c38b4593702b349723",
+        "topoOrder": [
+          "trigger",
+          "a_send_in_app_alert",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_schedule_interview",
+      "compiled": {
+        "contentHash": "73ac1baff4d6feaa7a807edf2fa29a316a578505ee51b886e399c60f2d05cae5",
+        "topoOrder": [
+          "trigger",
+          "a_schedule_interview",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "f237b44f03fb272e947328cc413f43a38aed1d2dc1f0f0b253fef3cdd631dc1d",
+        "topoOrder": [
+          "trigger",
+          "a_schedule_interview",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_reschedule_interview",
+      "compiled": {
+        "parseError": [
+          "Invalid discriminator value. Expected 'literal' | 'trigger' | 'output'"
+        ]
+      },
+      "emptyInput": {
+        "contentHash": "67da6726ede7ef4a10f5d2ffc96212f438fab39e04377d2ea1794e913833ff59",
+        "topoOrder": [
+          "trigger",
+          "a_reschedule_interview",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_cancel_interview",
+      "compiled": {
+        "parseError": [
+          "Invalid discriminator value. Expected 'literal' | 'trigger' | 'output'"
+        ]
+      },
+      "emptyInput": {
+        "contentHash": "ef5701ecaec58d465c1a0bcef992fc83301eb4aabcbce010b7699fac5449682c",
+        "topoOrder": [
+          "trigger",
+          "a_cancel_interview",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_create_offer",
+      "compiled": {
+        "contentHash": "981ba861dfce859f5080657b32f3a578e18cc30862587db8019513397241d52f",
+        "topoOrder": [
+          "trigger",
+          "a_create_offer",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "b4fddbd0f8fb09b0140e5ac7bfa3eea1d0026c8ca2c979d299f526cb0324ebf8",
+        "topoOrder": [
+          "trigger",
+          "a_create_offer",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_send_offer",
+      "compiled": {
+        "parseError": [
+          "Invalid discriminator value. Expected 'literal' | 'trigger' | 'output'"
+        ]
+      },
+      "emptyInput": {
+        "contentHash": "19fafea72bb4e7454726711ddebb3446b7aa27b051ef52322750d2f5c31c6230",
+        "topoOrder": [
+          "trigger",
+          "a_send_offer",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_create_task",
+      "compiled": {
+        "contentHash": "33b79c3b191bd8c35f01b548a5f0e18b46fda86d7925f8b2f461befa0f2cbef7",
+        "topoOrder": [
+          "trigger",
+          "a_create_task",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "4956ad2b68034f7312f8ddf230344565abb99ded1dc3ee2738371e173b5cc04f",
+        "topoOrder": [
+          "trigger",
+          "a_create_task",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_erase_candidate_data",
+      "compiled": {
+        "contentHash": "c4b43535b701901054911db059b7b394c6dad15baeca93a327a70abb34393b45",
+        "topoOrder": [
+          "trigger",
+          "a_erase_candidate_data",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "c4b43535b701901054911db059b7b394c6dad15baeca93a327a70abb34393b45",
+        "topoOrder": [
+          "trigger",
+          "a_erase_candidate_data",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_http_request",
+      "compiled": {
+        "contentHash": "f34b6cf7eb07a34690d62a68fdf31be625f5400ebfd42ba88fceb172b40c7300",
+        "topoOrder": [
+          "trigger",
+          "a_http_request",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "387d4adfab3ae4d46816e2f2c9e8993a93c110aa028cf3eafe4515861db2db6b",
+        "topoOrder": [
+          "trigger",
+          "a_http_request",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_ai_score",
+      "compiled": {
+        "contentHash": "f20f9782c75a08cfc7ca550378fa5d2da6115ffbe844cfaa68acb15179e59b1d",
+        "topoOrder": [
+          "trigger",
+          "a_ai_score",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "f20f9782c75a08cfc7ca550378fa5d2da6115ffbe844cfaa68acb15179e59b1d",
+        "topoOrder": [
+          "trigger",
+          "a_ai_score",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_ai_summarize",
+      "compiled": {
+        "contentHash": "2c2670539f462f4e326142c8e2b3ff6d317e7ef26295e9edbf329f478af49ef4",
+        "topoOrder": [
+          "trigger",
+          "a_ai_summarize",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "2c2670539f462f4e326142c8e2b3ff6d317e7ef26295e9edbf329f478af49ef4",
+        "topoOrder": [
+          "trigger",
+          "a_ai_summarize",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "a_ai_decide",
+      "compiled": {
+        "contentHash": "d28d95436870c55f414785ea794f2d849da387c659949de8b7b62d8003f3a928",
+        "topoOrder": [
+          "trigger",
+          "a_ai_decide",
+          "end"
+        ],
+        "issues": []
+      },
+      "emptyInput": {
+        "contentHash": "d28d95436870c55f414785ea794f2d849da387c659949de8b7b62d8003f3a928",
+        "topoOrder": [
+          "trigger",
+          "a_ai_decide",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "c",
+      "compiled": {
+        "contentHash": "d677feec0c2bcb75738dc5cfcbb7da6bae9ef3c3e0b86088b6876faa1bcb69d5",
+        "topoOrder": [
+          "trigger",
+          "c",
+          "end"
+        ],
+        "issues": [
+          "c:Connect the “false” output."
+        ]
+      }
+    },
+    {
+      "id": "d",
+      "compiled": {
+        "contentHash": "554a529e97de948987f3d0702bef86ad1ba98eb6c6cb8121d658c6fc2342c382",
+        "topoOrder": [
+          "trigger",
+          "d",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "p",
+      "compiled": {
+        "contentHash": "d660a8b50506d12ad4caf70b46704654edfdf887e663f61e0b89a1c6740fa4c5",
+        "topoOrder": [
+          "trigger",
+          "p",
+          "end"
+        ],
+        "issues": [
+          "p:Connect the “rejected” output.",
+          "p:Connect the “expired” output."
+        ]
+      }
+    },
+    {
+      "id": "w",
+      "compiled": {
+        "contentHash": "8424a33ce64995bd7563da48dc6b26c1cd93f0c17701254538dad13b926c119b",
+        "topoOrder": [
+          "trigger",
+          "w",
+          "end"
+        ],
+        "issues": [
+          "w:Connect the “expired” output."
+        ]
+      }
+    },
+    {
+      "id": "x",
+      "compiled": {
+        "contentHash": "1ed9a59a831c085f0e081c4b6c00ff42801c82962786125f43784d4d280e40a3",
+        "topoOrder": [
+          "trigger",
+          "x",
+          "end"
+        ],
+        "issues": [
+          "x:Connect the “declined” output.",
+          "x:Connect the “cancelled” output.",
+          "x:Connect the “expired” output.",
+          "x:Choose the application or document to monitor."
+        ]
+      }
+    },
+    {
+      "id": "e",
+      "compiled": {
+        "contentHash": "5e37e3368fb1c8ff6717b225a1130d919709479bb28fe29e48aae3df66d225ec",
+        "topoOrder": [
+          "trigger",
+          "e",
+          "end"
+        ],
+        "issues": [
+          "e:Port “success” is not valid on this step."
+        ]
+      }
+    }
+  ],
+  "everyTrigger": [
+    {
+      "event": "application.created",
+      "compiled": {
+        "contentHash": "eac7be71fb528b95ab5c81271a6e978f28be6afaec38674c7008378563f401d3",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "application.stage_changed",
+      "compiled": {
+        "contentHash": "a20388f3aaeccfae558796d7011f5b5b1204e2b26cea69e44962e932e1d2ea4d",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "application.status_changed",
+      "compiled": {
+        "contentHash": "90f6fdd3fb864218d94a10192778309467c5777bc86f4bc06debd0f828611627",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "application.hired",
+      "compiled": {
+        "contentHash": "ef032ea1f1fad841b7d4ff7ce20b019e7f151b0b41ca96091c5b26e2008aaf34",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "application.rejected",
+      "compiled": {
+        "contentHash": "8467b8ac401f21a7f3c3a33551c4f88fc8db35eddf0d6b314e880c8046ef5764",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "application.withdrawn",
+      "compiled": {
+        "contentHash": "9b92d188f82a583b30cdefe2f3b479573deef680517afa46dec17cb3ff3fe768",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "offer.accepted",
+      "compiled": {
+        "contentHash": "501e35f9551509592345a8bf428602f80fc43ec3c0a5d72dd473c9a9d1af94ab",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "offer.declined",
+      "compiled": {
+        "contentHash": "306e45a7d6be45135ab9365f7841c105875af1f9ad0db7a3312339cbb9b8ec7d",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "scorecard.submitted",
+      "compiled": {
+        "contentHash": "7a747ad63f59c42e126360dfe0a1cfc6b3bab68736ce1f83c66f6d3854c4e386",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "candidate.created",
+      "compiled": {
+        "contentHash": "13f1c6703b7ea70df824e68af777e988c4168de08afd8fcd214e341faa36b63a",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "candidate.updated",
+      "compiled": {
+        "contentHash": "29bf5b1a2fc74ee5cc61ee3295c1cfe95a249b373af4009c11d7de8d1c93aded",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "interview.scheduled",
+      "compiled": {
+        "contentHash": "44582e8038e430b275017611d1951afcfc2e7e9f661c33784c6a466e3eb07a5e",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "interview.rescheduled",
+      "compiled": {
+        "contentHash": "1e50b99609f98af94e00140b7fa3c64ea5a4589e297d8a4eaf61ef1d403b3f7f",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "interview.completed",
+      "compiled": {
+        "contentHash": "66f500cb42c21bf4716b76f57794867eb471aba986b480fc61ba88251fb3118e",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "interview.canceled",
+      "compiled": {
+        "contentHash": "9f3416e024827d85ae1acb8bac644bfb15abbeea00bc4d1c88230dcb6b999352",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "task.completed",
+      "compiled": {
+        "contentHash": "51959d95c9b2c1a0a69052b96dcd7abf0ef1cc2016ca524e896d46978f1367ab",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "job.published",
+      "compiled": {
+        "contentHash": "befd2fdb1943ff80bc6081c16563c22c726372599472d15e40e1d04bcb7eb3be",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "document.signature_sent",
+      "compiled": {
+        "contentHash": "af2346282f68f9f7879279353e3666e89e43f0b8a6aa456474d4f3687767715f",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "document.signature_changed",
+      "compiled": {
+        "contentHash": "c74b867a8bb6753d3b7bda62313716b056da992f7c37c42ff2a11f1b71456460",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "document.signature_voided",
+      "compiled": {
+        "contentHash": "7cc6abbc2d3346ec0ffbaa80e8bce65df3f92b4e40b9070ad2363b3c8108eeed",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "evaluation.completed",
+      "compiled": {
+        "contentHash": "015935c123ca3bda45005ec0e59ab2ca1a5fff2796bec8ae8873099bb639da27",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    },
+    {
+      "event": "webhook.received",
+      "compiled": {
+        "contentHash": "31460a14f340140cf35fad907243411d983a68638ec9ac46a119dfb8e2fad2a0",
+        "topoOrder": [
+          "trigger",
+          "a_add_note",
+          "end"
+        ],
+        "issues": []
+      }
+    }
+  ],
+  "older": {
+    "contentHash": "808579c94de09aeaa3a0454f32264a2111ae81c5aab45d3f7d48f3bb06b7dda3",
+    "topoOrder": [
+      "trigger",
+      "a",
+      "d",
+      "p",
+      "e"
+    ],
+    "issues": [
+      "p:Connect the “rejected” output.",
+      "p:Connect the “expired” output.",
+      "d:Set how long this step should wait.",
+      "p:Choose at least one person who can approve."
+    ]
+  },
+  "legacy": {
+    "contentHash": "883e1596f96c83fa207f2c29d18ab0fa411759b7abd4a68a1420046dbb091e13",
+    "topoOrder": [
+      "trigger",
+      "condition",
+      "action_0",
+      "end_stopped",
+      "action_1",
+      "action_2",
+      "action_3",
+      "action_4",
+      "action_5",
+      "action_6",
+      "action_7",
+      "action_8",
+      "action_9",
+      "action_10",
+      "action_11",
+      "action_12",
+      "action_13",
+      "action_14",
+      "action_15",
+      "action_16",
+      "action_17",
+      "action_18",
+      "action_19",
+      "action_20",
+      "action_21",
+      "action_22",
+      "end_completed"
+    ],
+    "issues": []
+  }
+}

@@ -1,11 +1,12 @@
 "use client";
 
-import { IntegrationHealthNotice } from "@/features/integrations/health/ui/IntegrationHealthNotice";
+import { StatusRowSlot } from "@/features/integrations/ui/StatusRowSlot";
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { providerStatusLabel, providerStatusTone } from "@/features/integrations/health/connection-label";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useConfirmDisconnect } from "@/features/workspaces/useConfirmDisconnect";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -36,6 +37,8 @@ import { Label } from "@/components/ui/label";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyValues, useSafeRequest, useSafeToggle, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 type EventOption = { value: string; label: string };
 
@@ -62,7 +65,7 @@ export function TelegramConnectPanel({
   const router = useRouter();
   const isConnected = status.hasToken;
   const [open, setOpen] = useState(isConnected);
-  const [togglePending, startToggle] = useTransition();
+  const [togglePending, startToggle] = useSafeToggle();
 
   const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "success" : "neutral") : "neutral");
   const statusLabel = providerStatusLabel(health, isConnected
@@ -135,7 +138,7 @@ export function TelegramConnectPanel({
           ) : null
         }
       />
-      {health ? <IntegrationHealthNotice health={health} onReconnect={() => setOpen(true)} /> : null}
+      <StatusRowSlot />
 
       {!status.encryptionReady ? (
         <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
@@ -201,9 +204,12 @@ function TelegramConnectForm({
     status.events.length > 0 ? status.events : events.map((e) => e.value),
   );
   const [enabled, setEnabled] = useState(status.enabled || !status.hasToken);
-  const [testing, startTest] = useTransition();
-  const [saving, startSave] = useTransition();
-  const [disconnecting, startDisconnect] = useTransition();
+  const [testing, startTest] = useSafeRequest();
+  const [saving, startSave, saveFailure] = useSafeTransition();
+  const [disconnecting, startDisconnect] = useSafeRequest();
+  const confirmDisconnect = useConfirmDisconnect();
+
+  const markSaved = useDirtyValues([botToken, chatId, selected, enabled]);
 
   function toggleEvent(value: string) {
     setSelected((prev) =>
@@ -240,12 +246,14 @@ function TelegramConnectForm({
         toast.error(result.error ?? t("couldNotSave"));
         return;
       }
+      markSaved();
       toast.success(t("settingsSaved"));
       onSaved();
     });
   }
 
-  function disconnect() {
+  async function disconnect() {
+    if (!(await confirmDisconnect("telegram"))) return;
     startDisconnect(async () => {
       const result = await disconnectTelegramAction();
       if (!result.ok) {
@@ -356,6 +364,8 @@ function TelegramConnectForm({
           control={<Switch id="telegramconnectpanel-switch-1" checked={enabled} onCheckedChange={setEnabled} />}
         />
       </div>
+
+      <SaveError failure={saveFailure} className="mt-4" />
 
       <div className="mt-6 flex items-center justify-between gap-3 border-t pt-4">
         {status.hasToken ? (

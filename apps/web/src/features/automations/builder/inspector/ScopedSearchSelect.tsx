@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { isUnmatched } from "../../portability/incomplete";
 import { useTranslations } from "next-intl";
 
 import { CaretDownIcon } from "@/components/ui/icons/phosphor";
@@ -42,6 +43,7 @@ export function ScopedSearchSelect({
   disabled?: boolean;
 }) {
   const t = useTranslations("features.automations.ScopedSearchSelect");
+  const tp = useTranslations("features.automations.portability");
   const label = emptyLabel ?? t("none");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -87,7 +89,7 @@ export function ScopedSearchSelect({
   }, [needle, kind, jobId, open]);
 
   useEffect(() => {
-    if (!value || initialItems.some((item) => item.id === value) || picked?.id === value) return;
+    if (!value || isUnmatched(value) || initialItems.some((item) => item.id === value) || picked?.id === value) return;
     let active = true;
     void searchBuilderOptionsAction({ kind, id: value, jobId })
       .then((result) => {
@@ -155,7 +157,7 @@ export function ScopedSearchSelect({
           className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg border border-border bg-pure-snow px-3 text-left text-xs text-foreground transition-colors duration-150 ease-out hover:border-foreground/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-50"
         >
           <span className={cn("truncate", !selected && "text-soft-ink")}>
-            {selected ? selected.label : value || placeholder}
+            {selected ? selected.label : isUnmatched(value) ? tp("choose") : value || placeholder}
           </span>
           <CaretDownIcon className="size-3.5 text-soft-ink" />
         </button>

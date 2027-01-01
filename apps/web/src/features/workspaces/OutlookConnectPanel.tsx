@@ -1,11 +1,13 @@
 "use client";
 
-import { IntegrationHealthNotice } from "@/features/integrations/health/ui/IntegrationHealthNotice";
+import { useBrowserOrigin } from "@/lib/date-hydration";
+import { StatusRowSlot } from "@/features/integrations/ui/StatusRowSlot";
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { providerStatusLabel, providerStatusTone } from "@/features/integrations/health/connection-label";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useConfirmDisconnect } from "@/features/workspaces/useConfirmDisconnect";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -31,6 +33,8 @@ import {
   SettingsIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
+import { MemberCalendarsSetting } from "@/features/workspaces/MemberCalendarsSetting";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { SecretInput } from "@/components/ui/secret-input";
@@ -38,6 +42,8 @@ import { Label } from "@/components/ui/label";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyValues, useSafeRequest, useSafeToggle, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 type EventOption = { value: string; label: string };
 
@@ -50,7 +56,14 @@ export function OutlookConnectPanel({
   tileSurface,
   description,
   health,
+  accountKind,
+  googleConnected,
+  readMembers,
 }: {
+  accountKind: "work" | "personal" | "unknown" | null;
+  readMembers: boolean | null;
+  /** Google Calendar is connected too: only one of them is written to. */
+  googleConnected: boolean;
   health?: IntegrationHealthView;
   status: WorkspaceOutlookStatus;
   events: EventOption[];
@@ -64,8 +77,9 @@ export function OutlookConnectPanel({
   const router = useRouter();
   const isConnected = status.hasToken;
   const [open, setOpen] = useState(isConnected || !status.hasCredentials);
-  const [togglePending, startToggle] = useTransition();
-  const [disconnecting, startDisconnect] = useTransition();
+  const [togglePending, startToggle] = useSafeToggle();
+  const [disconnecting, startDisconnect] = useSafeRequest();
+  const confirmDisconnect = useConfirmDisconnect();
 
   const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "success" : "neutral") : "neutral");
   const statusLabel = providerStatusLabel(health, isConnected
@@ -87,6 +101,7 @@ export function OutlookConnectPanel({
         enabled: next,
         calendarId: status.calendarId ?? "",
         events: status.events,
+        writeCalendar: status.writesCalendar,
       });
       if (!result.ok) {
         toast.error(result.error ?? t("couldNotUpdate"));
@@ -99,7 +114,8 @@ export function OutlookConnectPanel({
     });
   }
 
-  function disconnect() {
+  async function disconnect() {
+    if (!(await confirmDisconnect("microsoft"))) return;
     startDisconnect(async () => {
       const result = await disconnectOutlookAction();
       if (!result.ok) {
@@ -160,7 +176,7 @@ export function OutlookConnectPanel({
           ) : null
         }
       />
-      {health ? <IntegrationHealthNotice health={health} reconnectHref={installUrl} /> : null}
+      <StatusRowSlot />
 
       {!status.encryptionReady && !isConnected ? (
         <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
@@ -192,12 +208,18 @@ export function OutlookConnectPanel({
         </Card>
       ) : null}
 
+      {isConnected ? (
+        <MemberCalendarsSetting value={readMembers} provider="outlook" canEdit={canEdit} />
+      ) : null}
+
       {canEdit ? (
         <InlineReveal open={open}>
           {isConnected ? (
             <OutlookConfigForm
               status={status}
               events={events}
+              accountKind={accountKind}
+              googleConnected={googleConnected}
               onSaved={() => router.refresh()}
               onDisconnect={disconnect}
               disconnecting={disconnecting}
@@ -212,10 +234,13 @@ export function OutlookConnectPanel({
 }
 
 function OutlookCredentialsForm({ onSaved }: { onSaved: () => void }) {
+  const origin = useBrowserOrigin();
   const t = useTranslations("features.workspaces.outlookConnectPanel");
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
-  const [saving, startSave] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
+
+  const markSaved = useDirtyValues([clientId, clientSecret]);
 
   function save() {
     startSave(async () => {
@@ -227,15 +252,13 @@ function OutlookCredentialsForm({ onSaved }: { onSaved: () => void }) {
         toast.error(result.error ?? t("couldNotSave"));
         return;
       }
+      markSaved();
       toast.success(t("credentials.credentialsSaved"));
       onSaved();
     });
   }
 
-  const redirectUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/api/integrations/outlook/callback`
-      : "";
+  const redirectUrl = origin ? `${origin}/api/integrations/outlook/callback` : "";
 
   return (
     <Card className="p-6">
@@ -315,6 +338,8 @@ function OutlookCredentialsForm({ onSaved }: { onSaved: () => void }) {
         </div>
       </div>
 
+      <SaveError failure={saveFailure} className="mt-4" />
+
       <div className="mt-6 flex justify-end">
         <Button
           onClick={save}
@@ -331,10 +356,14 @@ function OutlookCredentialsForm({ onSaved }: { onSaved: () => void }) {
 function OutlookConfigForm({
   status,
   events,
+  accountKind,
+  googleConnected,
   onSaved,
   onDisconnect,
   disconnecting,
 }: {
+  accountKind: "work" | "personal" | "unknown" | null;
+  googleConnected: boolean;
   status: WorkspaceOutlookStatus;
   events: EventOption[];
   onSaved: () => void;
@@ -343,15 +372,18 @@ function OutlookConfigForm({
 }) {
   const t = useTranslations("features.workspaces.outlookConnectPanel");
   const [calendars, setCalendars] = useState<OutlookCalendarItem[]>([]);
-  const [loadingCalendars, startLoadCalendars] = useTransition();
+  const [loadingCalendars, startLoadCalendars] = useSafeRequest();
   const [calendarId, setCalendarId] = useState(status.calendarId ?? "");
   const [selected, setSelected] = useState<string[]>(
     status.events.length > 0 ? status.events : events.map((e) => e.value),
   );
   const [enabled, setEnabled] = useState(status.enabled);
-  const [testing, startTest] = useTransition();
-  const [saving, startSave] = useTransition();
+  const [writeCalendar, setWriteCalendar] = useState(status.writesCalendar);
+  const [testing, startTest] = useSafeRequest();
+  const [saving, startSave, saveFailure] = useSafeTransition();
   const [loaded, setLoaded] = useState(false);
+
+  const markSaved = useDirtyValues([calendarId, selected, enabled, writeCalendar]);
 
   function loadCalendars() {
     startLoadCalendars(async () => {
@@ -392,11 +424,13 @@ function OutlookConfigForm({
         enabled,
         calendarId,
         events: selected,
+        writeCalendar,
       });
       if (!result.ok) {
         toast.error(result.error ?? t("couldNotSave"));
         return;
       }
+      markSaved();
       toast.success(t("settingsSaved"));
       onSaved();
     });
@@ -474,6 +508,29 @@ function OutlookConfigForm({
           </div>
         </div>
 
+        {accountKind === "personal" ? (
+          <Callout tone="info">{t("config.personalAccount")}</Callout>
+        ) : accountKind === "unknown" ? (
+          <p className="text-xs text-muted-foreground">{t("config.accountUnknown")}</p>
+        ) : null}
+
+        <SettingRow
+          htmlFor="outlookconnectpanel-write"
+          className="rounded-[var(--radius-inner)] border border-hairline px-4 py-3"
+          title={t("config.writeTitle")}
+          description={
+            googleConnected ? t("config.writeInsteadOfGoogle") : t("config.writeDescription")
+          }
+          control={
+            <Switch
+              id="outlookconnectpanel-write"
+              checked={enabled && writeCalendar}
+              disabled={!enabled}
+              onCheckedChange={setWriteCalendar}
+            />
+          }
+        />
+
         <SettingRow
           htmlFor="outlookconnectpanel-switch-1"
           className="rounded-[var(--radius-inner)] border border-hairline px-4 py-3"
@@ -482,6 +539,8 @@ function OutlookConfigForm({
           control={<Switch id="outlookconnectpanel-switch-1" checked={enabled} onCheckedChange={setEnabled} />}
         />
       </div>
+
+      <SaveError failure={saveFailure} className="mt-4" />
 
       <div className="mt-6 flex items-center justify-between gap-3 border-t pt-4">
         <Button

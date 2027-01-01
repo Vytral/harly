@@ -55,13 +55,14 @@ const FALLBACK_BENEFIT_ICONS = ["heart", "rocket", "users", "sparkles", "globe",
 
 type FilterKind = "department" | "location" | "type";
 
-function distinct(jobs: Job[], pick: (j: Job) => string | null): string[] {
+function distinct(jobs: Job[], pick: (j: Job) => string | null, locale: string): string[] {
   const set = new Set<string>();
   for (const j of jobs) {
     const v = pick(j);
     if (v) set.add(v);
   }
-  return Array.from(set).sort((a, b) => a.localeCompare(b));
+  // The page's language, not the machine's: server and browser must sort alike.
+  return Array.from(set).sort((a, b) => a.localeCompare(b, locale));
 }
 
 function slugify(value: string): string {
@@ -164,9 +165,9 @@ export function ShowcaseTemplate({
     () =>
       (["department", "location", "type"] as const)
         .filter((k) => enabledFilters.includes(k))
-        .map((k) => ({ kind: k, values: distinct(jobs, filterMeta(labels)[k].pick) }))
+        .map((k) => ({ kind: k, values: distinct(jobs, filterMeta(labels)[k].pick, locale) }))
         .filter((f) => f.values.length > 1),
-    [jobs, enabledFilters, labels],
+    [jobs, enabledFilters, labels, locale],
   );
 
   const filtered = useMemo(() => {
@@ -187,9 +188,9 @@ export function ShowcaseTemplate({
       map.set(key, [...(map.get(key) ?? []), j]);
     }
     return Array.from(map.entries()).sort(([a], [b]) =>
-      a === OTHER_GROUP ? 1 : b === OTHER_GROUP ? -1 : a.localeCompare(b),
+      a === OTHER_GROUP ? 1 : b === OTHER_GROUP ? -1 : a.localeCompare(b, locale),
     );
-  }, [filtered]);
+  }, [filtered, locale]);
 
   const allDepartments = useMemo(() => {
     const map = new Map<string, number>();
@@ -198,9 +199,9 @@ export function ShowcaseTemplate({
       map.set(key, (map.get(key) ?? 0) + 1);
     }
     return Array.from(map.entries()).sort(([a], [b]) =>
-      a === OTHER_GROUP ? 1 : b === OTHER_GROUP ? -1 : a.localeCompare(b),
+      a === OTHER_GROUP ? 1 : b === OTHER_GROUP ? -1 : a.localeCompare(b, locale),
     );
-  }, [jobs]);
+  }, [jobs, locale]);
 
   const filtersActive = query.trim() !== "" || Object.values(sel).some((v) => v !== ANY);
   const clearFilters = () => {

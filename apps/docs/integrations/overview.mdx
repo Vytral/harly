@@ -64,6 +64,61 @@ sharing a user's refresh token between them.
   around a sync warning. Use the retry action on the existing record instead.
 </Warning>
 
+## Status, tests and notices
+
+**Settings → Integrations → Status** lists every integration: AI provider,
+email sending, IMAP mailbox, calendars, video, chat, signatures, booking and bot
+protection. For each one in use it shows:
+
+- its state: **Working**, **Not answering**, **Needs reconnecting** or **Failing**
+- the last successful use, and the last problem with what to do about it
+- the account it signs in with. Google, Microsoft and Zoom connections act as
+  that one person's account
+- recent activity: connected, settings saved, tested, disconnected, needed
+  attention, working again. The same entries are in the audit log
+
+No key, token, prompt, provider message or candidate data is shown.
+
+### Test
+
+**Test** asks the provider whether it accepts the saved settings. It only reads:
+no email, chat message, meeting or calendar event is created. Teams has nothing
+to read, so its test sends the flow a request with no card in it, which starts
+one run of the flow and posts nothing. The AI test sends
+a made-up person and two made-up criteria to your model, which uses a few
+tokens. Each integration can be tested five times in ten minutes. Addresses you
+typed yourself (Cal.com, DocuSeal, Jitsi, mail servers) must be public unless
+the server operator allows private ones.
+
+The same status and **Test** button are on each provider's own page. Where the
+point is to see a message arrive, the Slack, Discord, Teams and Telegram pages have a
+separate **Send a test message** button, and Microsoft 365 has **Send a test
+email**. These send for real. The Cal.com and Jitsi forms also keep a
+**Test connection** button that checks what you typed before you save it. Each
+of these is limited to five uses in ten minutes per integration.
+
+### Notices
+
+When an integration starts needing attention, the people who can repair it get
+one notice. Email sending and the mailbox need both the permission to manage
+integrations and to edit settings, the AI provider needs the settings
+permission, everything else the integrations permission. The notice follows
+each person's preferences for delivery and privacy notices: always in Harly, by
+email only if they asked for it.
+
+- Further failures of the same breakage send nothing, however many there are.
+- Integrations signed in with the same address share one notice.
+- After it works again, a new breakage is announced at once only if it had
+  worked for a full day. If it breaks again sooner, you are told only if it then
+  stays broken for a day, so a connection that keeps flapping does not fill your
+  inbox.
+
+The dashboard card always shows the current state. Notices that are waiting for
+their day are sent by the `team-digests` scheduled job.
+
+Webhooks have their own delivery list under **Settings → API & webhooks**, and Harly
+sends a separate notice when it pauses one.
+
 ## Integration-specific guides
 
 <CardGroup cols={2}>
@@ -92,7 +147,7 @@ sharing a user's refresh token between them.
     Import candidate applications from JOIN with a one-time API token.
   </Card>
   <Card title="Greenhouse import" icon="database" href="/integrations/greenhouse">
-    Move Greenhouse candidates in with a CSV export. The API import no longer works.
+    Beta: import Greenhouse candidates with Harvest v3 OAuth credentials.
   </Card>
   <Card title="Workable import" icon="database" href="/integrations/workable">
     Import profiles with a Workable token and the r_candidates scope.
@@ -107,7 +162,7 @@ sharing a user's refresh token between them.
 
 ## Troubleshooting pattern
 
-1. Open **Settings → Integrations** and check the provider status indicator.
+1. Open **Settings → Integrations**, read the status and press **Test**.
 2. Verify the public origin and exact redirect URI match what is registered in
    the provider.
 3. Confirm the web process received the current secret variables after the

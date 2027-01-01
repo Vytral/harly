@@ -1,6 +1,17 @@
+import type { Metadata } from "next";
+
+import { ClientMessages } from "@/i18n/ClientMessages";
+import { getWorkspaceContextOrNull } from "@/features/workspaces/context";
+import { workspaceTitleTemplate } from "@/lib/page-title";
 import { NOINDEX_METADATA } from "@/lib/seo/noindex";
 
-export const metadata = NOINDEX_METADATA;
+export async function generateMetadata(): Promise<Metadata> {
+  const context = await getWorkspaceContextOrNull();
+  return {
+    ...NOINDEX_METADATA,
+    title: context ? workspaceTitleTemplate(context.organization.name) : undefined,
+  };
+}
 
 /**
  * Focus-mode route group. Deliberately bare: no AppSidebar, no global TopBar,
@@ -24,6 +35,8 @@ export default function FullscreenLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative h-dvh w-full overflow-clip bg-paper">{children}</div>
+    <ClientMessages scope="app">
+      <div className="relative h-dvh w-full overflow-clip bg-paper">{children}</div>
+    </ClientMessages>
   );
 }

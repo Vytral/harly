@@ -15,6 +15,7 @@ import {
 } from "@harly/db";
 
 import { applyHiringTeamVisibility } from "@/features/portal/hiring-team-visibility";
+import { visibleInterviewerImage, visibleInterviewerName } from "@/features/scheduling/names";
 
 /**
  * Select shape for the interviews a candidate sees in their portal application
@@ -35,8 +36,8 @@ export const portalInterviewSelect = {
   candidateMessage: interviews.candidateMessage,
   candidateConfirmedAt: interviews.candidateConfirmedAt,
   rescheduleRequestedAt: interviews.rescheduleRequestedAt,
-  interviewerName: user.name,
-  interviewerImage: user.image,
+  interviewerName: visibleInterviewerName,
+  interviewerImage: visibleInterviewerImage,
 } as const;
 
 /**
@@ -81,7 +82,8 @@ export async function listPortalInterviews(input: {
         inArray(interviews.applicationId, [...input.applicationIds]),
       ),
     )
-    .orderBy(asc(interviews.scheduledAt));
+    // Two at the same time keep one order: the page must not shuffle between visits.
+    .orderBy(asc(interviews.scheduledAt), asc(interviews.createdAt), asc(interviews.id));
   if (rows.length === 0) return [];
 
   const events = await db
