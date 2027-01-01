@@ -13,7 +13,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
-## [0.7.0] - 2026-12-31
+## [0.7.0] - 2027-01-01
 
 A large feature release: the recruiter workspace, candidate portal, interview scheduling, evaluations, automations, imports and the API all grow. It has fifteen database migrations (`0172` to `0186`), which only add to the schema and run on start. Read what to do first and what changes by itself before upgrading.
 
