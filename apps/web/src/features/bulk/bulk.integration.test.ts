@@ -108,10 +108,14 @@ describe.runIf(runPipelineIntegration)("bulk operations", { timeout: 90_000 }, (
   }
 
   async function drain(id: string) {
-    for (let round = 0; round < 20; round += 1) {
+    // By time, not by rounds: while another worker holds the operation a tick
+    // returns at once, and twenty of those can pass before that worker is done.
+    const deadline = Date.now() + 30_000;
+    while (Date.now() < deadline) {
       await runBulkTick({ operationId: id });
       const [op] = await db.select().from(bulkOperations).where(eq(bulkOperations.id, id));
       if (!["queued", "running"].includes(op!.status)) return op!;
+      await new Promise((resolve) => setTimeout(resolve, 10));
     }
     throw new Error("did not finish");
   }

@@ -93,7 +93,8 @@ describe("work left running in server code", () => {
     expect(floating("x.ts", `"use client";\nvoid fetch("/a");`)).toEqual([]);
   });
 
-  it("hands every promise it does not await to keepAlive", () => {
+  // Parses every server file, which a busy CI machine does not do in the default five seconds.
+  it("hands every promise it does not await to keepAlive", { timeout: 60_000 }, () => {
     const found = ["app", "features", "lib", "server"].flatMap((directory) =>
       sources(join(root, directory)).flatMap((path) =>
         floating(path, readFileSync(path, "utf8")).map((call) => `${relative(root, path)}: ${call}`)));
